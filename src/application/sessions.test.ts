@@ -95,6 +95,13 @@ async function getReady(player: PlayerSession, file: Blob): Promise<void> {
     await settle();
 }
 
+/** From the announcement of a game into the round that comes next. */
+async function startRound(host: HostSession): Promise<void> {
+    await system.advance(ANNOUNCEMENT_MS);
+    host.moveOn();
+    await settle();
+}
+
 /** A running battle in its first round. */
 async function startedBattle(games: Round[][], names = ['Alice', 'Bob']) {
     const file = await battleFile(games);
@@ -106,7 +113,7 @@ async function startedBattle(games: Round[][], names = ['Alice', 'Bob']) {
         players.push(player);
     }
     host.startBattle();
-    await system.advance(ANNOUNCEMENT_MS);
+    await startRound(host);
     const [alice, bob] = players;
     if (!alice || !bob) throw new Error('Two players are needed');
     return { file, host, alice, bob, players };
@@ -225,6 +232,26 @@ describe('lobby', () => {
 });
 
 describe('battle', () => {
+    it('explains the game before anyone sees the first question', async () => {
+        const file = await battleFile([[buzzerRound]]);
+        const host = await hostBattle(file);
+        const alice = await join(host, 'Alice');
+        await getReady(alice, file);
+        await getReady(await join(host, 'Bob'), file);
+        host.startBattle();
+        await system.advance(ANNOUNCEMENT_MS);
+        expect(view(alice)).toMatchObject({ phase: 'intro', round: null });
+        expect(host.store.getState()).toMatchObject({ round: null, nextStep: 'startRound' });
+
+        // It only goes on when the host wants it to.
+        await system.advance(10 * ANNOUNCEMENT_MS);
+        await doPlayer(alice, { type: 'buzz', opening: 1 });
+        expect(view(alice).phase).toBe('intro');
+        host.moveOn();
+        await settle();
+        expect(alice.store.getState()).toMatchObject({ view: { phase: 'round' }, round: { buzzedBy: null } });
+    });
+
     it('can be played from start to end', async () => {
         const { host, alice, bob } = await startedBattle([[buzzerRound, inputRound], [buzzerRound]]);
         expect(view(alice)).toMatchObject({ phase: 'round', game: { name: 'Game 1', roundCount: 2 } });
@@ -248,7 +275,7 @@ describe('battle', () => {
         });
 
         host.moveOn();
-        await system.advance(ANNOUNCEMENT_MS);
+        await startRound(host);
         await winRound(host, bob);
         host.moveOn();
         await settle();
@@ -394,6 +421,10 @@ describe('resuming', () => {
         expect(resumed.store.getState().canStart).toBe(true); // Alice may come back later
         resumed.startBattle();
         await system.advance(ANNOUNCEMENT_MS);
+        // Nobody is thrown right back into a question.
+        expect(view(backAgain)).toMatchObject({ phase: 'intro', game: { roundIndex: 1 }, round: null });
+        resumed.moveOn();
+        await settle();
         expect(view(backAgain)).toMatchObject({
             phase: 'round',
             game: { roundIndex: 1 },
@@ -427,7 +458,7 @@ describe('resuming', () => {
         resumed.startBattle();
         expect(view(resumed)).toMatchObject({ phase: 'gameResults', game: { index: 0, gamesLeft: 1 } });
         resumed.moveOn();
-        await system.advance(ANNOUNCEMENT_MS);
+        await startRound(resumed);
         expect(view(resumed)).toMatchObject({ phase: 'round', game: { index: 1, roundIndex: 0 } });
     });
 
@@ -489,7 +520,7 @@ describe('saving', () => {
             currentGame: { index: 0, roundIndex: 0 },
         });
 
-        await system.advance(ANNOUNCEMENT_MS);
+        await startRound(host);
         await winRound(host, alice);
         expect(written.at(-1)?.currentGame).toMatchObject({
             roundIndex: 1,

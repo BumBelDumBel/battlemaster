@@ -54,8 +54,10 @@ export interface RoundEditorProps<Round> {
 
 /** The part of a game module that belongs to the user interface. */
 export interface GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView> {
-    /** Needs at least `name`, `description`, and `problems` with a text for each code. */
+    /** Needs at least `name`, `description`, `problems` with a text for each code, and `rules`. */
     texts: Record<Language, TextTree>;
+    /** Explains the game before the first round. Keys of its texts, below `rules`. */
+    rules(game: Game): readonly string[];
     /** Both use `GameStage` as their outermost element. */
     PlayerRound: ComponentType<PlayerRoundProps<Game, PlayerView, PlayerAction>>;
     HostRound: ComponentType<HostRoundProps<Game, State, HostAction>>;

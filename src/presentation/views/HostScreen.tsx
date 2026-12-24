@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useStore } from 'zustand';
 import type { HostSession, HostState } from '@/application/hosting/HostSession.ts';
+import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import { useTexts } from '../i18n/texts.ts';
-import { useGameModule, useServices } from '../state/services.ts';
+import { useServices } from '../state/services.ts';
 import { useBattleAssets } from '../state/useBattleAssets.ts';
 import { Button } from '../widgets/Button.tsx';
 import { Notice } from '../widgets/Notice.tsx';
@@ -10,10 +11,11 @@ import type { HostControls } from '../widgets/PlayerTile.tsx';
 import { ConfirmDialog } from '../widgets/Popup.tsx';
 import { BattleScreen } from './BattleScreen.tsx';
 import { GameAnnouncement } from './GameAnnouncement.tsx';
+import { GameIntro } from './GameIntro.tsx';
 import { BattleResults, GameResults } from './GameResults.tsx';
 import { ClaimDialog, TieDialog } from './HostDialogs.tsx';
 import { HostLobby } from './HostLobby.tsx';
-import { RoundScreen } from './RoundScreen.tsx';
+import { RoundScreen, useCurrentRound, type CurrentRound } from './RoundScreen.tsx';
 
 interface HostScreenProps {
     session: HostSession;
@@ -26,8 +28,19 @@ export function HostScreen({ session, onLeave }: HostScreenProps) {
     const { files } = useServices();
     const state = useStore(session.store);
     const [isLeaving, setIsLeaving] = useState(false);
-    const { view } = state;
+    const [removing, setRemoving] = useState<PlayerInfo | null>(null);
+    const { view, pings } = state;
     const isLobby = view.phase === 'lobby';
+    const round = useCurrentRound(session.battle, view, state.round);
+    const host: HostControls = useMemo(() => {
+        if (!isLobby) {
+            return {
+                pings,
+                onCorrect: (kind, playerId, change) => session.correctPoints(kind, playerId, change),
+            };
+        }
+        return view.resumed ? { pings } : { pings, onRemove: setRemoving };
+    }, [pings, session, isLobby, view.resumed]);
 
     const leave = () => {
         session.close();
@@ -43,6 +56,8 @@ export function HostScreen({ session, onLeave }: HostScreenProps) {
             <BattleScreen
                 view={view}
                 battle={session.battle}
+                marks={round ? round.module.ui.marksForHost(round.state) : {}}
+                host={host}
                 onBack={() => {
                     // There is nothing left to lose at the end.
                     if (view.phase === 'battleResults') leave();
@@ -58,10 +73,22 @@ export function HostScreen({ session, onLeave }: HostScreenProps) {
                 }
                 notices={<HostNotices state={state} />}
             >
-                <HostPhase session={session} state={state} onLeave={leave} />
+                <HostPhase session={session} state={state} round={round} host={host} onLeave={leave} />
             </BattleScreen>
             <TieDialog session={session} state={state} />
             <ClaimDialog session={session} state={state} />
+            {removing && (
+                <ConfirmDialog
+                    title={t('lobby.removeQuestion', { name: removing.name })}
+                    text={t('lobby.removeText')}
+                    confirmLabel={t('common.remove')}
+                    onConfirm={() => {
+                        session.removePlayer(removing.id);
+                        setRemoving(null);
+                    }}
+                    onCancel={() => setRemoving(null)}
+                />
+            )}
             {isLeaving && (
                 <ConfirmDialog
                     title={isLobby ? t('lobby.leaveQuestion') : t('battle.endQuestion')}
@@ -100,22 +127,19 @@ function HostNotices({ state }: { state: HostState }) {
 interface HostPhaseProps {
     session: HostSession;
     state: HostState;
+    round: CurrentRound | null;
+    host: HostControls;
     onLeave(): void;
 }
 
-function HostPhase({ session, state, onLeave }: HostPhaseProps) {
+function HostPhase({ session, state, round, host, onLeave }: HostPhaseProps) {
     const t = useTexts();
-    const { view, nextStep, pings } = state;
-    const host: HostControls = useMemo(
-        () => ({
-            pings,
-            onCorrect: (kind, playerId, change) => session.correctPoints(kind, playerId, change),
-        }),
-        [pings, session],
-    );
+    const { view, nextStep } = state;
     const nextButton = nextStep !== null && (
         <Button look="primary" size="large" onClick={() => session.moveOn()}>
-            {t(`battle.${nextStep}`)}
+            {nextStep === 'startRound'
+                ? t('battle.startRound', { number: (view.game?.roundIndex ?? 0) + 1 })
+                : t(`battle.${nextStep}`)}
         </Button>
     );
 
@@ -124,8 +148,19 @@ function HostPhase({ session, state, onLeave }: HostPhaseProps) {
             return <HostLobby session={session} state={state} />;
         case 'announcement':
             return <GameAnnouncement number={(view.game?.index ?? 0) + 1} name={view.game?.name ?? ''} />;
+        case 'intro':
+            return (
+                <GameIntro view={view} battle={session.battle}>
+                    <p>{t('intro.explain')}</p>
+                    {nextButton}
+                </GameIntro>
+            );
         case 'round':
-            return <HostRound session={session} state={state} host={host} nextButton={nextButton} />;
+            return (
+                <RoundScreen view={view} nextButton={nextButton}>
+                    {round && <HostRound session={session} view={view} round={round} />}
+                </RoundScreen>
+            );
         case 'gameResults':
             return (
                 <GameResults
@@ -149,38 +184,23 @@ function HostPhase({ session, state, onLeave }: HostPhaseProps) {
 
 interface HostRoundViewProps {
     session: HostSession;
-    state: HostState;
-    host: HostControls;
-    nextButton: React.ReactNode;
+    view: HostState['view'];
+    round: CurrentRound;
 }
 
-function HostRound({ session, state, host, nextButton }: HostRoundViewProps) {
-    const { view, round } = state;
-    const gameIndex = view.game?.index ?? 0;
-    const roundIndex = view.game?.roundIndex ?? 0;
-    const game = session.battle.games[gameIndex];
-    const module = useGameModule(game?.logic.type);
+function HostRound({ session, view, round }: HostRoundViewProps) {
+    const { game, module, gameIndex, roundIndex, state } = round;
     const assets = useBattleAssets(session.battle, gameIndex);
-    const hasRound = game && module && round !== null;
     return (
-        <RoundScreen
-            view={view}
-            marks={hasRound ? module.ui.marksForHost(round) : {}}
-            host={host}
-            nextButton={nextButton}
-        >
-            {hasRound ? (
-                <module.ui.HostRound
-                    key={`${gameIndex}-${roundIndex}`}
-                    game={game.game}
-                    roundIndex={roundIndex}
-                    players={view.players}
-                    assets={assets}
-                    hostNow={Date.now}
-                    state={round}
-                    act={(action) => session.gameAction(action)}
-                />
-            ) : null}
-        </RoundScreen>
+        <module.ui.HostRound
+            key={`${gameIndex}-${roundIndex}`}
+            game={game.game}
+            roundIndex={roundIndex}
+            players={view.players}
+            assets={assets}
+            hostNow={Date.now}
+            state={state}
+            act={(action) => session.gameAction(action)}
+        />
     );
 }

@@ -196,5 +196,5 @@
 }
 
 .host {
-    width: 11.5rem;
+    width: var(--host-tile-width);
 }

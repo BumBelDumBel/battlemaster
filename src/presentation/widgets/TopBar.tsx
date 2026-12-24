@@ -8,16 +8,16 @@ import styles from './TopBar.module.css';
 interface TopBarProps {
     title: string;
     onBack?: () => void;
-    /** Milliseconds to the host. Undefined if there is no ping to show. */
-    ping?: number | null | undefined;
+    /** Only shows the bar while the mouse is at the upper edge of the screen, or a part of it has the focus. */
+    autoHide?: boolean;
     /** Shown between title and volume. */
     children?: ReactNode;
 }
 
-export function TopBar({ title, onBack, ping, children }: TopBarProps) {
+export function TopBar({ title, onBack, autoHide = false, children }: TopBarProps) {
     const t = useTexts();
     const { volume, setVolume } = useVolume();
-    return (
+    const bar = (
         <header className={`${styles.bar} bm-top-bar`}>
             {onBack && (
                 <button type="button" className={`${styles.back} bm-back-button`} onClick={onBack}>
@@ -28,11 +28,6 @@ export function TopBar({ title, onBack, ping, children }: TopBarProps) {
             <h1 className={`${styles.title} bm-top-bar-title`}>{title}</h1>
             <div className={styles.extra}>
                 {children}
-                {ping !== undefined && (
-                    <span className={`${styles.ping} bm-ping`} title={t('topBar.pingExplained')}>
-                        {ping === null ? t('topBar.noPing') : t('topBar.ping', { ping })}
-                    </span>
-                )}
                 <label className={`${styles.volume} bm-volume`}>
                     <Icon name={volume === 0 ? 'muted' : 'volume'} />
                     <input
@@ -50,4 +45,5 @@ export function TopBar({ title, onBack, ping, children }: TopBarProps) {
             </div>
         </header>
     );
+    return autoHide ? <div className={styles.edge}>{bar}</div> : bar;
 }

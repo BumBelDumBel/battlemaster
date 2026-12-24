@@ -23,7 +23,7 @@ const finishedGameSchema = z.object({
 });
 
 export const battleViewSchema = z.object({
-    phase: z.enum(['lobby', 'announcement', 'round', 'gameResults', 'battleResults']),
+    phase: z.enum(['lobby', 'announcement', 'intro', 'round', 'gameResults', 'battleResults']),
     /** Public id of the player who receives this. Null for the host. */
     you: z.string().nullable(),
     battleName: z.string(),

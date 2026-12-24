@@ -41,13 +41,6 @@
     flex: none;
 }
 
-.ping {
-    color: var(--bm-color-text-muted);
-    font-size: 0.9rem;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
 .volume {
     display: flex;
     align-items: center;
@@ -58,4 +51,44 @@
 .volume input {
     width: 9rem;
     accent-color: var(--bm-color-accent);
+}
+
+/* The upper edge of the screen, which reveals the bar. The bar itself lies on top of everything else. */
+.edge {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 5;
+    height: 0.8rem;
+}
+
+/* A hint that there is something to pull out. */
+.edge::before {
+    content: '';
+    position: absolute;
+    top: 0.2rem;
+    left: 50%;
+    width: 4rem;
+    height: 0.2rem;
+    border-radius: 0.1rem;
+    background: var(--bm-color-border);
+    transform: translateX(-50%);
+}
+
+.edge .bar {
+    position: absolute;
+    inset: 0 0 auto;
+    box-shadow: var(--bm-shadow-raised);
+    /* Skins may use a translucent surface. */
+    backdrop-filter: blur(1rem);
+    transform: translateY(-110%);
+    /* Leaving the bar for a moment does not hide it yet. */
+    transition: transform 200ms ease-in 350ms;
+}
+
+/* `:active` keeps it open while dragging the volume, even if the mouse leaves the bar. */
+.edge:hover .bar,
+.edge:active .bar,
+.edge:has(:focus-visible) .bar {
+    transform: none;
+    transition: transform 150ms ease-out;
 }

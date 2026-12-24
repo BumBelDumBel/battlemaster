@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { PointKind } from '@/domain/battle/battle.ts';
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
@@ -20,8 +19,9 @@ interface PlayerTileProps {
     player: PlayerInfo;
     index: number;
     isOwn: boolean;
-    /** In the lobby, the tile shows who is ready instead of the points. */
+    /** In the lobby, the tile shows who is ready. */
     inLobby: boolean;
+    showPoints: boolean;
     mark: PlayerMark | undefined;
     host: HostControls | undefined;
 }
@@ -46,7 +46,7 @@ function stateOf({ player, inLobby, mark }: PlayerTileProps): TileState | null {
 }
 
 export function PlayerTile(props: PlayerTileProps) {
-    const { player, index, isOwn, inLobby, host } = props;
+    const { player, index, isOwn, showPoints, host } = props;
     const t = useTexts();
     const state = stateOf(props);
     // Being disconnected is more important for the text, but the look still shows who has buzzed.
@@ -76,7 +76,7 @@ export function PlayerTile(props: PlayerTileProps) {
                 <div className={`${styles.name} bm-player-name`} title={player.name}>
                     {player.name}
                 </div>
-                {!inLobby && (
+                {showPoints && (
                     <div className={styles.points}>
                         <Score kind="roundPoints" player={player} host={host} label={t('tile.roundPoints')} />
                         <Score
@@ -91,7 +91,7 @@ export function PlayerTile(props: PlayerTileProps) {
                     {icon && <Icon name={icon} />}
                     {state
                         ? t(`tile.${state}`)
-                        : ping !== undefined && ping !== null && t('topBar.ping', { ping })}
+                        : ping !== undefined && ping !== null && t('ping.value', { ping })}
                 </div>
             </div>
         </li>
@@ -150,12 +150,13 @@ export function PointButtons({ kind, player, onCorrect }: PointButtonsProps) {
 interface PlayerRowProps {
     players: readonly PlayerInfo[];
     you: string | null;
-    inLobby?: boolean;
-    marks?: PlayerMarks;
+    inLobby: boolean;
+    showPoints: boolean;
+    marks: PlayerMarks;
     host?: HostControls | undefined;
 }
 
-export function PlayerRow({ players, you, inLobby = false, marks = {}, host }: PlayerRowProps) {
+export function PlayerRow({ players, you, inLobby, showPoints, marks, host }: PlayerRowProps) {
     return (
         <ul className={`${styles.row} bm-player-row`} data-crowded={players.length > 8 || undefined}>
             {players.map((player, index) => (
@@ -165,6 +166,7 @@ export function PlayerRow({ players, you, inLobby = false, marks = {}, host }: P
                     index={index}
                     isOwn={player.id === you}
                     inLobby={inLobby}
+                    showPoints={showPoints}
                     mark={marks[player.id]}
                     host={host}
                 />
@@ -173,10 +175,11 @@ export function PlayerRow({ players, you, inLobby = false, marks = {}, host }: P
     );
 }
 
-export function HostTile({ name, children }: { name: string; children?: ReactNode }) {
+/** Also shown to the host, just like players see themselves. */
+export function HostTile({ name, isOwn }: { name: string; isOwn: boolean }) {
     const t = useTexts();
     return (
-        <div className={`${styles.tile} ${styles.host} bm-host-tile`}>
+        <div className={`${styles.tile} ${styles.host} bm-host-tile`} data-own={isOwn || undefined}>
             <div className={`${styles.avatar} bm-player-avatar`}>
                 <Avatar who="host" className={styles.figure} />
             </div>
@@ -184,7 +187,7 @@ export function HostTile({ name, children }: { name: string; children?: ReactNod
                 <div className={`${styles.name} bm-player-name`} title={name}>
                     {name}
                 </div>
-                <div className={styles.status}>{children ?? t('tile.host')}</div>
+                <div className={styles.status}>{t('tile.host')}</div>
             </div>
         </div>
     );

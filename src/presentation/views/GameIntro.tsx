@@ -1,0 +1,53 @@
+import type { ReactNode } from 'react';
+import type { LoadedBattle } from '@/application/battle/loadBattle.ts';
+import type { BattleView } from '@/application/protocol/battleView.ts';
+import { battlePointsFor } from '@/domain/battle/pointAllocation.ts';
+import { useGameText, useTexts } from '../i18n/texts.ts';
+import { useGameModule } from '../state/services.ts';
+import { Stage } from '../widgets/Stage.tsx';
+import styles from './GameIntro.module.css';
+import { roundNumbers } from './RoundScreen.tsx';
+
+interface GameIntroProps {
+    view: BattleView;
+    battle: LoadedBattle;
+    /** The button of the host, or a text for the players. */
+    children: ReactNode;
+}
+
+/** Gives the host time to explain the rules before the first round. Works the same for all games. */
+export function GameIntro({ view, battle, children }: GameIntroProps) {
+    const t = useTexts();
+    const gameText = useGameText();
+    const index = view.game?.index ?? 0;
+    const loaded = battle.games[index];
+    const module = useGameModule(loaded?.logic.type);
+    if (!view.game || !loaded || !module) return null;
+
+    const { winCondition } = loaded.game;
+    const { roundIndex, roundCount } = view.game;
+    const goal =
+        winCondition.type === 'firstToReach'
+            ? t('intro.firstToReach', { count: winCondition.value })
+            : t('intro.mostPoints', { count: roundCount });
+    const worth = battlePointsFor(battle.battle.pointAllocation, index);
+    return (
+        <Stage className={`${styles.intro} bm-intro`} side={<div className={styles.actions}>{children}</div>}>
+            <div className={styles.heading}>
+                <p className={styles.number}>{t('battle.gameNumber', { number: index + 1 })}</p>
+                <h2 className={`${styles.name} bm-intro-name`}>{view.game.name}</h2>
+                {/* Only after resuming a battle. */}
+                {roundIndex > 0 && (
+                    <p className={styles.resumed}>{t('intro.continues', roundNumbers(view.game))}</p>
+                )}
+            </div>
+            <ul className={`${styles.rules} bm-intro-rules`}>
+                {module.ui.rules(loaded.game).map((rule) => (
+                    <li key={rule}>{gameText(loaded.logic.type, `rules.${rule}`)}</li>
+                ))}
+                <li>{goal}</li>
+                <li>{t('intro.worth', { count: worth })}</li>
+            </ul>
+        </Stage>
+    );
+}

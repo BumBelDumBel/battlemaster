@@ -3,7 +3,7 @@ import { usernameSchema } from '@/domain/players/username.ts';
 import { battleViewSchema } from './battleView.ts';
 
 /** Has to be increased whenever messages change in an incompatible way. */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 const MAX_MESSAGE_LENGTH = 1_000_000;
 

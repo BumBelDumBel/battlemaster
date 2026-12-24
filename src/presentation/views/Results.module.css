@@ -1,10 +1,7 @@
 .results {
-    display: grid;
-    align-content: center;
-    justify-items: center;
+    align-items: center;
+    justify-content: safe center;
     gap: var(--bm-space-l);
-    min-height: 100%;
-    padding: var(--bm-space-xl);
 }
 
 .headline {
@@ -13,12 +10,12 @@
 
 .winner {
     color: var(--bm-color-accent);
-    font-size: clamp(2.4rem, 5vw, 5rem);
+    font-size: clamp(2.4rem, 6.5cqw, 5rem);
     overflow-wrap: anywhere;
 }
 
 .final .winner {
-    font-size: clamp(3rem, 8vw, 8rem);
+    font-size: clamp(2.8rem, 9cqw, 6.5rem);
 }
 
 .sub {
@@ -87,7 +84,8 @@
 
 .actions {
     display: grid;
-    justify-items: center;
+    flex: 1;
+    align-content: center;
     gap: var(--bm-space-m);
-    padding-bottom: var(--bm-edge-depth);
+    text-align: center;
 }

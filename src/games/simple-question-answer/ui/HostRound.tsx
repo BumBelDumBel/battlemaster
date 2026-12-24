@@ -36,18 +36,20 @@ export function HostRound(props: Props) {
                     {isRevealed && <SolutionBanner answer={round.answer} answerType={round.answerType} />}
                 </>
             }
+            notes={
+                <div className={`${styles.card} bm-host-solution`}>
+                    <span className={styles.cardLabel}>{t('host.solution')}</span>
+                    <span className={styles.cardText}>{formatSolution(round)}</span>
+                    {round.answerHint?.trim() && (
+                        <>
+                            <span className={styles.cardLabel}>{t('host.hint')}</span>
+                            <span className={styles.cardHint}>{round.answerHint}</span>
+                        </>
+                    )}
+                </div>
+            }
             side={
                 <>
-                    <div className={`${styles.card} bm-host-solution`}>
-                        <span className={styles.cardLabel}>{t('host.solution')}</span>
-                        <span className={styles.cardText}>{formatSolution(round)}</span>
-                        {round.answerHint?.trim() && (
-                            <>
-                                <span className={styles.cardLabel}>{t('host.hint')}</span>
-                                <span className={styles.cardHint}>{round.answerHint}</span>
-                            </>
-                        )}
-                    </div>
                     {isRevealed && <PointWinners correct={state.correct} players={props.players} />}
                     {round.answerType.type === 'buzzer' ? (
                         <BuzzerControls {...props} round={round} />

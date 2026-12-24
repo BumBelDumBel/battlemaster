@@ -3,12 +3,14 @@ import type { Progress } from '@/domain/files/progressFile.ts';
 /** Small values that are remembered in the browser. */
 export interface Preferences {
     readonly username: string | null;
+    /** Only as long as the battle is not over. */
     readonly lastJoinCode: string | null;
     /** From 0 to 1. */
     readonly volume: number;
     /** By this secret id, the host recognizes a returning player. */
     readonly playerId: string;
-    remember(changes: { username?: string; lastJoinCode?: string; volume?: number }): void;
+    /** Null forgets a value. */
+    remember(changes: { username?: string; lastJoinCode?: string | null; volume?: number }): void;
 }
 
 /** Keeps .battle files, so that they do not have to be chosen again after a reload. */

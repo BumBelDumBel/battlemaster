@@ -1,9 +1,7 @@
 .announcement {
-    display: grid;
-    align-content: center;
-    justify-items: center;
-    height: 100%;
-    padding: var(--bm-space-xl);
+    align-items: center;
+    justify-content: center;
+    gap: 0;
     text-align: center;
     overflow: hidden;
 }
@@ -11,7 +9,7 @@
 .number {
     color: var(--bm-color-accent);
     font-family: var(--bm-font-display);
-    font-size: clamp(3rem, 9vw, 9rem);
+    font-size: clamp(3rem, 12cqw, 9rem);
     font-weight: 900;
     line-height: 0.9;
     text-transform: var(--bm-text-transform-display);
@@ -19,7 +17,8 @@
 }
 
 .line {
-    width: min(70vw, 60rem);
+    flex: none;
+    width: min(85%, 60rem);
     height: 0.35rem;
     margin: var(--bm-space-l) 0;
     background: var(--bm-color-accent);
@@ -27,8 +26,8 @@
 }
 
 .name {
-    max-width: 90vw;
-    font-size: clamp(2.5rem, 7vw, 7rem);
+    max-width: 100%;
+    font-size: clamp(2.5rem, 9.5cqw, 7rem);
     overflow-wrap: anywhere;
     animation: rise 600ms 900ms ease-out both;
 }

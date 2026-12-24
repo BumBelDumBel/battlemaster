@@ -1,42 +1,42 @@
 import { createContext, use, type ReactNode } from 'react';
 import styles from './GameStage.module.css';
-import { HostTile } from './PlayerTile.tsx';
+import { Stage } from './Stage.tsx';
 
 /** What the battle adds to the view of every game. */
 export interface StageFrame {
-    hostName: string;
-    isHost: boolean;
+    /** Game and round, shown above everything else. */
+    header: ReactNode;
     /** The button for moving on. Only the host has one, and only as soon as the round is over. */
     nextButton: ReactNode;
 }
 
-export const StageFrameContext = createContext<StageFrame>({
-    hostName: '',
-    isHost: false,
-    nextButton: null,
-});
+export const StageFrameContext = createContext<StageFrame>({ header: null, nextButton: null });
 
 interface GameStageProps {
     /** The largest part of the screen, e.g. the question. */
     main: ReactNode;
     /** Everything the player or host can do. */
     side: ReactNode;
+    /** What the host has to see during the whole round, e.g. the solution. */
+    notes?: ReactNode;
 }
 
-/** The common layout of all games. The players are shown below by the battle. */
-export function GameStage({ main, side }: GameStageProps) {
-    const { hostName, isHost, nextButton } = use(StageFrameContext);
+/** The common layout of all games. Host and players are shown around it by the battle. */
+export function GameStage({ main, side, notes }: GameStageProps) {
+    const { header, nextButton } = use(StageFrameContext);
     return (
-        <div className={`${styles.stage} bm-stage`}>
+        <Stage
+            className="bm-round"
+            notes={notes}
+            side={
+                <>
+                    <div className={styles.panel}>{side}</div>
+                    {nextButton}
+                </>
+            }
+        >
+            {header}
             <div className={styles.main}>{main}</div>
-            <aside className={`${styles.side} bm-side`}>
-                <div className={styles.host}>
-                    {/* The host needs the space for the answers, and knows their own name. */}
-                    {!isHost && <HostTile name={hostName} />}
-                </div>
-                <div className={styles.panel}>{side}</div>
-                {nextButton}
-            </aside>
-        </div>
+        </Stage>
     );
 }

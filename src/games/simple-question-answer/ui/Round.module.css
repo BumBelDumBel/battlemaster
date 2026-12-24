@@ -72,6 +72,7 @@
 
 .card {
     display: grid;
+    align-content: center;
     gap: var(--bm-space-xs);
     padding: var(--bm-space-s) var(--bm-space-m);
     border: var(--bm-border-width) solid var(--bm-color-accent);
@@ -109,6 +110,7 @@
 /* If there is not enough space, only the list scrolls, so that the buttons around it stay visible. */
 .answers {
     display: grid;
+    grid-auto-rows: max-content;
     gap: var(--bm-space-xs);
     min-height: 6rem;
     overflow: auto;
@@ -119,7 +121,7 @@
     grid-template-columns: minmax(4rem, 0.45fr) minmax(0, 1fr) auto;
     align-items: center;
     gap: 0 var(--bm-space-s);
-    min-height: 2rem;
+    min-height: 1.85rem;
     padding: 0 var(--bm-space-s);
     border: var(--bm-border-width) solid var(--bm-color-border);
     border-radius: var(--bm-radius-s);
@@ -178,6 +180,10 @@
 
 .answer[data-wrong] .verdict {
     color: var(--bm-color-wrong);
+}
+
+.mark {
+    height: 1.6rem;
 }
 
 .mark[aria-pressed='true'][data-kind='correct'] {

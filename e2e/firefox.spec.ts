@@ -8,6 +8,7 @@ import {
     getReady,
     join,
     openLobby,
+    startFirstRound,
     test,
 } from './support/app.ts';
 import { exampleBattle } from './support/battles.ts';
@@ -57,6 +58,7 @@ test('host and player can use different browsers', async ({ openApp }) => {
         await join(ben, code, file);
         await getReady(ben);
         await button(host, 'Start battle').click();
+        await startFirstRound(host);
         await expect(button(ben, 'Buzz')).toBeEnabled({ timeout: 15_000 });
         await buzz(host, ben, 'Correct');
         await expectPoints(ben, 'Ben', { round: 1 });

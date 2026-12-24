@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from 'zustand';
 import type { LoadedBattle } from '@/application/battle/loadBattle.ts';
 import type { PlayerSession, PlayerState } from '@/application/playing/PlayerSession.ts';
 import type { BattleView } from '@/application/protocol/battleView.ts';
 import { useTexts } from '../i18n/texts.ts';
-import { useGameModule } from '../state/services.ts';
+import { useServices } from '../state/services.ts';
 import { useBattleAssets } from '../state/useBattleAssets.ts';
 import { Button } from '../widgets/Button.tsx';
 import { Notice } from '../widgets/Notice.tsx';
@@ -12,10 +12,11 @@ import { ConfirmDialog, Popup } from '../widgets/Popup.tsx';
 import { BattleScreen } from './BattleScreen.tsx';
 import { FileChooser } from './FileChooser.tsx';
 import { GameAnnouncement } from './GameAnnouncement.tsx';
+import { GameIntro } from './GameIntro.tsx';
 import { BattleResults, GameResults } from './GameResults.tsx';
 import { Lobby } from './Lobby.tsx';
 import styles from './Lobby.module.css';
-import { RoundScreen } from './RoundScreen.tsx';
+import { RoundScreen, useCurrentRound, type CurrentRound } from './RoundScreen.tsx';
 
 interface PlayerScreenProps {
     session: PlayerSession;
@@ -27,12 +28,21 @@ export function PlayerScreen({ session, onLeave }: PlayerScreenProps) {
     const t = useTexts();
     const state = useStore(session.store);
     const [isLeaving, setIsLeaving] = useState(false);
+    const { preferences } = useServices();
     const { status, view, file, ping } = state;
-    if (!view) return null;
-
     const battle = file.type === 'loaded' ? file.battle : null;
+    const round = useCurrentRound(battle, view, state.round);
     // At the end, it does not matter anymore whether the host is still there.
-    const isOver = view.phase === 'battleResults';
+    const isOver = view?.phase === 'battleResults';
+
+    useEffect(() => {
+        // Nobody can come back to a battle that is over, so its code would only be in the way.
+        if (isOver && preferences.lastJoinCode === session.joinCode) {
+            preferences.remember({ lastJoinCode: null });
+        }
+    }, [isOver, preferences, session]);
+
+    if (!view) return null;
     const leave = () => {
         session.leave();
         onLeave();
@@ -44,6 +54,7 @@ export function PlayerScreen({ session, onLeave }: PlayerScreenProps) {
                 view={view}
                 battle={battle}
                 ping={ping}
+                marks={round ? round.module.ui.marksForPlayer(round.state) : {}}
                 onBack={() => {
                     if (isOver || view.phase === 'lobby') leave();
                     else setIsLeaving(true);
@@ -57,7 +68,14 @@ export function PlayerScreen({ session, onLeave }: PlayerScreenProps) {
                     </>
                 }
             >
-                <PlayerPhase session={session} state={state} view={view} battle={battle} onLeave={leave} />
+                <PlayerPhase
+                    session={session}
+                    state={state}
+                    view={view}
+                    battle={battle}
+                    round={round}
+                    onLeave={leave}
+                />
             </BattleScreen>
             {isLeaving && (
                 <ConfirmDialog
@@ -111,10 +129,11 @@ interface PlayerPhaseProps {
     state: PlayerState;
     view: BattleView;
     battle: LoadedBattle | null;
+    round: CurrentRound | null;
     onLeave(): void;
 }
 
-function PlayerPhase({ session, state, view, battle, onLeave }: PlayerPhaseProps) {
+function PlayerPhase({ session, state, view, battle, round, onLeave }: PlayerPhaseProps) {
     const t = useTexts();
     const own = view.players.find(({ id }) => id === view.you);
 
@@ -153,6 +172,13 @@ function PlayerPhase({ session, state, view, battle, onLeave }: PlayerPhaseProps
     if (view.phase === 'announcement') {
         return <GameAnnouncement number={(view.game?.index ?? 0) + 1} name={view.game?.name ?? ''} />;
     }
+    if (view.phase === 'intro') {
+        return (
+            <GameIntro view={view} battle={battle}>
+                <p>{t('intro.waitForHost')}</p>
+            </GameIntro>
+        );
+    }
     if (view.phase === 'gameResults') {
         return (
             <GameResults view={view} winCondition={battle.battle.winCondition.type}>
@@ -160,38 +186,34 @@ function PlayerPhase({ session, state, view, battle, onLeave }: PlayerPhaseProps
             </GameResults>
         );
     }
-    return <PlayerRound session={session} round={state.round} view={view} battle={battle} />;
+    return (
+        <RoundScreen view={view}>
+            {round && <PlayerRound session={session} view={view} battle={battle} round={round} />}
+        </RoundScreen>
+    );
 }
 
 interface PlayerRoundViewProps {
     session: PlayerSession;
-    round: unknown;
     view: BattleView;
     battle: LoadedBattle;
+    round: CurrentRound;
 }
 
-function PlayerRound({ session, round, view, battle }: PlayerRoundViewProps) {
-    const gameIndex = view.game?.index ?? 0;
-    const roundIndex = view.game?.roundIndex ?? 0;
-    const game = battle.games[gameIndex];
-    const module = useGameModule(game?.logic.type);
+function PlayerRound({ session, view, battle, round }: PlayerRoundViewProps) {
+    const { game, module, gameIndex, roundIndex, state } = round;
     const assets = useBattleAssets(battle, gameIndex);
-    const hasRound = game && module && round !== null;
     return (
-        <RoundScreen view={view} marks={hasRound ? module.ui.marksForPlayer(round) : {}}>
-            {hasRound ? (
-                <module.ui.PlayerRound
-                    key={`${gameIndex}-${roundIndex}`}
-                    game={game.game}
-                    roundIndex={roundIndex}
-                    players={view.players}
-                    assets={assets}
-                    hostNow={() => session.hostNow()}
-                    you={view.you ?? ''}
-                    view={round}
-                    act={(action) => session.gameAction(action)}
-                />
-            ) : null}
-        </RoundScreen>
+        <module.ui.PlayerRound
+            key={`${gameIndex}-${roundIndex}`}
+            game={game.game}
+            roundIndex={roundIndex}
+            players={view.players}
+            assets={assets}
+            hostNow={() => session.hostNow()}
+            you={view.you ?? ''}
+            view={state}
+            act={(action) => session.gameAction(action)}
+        />
     );
 }

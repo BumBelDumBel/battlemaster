@@ -36,11 +36,13 @@ What was added, interpreted or done differently while implementing the first ver
 - Players
     - The name of the host is also taken.
     - Removed players cannot join the same lobby again. In the lobby of a resumed battle, nobody can be removed.
-    - After resuming, all connected players have to get ready again. A resumed round starts with the announcement of the game.
+    - After resuming, all connected players have to get ready again. A resumed round starts with the announcement and the intro of the game, so nobody is thrown right back into a question.
 - Results
-    - After the last game, the battle goes directly to the BattleResults.
+    - After the last game, the battle goes directly to the BattleResults, unless it is tied. Then the results of the game stay until the host finishes the battle.
     - The dialog for a tie can be closed, so that the host can correct points first.
     - With a single player, `bestOf` does not end early.
+- In the intro, a game only explains what occurs in it, e.g. nothing about buzzers if there is no round with a buzzer.
+- In browsers that cannot update the progress file, the button to download it is part of the hidden top bar.
 - Numbers have at most 15 significant digits. More cannot be represented exactly.
 - After a clip has ended, "play" starts it from the beginning.
 

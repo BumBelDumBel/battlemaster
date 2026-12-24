@@ -7,6 +7,11 @@ export const en = {
         answerMissing: 'There is no answer.',
         unitMissing: 'The custom unit has no label.',
     },
+    rules: {
+        buzzer: 'Buzzer: be the first to buzz, by clicking or with the space bar. Then say your answer aloud.',
+        input: 'Typed answer: everyone types an answer. Whoever is right gets the point.',
+        estimation: 'Estimation: everyone enters a number. The closest one gets the point.',
+    },
     answerTypes: {
         buzzer: 'Buzzer',
         input: 'Typed answer',

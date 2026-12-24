@@ -31,7 +31,7 @@ export interface Tie {
     candidates: readonly string[];
 }
 
-export type BattlePhase = 'announcement' | 'round' | 'gameResults' | 'battleResults';
+export type BattlePhase = 'announcement' | 'intro' | 'round' | 'gameResults' | 'battleResults';
 
 export interface Battle {
     phase: BattlePhase;
@@ -47,7 +47,7 @@ export interface Battle {
     winners: readonly string[];
 }
 
-export type NextStep = 'nextRound' | 'finishGame' | 'nextGame' | 'finishBattle';
+export type NextStep = 'startRound' | 'nextRound' | 'finishGame' | 'nextGame' | 'finishBattle';
 
 function zeroPoints(playerIds: readonly string[]): Points {
     return Object.fromEntries(playerIds.map((id) => [id, 0]));
@@ -77,8 +77,9 @@ export function startBattle(playerIds: readonly string[]): Battle {
     };
 }
 
+/** Leads to the intro, so that the rules can be explained before anyone sees the first question. */
 export function finishAnnouncement(battle: Battle): Battle {
-    return battle.phase === 'announcement' ? { ...battle, phase: 'round' } : battle;
+    return battle.phase === 'announcement' ? { ...battle, phase: 'intro' } : battle;
 }
 
 /** Gives the points of the current round. Does nothing if this has already happened. */
@@ -99,6 +100,7 @@ function isBattleDecided(battle: Battle, rules: BattleRules): boolean {
 
 /** What happens when the host moves on, or null if the host cannot move on right now. */
 export function nextStep(battle: Battle, rules: BattleRules): NextStep | null {
+    if (battle.phase === 'intro') return 'startRound';
     if (battle.phase === 'round' && battle.roundFinished) {
         return isGameDecided(battle, rules) ? 'finishGame' : 'nextRound';
     }
@@ -108,9 +110,11 @@ export function nextStep(battle: Battle, rules: BattleRules): NextStep | null {
     return null;
 }
 
-/** The host moves on from a finished round or from the results of a game. */
+/** The host moves on from the intro, from a finished round, or from the results of a game. */
 export function moveOn(battle: Battle, rules: BattleRules): Battle {
     switch (nextStep(battle, rules)) {
+        case 'startRound':
+            return { ...battle, phase: 'round' };
         case 'nextRound':
             return { ...battle, roundIndex: battle.roundIndex + 1, roundFinished: false };
         case 'finishGame': {
@@ -147,7 +151,9 @@ function finishGame(battle: Battle, rules: BattleRules, winners: readonly string
         ),
         finishedGames: [...battle.finishedGames, { winners, battlePoints, roundPoints: battle.roundPoints }],
     };
-    return isBattleDecided(finished, rules) ? finishBattle(finished) : finished;
+    // A tie for the win waits on the results of the game until the host finishes the battle.
+    const hasWinner = findLeaders(finished.battlePoints).length === 1;
+    return hasWinner && isBattleDecided(finished, rules) ? finishBattle(finished) : finished;
 }
 
 function finishBattle(battle: Battle): Battle {

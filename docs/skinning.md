@@ -94,24 +94,25 @@ Data attributes in the last column only exist while they apply, e.g. `.bm-player
 
 ### Everywhere
 
-| Class                                                                      | Element                                        | Data attributes                                                                |
-| -------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------ |
-| `bm-app`                                                                   | The whole app                                  |                                                                                |
-| `bm-background`                                                            | Background behind everything                   |                                                                                |
-| `bm-battle`                                                                | Everything from the Lobby to the BattleResults | `data-phase`: `lobby`, `announcement`, `round`, `gameResults`, `battleResults` |
-| `bm-top-bar`, `bm-top-bar-title`, `bm-back-button`, `bm-ping`, `bm-volume` | Top bar and its parts                          |                                                                                |
-| `bm-popup`, `bm-popup-title`                                               | Popups                                         |                                                                                |
-| `bm-notice`                                                                | Messages, e.g. about a lost connection         | `data-tone`: `info`, `warning`, `error`                                        |
-| `bm-button`                                                                | Buttons                                        | `data-look`: `normal`, `primary`, `correct`, `wrong`                           |
-| `bm-icon-button`                                                           | Buttons that only consist of an icon           |                                                                                |
-| `bm-field`, `bm-field-label`, `bm-input`                                   | Input fields with their label                  |                                                                                |
-| `bm-number-field`, `bm-dropdown`, `bm-checkbox`                            | Special kinds of input fields                  |                                                                                |
+| Class                                                           | Element                                                                                                    | Data attributes                                                                         |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `bm-app`                                                        | The whole app                                                                                              |                                                                                         |
+| `bm-background`                                                 | Background behind everything                                                                               |                                                                                         |
+| `bm-battle`                                                     | Everything from the Lobby to the BattleResults                                                             | `data-phase`: `lobby`, `announcement`, `intro`, `round`, `gameResults`, `battleResults` |
+| `bm-top-bar`, `bm-top-bar-title`, `bm-back-button`, `bm-volume` | Top bar and its parts. After the Lobby, it only appears when the mouse is at the upper edge of the screen. |                                                                                         |
+| `bm-ping`                                                       | The ping in the upper right corner, only for players                                                       |                                                                                         |
+| `bm-popup`, `bm-popup-title`                                    | Popups                                                                                                     |                                                                                         |
+| `bm-notice`                                                     | Messages, e.g. about a lost connection                                                                     | `data-tone`: `info`, `warning`, `error`                                                 |
+| `bm-button`                                                     | Buttons                                                                                                    | `data-look`: `normal`, `primary`, `correct`, `wrong`                                    |
+| `bm-icon-button`                                                | Buttons that only consist of an icon                                                                       |                                                                                         |
+| `bm-field`, `bm-field-label`, `bm-input`                        | Input fields with their label                                                                              |                                                                                         |
+| `bm-number-field`, `bm-dropdown`, `bm-checkbox`                 | Special kinds of input fields                                                                              |                                                                                         |
 
 ### Lobby
 
 | Class                                                       | Element                                                       |
 | ----------------------------------------------------------- | ------------------------------------------------------------- |
-| `bm-lobby`                                                  | The whole view                                                |
+| `bm-lobby`                                                  | Main area with logo and description                           |
 | `bm-battle-logo`, `bm-battle-name`, `bm-battle-description` | About the battle. The name is only shown if there is no logo. |
 | `bm-join-code`                                              | Box with the join code, only for the host                     |
 
@@ -121,7 +122,7 @@ Data attributes in the last column only exist while they apply, e.g. `.bm-player
 | ------------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `bm-player-row`                      | All players                                | `data-crowded`: more than 8 players                                                                                                                |
 | `bm-player-tile`                     | One player                                 | `data-own`, `data-disconnected`, `data-file-missing`, `data-not-ready`, `data-ready`, `data-buzzed`, `data-answered`, `data-correct`, `data-wrong` |
-| `bm-host-tile`                       | The host, as seen by the players           |                                                                                                                                                    |
+| `bm-host-tile`                       | The host                                   | `data-own`                                                                                                                                         |
 | `bm-player-avatar`, `bm-avatar`      | Frame of the avatar, and the figure itself |                                                                                                                                                    |
 | `bm-player-plate`                    | The desk below the avatar                  |                                                                                                                                                    |
 | `bm-player-name`, `bm-player-status` | Name and state                             |                                                                                                                                                    |
@@ -129,27 +130,29 @@ Data attributes in the last column only exist while they apply, e.g. `.bm-player
 
 ### Game
 
-| Class                                                                    | Element                                                                         | Data attributes                                                                          |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `bm-announcement`                                                        | The announcement of a game                                                      |                                                                                          |
-| `bm-announcement-number`, `bm-announcement-line`, `bm-announcement-name` | Its parts, from top to bottom                                                   |                                                                                          |
-| `bm-round`, `bm-round-number`                                            | View of a round, and the text above it                                          |                                                                                          |
-| `bm-stage`, `bm-side`                                                    | Area above the players, and its right side                                      |                                                                                          |
-| `bm-question`                                                            | The question                                                                    |                                                                                          |
-| `bm-question-text`, `bm-question-image`                                  | Parts of the question                                                           | `data-long`: texts with more than 160 characters                                         |
-| `bm-clip`                                                                | Video or audio                                                                  | `data-kind`: `video`, `audio`; `data-playing`                                            |
-| `bm-clip-controls`, `bm-video-cover`, `bm-audio`                         | Controls of the host, black area instead of a stopped video, symbol of an audio |                                                                                          |
-| `bm-buzzer`                                                              | The buzzer                                                                      | `data-pressed`: pressed, but not confirmed yet; `data-buzzed`: this player was the first |
-| `bm-your-turn`                                                           | Message for the player who was the first                                        |                                                                                          |
-| `bm-host-solution`                                                       | Solution and hint, only for the host                                            |                                                                                          |
-| `bm-solution`                                                            | The solution after the round                                                    |                                                                                          |
-| `bm-answers`, `bm-answer`                                                | Answers of all players                                                          | `data-correct`, `data-wrong`                                                             |
+| Class                                                                    | Element                                                                                                             | Data attributes                                                                          |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `bm-announcement`                                                        | The announcement of a game                                                                                          |                                                                                          |
+| `bm-announcement-number`, `bm-announcement-line`, `bm-announcement-name` | Its parts, from top to bottom                                                                                       |                                                                                          |
+| `bm-intro`, `bm-intro-name`, `bm-intro-rules`                            | The explanation before the first round, with the name of the game and the box with the rules                        |                                                                                          |
+| `bm-round`, `bm-round-number`                                            | Main area of a round, and the line above it with game and round                                                     |                                                                                          |
+| `bm-stage`, `bm-side`                                                    | Everything below the top bar in all views from the Lobby on, and the area below the host with everything one can do |                                                                                          |
+| `bm-notes`                                                               | Area next to the tile of the host, only for the host                                                                |                                                                                          |
+| `bm-question`                                                            | The question                                                                                                        |                                                                                          |
+| `bm-question-text`, `bm-question-image`                                  | Parts of the question                                                                                               | `data-long`: texts with more than 160 characters                                         |
+| `bm-clip`                                                                | Video or audio                                                                                                      | `data-kind`: `video`, `audio`; `data-playing`                                            |
+| `bm-clip-controls`, `bm-video-cover`, `bm-audio`                         | Controls of the host, black area instead of a stopped video, symbol of an audio                                     |                                                                                          |
+| `bm-buzzer`                                                              | The buzzer                                                                                                          | `data-pressed`: pressed, but not confirmed yet; `data-buzzed`: this player was the first |
+| `bm-your-turn`                                                           | Message for the player who was the first                                                                            |                                                                                          |
+| `bm-host-solution`                                                       | Solution and hint, only for the host                                                                                |                                                                                          |
+| `bm-solution`                                                            | The solution after the round                                                                                        |                                                                                          |
+| `bm-answers`, `bm-answer`                                                | Answers of all players                                                                                              | `data-correct`, `data-wrong`                                                             |
 
 ### Results
 
 | Class                                  | Element                                 | Data attributes           |
 | -------------------------------------- | --------------------------------------- | ------------------------- |
-| `bm-game-results`, `bm-battle-results` | The whole view                          |                           |
+| `bm-game-results`, `bm-battle-results` | Main area                               |                           |
 | `bm-winner`                            | The large text with the winner          |                           |
 | `bm-standings`, `bm-standing`          | List of players                         | `data-own`, `data-winner` |
 | `bm-finished-game`                     | A game in the list of the BattleResults |                           |

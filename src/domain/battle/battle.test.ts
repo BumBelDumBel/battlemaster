@@ -31,7 +31,8 @@ function rules(games: number, rounds: number, changes: Partial<BattleRules> = {}
 /** Plays one game with one round, which is won by the given players. */
 function playGame(battle: Battle, battleRules: BattleRules, ...winners: string[]): Battle {
     const points = Object.fromEntries(winners.map((id) => [id, 1]));
-    return moveOn(finishRound(finishAnnouncement(battle), points), battleRules);
+    const firstRound = moveOn(finishAnnouncement(battle), battleRules);
+    return moveOn(finishRound(firstRound, points), battleRules);
 }
 
 describe('win conditions', () => {
@@ -93,6 +94,11 @@ describe('course of a battle', () => {
         expect(nextStep(battle, twoGames)).toBeNull();
 
         battle = finishAnnouncement(battle);
+        expect(battle.phase).toBe('intro');
+        expect(finishRound(battle, { a: 1 })).toBe(battle); // nothing is played yet
+        expect(nextStep(battle, twoGames)).toBe('startRound');
+        battle = moveOn(battle, twoGames);
+        expect(battle).toMatchObject({ phase: 'round', roundIndex: 0 });
         expect(moveOn(battle, twoGames)).toBe(battle); // the round is not finished yet
         battle = finishRound(battle, { a: 1 });
         expect(finishRound(battle, { a: 1 })).toBe(battle); // points are only given once
@@ -126,7 +132,12 @@ describe('course of a battle', () => {
         battle = playGame(moveOn(battle, linear), linear, 'a');
         expect(battle.battlePoints).toEqual({ a: 3, b: 0 });
         battle = playGame(moveOn(battle, linear), linear, 'b');
-        expect(battle).toMatchObject({ battlePoints: { a: 3, b: 3 }, tie: { scope: 'battle' } });
+        // The host gets to see the results of the last game before having to decide.
+        expect(battle).toMatchObject({ phase: 'gameResults', battlePoints: { a: 3, b: 3 }, tie: null });
+        expect(nextStep(battle, linear)).toBe('finishBattle');
+        battle = moveOn(battle, linear);
+        expect(battle).toMatchObject({ phase: 'gameResults', tie: { scope: 'battle' } });
+        expect(cancelTie(battle)).toMatchObject({ phase: 'gameResults', tie: null });
     });
 
     it('lets one tied player win the game', () => {
@@ -143,7 +154,9 @@ describe('course of a battle', () => {
         expect(battle.battlePoints).toEqual({ a: 1, b: 1 });
         battle = playGame(moveOn(battle, oneRound), oneRound, 'a', 'b');
         battle = resolveTie(battle, oneRound, ['a', 'b']);
-        expect(battle).toMatchObject({ battlePoints: { a: 3, b: 3 }, tie: { scope: 'battle' } });
+        expect(battle).toMatchObject({ phase: 'gameResults', battlePoints: { a: 3, b: 3 }, tie: null });
+        battle = moveOn(battle, oneRound);
+        expect(battle.tie).toMatchObject({ scope: 'battle' });
         expect(resolveTie(battle, oneRound, ['a', 'b'])).toMatchObject({
             phase: 'battleResults',
             winners: ['a', 'b'],

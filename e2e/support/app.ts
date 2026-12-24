@@ -140,6 +140,11 @@ export async function expectPoints(
         await expect(score('battlePoints')).toContainText(`${points.battle}Battle`);
 }
 
+/** Waits for the end of the announcement, and leaves the explanation of the game. */
+export async function startFirstRound(host: Page): Promise<void> {
+    await host.getByRole('button', { name: /^Start round/ }).click({ timeout: 20_000 });
+}
+
 /** Buzzes, and lets the host decide. */
 export async function buzz(host: Page, player: Page, verdict: 'Correct' | 'Wrong'): Promise<void> {
     await button(player, 'Buzz').click();

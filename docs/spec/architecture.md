@@ -71,9 +71,10 @@ A game module provides:
 | Player view of the state | Removes everything a player is not supposed to see yet |
 | Result of a round | Which players get how many round points, and how many a player can get at most per round (needed for `bestOf`) |
 | Module state | Optional, what has to be saved between rounds in the .bpg file |
+| Rules | Short texts that explain the game in the GameIntro |
 | React components | Player view, host view, and editors for settings, defaults and rounds |
 
-The battle itself takes care of everything that is the same for all games: announcement, player list, points, corrections, win conditions, ties, saving, connection and reconnecting.
+The battle itself takes care of everything that is the same for all games: announcement, intro, player list, points, corrections, win conditions, ties, saving, connection and reconnecting.
 
 ## Common widgets
 Games should rely on a common widgets library, which also helps with full skinning support. At least:

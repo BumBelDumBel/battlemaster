@@ -1,17 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { HostSession, HostState } from '@/application/hosting/HostSession.ts';
-import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { Button } from '../widgets/Button.tsx';
 import { Notice } from '../widgets/Notice.tsx';
-import { ConfirmDialog } from '../widgets/Popup.tsx';
 import { Lobby } from './Lobby.tsx';
 import styles from './Lobby.module.css';
 
 export function HostLobby({ session, state }: { session: HostSession; state: HostState }) {
     const t = useTexts();
-    const [removing, setRemoving] = useState<PlayerInfo | null>(null);
-    const { view, joinCode, joinCodeChanged, canStart, pings } = state;
+    const { view, joinCode, joinCodeChanged, canStart } = state;
     const { playersMin } = session.battle.battle;
 
     const hint = () => {
@@ -26,11 +23,7 @@ export function HostLobby({ session, state }: { session: HostSession; state: Hos
     };
 
     return (
-        <Lobby
-            view={view}
-            battle={session.battle}
-            host={{ pings, ...(!view.resumed && { onRemove: setRemoving }) }}
-        >
+        <Lobby view={view} battle={session.battle}>
             {joinCode === null ? (
                 <Notice tone="info">{t('lobby.creatingCode')}</Notice>
             ) : (
@@ -41,18 +34,6 @@ export function HostLobby({ session, state }: { session: HostSession; state: Hos
                 {view.resumed ? t('lobby.resume') : t('lobby.start')}
             </Button>
             <p className={styles.hint}>{hint()}</p>
-            {removing && (
-                <ConfirmDialog
-                    title={t('lobby.removeQuestion', { name: removing.name })}
-                    text={t('lobby.removeText')}
-                    confirmLabel={t('common.remove')}
-                    onConfirm={() => {
-                        session.removePlayer(removing.id);
-                        setRemoving(null);
-                    }}
-                    onCancel={() => setRemoving(null)}
-                />
-            )}
         </Lobby>
     );
 }

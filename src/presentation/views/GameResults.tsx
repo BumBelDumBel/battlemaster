@@ -5,6 +5,7 @@ import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useNames } from '../state/useNames.ts';
 import { PointButtons, type HostControls } from '../widgets/PlayerTile.tsx';
+import { Stage } from '../widgets/Stage.tsx';
 import { Standings } from '../widgets/Standings.tsx';
 import styles from './Results.module.css';
 
@@ -25,7 +26,10 @@ export function GameResults({ view, winCondition, onCorrect, children }: GameRes
     const left = view.game?.gamesLeft ?? 0;
     const values = { count: left };
     return (
-        <div className={`${styles.results} bm-game-results`}>
+        <Stage
+            className={`${styles.results} bm-game-results`}
+            side={<div className={styles.actions}>{children}</div>}
+        >
             {lastGame && (
                 <div className={styles.headline}>
                     <h2 className={`${styles.winner} bm-winner`}>
@@ -37,9 +41,11 @@ export function GameResults({ view, winCondition, onCorrect, children }: GameRes
                     <p className={styles.sub}>
                         {t('results.points', { count: lastGame.battlePoints })}
                         {' · '}
-                        {winCondition === 'playAll'
-                            ? t('results.left', values)
-                            : t('results.leftAtMost', values)}
+                        {left === 0
+                            ? t('results.noneLeft')
+                            : winCondition === 'playAll'
+                              ? t('results.left', values)
+                              : t('results.leftAtMost', values)}
                     </p>
                 </div>
             )}
@@ -56,8 +62,7 @@ export function GameResults({ view, winCondition, onCorrect, children }: GameRes
                     }
                 />
             </div>
-            <div className={styles.actions}>{children}</div>
-        </div>
+        </Stage>
     );
 }
 
@@ -71,7 +76,10 @@ export function BattleResults({ view, children }: BattleResultsProps) {
     const t = useTexts();
     const names = useNames(view.players);
     return (
-        <div className={`${styles.results} ${styles.final} bm-battle-results`}>
+        <Stage
+            className={`${styles.results} ${styles.final} bm-battle-results`}
+            side={<div className={styles.actions}>{children}</div>}
+        >
             <h2 className={`${styles.winner} ${styles.headline} bm-winner`}>
                 {t(view.winners.length === 1 ? 'results.battleWinner' : 'results.battleWinners', {
                     names: names(view.winners),
@@ -98,7 +106,6 @@ export function BattleResults({ view, children }: BattleResultsProps) {
                     </ol>
                 </section>
             </div>
-            <div className={styles.actions}>{children}</div>
-        </div>
+        </Stage>
     );
 }

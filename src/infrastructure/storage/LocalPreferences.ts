@@ -25,6 +25,15 @@ export class LocalPreferences implements Preferences {
         }
     }
 
+    #forget(key: string): void {
+        this.#fallback.delete(key);
+        try {
+            localStorage.removeItem(PREFIX + key);
+        } catch {
+            // See above.
+        }
+    }
+
     get username(): string | null {
         return usernameSchema.safeParse(this.#read('username')).data ?? null;
     }
@@ -46,6 +55,9 @@ export class LocalPreferences implements Preferences {
         return created;
     }
     remember(changes: Parameters<Preferences['remember']>[0]): void {
-        for (const [key, value] of Object.entries(changes)) this.#write(key, String(value));
+        for (const [key, value] of Object.entries(changes)) {
+            if (value === null) this.#forget(key);
+            else this.#write(key, String(value));
+        }
     }
 }
