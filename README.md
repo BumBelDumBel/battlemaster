@@ -45,4 +45,4 @@ Dependencies only point inwards. The linter enforces this.
 
 **Adding a game:** create a folder in `src/games` with a logic part (`GameLogic`, runs without React) and an interface part (`GameUi`, including its texts), join them with `defineGame`, and add the result to `registry.ts`. Nothing else has to change.
 
-More about: [skins](docs/skinning.md), [decisions that go beyond the specification](docs/decisions.md).
+More about: [architecture diagrams](docs/architecture-diagram.md), [skins](docs/skinning.md), [decisions that go beyond the specification](docs/decisions.md).
