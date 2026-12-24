@@ -1,0 +1,48 @@
+.editor {
+    display: grid;
+    gap: var(--bm-space-l);
+}
+
+.parts {
+    display: grid;
+    gap: var(--bm-space-m);
+}
+
+.part {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--bm-space-m);
+    padding: var(--bm-space-m);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface);
+}
+
+.partActions {
+    display: grid;
+    align-content: start;
+}
+
+.add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--bm-space-m);
+    padding-bottom: var(--bm-edge-depth);
+}
+
+.options {
+    display: grid;
+    gap: var(--bm-space-m);
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+    align-items: start;
+    gap: var(--bm-space-m);
+}
+
+.legend {
+    font-size: 1.5rem;
+}

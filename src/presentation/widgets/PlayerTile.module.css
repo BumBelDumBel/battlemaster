@@ -1,0 +1,200 @@
+.row {
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    gap: var(--bm-space-m);
+    width: 100%;
+}
+
+.tile {
+    --tile-color: var(--bm-color-border);
+    position: relative;
+    display: grid;
+    justify-items: center;
+    flex: 0 1 11.5rem;
+    min-width: 0;
+}
+
+/* Up to 8 tiles share one row. If there are more, they are smaller and wrap. */
+.row[data-crowded] {
+    flex-wrap: wrap;
+}
+
+.row[data-crowded] .tile {
+    flex-basis: 8.4rem;
+}
+
+@media (max-aspect-ratio: 13/10) {
+    .row {
+        flex-wrap: wrap;
+    }
+
+    .row .tile {
+        flex-basis: 8.4rem;
+    }
+}
+
+.avatar {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: end center;
+    width: 64%;
+    aspect-ratio: 1.12;
+    margin-bottom: -0.15rem;
+    border: var(--bm-border-width) solid var(--tile-color);
+    border-bottom: 0;
+    border-radius: var(--bm-radius-m) var(--bm-radius-m) 0 0;
+    background: var(--bm-color-surface);
+    overflow: hidden;
+    transition: border-color 150ms;
+}
+
+.figure {
+    width: 82%;
+    height: auto;
+    display: block;
+}
+
+/* The desk the player stands behind. */
+.plate {
+    display: grid;
+    gap: var(--bm-space-xs);
+    width: 100%;
+    padding: var(--bm-space-s) var(--bm-space-s) var(--bm-space-s);
+    border: var(--bm-border-width) solid var(--tile-color);
+    border-top-width: 0.3rem;
+    border-radius: var(--bm-radius-s) var(--bm-radius-s) var(--bm-radius-m) var(--bm-radius-m);
+    background: var(--bm-color-surface-raised);
+    box-shadow: var(--bm-shadow-raised);
+    text-align: center;
+    transition: border-color 150ms;
+}
+
+.name {
+    overflow: hidden;
+    font-weight: 700;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.points {
+    display: flex;
+    justify-content: center;
+    gap: var(--bm-space-s);
+}
+
+.score {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    padding: 0.1rem 0.2rem 0.2rem;
+    border-radius: var(--bm-radius-s);
+    background: var(--bm-color-surface-sunken);
+}
+
+.scoreValue {
+    font-family: var(--bm-font-display);
+    font-size: 1.65rem;
+    font-weight: var(--bm-font-weight-display);
+    line-height: 1.05;
+    white-space: nowrap;
+}
+
+.battleScore .scoreValue {
+    color: var(--bm-color-accent);
+}
+
+.scoreLabel {
+    color: var(--bm-color-text-muted);
+    font-size: 0.7rem;
+    line-height: 1.1;
+}
+
+.correction {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--bm-space-xs);
+    min-height: 1.3em;
+    color: var(--bm-color-text-muted);
+    font-size: 0.85rem;
+    line-height: 1.2;
+}
+
+.tile[data-own] {
+    --tile-color: var(--bm-color-own);
+}
+
+.tile[data-own] .name {
+    color: var(--bm-color-own);
+}
+
+.tile[data-ready] .status,
+.tile[data-correct] .status {
+    color: var(--bm-color-correct);
+}
+
+.tile[data-answered] {
+    --tile-color: var(--bm-color-text);
+}
+
+.tile[data-answered] .status {
+    color: var(--bm-color-text);
+}
+
+.tile[data-correct] {
+    --tile-color: var(--bm-color-correct);
+}
+
+.tile[data-wrong] {
+    --tile-color: var(--bm-color-wrong);
+}
+
+.tile[data-wrong] .status,
+.tile[data-disconnected] .status,
+.tile[data-file-missing] .status {
+    color: var(--bm-color-wrong);
+}
+
+.tile[data-buzzed] {
+    --tile-color: var(--bm-color-accent);
+    transform: translateY(-0.5rem);
+}
+
+.tile[data-buzzed] .plate {
+    background: var(--bm-color-accent);
+    color: var(--bm-color-accent-text);
+}
+
+.tile[data-buzzed] .name,
+.tile[data-buzzed] .status {
+    color: var(--bm-color-accent-text);
+}
+
+.tile[data-buzzed] .score {
+    color: var(--bm-color-text);
+}
+
+.tile[data-disconnected] .avatar {
+    filter: grayscale(1);
+    opacity: 0.45;
+}
+
+.remove {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+}
+
+.host {
+    width: var(--host-tile-width);
+}

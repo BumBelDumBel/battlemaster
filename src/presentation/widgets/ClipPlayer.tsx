@@ -1,0 +1,192 @@
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type SyntheticEvent } from 'react';
+import { CLIP_AT_START, clipPosition, type Clip, type ClipCommand } from '@/domain/media/clips.ts';
+import type { AssetSource } from '../gameModules/gameUi.ts';
+import { useTexts } from '../i18n/texts.ts';
+import { useAssetUrl } from '../state/useAssetUrl.ts';
+import { useVolume } from '../state/volume.ts';
+import { Button, IconButton } from './Button.tsx';
+import { Icon } from './Icon.tsx';
+import { AssetError } from './Question.tsx';
+import styles from './Question.module.css';
+
+/** Smaller differences are not worth an audible jump. */
+const TOLERATED_SECONDS = 0.3;
+
+interface ClipPlayerProps {
+    kind: 'video' | 'audio';
+    assets: AssetSource;
+    path: string;
+    clip: Clip | undefined;
+    /** Current time of the host in milliseconds. */
+    hostNow(): number;
+    /** Only for the host. Players have no controls. */
+    onCommand?: ((command: ClipCommand) => void) | undefined;
+}
+
+/** A video or audio that plays for everyone at the same time, controlled by the host. */
+export function ClipPlayer({
+    kind,
+    assets,
+    path,
+    clip = CLIP_AT_START,
+    hostNow,
+    onCommand,
+}: ClipPlayerProps) {
+    const t = useTexts();
+    const asset = useAssetUrl(assets, path);
+    const element = useRef<HTMLMediaElement>(null);
+    const setElement = useCallback((media: HTMLMediaElement | null) => {
+        element.current = media;
+    }, []);
+    const volume = useVolume((state) => state.volume);
+    const [wasRefused, setWasRefused] = useState(false);
+    /** A stopped clip must not offer to be played, as only the host decides about that. */
+    const isBlocked = wasRefused && clip.playing;
+    /** The start time of the clip that has been played until its end. */
+    const [endedSince, setEndedSince] = useState<number | null>(null);
+    const [time, setTime] = useState({ position: 0, duration: 0 });
+    const url = asset.status === 'loaded' ? asset.url : undefined;
+
+    /** Brings the element into the state that is dictated by the host. */
+    const synchronize = useEffectEvent(() => {
+        const media = element.current;
+        if (!media) return;
+        const position = clipPosition(clip, hostNow());
+        if (Math.abs(media.currentTime - position) > TOLERATED_SECONDS || position === 0) {
+            media.currentTime = position;
+        }
+        if (!clip.playing) {
+            media.pause();
+            return;
+        }
+        media.play().then(
+            () => setWasRefused(false),
+            (error: unknown) => {
+                // Browsers refuse sound until the user has clicked on the page once.
+                if (error instanceof DOMException && error.name === 'NotAllowedError') setWasRefused(true);
+            },
+        );
+    });
+
+    useEffect(() => synchronize(), [url, clip.playing, clip.position, clip.since]);
+
+    useEffect(() => {
+        if (element.current) element.current.volume = volume;
+    }, [url, volume]);
+
+    if (asset.status === 'failed') return <AssetError path={path} />;
+
+    const isVisiblyPlaying = clip.playing && endedSince !== clip.since && !isBlocked;
+    const showTime = ({ currentTarget: media }: SyntheticEvent<HTMLMediaElement>) =>
+        setTime({
+            position: media.currentTime,
+            duration: Number.isFinite(media.duration) ? media.duration : 0,
+        });
+    const events = {
+        // The file might need some time to load while the clip is already running for the others.
+        onLoadedMetadata: (event: SyntheticEvent<HTMLMediaElement>) => {
+            showTime(event);
+            synchronizeAfterLoading();
+        },
+        onTimeUpdate: showTime,
+        onEnded: () => {
+            setEndedSince(clip.since);
+            if (clip.playing) onCommand?.('ended');
+        },
+    };
+    // Effect events may only be called by effects, but the reason here is the same.
+    const synchronizeAfterLoading = () => {
+        const media = element.current;
+        if (media && clip.playing) media.currentTime = clipPosition(clip, hostNow());
+    };
+    const activate = () => {
+        element.current?.play().then(
+            () => {
+                synchronizeAfterLoading();
+                setWasRefused(false);
+            },
+            // Still refused, or stopped by the host in the meantime.
+            () => undefined,
+        );
+    };
+
+    return (
+        <div
+            className={`${styles.clip} bm-clip`}
+            data-kind={kind}
+            data-playing={isVisiblyPlaying || undefined}
+        >
+            {kind === 'video' ? (
+                <div className={styles.screen}>
+                    <video
+                        ref={setElement}
+                        src={url}
+                        preload="auto"
+                        playsInline
+                        disablePictureInPicture
+                        disableRemotePlayback
+                        {...events}
+                    />
+                    {!onCommand && !isVisiblyPlaying && (
+                        <div className={`${styles.cover} bm-video-cover`} data-testid="video-cover" />
+                    )}
+                    {isBlocked && (
+                        <div className={styles.activate}>
+                            <ActivateSound onClick={activate} />
+                        </div>
+                    )}
+                </div>
+            ) : (
+                <>
+                    <audio ref={setElement} src={url} preload="auto" {...events} />
+                    <div className={`${styles.speaker} bm-audio`}>
+                        <Icon name="audio" />
+                    </div>
+                    {isBlocked ? (
+                        <ActivateSound onClick={activate} />
+                    ) : (
+                        <p className={styles.clipState}>
+                            {isVisiblyPlaying ? t('media.playing') : t('media.notPlaying')}
+                        </p>
+                    )}
+                </>
+            )}
+            {onCommand && (
+                <div className={`${styles.controls} bm-clip-controls`}>
+                    {clip.playing ? (
+                        <IconButton icon="stop" label={t('media.stop')} onClick={() => onCommand('stop')} />
+                    ) : (
+                        <IconButton icon="play" label={t('media.play')} onClick={() => onCommand('play')} />
+                    )}
+                    <IconButton
+                        icon="restart"
+                        label={t('media.restart')}
+                        onClick={() => onCommand('restart')}
+                    />
+                    <progress
+                        value={Math.min(time.position, time.duration)}
+                        max={time.duration || 1}
+                        aria-label={t('media.position')}
+                    />
+                    <span className={styles.time}>
+                        {formatTime(time.position)} / {formatTime(time.duration)}
+                    </span>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function ActivateSound({ onClick }: { onClick(): void }) {
+    const t = useTexts();
+    return (
+        <Button look="primary" icon="volume" onClick={onClick}>
+            {t('media.activateSound')}
+        </Button>
+    );
+}
+
+function formatTime(seconds: number): string {
+    const whole = Math.floor(seconds);
+    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}

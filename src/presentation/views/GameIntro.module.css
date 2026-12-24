@@ -1,0 +1,59 @@
+.intro {
+    justify-content: safe center;
+    gap: var(--bm-space-xl);
+    padding: var(--bm-space-l);
+}
+
+.heading {
+    display: grid;
+    gap: var(--bm-space-s);
+    text-align: center;
+}
+
+.number {
+    color: var(--bm-color-accent);
+    font-family: var(--bm-font-display);
+    font-size: 1.8rem;
+    font-weight: var(--bm-font-weight-display);
+    line-height: 1;
+    text-transform: var(--bm-text-transform-display);
+}
+
+.name {
+    font-size: clamp(2.4rem, 7cqw, 5rem);
+    overflow-wrap: anywhere;
+}
+
+.resumed {
+    color: var(--bm-color-text-muted);
+    font-size: 1.25rem;
+}
+
+.rules {
+    display: grid;
+    gap: var(--bm-space-m);
+    width: min(46rem, 100%);
+    margin: 0 auto;
+    padding: var(--bm-space-l) var(--bm-space-xl);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-l);
+    background: var(--bm-color-surface);
+    box-shadow: var(--bm-shadow-raised);
+    font-size: 1.3rem;
+    line-height: 1.35;
+}
+
+.rules li {
+    padding-left: var(--bm-space-l);
+    border-left: 0.25rem solid var(--bm-color-accent);
+    text-wrap: pretty;
+}
+
+.actions {
+    display: grid;
+    flex: 1;
+    align-content: center;
+    gap: var(--bm-space-m);
+    color: var(--bm-color-text-muted);
+    text-align: center;
+}

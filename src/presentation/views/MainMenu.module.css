@@ -1,0 +1,99 @@
+.menu {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    min-height: 100%;
+    padding: var(--bm-space-xl);
+}
+
+.center {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: var(--bm-space-xl);
+}
+
+.heading {
+    text-align: center;
+}
+
+.title {
+    color: var(--bm-color-accent);
+    font-size: clamp(4rem, 13vw, 10rem);
+    font-weight: 900;
+    line-height: 0.85;
+}
+
+.subtitle {
+    margin-top: var(--bm-space-m);
+    color: var(--bm-color-text-muted);
+    font-size: 1.25rem;
+}
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--bm-space-l);
+    width: 100%;
+}
+
+.choice {
+    display: grid;
+    align-content: end;
+    gap: var(--bm-space-xs);
+    flex: 0 1 19rem;
+    min-height: 11rem;
+    padding: var(--bm-space-l);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-top: 0.35rem solid var(--bm-color-text-muted);
+    border-radius: var(--bm-radius-l);
+    background: var(--bm-color-surface);
+    box-shadow:
+        0 0.45rem 0 var(--bm-color-surface-sunken),
+        var(--bm-shadow-raised);
+    text-align: left;
+    cursor: pointer;
+    transition:
+        transform 120ms,
+        border-color 120ms;
+}
+
+.choice:hover,
+.choice:focus-visible {
+    border-color: var(--bm-color-accent);
+    transform: translateY(-0.35rem);
+}
+
+.choice:active {
+    transform: translateY(0.2rem);
+}
+
+.choice[data-main] {
+    border-color: var(--bm-color-accent);
+    background: var(--bm-color-accent);
+    color: var(--bm-color-accent-text);
+}
+
+.choiceTitle {
+    font-family: var(--bm-font-display);
+    font-size: 3.4rem;
+    font-weight: var(--bm-font-weight-display);
+    line-height: 0.9;
+    text-transform: var(--bm-text-transform-display);
+}
+
+.choiceHint {
+    color: var(--bm-color-text-muted);
+}
+
+.choice[data-main] .choiceHint {
+    color: inherit;
+}
+
+.footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--bm-space-m);
+    padding-bottom: var(--bm-edge-depth);
+}

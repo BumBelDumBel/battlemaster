@@ -1,0 +1,6 @@
+.candidates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--bm-space-m);
+    padding-bottom: var(--bm-edge-depth);
+}

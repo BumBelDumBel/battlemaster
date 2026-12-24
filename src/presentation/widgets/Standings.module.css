@@ -1,0 +1,58 @@
+.standings {
+    display: grid;
+    gap: var(--bm-space-s);
+    width: 100%;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 2.6rem 2.4rem 1fr auto auto;
+    align-items: center;
+    gap: var(--bm-space-m);
+    padding: var(--bm-space-s) var(--bm-space-m);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface);
+}
+
+.row[data-own] {
+    border-color: var(--bm-color-own);
+}
+
+.row[data-winner] {
+    border-color: var(--bm-color-accent);
+}
+
+.place,
+.points {
+    font-family: var(--bm-font-display);
+    font-size: 1.8rem;
+    font-weight: var(--bm-font-weight-display);
+    line-height: 1;
+}
+
+.place {
+    color: var(--bm-color-text-muted);
+}
+
+.points {
+    min-width: 2.5rem;
+    color: var(--bm-color-accent);
+    text-align: right;
+}
+
+.name {
+    overflow: hidden;
+    font-size: 1.2rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.avatar {
+    width: 2.4rem;
+}
+
+.controls {
+    display: flex;
+}

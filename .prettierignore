@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-e2e
+package-lock.json
+playwright-report
+test-results
+SPEC.md
+docs/spec

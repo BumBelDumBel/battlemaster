@@ -1,0 +1,32 @@
+.notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--bm-space-s) var(--bm-space-m);
+    padding: var(--bm-space-s) var(--bm-space-m);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-left-width: 0.4rem;
+    border-radius: var(--bm-radius-s);
+    background: var(--bm-color-surface-raised);
+}
+
+.notice > :nth-child(2) {
+    flex: 1;
+    min-width: 12rem;
+}
+
+.notice[data-tone='error'] {
+    border-color: var(--bm-color-wrong);
+}
+
+.notice[data-tone='warning'] {
+    border-color: var(--bm-color-accent);
+}
+
+.notice[data-tone='error'] > svg {
+    color: var(--bm-color-wrong);
+}
+
+.notice[data-tone='warning'] > svg {
+    color: var(--bm-color-accent);
+}

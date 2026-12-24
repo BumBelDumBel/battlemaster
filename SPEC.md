@@ -42,6 +42,8 @@ If several players are tied for first place when a game or the battle ends, the 
 - pick one of the tied players as winner (e.g. after a spoken tie-break question), or
 - let all tied players win. For a game, each of them gets the full battle points. For the battle, they are all shown as winners.
 
+If the battle ends with a tie, the GameResults of the last game are shown first. The host is only asked after clicking on "Finish battle".
+
 ### Battle points
 - `constant`: every game gives 1 battle point.
 - `linear`: the first game gives 1 battle point, the second 2, the third 3, and so on.
@@ -83,15 +85,17 @@ stateDiagram
 
     state BattleLoop {
         [*] --> GameAnnouncement
-        GameAnnouncement --> GameInternalLogic
+        GameAnnouncement --> GameIntro
+        GameIntro --> GameInternalLogic: host starts the round
         state GameInternalLogic {
             [*] --> [*]
         }
         state post_game <<choice>>
         GameInternalLogic --> post_game: Game finished, winner declared
-        post_game --> GameResults: There will be a next game
+        post_game --> GameResults: There will be a next game, or the battle is tied
         GameResults --> GameAnnouncement: host starts next game
-        post_game --> [*]: Battle ending condition met
+        post_game --> [*]: Battle ending condition met, clear winner
+        GameResults --> [*]: host finishes a tied battle
     }
 
     BattleLoop --> MainMenu: leave battle
@@ -108,7 +112,8 @@ Here is a brief overview of what all states do:
 - **ConnectPopup** asks the player to enter a code to join a battle. Then joins said battle and moves the player into the lobby, or straight back into the battle if it is already running.
 - **Lobby** is where players assemble until the host starts the battle. Players load the .battle file locally themselves.
 - **BattleLoop** is the battle continually moving through the games that are to be played.
-- **GameAnnouncement** is a transitional state, in which an animation is played showing the number and name of the game, which then automatically moves on to the game.
+- **GameAnnouncement** is a transitional state, in which an animation is played showing the number and name of the game, which then automatically moves on to the intro of the game.
+- **GameIntro** gives the host time to explain the rules before anyone sees the first question. It shows the rules of the game, how it is won, and the battle points it gives. It is the same for all games, and only moves on when the host starts the round.
 - **GameInternalLogic** is the logic and the related views of the game itself. As these are different depending on the game being played, this is just a placeholder.
 - **GameResults** is a results screen being shown in between games. It shows current standings, and the amount of games left to play. It is also used as a break when players request it, because it only moves on once the host decides to go to the next game.
 - **BattleResults** shows a summary of all games played, and the final winner of the battle.
@@ -123,7 +128,8 @@ In a lot of views, you will see a top bar. This bar contains from left to right:
 
 - The volume slider controls the volume of video and audio in questions, only for the local user. The value is remembered in the browser.
 - The settings button currently does nothing.
-- During a battle, the bar also shows the ping the player has to the host (for the host nothing is shown).
+- After the lobby, the bar is hidden for host and players. It appears when the mouse is moved to the upper edge of the screen, like a hidden taskbar.
+- From the lobby on, the ping the player has to the host is shown in the upper right corner of the screen, small and independent of the bar (for the host nothing is shown).
 
 ### Popups
 - **InitialPopup**: a username has 1 to 20 characters, surrounding spaces are removed.
@@ -168,6 +174,8 @@ The creator view is quite simple: on the left is a column containing general set
 ### In game
 ![](docs/ingame.png)
 
+Host and players are visible for everyone in all views from the lobby up to the BattleResults, always in the same place: the host on the right, the players at the bottom. The host also sees their own tile. This is where the webcams will be later on.
+
 There is a lot missing in this image. Everything specific to the question-answer game is described in [its own file](docs/spec/simple-question-answer.md). For all games:
 
 - Every player has a tile with avatar, name, round points and battle points. The own tile is recognizable.
@@ -180,6 +188,7 @@ There is a lot missing in this image. Everything specific to the question-answer
   - For the host, it ends the session for everyone. The progress is saved and the battle can be resumed later.
 
 ### GameResults
+- Is not shown after the last game, unless the battle is tied.
 - Shows who won the last game, the battle points of all players, and the number of games left to play. With `firstToReach` or `bestOf`, this is the maximum number of games left.
 - Only the host can move on to the next game.
 
@@ -190,7 +199,7 @@ There is a lot missing in this image. Everything specific to the question-answer
 ## Requirements
 - A battle consists of one host and an arbitrary number of players (games might be limited by player count). There is no fixed upper limit in the app, but it is designed and tested for up to 8 players.
 - A battle saves its progress regularly into a .bpg (battle progress) file on the host's computer. The battle can be restored from said file in the HostPopup.
-- Users can reconnect to a running battle, using the same code they used to connect initially.
+- Users can reconnect to a running battle, using the same code they used to connect initially. The code is remembered in the browser of the player until the battle is over.
 - Only players who were part of the battle when it started can reconnect. Nobody can join later.
 - If a player disconnects, the battle continues. The player keeps their points, and the host can wait for them before moving on.
 - Usernames are unique within a battle (ignoring upper and lower case).
@@ -213,7 +222,7 @@ In all browsers, the progress is also saved as a backup in the browser storage o
 
 Progress is saved when the battle starts, after each finished round and game, after each score correction, and when the battle ends. If writing the file fails, the host sees a warning, the battle continues, and the backup is still written.
 
-A resumed battle continues at the start of the round that was interrupted. Points of all finished rounds are kept. If the battle was interrupted on a GameResults screen, it continues there.
+A resumed battle continues at the start of the round that was interrupted, after the announcement and intro of the game. Points of all finished rounds are kept. If the battle was interrupted on a GameResults screen, it continues there.
 
 ## First Game
 The first game to be implemented is a simple question-answer game. The host asks a question and players answer, either by buzzer, by typing or by estimating a number. See [docs/spec/simple-question-answer.md](docs/spec/simple-question-answer.md).
@@ -234,7 +243,7 @@ These things will be implemented at a later date, but it might be helpful to kee
 These details are easy to overlook or could be mistaken for an oversight. They are intended.
 
 1. The username is remembered, and the InitialPopup is skipped from the second visit on.
-2. The first round starts by itself after the announcement. All further rounds are started by the host.
+2. Only the announcement ends by itself. All rounds, including the first one, are started by the host.
 3. A logged in answer cannot be changed anymore, and answers that were typed but not logged in do not count.
 4. "Stop" on a video or audio keeps the position, "play" continues from there, "restart" begins from the start.
 5. The unit dropdown of estimation questions does not preselect the unit of the solution, as this would be a hint.

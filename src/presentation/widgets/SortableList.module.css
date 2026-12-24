@@ -1,0 +1,55 @@
+.item {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    border: var(--bm-border-width) solid transparent;
+    border-radius: var(--bm-radius-s);
+}
+
+.item[data-selected] {
+    border-color: var(--bm-color-accent);
+    background: var(--bm-color-surface-raised);
+}
+
+.item[data-dragged] {
+    opacity: 0.4;
+}
+
+/* Shows where the dragged item will be inserted. */
+.item[data-target='before']::before,
+.item[data-target='after']::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 0.2rem;
+    border-radius: 1rem;
+    background: var(--bm-color-accent);
+}
+
+.item[data-target='before']::before {
+    top: -0.2rem;
+}
+
+.item[data-target='after']::after {
+    bottom: -0.2rem;
+}
+
+.button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--bm-space-s);
+    min-width: 0;
+    min-height: 2.4rem;
+    padding: var(--bm-space-xs) var(--bm-space-s);
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+.button:hover {
+    background: var(--bm-color-surface-raised);
+}

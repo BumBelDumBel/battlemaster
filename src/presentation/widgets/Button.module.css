@@ -1,0 +1,95 @@
+.button {
+    --edge: var(--bm-color-surface-sunken);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--bm-space-s);
+    min-height: 2.5rem;
+    padding: 0.35rem var(--bm-space-l);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface-raised);
+    box-shadow: 0 var(--bm-edge-depth) 0 var(--edge);
+    color: var(--bm-color-text);
+    font-weight: 600;
+    line-height: 1.15;
+    cursor: pointer;
+    transition:
+        transform 80ms,
+        box-shadow 80ms,
+        filter 120ms;
+}
+
+.button:hover:not(:disabled) {
+    filter: brightness(1.12);
+}
+
+.button:active:not(:disabled) {
+    transform: translateY(var(--bm-edge-depth));
+    box-shadow: 0 0 0 var(--edge);
+}
+
+.button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.primary {
+    --edge: var(--bm-color-accent-edge);
+    border-color: var(--bm-color-accent);
+    background: var(--bm-color-accent);
+    color: var(--bm-color-accent-text);
+}
+
+.correct {
+    --edge: var(--bm-color-correct-edge);
+    border-color: var(--bm-color-correct);
+    background: var(--bm-color-correct);
+    color: var(--bm-color-correct-text);
+}
+
+.wrong {
+    --edge: var(--bm-color-wrong-edge);
+    border-color: var(--bm-color-wrong);
+    background: var(--bm-color-wrong);
+    color: var(--bm-color-wrong-text);
+}
+
+.large {
+    min-height: 3.6rem;
+    font-family: var(--bm-font-display);
+    font-size: 1.7rem;
+    font-weight: var(--bm-font-weight-display);
+    letter-spacing: var(--bm-letter-spacing-display);
+    text-transform: var(--bm-text-transform-display);
+}
+
+.icon {
+    display: inline-grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: var(--bm-radius-s);
+    background: transparent;
+    color: var(--bm-color-text-muted);
+    cursor: pointer;
+}
+
+.icon:hover:not(:disabled) {
+    background: var(--bm-color-surface-raised);
+    color: var(--bm-color-text);
+}
+
+.icon:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.small {
+    width: 1.55rem;
+    height: 1.55rem;
+    font-size: 0.8rem;
+}

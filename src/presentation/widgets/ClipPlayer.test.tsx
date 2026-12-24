@@ -1,0 +1,93 @@
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import type { Clip } from '@/domain/media/clips.ts';
+import { render } from '@/testing/render.tsx';
+import { ClipPlayer } from './ClipPlayer.tsx';
+
+const assets = { load: () => Promise.resolve(new Blob(['video'])) };
+const stopped: Clip = { playing: false, position: 0, since: 0 };
+const playing: Clip = { playing: true, position: 2, since: 1000 };
+
+let play: Mock<() => Promise<void>>;
+let pause: Mock<() => void>;
+
+beforeEach(() => {
+    // jsdom cannot play anything.
+    play = vi.fn(() => Promise.resolve());
+    pause = vi.fn();
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(play);
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(pause);
+    URL.createObjectURL = () => 'blob:test';
+    URL.revokeObjectURL = () => undefined;
+});
+afterEach(() => vi.restoreAllMocks());
+
+async function show(clip: Clip, onCommand?: () => void) {
+    const element = (current: Clip) => (
+        <ClipPlayer
+            kind="video"
+            assets={assets}
+            path="clip.mp4"
+            clip={current}
+            hostNow={() => 4000}
+            onCommand={onCommand}
+        />
+    );
+    const { container, rerender } = render(element(clip));
+    await act(async () => {
+        await Promise.resolve();
+    });
+    const video = container.querySelector('video');
+    if (!video) throw new Error('There is no video');
+    const change = async (next: Clip) => {
+        await act(async () => {
+            rerender(element(next));
+            await Promise.resolve();
+        });
+    };
+    return { video, change };
+}
+
+describe('ClipPlayer', () => {
+    it('hides a stopped video from players', async () => {
+        const { change } = await show(stopped);
+        expect(screen.getByTestId('video-cover')).toBeInTheDocument();
+        await change(playing);
+        expect(screen.queryByTestId('video-cover')).not.toBeInTheDocument();
+    });
+
+    it('starts at the position the host has reached in the meantime', async () => {
+        const { video, change } = await show(stopped);
+        await change(playing);
+        expect(play).toHaveBeenCalled();
+        // It has been playing for 3 of the 4 seconds, and started 2 seconds into the clip.
+        expect(video.currentTime).toBeCloseTo(5);
+    });
+
+    it('offers a button if the browser refuses to play sound', async () => {
+        play.mockRejectedValue(new DOMException('No click yet', 'NotAllowedError'));
+        await show(playing);
+        const activate = await screen.findByRole('button', { name: 'Activate sound' });
+        play.mockResolvedValue();
+        await userEvent.click(activate);
+        expect(screen.queryByRole('button', { name: 'Activate sound' })).not.toBeInTheDocument();
+    });
+
+    it('does not offer to play a clip that the host has stopped', async () => {
+        play.mockRejectedValue(new DOMException('No click yet', 'NotAllowedError'));
+        const { change } = await show(playing);
+        await screen.findByRole('button', { name: 'Activate sound' });
+        await change({ playing: false, position: 3, since: 2000 });
+        expect(screen.queryByRole('button', { name: 'Activate sound' })).not.toBeInTheDocument();
+        expect(screen.getByTestId('video-cover')).toBeInTheDocument();
+    });
+
+    it('has controls for the host only', async () => {
+        const onCommand = vi.fn();
+        await show(stopped, onCommand);
+        expect(screen.queryByTestId('video-cover')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Play' }));
+        expect(onCommand).toHaveBeenCalledWith('play');
+    });
+});

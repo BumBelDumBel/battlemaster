@@ -1,0 +1,94 @@
+.bar {
+    display: flex;
+    align-items: center;
+    gap: var(--bm-space-m);
+    min-height: 3.2rem;
+    padding: var(--bm-space-xs) var(--bm-space-l);
+    border-bottom: var(--bm-border-width) solid var(--bm-color-border);
+    background: var(--bm-color-surface);
+}
+
+.back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--bm-space-xs);
+    padding: var(--bm-space-xs) var(--bm-space-m) var(--bm-space-xs) 0;
+    border: 0;
+    border-right: var(--bm-border-width) solid var(--bm-color-border);
+    background: none;
+    color: var(--bm-color-text-muted);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.back:hover {
+    color: var(--bm-color-text);
+}
+
+.title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 1.6rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.extra {
+    display: flex;
+    align-items: center;
+    gap: var(--bm-space-m);
+    flex: none;
+}
+
+.volume {
+    display: flex;
+    align-items: center;
+    gap: var(--bm-space-s);
+    color: var(--bm-color-text-muted);
+}
+
+.volume input {
+    width: 9rem;
+    accent-color: var(--bm-color-accent);
+}
+
+/* The upper edge of the screen, which reveals the bar. The bar itself lies on top of everything else. */
+.edge {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 5;
+    height: 0.8rem;
+}
+
+/* A hint that there is something to pull out. */
+.edge::before {
+    content: '';
+    position: absolute;
+    top: 0.2rem;
+    left: 50%;
+    width: 4rem;
+    height: 0.2rem;
+    border-radius: 0.1rem;
+    background: var(--bm-color-border);
+    transform: translateX(-50%);
+}
+
+.edge .bar {
+    position: absolute;
+    inset: 0 0 auto;
+    box-shadow: var(--bm-shadow-raised);
+    /* Skins may use a translucent surface. */
+    backdrop-filter: blur(1rem);
+    transform: translateY(-110%);
+    /* Leaving the bar for a moment does not hide it yet. */
+    transition: transform 200ms ease-in 350ms;
+}
+
+/* `:active` keeps it open while dragging the volume, even if the mouse leaves the bar. */
+.edge:hover .bar,
+.edge:active .bar,
+.edge:has(:focus-visible) .bar {
+    transform: none;
+    transition: transform 150ms ease-out;
+}

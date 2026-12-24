@@ -1,0 +1,74 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    /* Everything is measured in rem, so the whole app grows and shrinks with the window. */
+    font-size: clamp(13px, calc(4px + min(0.8vw, 1.42vh)), 38px);
+    color-scheme: dark;
+}
+
+body {
+    margin: 0;
+    background: var(--bm-color-background);
+    color: var(--bm-color-text);
+    font-family: var(--bm-font-body);
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+#root {
+    height: 100dvh;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    font-family: var(--bm-font-display);
+    font-weight: var(--bm-font-weight-display);
+    letter-spacing: var(--bm-letter-spacing-display);
+    line-height: 1.05;
+    text-transform: var(--bm-text-transform-display);
+    text-wrap: balance;
+}
+
+p,
+ul,
+ol {
+    margin: 0;
+}
+
+ul,
+ol {
+    padding: 0;
+    list-style: none;
+}
+
+button,
+input,
+textarea,
+select {
+    font: inherit;
+    color: inherit;
+}
+
+:focus-visible {
+    outline: 0.16rem solid var(--bm-color-focus);
+    outline-offset: 0.16rem;
+}
+
+::selection {
+    background: var(--bm-color-accent);
+    color: var(--bm-color-accent-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms;
+    }
+}

@@ -1,0 +1,179 @@
+# Skins
+
+A skin changes the look of a battle. It is a single file named `skin.css` at the root of a `.battle` file, and is active for everyone from the Lobby up to and including the BattleResults. The main menu and the Creator always keep the default look.
+
+A complete example is in [examples/example-battle/skin.css](../examples/example-battle/skin.css). The background image and the logo of a battle do not need a skin, they are chosen in the Creator.
+
+## Adding a skin to a battle
+
+1. Write a `skin.css`.
+2. In the Creator, open **General settings** and choose **Import skin.css**. Then save.
+3. If the skin uses files such as fonts or images, put them into the `assets` folder at the root of the `.battle` file. It is a normal zip file, but the Creator cannot do this step yet. Files that are used by the skin are kept when the battle is saved again.
+
+To try out a skin quickly, host the battle, and edit the styles with the developer tools of the browser.
+
+## Rules
+
+- **Your styles always win.** The styles of the app are in a cascade layer (`bm-app`), and those of a skin are not. A simple `.bm-question { ... }` is enough, `!important` is not necessary.
+- **Only use what is listed here.** Classes that do not start with `bm-` change with every version of the app.
+- **Files:** `url(assets/...)` refers to the `assets` folder at the root of the `.battle` file. `data:` addresses also work.
+- **Nothing is loaded from the internet.** Other addresses and `@import` are removed, and are additionally blocked by the browser. Fonts have to be part of the battle.
+- **Sizes** should be in `rem`. One `rem` grows and shrinks with the window, so the layout looks the same on every 16:9 screen.
+- Do not hide or cover anything that is needed for playing, and check the skin with 8 players.
+
+## Variables
+
+Many skins only need to change these. The defaults are in [variables.css](../src/presentation/styles/variables.css).
+
+```css
+:root {
+    --bm-color-background: #1d0f08;
+    --bm-color-accent: #e8a33d;
+    --bm-font-display: 'Papyrus', serif;
+}
+```
+
+### Colors
+
+| Variable                                                                                           | Used for                                                                      |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `--bm-color-background`                                                                            | Background of the page                                                        |
+| `--bm-color-backdrop-light`, `--bm-color-backdrop-glow`                                            | Spotlights and glow in front of the background. `transparent` turns them off. |
+| `--bm-color-surface`                                                                               | Question, popups, top bar                                                     |
+| `--bm-color-surface-raised`                                                                        | Buttons and the desks of the players                                          |
+| `--bm-color-surface-sunken`                                                                        | Input fields and points                                                       |
+| `--bm-color-overlay`                                                                               | Darkens everything behind a popup                                             |
+| `--bm-color-border`                                                                                | Borders and dividers                                                          |
+| `--bm-color-text`, `--bm-color-text-muted`                                                         | Normal and less important text                                                |
+| `--bm-color-accent`                                                                                | The most important color: main buttons, solution, winners, whoever has buzzed |
+| `--bm-color-accent-text`, `--bm-color-accent-edge`                                                 | Text on the accent color, and the lower edge of such buttons                  |
+| `--bm-color-own`                                                                                   | The own tile                                                                  |
+| `--bm-color-correct`, `--bm-color-correct-text`, `--bm-color-correct-edge`                         | Correct answers                                                               |
+| `--bm-color-wrong`, `--bm-color-wrong-text`, `--bm-color-wrong-edge`                               | Wrong answers and errors                                                      |
+| `--bm-color-buzzer`, `--bm-color-buzzer-light`, `--bm-color-buzzer-edge`, `--bm-color-buzzer-text` | The buzzer: surface, reflection, lower edge, text                             |
+| `--bm-color-focus`                                                                                 | Outline of the element that is focused by keyboard                            |
+| `--bm-color-avatar-1` to `--bm-color-avatar-8`, `--bm-color-avatar-host`                           | Avatars, by position of the player. They repeat after 8 players.              |
+
+### Fonts
+
+| Variable                                                     | Used for                                                                  |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `--bm-font-display`, `--bm-font-weight-display`              | Titles, points, large buttons                                             |
+| `--bm-letter-spacing-display`, `--bm-text-transform-display` | The same. Use `none` as text transform to get rid of the capital letters. |
+| `--bm-font-body`                                             | Everything else, including the question                                   |
+
+An own font is added like this:
+
+```css
+@font-face {
+    font-family: 'Runes';
+    src: url('assets/runes.woff2');
+}
+```
+
+### Spacing, borders and shadows
+
+| Variable                                                                         | Used for                                                        |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `--bm-space-xs`, `--bm-space-s`, `--bm-space-m`, `--bm-space-l`, `--bm-space-xl` | All spacings                                                    |
+| `--bm-border-width`                                                              | All borders                                                     |
+| `--bm-radius-s`, `--bm-radius-m`, `--bm-radius-l`                                | Rounded corners: fields; buttons and tiles; question and popups |
+| `--bm-edge-depth`                                                                | Height of the lower edge of buttons                             |
+| `--bm-shadow-raised`, `--bm-shadow-popup`                                        | Shadows                                                         |
+
+### Images
+
+| Variable                 | Used for                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `--bm-battle-background` | The background image. The app sets it to the one that was chosen in the Creator, but a skin can override it. |
+| `--bm-background-dim`    | Color in front of the background image, so that texts stay readable                                          |
+
+## Class names
+
+Data attributes in the last column only exist while they apply, e.g. `.bm-player-tile[data-buzzed]`.
+
+### Everywhere
+
+| Class                                                           | Element                                                                                                    | Data attributes                                                                         |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `bm-app`                                                        | The whole app                                                                                              |                                                                                         |
+| `bm-background`                                                 | Background behind everything                                                                               |                                                                                         |
+| `bm-battle`                                                     | Everything from the Lobby to the BattleResults                                                             | `data-phase`: `lobby`, `announcement`, `intro`, `round`, `gameResults`, `battleResults` |
+| `bm-top-bar`, `bm-top-bar-title`, `bm-back-button`, `bm-volume` | Top bar and its parts. After the Lobby, it only appears when the mouse is at the upper edge of the screen. |                                                                                         |
+| `bm-ping`                                                       | The ping in the upper right corner, only for players                                                       |                                                                                         |
+| `bm-popup`, `bm-popup-title`                                    | Popups                                                                                                     |                                                                                         |
+| `bm-notice`                                                     | Messages, e.g. about a lost connection                                                                     | `data-tone`: `info`, `warning`, `error`                                                 |
+| `bm-button`                                                     | Buttons                                                                                                    | `data-look`: `normal`, `primary`, `correct`, `wrong`                                    |
+| `bm-icon-button`                                                | Buttons that only consist of an icon                                                                       |                                                                                         |
+| `bm-field`, `bm-field-label`, `bm-input`                        | Input fields with their label                                                                              |                                                                                         |
+| `bm-number-field`, `bm-dropdown`, `bm-checkbox`                 | Special kinds of input fields                                                                              |                                                                                         |
+
+### Lobby
+
+| Class                                                       | Element                                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------- |
+| `bm-lobby`                                                  | Main area with logo and description                           |
+| `bm-battle-logo`, `bm-battle-name`, `bm-battle-description` | About the battle. The name is only shown if there is no logo. |
+| `bm-join-code`                                              | Box with the join code, only for the host                     |
+
+### Players
+
+| Class                                | Element                                    | Data attributes                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bm-player-row`                      | All players                                | `data-crowded`: more than 8 players                                                                                                                |
+| `bm-player-tile`                     | One player                                 | `data-own`, `data-disconnected`, `data-file-missing`, `data-not-ready`, `data-ready`, `data-buzzed`, `data-answered`, `data-correct`, `data-wrong` |
+| `bm-host-tile`                       | The host                                   | `data-own`                                                                                                                                         |
+| `bm-player-avatar`, `bm-avatar`      | Frame of the avatar, and the figure itself |                                                                                                                                                    |
+| `bm-player-plate`                    | The desk below the avatar                  |                                                                                                                                                    |
+| `bm-player-name`, `bm-player-status` | Name and state                             |                                                                                                                                                    |
+| `bm-player-points`                   | Points                                     | `data-kind`: `roundPoints`, `battlePoints`                                                                                                         |
+
+### Game
+
+| Class                                                                    | Element                                                                                                             | Data attributes                                                                          |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `bm-announcement`                                                        | The announcement of a game                                                                                          |                                                                                          |
+| `bm-announcement-number`, `bm-announcement-line`, `bm-announcement-name` | Its parts, from top to bottom                                                                                       |                                                                                          |
+| `bm-intro`, `bm-intro-name`, `bm-intro-rules`                            | The explanation before the first round, with the name of the game and the box with the rules                        |                                                                                          |
+| `bm-round`, `bm-round-number`                                            | Main area of a round, and the line above it with game and round                                                     |                                                                                          |
+| `bm-stage`, `bm-side`                                                    | Everything below the top bar in all views from the Lobby on, and the area below the host with everything one can do |                                                                                          |
+| `bm-notes`                                                               | Area next to the tile of the host, only for the host                                                                |                                                                                          |
+| `bm-question`                                                            | The question                                                                                                        |                                                                                          |
+| `bm-question-text`, `bm-question-image`                                  | Parts of the question                                                                                               | `data-long`: texts with more than 160 characters                                         |
+| `bm-clip`                                                                | Video or audio                                                                                                      | `data-kind`: `video`, `audio`; `data-playing`                                            |
+| `bm-clip-controls`, `bm-video-cover`, `bm-audio`                         | Controls of the host, black area instead of a stopped video, symbol of an audio                                     |                                                                                          |
+| `bm-buzzer`                                                              | The buzzer                                                                                                          | `data-pressed`: pressed, but not confirmed yet; `data-buzzed`: this player was the first |
+| `bm-your-turn`                                                           | Message for the player who was the first                                                                            |                                                                                          |
+| `bm-host-solution`                                                       | Solution and hint, only for the host                                                                                |                                                                                          |
+| `bm-solution`                                                            | The solution after the round                                                                                        |                                                                                          |
+| `bm-answers`, `bm-answer`                                                | Answers of all players                                                                                              | `data-correct`, `data-wrong`                                                             |
+
+### Results
+
+| Class                                  | Element                                 | Data attributes           |
+| -------------------------------------- | --------------------------------------- | ------------------------- |
+| `bm-game-results`, `bm-battle-results` | Main area                               |                           |
+| `bm-winner`                            | The large text with the winner          |                           |
+| `bm-standings`, `bm-standing`          | List of players                         | `data-own`, `data-winner` |
+| `bm-finished-game`                     | A game in the list of the BattleResults |                           |
+
+`bm-main-menu`, `bm-creator`, `bm-media-field` and `bm-problems` also exist, but are outside of a battle and therefore out of reach for skins.
+
+## Announcement of a game
+
+The announcement is made purely with CSS, so a skin can replace it. The app always moves on after 5 seconds. To replace the animation, set an own one for the parts, or turn them off with `animation: none`:
+
+```css
+.bm-announcement-name {
+    animation: approach 3s both;
+}
+
+@keyframes approach {
+    from {
+        opacity: 0;
+        transform: scale(0.1);
+    }
+}
+```
+
+Choose an own name for `@keyframes`. Decorations can be added with `::before` and `::after`, e.g. at `.bm-announcement`.

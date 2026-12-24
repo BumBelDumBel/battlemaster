@@ -1,0 +1,51 @@
+# Decisions beyond the specification
+
+What was added, interpreted or done differently while implementing the first version.
+
+## Architecture
+
+- **A game consists of two parts.** The logic (`GameLogic`) belongs to the application layer, the interface (`GameUi`) to the presentation layer. With one object for both, the host logic would depend on React.
+- **Texts of a game are in the folder of the game**, and all others in one file. Otherwise, adding a game would mean changing a common file.
+- **Styles of the app are in a cascade layer.** Skins are not, so they always win without `!important`.
+- **The layer rule is enforced by the linter.**
+- **TypeScript 6 instead of 7**, because the type-aware linter does not support 7 yet.
+- **Everything is sent as JSON text** and validated with Zod on arrival, on both sides.
+
+## File format
+
+- `.bpg` has one additional, optional field: `currentGame.moveOnPending`. It is set if a round is finished, but the host has not moved on yet. Otherwise, the points could already have decided the game, and it would still continue after resuming.
+
+## Protocol
+
+- Two additional messages: `waitForHost` (the host is being asked whether it is really this player) and `replaced` (the same player has joined in another tab). Without the second one, two tabs would take the connection from each other forever.
+- Players also notice when the host is silent for 10 seconds, not only the other way round.
+- The host checks the fingerprint of a player's file itself, instead of trusting the player.
+- Players only know each other by position (`p1`, `p2`, ...). The secret id that is needed for coming back is only known to the host.
+
+- Before hosting or joining, the app checks whether the browser offers any address for a connection, and warns if not. Otherwise, browsers that block WebRTC would only show a vague error after 15 seconds, or none at all for the host.
+- The preset servers of PeerJS are used as specified, but only its signaling server and the STUN server of Google work. Its TURN servers do not exist anymore, so there is currently no relay for difficult networks.
+- "Check browser" in the main menu is an addition to the specification. It lists the limitations of the browser, and its connection test hosts and joins something under a random code. To find out how the router behaves, it needs a second opinion, so it also asks the STUN server of Cloudflare, but only if no own servers are configured. The result contains no addresses, so that it can be passed on.
+
+## Behavior
+
+- Host and Creator
+    - Chrome and Edge require a location for the progress file before the lobby opens. If a battle is resumed from a `.bpg` file, this file is continued.
+    - The browser storage keeps the three most recently used battle files.
+    - The Creator holds all media in memory, because a file cannot be read anymore once it has been overwritten. Very large battles need as much memory.
+    - A file that is used by a skin but missing is only a warning.
+- Players
+    - The name of the host is also taken.
+    - Removed players cannot join the same lobby again. In the lobby of a resumed battle, nobody can be removed.
+    - After resuming, all connected players have to get ready again. A resumed round starts with the announcement and the intro of the game, so nobody is thrown right back into a question.
+- Results
+    - After the last game, the battle goes directly to the BattleResults, unless it is tied. Then the results of the game stay until the host finishes the battle.
+    - The dialog for a tie can be closed, so that the host can correct points first.
+    - With a single player, `bestOf` does not end early.
+- In the intro, a game only explains what occurs in it, e.g. nothing about buzzers if there is no round with a buzzer.
+- In browsers that cannot update the progress file, the button to download it is part of the hidden top bar.
+- Numbers have at most 15 significant digits. More cannot be represented exactly.
+- After a clip has ended, "play" starts it from the beginning.
+
+## Security
+
+- The built website has a Content Security Policy: no scripts from elsewhere, and connections only to the configured PeerServer. Skins cannot load anything from the internet. The development server does not have it.

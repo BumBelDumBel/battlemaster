@@ -1,0 +1,24 @@
+.main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--bm-space-m);
+    min-height: 0;
+}
+
+.main > :first-child {
+    flex: 1;
+}
+
+.panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    /* Centering would make the start unreachable if there is too much content. */
+    justify-content: safe center;
+    gap: var(--bm-space-m);
+    min-height: 0;
+    /* Leaves room for the outline of focused elements. */
+    padding: 0.3rem;
+    overflow: auto;
+}

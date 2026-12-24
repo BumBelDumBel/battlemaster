@@ -1,0 +1,22 @@
+{
+    "name": "How much is it?",
+    "winCondition": { "type": "playAll" },
+    "defaults": { "answerType": { "type": "estimation", "unitType": "number" } },
+    "rounds": [
+        {
+            "question": [{ "type": "text", "value": "How tall is the Burj Khalifa?" }],
+            "answerType": { "type": "estimation", "unitType": "length", "unit": "meter" },
+            "answer": 828
+        },
+        {
+            "question": [{ "type": "text", "value": "How many goals were scored at the 2014 World Cup?" }],
+            "answerType": { "type": "estimation", "unitType": "custom", "unit": "Goals" },
+            "answer": 171
+        },
+        {
+            "question": [{ "type": "text", "value": "How many keys does a standard piano have?" }],
+            "answerType": { "type": "estimation", "unitType": "number" },
+            "answer": 88
+        }
+    ]
+}

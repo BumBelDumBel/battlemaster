@@ -34,7 +34,7 @@ The .battle file itself is never transferred.
 
 **Player loses the connection or reloads the page**
 - The host marks the player as disconnected if the connection closes, or if there is no answer to a ping for 10 seconds.
-- If the page is still open, the app reconnects automatically and shows this. After a reload, the ConnectPopup is prefilled with the last code.
+- If the page is still open, the app reconnects automatically and shows this. After a reload, the ConnectPopup is prefilled with the last code, unless that battle is over.
 - The host recognizes the player by the id. The player gets the current state and is back in the battle, including the state of the current round (e.g. an already logged in answer or a ban after a wrong answer).
 - The .battle file is taken from the browser storage. If it is not there anymore, the player has to choose it again.
 - If the id is unknown, but the username belongs to a disconnected player, the host is asked whether it is the same person. After confirmation, the new id replaces the old one.

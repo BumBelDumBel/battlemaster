@@ -1,0 +1,50 @@
+/*
+ * Example skin "Deep space". Most of it only changes variables, which is enough for many themes.
+ * Everything that can be used in a skin is described in docs/skinning.md.
+ */
+:root {
+    --bm-color-background: #070616;
+    --bm-color-backdrop-light: transparent;
+    --bm-color-backdrop-glow: rgb(120 60 220 / 28%);
+    --bm-background-dim: rgb(7 6 22 / 25%);
+    --bm-color-surface: #15122fe6;
+    --bm-color-surface-raised: #241e4b;
+    --bm-color-surface-sunken: #0b0920;
+    --bm-color-border: #4a3f86;
+    --bm-color-accent: #7ef0d4;
+    --bm-color-accent-text: #04201a;
+    --bm-color-accent-edge: #2b8f7a;
+    --bm-color-own: #ffb86b;
+    --bm-radius-l: 1.8rem;
+}
+
+/* A picture as background of the question, to show how files of the battle are used. */
+.bm-question {
+    background-image: url('assets/orbit.svg');
+    background-position: right -4rem bottom -4rem;
+    background-size: 24rem;
+    background-repeat: no-repeat;
+}
+
+/* An own announcement: the name of the game comes out of the distance. */
+.bm-announcement-number {
+    animation: none;
+    letter-spacing: 0.3em;
+}
+
+.bm-announcement-line {
+    display: none;
+}
+
+.bm-announcement-name {
+    animation: approach 3.5s cubic-bezier(0.1, 0.8, 0.2, 1) both;
+}
+
+@keyframes approach {
+    from {
+        opacity: 0;
+        filter: blur(1rem);
+        letter-spacing: 1em;
+        transform: scale(0.05);
+    }
+}
