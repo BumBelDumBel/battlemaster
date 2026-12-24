@@ -23,6 +23,8 @@ Then open the shown address. To try everything alone, host [examples/example.bat
 | `npm run example`    | Packs `examples/example-battle` into `examples/example.battle`                                       |
 | `npm run peerserver` | Local PeerServer, see below                                                                          |
 
+GitHub runs all checks for every pull request and for `main`, see `.github/workflows/checks.yml`.
+
 ## Servers
 
 Host and players are connected directly (WebRTC). A signaling server is only needed for finding each other, and by default this is the public server of [PeerJS](https://peerjs.com). To use other servers, copy `.env.example` to `.env.local` and build again.
