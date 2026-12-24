@@ -21,6 +21,10 @@ export default defineConfig(({ mode }) => {
         ],
         define: { __APP_VERSION__: JSON.stringify(packageJson.version) },
         resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+        // "localhost" can also be reached through IPv6. In this case, Firefox only looks for IPv6 connections to
+        // other players, and finds none on computers without IPv6.
+        server: { host: '127.0.0.1' },
+        preview: { host: '127.0.0.1' },
         // Everything is needed right away, so splitting it up would not help.
         build: { chunkSizeWarningLimit: 1000 },
         css: { postcss: { plugins: [cascadeLayer('bm-app')] } },

@@ -7,6 +7,7 @@ import { Button } from '../widgets/Button.tsx';
 import { TextField } from '../widgets/Fields.tsx';
 import { Notice } from '../widgets/Notice.tsx';
 import { Popup } from '../widgets/Popup.tsx';
+import { ConnectionWarning } from './ConnectionWarning.tsx';
 
 interface ConnectPopupProps {
     username: string;
@@ -65,6 +66,7 @@ export function ConnectPopup({ username, onJoined, onCancel }: ConnectPopupProps
                 </>
             }
         >
+            <ConnectionWarning />
             <TextField
                 label={t('join.code')}
                 hint={t('join.hint')}

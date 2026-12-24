@@ -27,6 +27,15 @@ Then open the shown address. To try everything alone, host [examples/example.bat
 
 Host and players are connected directly (WebRTC). A signaling server is only needed for finding each other, and by default this is the public server of [PeerJS](https://peerjs.com). To use other servers, copy `.env.example` to `.env.local` and build again.
 
+The TURN servers that are preset in PeerJS do not exist anymore (as of December 2026). Without a TURN server, players behind very strict routers or company firewalls cannot connect. To fix this, set up an own one in `VITE_ICE_SERVERS`, ideally with TCP: `turn:...?transport=tcp`.
+
+### If a browser cannot connect
+
+The app shows a warning when hosting or joining if the browser does not allow connections at all.
+
+- **ungoogled-chromium** blocks them by default. Open `chrome://flags/#webrtc-ip-handling-policy`, choose "Default" and restart the browser. With a TURN server that supports TCP, this is not necessary.
+- **Firefox** on a computer without IPv6 finds no connection if the page itself was loaded through IPv6, which can happen with `localhost`. This is why the development server only uses IPv4. A published website is not affected.
+
 To develop without internet, run `npm run peerserver` and `npm run dev -- --mode e2e` next to each other.
 
 ## Code

@@ -23,7 +23,7 @@ export const en = {
     name: {
         title: 'Who are you?',
         label: 'Username',
-        hint: '1 to 20 characters. The others see this name.',
+        hint: '{{count}} of {{max}} characters used. The others see this name.',
         confirm: 'Save name',
     },
     menu: {
@@ -85,6 +85,12 @@ export const en = {
             differentVersion:
                 'You and the host use different versions of the app. Both of you should reload the page.',
         },
+    },
+    connection: {
+        blocked:
+            'This browser does not allow connections to other players, so hosting and joining will fail.',
+        blockedReason:
+            'Usually, a privacy setting or an extension blocks WebRTC. In ungoogled-chromium, open chrome://flags/#webrtc-ip-handling-policy and choose "Default", then restart the browser. Otherwise, use Chrome, Edge or Firefox.',
     },
     fileErrors: {
         notABattle: '{{file}} is not a .battle file, or it is damaged.',

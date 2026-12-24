@@ -22,6 +22,9 @@ What was added, interpreted or done differently while implementing the first ver
 - The host checks the fingerprint of a player's file itself, instead of trusting the player.
 - Players only know each other by position (`p1`, `p2`, ...). The secret id that is needed for coming back is only known to the host.
 
+- Before hosting or joining, the app checks whether the browser offers any address for a connection, and warns if not. Otherwise, browsers that block WebRTC would only show a vague error after 15 seconds, or none at all for the host.
+- The preset servers of PeerJS are used as specified, but only its signaling server and the STUN server of Google work. Its TURN servers do not exist anymore, so there is currently no relay for difficult networks.
+
 ## Behavior
 
 - Host and Creator

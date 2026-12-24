@@ -47,6 +47,7 @@ export function createServices(): Services {
             openForHosting(content, name, { archiveFormat, catalog, battleFiles, backups, logger }),
         readProgress: async ({ content, name }, battle) =>
             readFittingProgress(await content.text(), name, battle),
+        canConnect: () => network.canConnect(),
         host(options) {
             const session = new HostSession(options, { network, backups, system, logger });
             session.open();

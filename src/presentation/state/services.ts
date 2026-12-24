@@ -19,6 +19,8 @@ export interface Services {
     /** Both fail with a FileFormatError if the file cannot be used. */
     openForHosting(file: PickedFile): Promise<OpenedBattle>;
     readProgress(file: PickedFile, battle: LoadedBattle): Promise<Progress>;
+    /** Whether this browser is able to connect to others at all. */
+    canConnect(): Promise<boolean>;
     host(options: HostOptions): HostSession;
     join(options: PlayerOptions): PlayerSession;
     createBattle(name: string): BattleEditor;

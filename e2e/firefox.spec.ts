@@ -1,11 +1,17 @@
 import { firefox } from '@playwright/test';
-import { button, chooseFile, expect, test } from './support/app.ts';
+import {
+    button,
+    buzz,
+    chooseFile,
+    expect,
+    expectPoints,
+    getReady,
+    join,
+    openLobby,
+    test,
+} from './support/app.ts';
 import { exampleBattle } from './support/battles.ts';
 
-/**
- * Connections are left out on purpose: Firefox hides its local addresses from other browsers, and there
- * is no STUN server in the tests.
- */
 test('Firefox can open, play and save the files of a battle', async ({ openApp }) => {
     const browser = await firefox.launch();
     try {
@@ -30,6 +36,37 @@ test('Firefox can open, play and save the files of a battle', async ({ openApp }
         const download = page.waitForEvent('download');
         await button(page, 'Save').click();
         expect((await download).suggestedFilename()).toMatch(/\.battle$/);
+    } finally {
+        await browser.close();
+    }
+});
+
+test('host and player can use different browsers', async ({ openApp }) => {
+    const browser = await firefox.launch({
+        firefoxUserPrefs: {
+            'media.autoplay.default': 0,
+            // Firefox and Chromium hide local addresses behind temporary names. The tests must not depend on
+            // whether the computer can resolve them.
+            'media.peerconnection.ice.obfuscate_host_addresses': false,
+        },
+    });
+    try {
+        const file = await exampleBattle();
+        const [host, ben] = await Promise.all([openApp('Host'), openApp('Ben', { browser })]);
+        const code = await openLobby(host, file);
+        await join(ben, code, file);
+        await getReady(ben);
+        await button(host, 'Start battle').click();
+        await expect(button(ben, 'Buzz')).toBeEnabled({ timeout: 15_000 });
+        await buzz(host, ben, 'Correct');
+        await expectPoints(ben, 'Ben', { round: 1 });
+        await button(host, 'Next round').click();
+        await buzz(host, ben, 'Correct');
+        await button(host, 'Next round').click();
+        await button(host, 'Play').click();
+        await expect
+            .poll(() => ben.locator('audio').evaluate((audio: HTMLMediaElement) => audio.currentTime))
+            .toBeGreaterThan(0.5);
     } finally {
         await browser.close();
     }

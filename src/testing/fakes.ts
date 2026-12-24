@@ -135,6 +135,10 @@ export class FakeNetwork implements Network {
         accept(host);
         return player;
     }
+
+    canConnect(): Promise<boolean> {
+        return Promise.resolve(true);
+    }
 }
 
 export class MemoryBattleFiles implements BattleFileStore {

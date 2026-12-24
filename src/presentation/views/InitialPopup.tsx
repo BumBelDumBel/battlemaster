@@ -34,7 +34,7 @@ export function InitialPopup({ current, onConfirm, onCancel }: InitialPopupProps
         >
             <TextField
                 label={t('name.label')}
-                hint={t('name.hint')}
+                hint={t('name.hint', { count: name.length, max: USERNAME_MAX_LENGTH })}
                 value={name}
                 onChange={setName}
                 maxLength={USERNAME_MAX_LENGTH}

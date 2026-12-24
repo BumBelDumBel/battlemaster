@@ -32,4 +32,6 @@ export interface HostEndpoint {
 export interface Network {
     host(joinCode: string): Promise<HostEndpoint>;
     join(joinCode: string): Promise<Connection>;
+    /** Whether this browser is able to connect to others at all. Never fails. */
+    canConnect(): Promise<boolean>;
 }

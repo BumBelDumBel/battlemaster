@@ -9,6 +9,7 @@ import { useServices } from '../state/services.ts';
 import { Button } from '../widgets/Button.tsx';
 import { Notice } from '../widgets/Notice.tsx';
 import { Popup } from '../widgets/Popup.tsx';
+import { ConnectionWarning } from './ConnectionWarning.tsx';
 import styles from './HostPopup.module.css';
 import { ProblemList } from './ProblemList.tsx';
 
@@ -104,6 +105,7 @@ export function HostPopup({ username, onHost, onCancel }: HostPopupProps) {
                 </>
             }
         >
+            <ConnectionWarning />
             <FileStep
                 label={t('host.battleFile')}
                 button={t('host.chooseBattle')}

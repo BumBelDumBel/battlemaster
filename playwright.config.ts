@@ -15,7 +15,7 @@ export default defineConfig({
     expect: { timeout: 10_000 },
     reporter: isCi ? [['list'], ['html', { open: 'never' }]] : 'list',
     use: {
-        baseURL: `http://localhost:${APP_PORT}`,
+        baseURL: `http://127.0.0.1:${APP_PORT}`,
         viewport: { width: 1600, height: 900 },
         actionTimeout: 15_000,
         trace: 'retain-on-failure',
@@ -24,7 +24,7 @@ export default defineConfig({
         {
             // The real build instead of the dev server, so that the content security policy is tested too.
             command: `npx vite build --mode e2e --outDir dist-e2e --logLevel warn && npx vite preview --outDir dist-e2e --port ${APP_PORT} --strictPort`,
-            url: `http://localhost:${APP_PORT}`,
+            url: `http://127.0.0.1:${APP_PORT}`,
             reuseExistingServer: false,
         },
         {

@@ -6,6 +6,7 @@ import {
     type Network,
 } from '@/application/ports/network.ts';
 import type { Logger } from '@/application/ports/system.ts';
+import { canConnectToOthers } from './connectivity.ts';
 
 /** The only place that knows PeerJS. */
 
@@ -142,6 +143,10 @@ export class PeerNetwork implements Network {
                 );
             });
         });
+    }
+
+    canConnect(): Promise<boolean> {
+        return canConnectToOthers(this.#options);
     }
 
     /** Creates a peer that is destroyed again if the setup fails or takes too long. */
