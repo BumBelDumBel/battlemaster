@@ -6,6 +6,7 @@ import type { GameCatalog } from '@/application/gameModules/gameLogic.ts';
 import { HostSession } from '@/application/hosting/HostSession.ts';
 import { PlayerSession } from '@/application/playing/PlayerSession.ts';
 import { gameModules } from '@/games/registry.ts';
+import { inspectBrowser } from '@/infrastructure/compatibility/inspectBrowser.ts';
 import { browserFileAccess } from '@/infrastructure/files/BrowserFileAccess.ts';
 import { browserMediaProbe } from '@/infrastructure/files/browserMediaProbe.ts';
 import { zipArchiveFormat } from '@/infrastructure/files/ZipArchiveFormat.ts';
@@ -48,6 +49,8 @@ export function createServices(): Services {
         readProgress: async ({ content, name }, battle) =>
             readFittingProgress(await content.text(), name, battle),
         canConnect: () => network.canConnect(),
+        inspectBrowser: () => inspectBrowser(network, files),
+        testConnection: () => network.testConnection(),
         host(options) {
             const session = new HostSession(options, { network, backups, system, logger });
             session.open();

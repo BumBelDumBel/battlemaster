@@ -1,3 +1,4 @@
+import type { ConnectionReport } from '@/domain/compatibility/connectionReport.ts';
 import type { Archive, ArchiveFormat } from '@/application/ports/archive.ts';
 import {
     NetworkError,
@@ -138,6 +139,16 @@ export class FakeNetwork implements Network {
 
     canConnect(): Promise<boolean> {
         return Promise.resolve(true);
+    }
+
+    testConnection(): Promise<ConnectionReport> {
+        return Promise.resolve({
+            browserAllows: true,
+            serverReached: true,
+            messageArrived: true,
+            router: 'stable',
+            relayAvailable: false,
+        });
     }
 }
 

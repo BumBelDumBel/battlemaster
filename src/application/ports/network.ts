@@ -1,3 +1,5 @@
+import type { ConnectionReport } from '@/domain/compatibility/connectionReport.ts';
+
 /** A connection between host and player. Only texts are transferred. */
 export interface Connection {
     send(text: string): void;
@@ -34,4 +36,6 @@ export interface Network {
     join(joinCode: string): Promise<Connection>;
     /** Whether this browser is able to connect to others at all. Never fails. */
     canConnect(): Promise<boolean>;
+    /** Tries out everything that is needed for a battle, with the real servers. Takes some seconds, never fails. */
+    testConnection(): Promise<ConnectionReport>;
 }

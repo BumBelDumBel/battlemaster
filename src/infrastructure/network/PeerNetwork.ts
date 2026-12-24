@@ -1,4 +1,4 @@
-import { Peer, type DataConnection, type PeerError, type PeerJSOption } from 'peerjs';
+import { Peer, util, type DataConnection, type PeerError, type PeerJSOption } from 'peerjs';
 import {
     NetworkError,
     type Connection,
@@ -6,6 +6,8 @@ import {
     type Network,
 } from '@/application/ports/network.ts';
 import type { Logger } from '@/application/ports/system.ts';
+import type { ConnectionReport } from '@/domain/compatibility/connectionReport.ts';
+import { testConnection } from './connectionTest.ts';
 import { canConnectToOthers } from './connectivity.ts';
 
 /** The only place that knows PeerJS. */
@@ -14,6 +16,8 @@ const CONNECT_TIMEOUT_MS = 15_000;
 const RECONNECT_MS = 3000;
 /** How long the other side has time to receive the last messages. */
 const FAREWELL_MS = 1000;
+/** Only asked by the connection test, and only next to the preset servers, which are all from one provider. */
+const SECOND_STUN_SERVER: RTCIceServer = { urls: 'stun:stun.cloudflare.com:3478' };
 
 function hostId(joinCode: string): string {
     return `battlemaster-${joinCode}`;
@@ -147,6 +151,11 @@ export class PeerNetwork implements Network {
 
     canConnect(): Promise<boolean> {
         return canConnectToOthers(this.#options);
+    }
+
+    testConnection(): Promise<ConnectionReport> {
+        const own = this.#options.config;
+        return testConnection(this, own ?? util.defaultConfig, own ? [] : [SECOND_STUN_SERVER]);
     }
 
     /** Creates a peer that is destroyed again if the setup fails or takes too long. */

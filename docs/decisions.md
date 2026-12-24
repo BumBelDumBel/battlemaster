@@ -24,6 +24,7 @@ What was added, interpreted or done differently while implementing the first ver
 
 - Before hosting or joining, the app checks whether the browser offers any address for a connection, and warns if not. Otherwise, browsers that block WebRTC would only show a vague error after 15 seconds, or none at all for the host.
 - The preset servers of PeerJS are used as specified, but only its signaling server and the STUN server of Google work. Its TURN servers do not exist anymore, so there is currently no relay for difficult networks.
+- "Check browser" in the main menu is an addition to the specification. It lists the limitations of the browser, and its connection test hosts and joins something under a random code. To find out how the router behaves, it needs a second opinion, so it also asks the STUN server of Cloudflare, but only if no own servers are configured. The result contains no addresses, so that it can be passed on.
 
 ## Behavior
 

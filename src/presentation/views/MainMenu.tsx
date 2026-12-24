@@ -8,9 +8,17 @@ interface MainMenuProps {
     onCreate(): void;
     onHost(): void;
     onJoin(): void;
+    onCheckBrowser(): void;
 }
 
-export function MainMenu({ username, onChangeName, onCreate, onHost, onJoin }: MainMenuProps) {
+export function MainMenu({
+    username,
+    onChangeName,
+    onCreate,
+    onHost,
+    onJoin,
+    onCheckBrowser,
+}: MainMenuProps) {
     const t = useTexts();
     const choices = [
         { key: 'create', action: onCreate, isMain: false },
@@ -43,6 +51,7 @@ export function MainMenu({ username, onChangeName, onCreate, onHost, onJoin }: M
                 <footer className={styles.footer}>
                     <span>{t('menu.playingAs', { name: username })}</span>
                     <Button onClick={onChangeName}>{t('menu.changeName')}</Button>
+                    <Button onClick={onCheckBrowser}>{t('menu.checkBrowser')}</Button>
                 </footer>
             )}
         </main>

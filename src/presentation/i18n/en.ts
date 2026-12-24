@@ -37,6 +37,7 @@ export const en = {
         joinHint: 'Enter a code and play',
         playingAs: 'Playing as {{name}}',
         changeName: 'Change name',
+        checkBrowser: 'Check browser',
     },
     create: {
         title: 'Create a battle',
@@ -91,6 +92,99 @@ export const en = {
             'This browser does not allow connections to other players, so hosting and joining will fail.',
         blockedReason:
             'Usually, a privacy setting or an extension blocks WebRTC. In ungoogled-chromium, open chrome://flags/#webrtc-ip-handling-policy and choose "Default", then restart the browser. Otherwise, use Chrome, Edge or Firefox.',
+    },
+    check: {
+        title: 'Does everything work here?',
+        browser: 'This browser: {{browser}}',
+        status: { ok: 'works', limited: 'limited', failed: 'does not work' },
+        features: {
+            battles: {
+                title: 'Hosting and joining battles',
+                ok: 'The browser allows connections. The test below shows whether your network does, too.',
+                insecure:
+                    'Browsers only allow this on pages with https. Ask whoever gave you the address for the right one.',
+            },
+            media: {
+                title: 'Pictures, video and sound in games',
+                ok: 'All supported formats can be played.',
+                limited: 'Questions with these files cannot be played: {{formats}}.',
+            },
+            progress: {
+                title: 'Saving the progress of a battle (for hosts)',
+                ok: 'The .bpg file is updated automatically after every round.',
+                limited:
+                    'The .bpg file is not updated automatically, you have to download it with a button. Chrome and Edge can do both.',
+            },
+            creator: {
+                title: 'Saving battles in the Creator',
+                ok: 'Your .battle file is updated directly.',
+                limited: 'Every save downloads a new .battle file. Chrome and Edge update the existing one.',
+            },
+            storage: {
+                title: 'Coming back after reloading the page',
+                ok: 'The browser keeps the .battle file and a backup of the progress.',
+                limited:
+                    'The browser does not keep any files, maybe because of a private window. Players have to choose the .battle file again, and hosts have no backup.',
+            },
+        },
+        connection: 'Connection test',
+        explanation:
+            'Finds out in advance whether you can play with others. It uses the real servers and takes up to 20 seconds.',
+        test: 'Test connection',
+        testAgain: 'Test again',
+        running: 'Testing… This takes up to 20 seconds.',
+        afterwards:
+            'Everyone can do this test before you meet. If something does not look good, copy the result and send it to the host. It contains no addresses or names.',
+        copy: 'Copy result',
+        reportTitle: 'Battlemaster check with {{browser}}',
+        verdict: {
+            good: {
+                title: 'Looks good',
+                text: 'You should be able to host battles and to join them.',
+            },
+            risky: {
+                title: 'Might not work with everyone',
+                text: 'Connections to some players could fail. Better let someone else host whose test looks good, and try it out together before the battle.',
+            },
+            localOnly: {
+                title: 'Probably only works in your own network',
+                text: 'Your computer cannot be reached from the internet. A firewall or VPN might be the reason, so try it without them or in another network.',
+            },
+            impossible: {
+                title: 'Does not work like this',
+                text: 'You can neither host nor join a battle right now. The reason is listed below.',
+            },
+        },
+        steps: {
+            browser: {
+                title: 'Browser',
+                ok: 'Allows connections.',
+                failed: 'Blocks all connections, so nothing else could be tested. See above for what to do.',
+            },
+            server: {
+                title: 'Server for finding each other',
+                ok: 'Can be reached.',
+                failed: 'Cannot be reached. Check your internet connection, or try again later.',
+            },
+            message: {
+                title: 'Test message',
+                ok: 'Has arrived through a real connection.',
+                failed: 'Got lost. A firewall or an extension might block the connection.',
+            },
+            router: {
+                title: 'Your router',
+                stable: 'Uses the same address for everyone, so others can reach you.',
+                changing:
+                    'Uses a different address for everyone, so some players might not be able to reach you.',
+                unknown: 'Can be passed, but it could not be determined how well.',
+                unreachable: 'Lets nothing through for direct connections.',
+            },
+            relay: {
+                title: 'Relay for difficult networks',
+                ok: 'Is available if there is no direct way.',
+                missing: 'Not available. It is only needed if a direct connection is not possible.',
+            },
+        },
     },
     fileErrors: {
         notABattle: '{{file}} is not a .battle file, or it is damaged.',

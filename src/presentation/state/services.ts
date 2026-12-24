@@ -1,12 +1,14 @@
 import { createContext, use } from 'react';
 import type { OpenedBattle } from '@/application/battle/openBattle.ts';
 import type { LoadedBattle } from '@/application/battle/loadBattle.ts';
+import type { BrowserFeatures } from '@/application/compatibility/browserFeatures.ts';
 import type { BattleEditor } from '@/application/editing/BattleEditor.ts';
 import type { HostOptions, HostSession } from '@/application/hosting/HostSession.ts';
 import type { PlayerOptions, PlayerSession } from '@/application/playing/PlayerSession.ts';
 import type { FileAccess, PickedFile } from '@/application/ports/files.ts';
 import type { Preferences } from '@/application/ports/storage.ts';
 import type { Logger } from '@/application/ports/system.ts';
+import type { ConnectionReport } from '@/domain/compatibility/connectionReport.ts';
 import type { Progress } from '@/domain/files/progressFile.ts';
 import type { GameModule } from '../gameModules/gameUi.ts';
 
@@ -21,6 +23,9 @@ export interface Services {
     readProgress(file: PickedFile, battle: LoadedBattle): Promise<Progress>;
     /** Whether this browser is able to connect to others at all. */
     canConnect(): Promise<boolean>;
+    inspectBrowser(): Promise<BrowserFeatures>;
+    /** Takes some seconds and uses the real servers. */
+    testConnection(): Promise<ConnectionReport>;
     host(options: HostOptions): HostSession;
     join(options: PlayerOptions): PlayerSession;
     createBattle(name: string): BattleEditor;

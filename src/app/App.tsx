@@ -3,6 +3,7 @@ import type { BattleEditor } from '@/application/editing/BattleEditor.ts';
 import type { HostSession } from '@/application/hosting/HostSession.ts';
 import type { PlayerSession } from '@/application/playing/PlayerSession.ts';
 import { useServices } from '@/presentation/state/services.ts';
+import { BrowserCheckPopup } from '@/presentation/views/BrowserCheckPopup.tsx';
 import { ConnectPopup } from '@/presentation/views/ConnectPopup.tsx';
 import { CreatePopup } from '@/presentation/views/CreatePopup.tsx';
 import { Creator } from '@/presentation/views/creator/Creator.tsx';
@@ -18,7 +19,7 @@ import styles from './App.module.css';
  * screen, because there the host decides which view is shown.
  */
 type Screen =
-    | { name: 'mainMenu'; popup: 'initial' | 'create' | 'host' | 'connect' | null }
+    | { name: 'mainMenu'; popup: 'initial' | 'create' | 'host' | 'connect' | 'check' | null }
     | { name: 'creator'; editor: BattleEditor }
     | { name: 'host'; session: HostSession }
     | { name: 'player'; session: PlayerSession };
@@ -42,7 +43,7 @@ function CurrentScreen() {
 
     const toMenu = useCallback(() => setScreen({ name: 'mainMenu', popup: null }), []);
     const showPlayer = useCallback((session: PlayerSession) => setScreen({ name: 'player', session }), []);
-    const openPopup = (popup: 'initial' | 'create' | 'host' | 'connect') => () =>
+    const openPopup = (popup: 'initial' | 'create' | 'host' | 'connect' | 'check') => () =>
         setScreen({ name: 'mainMenu', popup });
 
     switch (screen.name) {
@@ -61,6 +62,7 @@ function CurrentScreen() {
                         onCreate={openPopup('create')}
                         onHost={openPopup('host')}
                         onJoin={openPopup('connect')}
+                        onCheckBrowser={openPopup('check')}
                     />
                     {(screen.popup === 'initial' || username === null) && (
                         <InitialPopup
@@ -73,6 +75,7 @@ function CurrentScreen() {
                             onCancel={username === null ? undefined : toMenu}
                         />
                     )}
+                    {screen.popup === 'check' && <BrowserCheckPopup onClose={toMenu} />}
                     {screen.popup === 'create' && (
                         <CreatePopup
                             onOpen={(editor) => setScreen({ name: 'creator', editor })}

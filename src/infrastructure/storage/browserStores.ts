@@ -33,6 +33,19 @@ export const browserBattleFileStore: BattleFileStore = {
     find: findBattleFile,
 };
 
+/** Finds out whether something can really be stored, and leaves nothing behind. */
+export async function checkStorage(): Promise<boolean> {
+    const battleId = 'storage-check';
+    try {
+        await writeRecord('backups', { battleId, text: battleId } satisfies BackupRecord);
+        const record = await readRecord('backups', battleId);
+        await deleteRecord('backups', battleId);
+        return record !== undefined;
+    } catch {
+        return false;
+    }
+}
+
 interface BackupRecord {
     battleId: string;
     text: string;

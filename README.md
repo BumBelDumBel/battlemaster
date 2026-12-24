@@ -31,7 +31,9 @@ The TURN servers that are preset in PeerJS do not exist anymore (as of December 
 
 ### If a browser cannot connect
 
-The app shows a warning when hosting or joining if the browser does not allow connections at all.
+"Check browser" in the main menu shows what is limited in the current browser, and tests the connection with the real servers. Everyone can do this before a battle and send the result to the host. It cannot promise that two certain people can connect, because that depends on both of their networks.
+
+The app also shows a warning when hosting or joining if the browser does not allow connections at all.
 
 - **ungoogled-chromium** blocks them by default. Open `chrome://flags/#webrtc-ip-handling-policy`, choose "Default" and restart the browser. With a TURN server that supports TCP, this is not necessary.
 - **Firefox** on a computer without IPv6 finds no connection if the page itself was loaded through IPv6, which can happen with `localhost`. This is why the development server only uses IPv4. A published website is not affected.
