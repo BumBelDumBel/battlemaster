@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ImportOutcome } from '@/application/editing/BattleEditor.ts';
 import { extensionsOf, type MediaKind } from '@/domain/media/mediaFormats.ts';
 import type { MediaImporter } from '../gameModules/gameUi.ts';
@@ -24,11 +24,20 @@ export function MediaField({ kind, label, path, media, onChange, onRemove }: Med
     const t = useTexts();
     const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
 
+    // Importing takes a while. Until then, the user might have changed something else, or removed this field.
+    const latestOnChange = useRef<typeof onChange | null>(null);
+    useLayoutEffect(() => {
+        latestOnChange.current = onChange;
+        return () => {
+            latestOnChange.current = null;
+        };
+    }, [onChange]);
+
     const choose = async () => {
         const result = await media.importFile(kind);
         if (result.type === 'cancelled') return;
         setOutcome(result);
-        if (result.type === 'imported') onChange(result.path);
+        if (result.type === 'imported') latestOnChange.current?.(result.path);
     };
 
     return (

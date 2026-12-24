@@ -74,6 +74,15 @@ describe('ClipPlayer', () => {
         expect(screen.queryByRole('button', { name: 'Activate sound' })).not.toBeInTheDocument();
     });
 
+    it('does not offer to play a clip that the host has stopped', async () => {
+        play.mockRejectedValue(new DOMException('No click yet', 'NotAllowedError'));
+        const { change } = await show(playing);
+        await screen.findByRole('button', { name: 'Activate sound' });
+        await change({ playing: false, position: 3, since: 2000 });
+        expect(screen.queryByRole('button', { name: 'Activate sound' })).not.toBeInTheDocument();
+        expect(screen.getByTestId('video-cover')).toBeInTheDocument();
+    });
+
     it('has controls for the host only', async () => {
         const onCommand = vi.fn();
         await show(stopped, onCommand);

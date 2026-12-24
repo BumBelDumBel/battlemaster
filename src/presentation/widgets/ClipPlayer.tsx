@@ -39,7 +39,9 @@ export function ClipPlayer({
         element.current = media;
     }, []);
     const volume = useVolume((state) => state.volume);
-    const [isBlocked, setIsBlocked] = useState(false);
+    const [wasRefused, setWasRefused] = useState(false);
+    /** A stopped clip must not offer to be played, as only the host decides about that. */
+    const isBlocked = wasRefused && clip.playing;
     /** The start time of the clip that has been played until its end. */
     const [endedSince, setEndedSince] = useState<number | null>(null);
     const [time, setTime] = useState({ position: 0, duration: 0 });
@@ -58,10 +60,10 @@ export function ClipPlayer({
             return;
         }
         media.play().then(
-            () => setIsBlocked(false),
+            () => setWasRefused(false),
             (error: unknown) => {
                 // Browsers refuse sound until the user has clicked on the page once.
-                if (error instanceof DOMException && error.name === 'NotAllowedError') setIsBlocked(true);
+                if (error instanceof DOMException && error.name === 'NotAllowedError') setWasRefused(true);
             },
         );
     });
@@ -98,10 +100,14 @@ export function ClipPlayer({
         if (media && clip.playing) media.currentTime = clipPosition(clip, hostNow());
     };
     const activate = () => {
-        void element.current?.play().then(() => {
-            synchronizeAfterLoading();
-            setIsBlocked(false);
-        });
+        element.current?.play().then(
+            () => {
+                synchronizeAfterLoading();
+                setWasRefused(false);
+            },
+            // Still refused, or stopped by the host in the meantime.
+            () => undefined,
+        );
     };
 
     return (

@@ -3,6 +3,11 @@ import type { MediaKind } from '@/domain/media/mediaFormats.ts';
 /** A file on the computer of the user that can be written again and again. */
 export interface WritableFile {
     readonly name: string;
+    /**
+     * Asks the user for the permission to write, if that is still necessary. Fails if it is not given. Has to be
+     * called right after a click, so it comes before anything that takes long.
+     */
+    requestAccess(): Promise<void>;
     write(content: Blob | string): Promise<void>;
 }
 

@@ -59,6 +59,8 @@ export function HostPopup({ username, onHost, onCancel }: HostPopupProps) {
             setIsLoading(true);
             setChosen(null);
             setResume(null);
+            // Otherwise, the progress of another battle could be overwritten.
+            setTarget(null);
             setIsBackupIgnored(false);
             setChosen({ ...(await services.openForHosting(file)), fileName: file.name });
         });

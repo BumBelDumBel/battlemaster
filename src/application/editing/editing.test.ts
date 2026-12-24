@@ -5,7 +5,7 @@ import type { Game } from '@/games/simple-question-answer/logic/schema.ts';
 import { FakeSystem, silentLogger } from '@/testing/fakes.ts';
 import { loadBattle } from '../battle/loadBattle.ts';
 import type { AnyGameLogic } from '../gameModules/gameLogic.ts';
-import type { FileAccess } from '../ports/files.ts';
+import type { FileAccess, WritableFile } from '../ports/files.ts';
 import { BattleEditor } from './BattleEditor.ts';
 import { draftFrom, emptyDraft } from './draft.ts';
 
@@ -130,6 +130,67 @@ describe('BattleEditor', () => {
             ['warning', 'gameUnreachable'],
             ['error', 'assetMissing'],
         ]);
+    });
+});
+
+describe('saving into a file', () => {
+    function createFileEditor(file: WritableFile, newLocation: WritableFile | null = null) {
+        const steps: string[] = [];
+        const editor = new BattleEditor(emptyDraft('id', 'Battle'), file, false, {
+            files: {
+                canWrite: true,
+                open: () => Promise.resolve(null),
+                chooseTarget: () => {
+                    steps.push('choose location');
+                    return Promise.resolve(newLocation);
+                },
+                download: () => steps.push('download'),
+            },
+            system: new FakeSystem(),
+            archiveFormat: {
+                ...zipArchiveFormat,
+                pack: (entries) => {
+                    steps.push('pack');
+                    return zipArchiveFormat.pack(entries);
+                },
+            },
+            probe: { canPlay: () => Promise.resolve(true) },
+            logger: silentLogger,
+            appVersion: '0.1.0',
+        });
+        return { editor, steps };
+    }
+    const fileOf = (run: (step: string) => Promise<void>): WritableFile => ({
+        name: 'test.battle',
+        requestAccess: () => run('ask'),
+        write: () => run('write'),
+    });
+
+    it('asks for permission before packing, while the click still counts', async () => {
+        const { editor, steps } = createFileEditor(
+            fileOf((step) => {
+                steps.push(step);
+                return Promise.resolve();
+            }),
+        );
+        expect(await editor.save()).toBe('saved');
+        expect(steps).toEqual(['ask', 'pack', 'write']);
+    });
+
+    it.each(['ask', 'write'])('offers a new location if the file cannot be used (%s)', async (broken) => {
+        const working = fileOf(() => Promise.resolve());
+        const { editor, steps } = createFileEditor(
+            fileOf((step) => (step === broken ? Promise.reject(new Error('Gone')) : Promise.resolve())),
+            working,
+        );
+        editor.updateBattle({ name: 'Changed' });
+        expect(await editor.save()).toBe('failed');
+        expect(steps).not.toContain('choose location');
+        expect(editor.store.getState().hasUnsavedChanges).toBe(true);
+
+        expect(await editor.save()).toBe('saved');
+        expect(steps).toContain('choose location');
+        expect(editor.store.getState().hasUnsavedChanges).toBe(false);
     });
 });
 

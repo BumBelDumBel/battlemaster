@@ -246,7 +246,7 @@ export const en = {
         saved: 'All changes saved',
         saving: 'Saving…',
         saveFailed:
-            'Saving failed. Check whether the file is still there and not opened by another program, then try again.',
+            'Saving failed, and your changes are not saved yet. Save again: if the file could not be written, you can choose another location.',
         saveShortcut: 'Save (Ctrl+S)',
         leaveTitle: 'Save your changes?',
         leaveText: 'There are changes that have not been saved yet.',

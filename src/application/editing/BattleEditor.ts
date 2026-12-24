@@ -245,6 +245,17 @@ export class BattleEditor {
         return true;
     }
 
+    /** If the file cannot be used anymore, the next attempt to save asks for a new location. */
+    async #useFile(action: (file: WritableFile) => Promise<void>): Promise<void> {
+        if (!this.#file) return;
+        try {
+            await action(this.#file);
+        } catch (error) {
+            this.#file = null;
+            throw error;
+        }
+    }
+
     /** Has to be called right after a click or key press, as the browser might ask for a location. */
     async save(): Promise<SaveOutcome> {
         const { files, archiveFormat, system, logger, appVersion } = this.#dependencies;
@@ -257,8 +268,10 @@ export class BattleEditor {
                 this.#file = await files.chooseTarget('battle', fileName);
                 if (!this.#file) return 'cancelled';
             }
+            // Packing can take longer than the browser remembers the click, so this has to happen before.
+            await this.#useFile((file) => file.requestAccess());
             const content = await archiveFormat.pack(filesOf(draft, appVersion, new Date(system.now())));
-            if (this.#file) await this.#file.write(content);
+            if (this.#file) await this.#useFile((file) => file.write(content));
             else files.download(fileName, content);
             this.#saved = draft;
             return 'saved';

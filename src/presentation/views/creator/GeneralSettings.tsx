@@ -31,7 +31,8 @@ export function GeneralSettings({ editor, state }: { editor: BattleEditor; state
         [editor],
     );
     const setAsset = (name: 'logo' | 'background', path: string | undefined) => {
-        const { [name]: _old, ...others } = battle.assets;
+        // The other picture might have been changed while this one was imported.
+        const { [name]: _old, ...others } = editor.store.getState().draft.battle.assets;
         editor.updateBattle({ assets: path === undefined ? others : { ...others, [name]: path } });
     };
 

@@ -500,6 +500,7 @@ describe('saving', () => {
         let isBroken = false;
         const progressFile: WritableFile = {
             name: 'test.bpg',
+            requestAccess: () => Promise.resolve(),
             write: async (content) => {
                 if (isBroken) throw new Error('Disk full');
                 written.push(JSON.parse(content as string) as Progress);

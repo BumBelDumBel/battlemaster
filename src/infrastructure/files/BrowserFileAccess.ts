@@ -64,10 +64,14 @@ class HandleFile implements WritableFile {
         this.name = handle.name;
     }
 
-    async write(content: Blob | string): Promise<void> {
-        // Files that were only opened need the permission of the user before the first change.
+    async requestAccess(): Promise<void> {
         const permission = await this.#handle.requestPermission?.({ mode: 'readwrite' });
         if (permission === 'denied') throw new Error('The user does not allow writing the file');
+    }
+
+    async write(content: Blob | string): Promise<void> {
+        // Files that were only opened need the permission of the user before the first change.
+        await this.requestAccess();
         const stream = await this.#handle.createWritable();
         try {
             await stream.write(content);
