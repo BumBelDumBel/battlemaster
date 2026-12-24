@@ -1,0 +1,243 @@
+# Battlemaster
+Battlemaster is a quiz app. A host creates a battle that consists of multiple games and invites players to join, who then play against each other in these games. The host runs the battle as quizmaster and does not play.
+
+Everyone is expected to be in an external voice chat (e.g. Discord) or in the same room. Battlemaster itself has no voice chat.
+
+## Spec files
+
+| File | Content |
+| --- | --- |
+| SPEC.md (this file) | Overview, nomenclature, rules of a battle, views, requirements, scope |
+| [docs/spec/simple-question-answer.md](docs/spec/simple-question-answer.md) | The first game: round flow, answer types, units, host and player views, editor |
+| [docs/spec/file-formats.md](docs/spec/file-formats.md) | `.battle` file, `battle.json`, `game.json`, skins, `.bpg` progress file |
+| [docs/spec/networking.md](docs/spec/networking.md) | Connection, join codes, reconnecting, messages, buzzer, media sync |
+| [docs/spec/architecture.md](docs/spec/architecture.md) | Technology stack, code structure, game modules, testing |
+
+## Nomenclature
+
+- A **battle** consists of at least one game, and is the thing that players play. Winning games gives battle points, and whoever has the most battle points in the end wins the battle.
+- A **game** is a singular "discipline" players compete in when playing a battle. E.g. "Memory", "Guess the character" or "Simon says".
+- A game can consist of multiple **rounds**. Rounds are repeated plays of the same game and give round points towards it.
+- A **turn** is the turn of a player, internally within the round of a game. A game may have turns, but does not require them (e.g. in cases where players play at the same time).
+- **Round points** are the points within a game. They decide who wins the game and are gone afterwards.
+- **Battle points** are the points for won games. They decide who wins the battle.
+
+## Rules of a battle
+
+### Win conditions
+Games and battles use the same three win conditions. For a game, X counts round points or rounds. For a battle, X counts battle points or games.
+
+| Type | Ends when |
+| --- | --- |
+| `firstToReach` X | someone has at least X points, or there is nothing left to play |
+| `bestOf` X | X rounds/games have been played, or earlier once nobody can catch up with or tie the leader, or there is nothing left to play |
+| `playAll` | all rounds/games have been played, even if the winner is already certain |
+
+- In every case, whoever has the most points at that moment wins.
+- The win condition is only checked when the host moves on from a finished round or game, so score corrections made before that still count.
+- "Nobody can catch up" for `bestOf` means that the leader's lead is bigger than the number of points that are still available to a single player. In a battle with linear point allocation, later games count with their higher value.
+
+### Ties
+If several players are tied for first place when a game or the battle ends, the host is asked to decide:
+- pick one of the tied players as winner (e.g. after a spoken tie-break question), or
+- let all tied players win. For a game, each of them gets the full battle points. For the battle, they are all shown as winners.
+
+### Battle points
+- `constant`: every game gives 1 battle point.
+- `linear`: the first game gives 1 battle point, the second 2, the third 3, and so on.
+
+### Score corrections
+The host can raise or lower the round points and battle points of any player at any time during the battle, including on the GameResults screen. Points cannot go below 0. There is no undo function.
+
+## Program state chart
+
+The following state chart shows the views of the program and how they are connected.
+
+```mermaid
+---
+title: Program Views State Chart
+---
+stateDiagram
+    state has_name <<choice>>
+    [*] --> has_name
+    has_name --> InitialPopup: no username saved
+    has_name --> MainMenu: username known
+
+    InitialPopup --> MainMenu
+    MainMenu --> InitialPopup: change username
+    MainMenu --> CreatePopup
+    MainMenu --> HostPopup
+    MainMenu --> ConnectPopup
+
+    CreatePopup --> MainMenu: cancel
+    CreatePopup --> Creator
+    Creator --> MainMenu: save or discard work, return
+
+    HostPopup --> Lobby
+    ConnectPopup --> Lobby
+    ConnectPopup --> BattleLoop: reconnect to running battle
+    HostPopup --> MainMenu: cancel
+    ConnectPopup --> MainMenu: cancel
+    Lobby --> MainMenu: back
+    Lobby --> BattleLoop: start or resume battle
+
+    state BattleLoop {
+        [*] --> GameAnnouncement
+        GameAnnouncement --> GameInternalLogic
+        state GameInternalLogic {
+            [*] --> [*]
+        }
+        state post_game <<choice>>
+        GameInternalLogic --> post_game: Game finished, winner declared
+        post_game --> GameResults: There will be a next game
+        GameResults --> GameAnnouncement: host starts next game
+        post_game --> [*]: Battle ending condition met
+    }
+
+    BattleLoop --> MainMenu: leave battle
+    BattleLoop --> BattleResults: battle done
+    BattleResults --> MainMenu
+```
+
+Here is a brief overview of what all states do:
+- **InitialPopup** makes people choose a username. The name is remembered in the browser, so the popup only appears on first use or when the user changes the name from the main menu.
+- **MainMenu** consists of three stylized buttons (Create, Host, Join) to move on to the proper menus.
+- **CreatePopup** asks for a battle file to edit, or creates a new battle file.
+- **Creator** is a view to create a battle by defining games and their rounds to be played.
+- **HostPopup** asks for the .battle file to be played, and optionally a .bpg file to resume a battle. Then starts the hosting of the battle and moves the host into the lobby.
+- **ConnectPopup** asks the player to enter a code to join a battle. Then joins said battle and moves the player into the lobby, or straight back into the battle if it is already running.
+- **Lobby** is where players assemble until the host starts the battle. Players load the .battle file locally themselves.
+- **BattleLoop** is the battle continually moving through the games that are to be played.
+- **GameAnnouncement** is a transitional state, in which an animation is played showing the number and name of the game, which then automatically moves on to the game.
+- **GameInternalLogic** is the logic and the related views of the game itself. As these are different depending on the game being played, this is just a placeholder.
+- **GameResults** is a results screen being shown in between games. It shows current standings, and the amount of games left to play. It is also used as a break when players request it, because it only moves on once the host decides to go to the next game.
+- **BattleResults** shows a summary of all games played, and the final winner of the battle.
+
+## Views
+This chapter contains general layout ideas. Do not copy the sketches one-to-one, but take them as inspiration of how things should generally look.
+
+The default look (without a skin) is a new, dark, game-show-like design. It does not follow the old Flutter app.
+
+### Top bar
+In a lot of views, you will see a top bar. This bar contains from left to right: a back button (if applicable), the name of the current view, a volume slider, and a settings button.
+
+- The volume slider controls the volume of video and audio in questions, only for the local user. The value is remembered in the browser.
+- The settings button currently does nothing.
+- During a battle, the bar also shows the ping the player has to the host (for the host nothing is shown).
+
+### Popups
+- **InitialPopup**: a username has 1 to 20 characters, surrounding spaces are removed.
+- **CreatePopup**: either enter a name for a new battle or open an existing .battle file.
+- **HostPopup**
+  - Choose the .battle file. If it is not playable, the popup lists the problems and hosting is not possible.
+  - Optionally choose a .bpg file. It must belong to the chosen .battle file, otherwise an error is shown.
+  - Choose where the progress is saved (see [Saving](#saving)).
+  - If the browser still holds a backup of an unfinished battle that fits the chosen file, the popup offers to continue from it.
+- **ConnectPopup**: enter the join code. Errors are shown in the popup: battle not found, battle full, battle already running (and the player was not part of it), username already taken, different app version.
+
+### Creator
+![](docs/creator.png)
+
+The creator view is quite simple: on the left is a column containing general settings, all games, and a button to add another game, and to the right of that is a column containing all settings and rounds for the current game. The rest of the screen is used for the specific settings available for the selected round / defaults / general settings for the game.
+
+- **General settings** (gear at the top left): name, description, minimum and maximum number of players, win condition, point allocation, logo, background image, and skin (import of a `skin.css` file).
+- **Add game**: asks for the type of the game. Only one type exists for now.
+- **Settings** of a game: name and win condition.
+- **Defaults** of a game: values that are copied into every newly added round, e.g. the answer type and the buzzer options. Changing the defaults later does not change existing rounds.
+- **Rounds** are listed with their number and short name. If there is no short name, the start of the question text is shown.
+- Games and rounds can be reordered by dragging, duplicated and deleted. Deleting asks for confirmation.
+- A **randomize order** button shuffles all rounds of the current game once. The new order is visible right away and is saved like any other change.
+- There is a **save** button (also Ctrl+S) and an indicator for unsaved changes. Leaving with unsaved changes asks: save, discard or cancel. Closing the browser tab with unsaved changes triggers the browser's warning.
+- Unfinished battles can be saved. Problems that prevent hosting (e.g. a round without an answer) are marked at the affected game and round. A `firstToReach` value that cannot be reached with the existing rounds or games only gives a warning.
+
+### Lobby
+![](docs/lobby.png)
+
+"Game logo" and "game description" in the sketch are the logo and description of the battle. If there is no logo, the name of the battle is shown instead.
+
+- The join code is clearly visible for the host, with a button to copy it.
+- After joining, a player is asked to choose the .battle file. The app checks that it is the same file the host uses. The file is kept in the browser, so it does not have to be chosen again after a reload.
+- A player can only click ready after the correct file has been loaded. Ready can be taken back.
+- The avatar of each player shows the state: file missing, not ready, ready.
+- The host can start the battle if all players have readied themselves and the number of players is within the limits of the battle.
+- The host can remove a player from the lobby. A removed player gets a message and returns to the main menu.
+- A player who disconnects in the lobby is removed from the list and can simply join again.
+- If the host leaves, the lobby is closed for everyone.
+- **Resumed battle**: all players from the progress file are listed, with those missing marked as not connected. No new players can join. The host can start as soon as at least one player is connected and all connected players are ready. The others can reconnect later.
+
+### In game
+![](docs/ingame.png)
+
+There is a lot missing in this image. Everything specific to the question-answer game is described in [its own file](docs/spec/simple-question-answer.md). For all games:
+
+- Every player has a tile with avatar, name, round points and battle points. The own tile is recognizable.
+- The tiles of up to 8 players fit comfortably into one row on a 16:9 screen. With more players, they shrink and wrap.
+- The number of the current round is shown, and the total number of rounds.
+- Disconnected players are marked as such for everyone.
+- The host also sees the ping of each player connected to them, and can edit the points of each player.
+- **Back** asks for confirmation.
+  - For a player, it counts as a disconnect: they can come back with the same code.
+  - For the host, it ends the session for everyone. The progress is saved and the battle can be resumed later.
+
+### GameResults
+- Shows who won the last game, the battle points of all players, and the number of games left to play. With `firstToReach` or `bestOf`, this is the maximum number of games left.
+- Only the host can move on to the next game.
+
+### BattleResults
+- Shows the winner(s), the final battle points, and for each played game its name, its winner(s) and the points it gave.
+- Everyone returns to the main menu on their own. If the host leaves, the others keep seeing the results.
+
+## Requirements
+- A battle consists of one host and an arbitrary number of players (games might be limited by player count). There is no fixed upper limit in the app, but it is designed and tested for up to 8 players.
+- A battle saves its progress regularly into a .bpg (battle progress) file on the host's computer. The battle can be restored from said file in the HostPopup.
+- Users can reconnect to a running battle, using the same code they used to connect initially.
+- Only players who were part of the battle when it started can reconnect. Nobody can join later.
+- If a player disconnects, the battle continues. The player keeps their points, and the host can wait for them before moving on.
+- Usernames are unique within a battle (ignoring upper and lower case).
+- Players and host have a non-selectable generic avatar for now.
+- The game should be made for 16:9 monitors, but resize properly when loaded at different resolutions or aspect ratios.
+- The app is dark mode only.
+- The interface is in English. All texts are kept in one place, so that other languages can be added later.
+- The app is a static website, served over HTTPS (or localhost during development). Browser features for file access and hashing require this.
+- Players can use current desktop versions of Chrome, Edge, Firefox and Safari. For host and creator, Chrome or Edge is recommended because of file saving.
+
+### Saving
+Only Chrome and Edge allow a website to repeatedly write to a file the user has chosen.
+
+| | Chrome, Edge | Other browsers |
+| --- | --- | --- |
+| Creator | Writes directly into the opened file. A new battle asks once for a location. | Every save downloads the .battle file. |
+| Battle progress | Host chooses the .bpg file once, it is then updated automatically. | Host can download the current .bpg file with a button at any time. |
+
+In all browsers, the progress is also saved as a backup in the browser storage of the host.
+
+Progress is saved when the battle starts, after each finished round and game, after each score correction, and when the battle ends. If writing the file fails, the host sees a warning, the battle continues, and the backup is still written.
+
+A resumed battle continues at the start of the round that was interrupted. Points of all finished rounds are kept. If the battle was interrupted on a GameResults screen, it continues there.
+
+## First Game
+The first game to be implemented is a simple question-answer game. The host asks a question and players answer, either by buzzer, by typing or by estimating a number. See [docs/spec/simple-question-answer.md](docs/spec/simple-question-answer.md).
+
+## Out-of-scope and considerations
+These things will be implemented at a later date, but it might be helpful to keep them in mind when making architectural decisions:
+- Players may enable a webcam (use a blank avatar for wherever a cam would go)
+- Any more games than the defined one
+- Players can form teams
+- Support for mobile devices (expect the players to be on computer)
+- Music and sound effects of the app itself. Video and audio that are part of a question do play with sound.
+- Time limits for answering
+- Function of the settings button
+- An editor for skins in the Creator
+- Sending the .battle file from the host to the players. As every player has the file, it is technically possible for them to look up the answers. This is accepted.
+
+## Confirmed details
+These details are easy to overlook or could be mistaken for an oversight. They are intended.
+
+1. The username is remembered, and the InitialPopup is skipped from the second visit on.
+2. The first round starts by itself after the announcement. All further rounds are started by the host.
+3. A logged in answer cannot be changed anymore, and answers that were typed but not logged in do not count.
+4. "Stop" on a video or audio keeps the position, "play" continues from there, "restart" begins from the start.
+5. The unit dropdown of estimation questions does not preselect the unit of the solution, as this would be a hint.
+6. Numbers are always grouped by thousands, which also applies to years ("1 990").
+7. A player who lost their browser data can take back their place by using the same username, if the host confirms it.
+8. The libraries listed in [architecture.md](docs/spec/architecture.md) beyond React, TypeScript and PeerJS.

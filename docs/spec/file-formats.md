@@ -1,0 +1,238 @@
+# File formats
+
+Part of the [Battlemaster spec](../../SPEC.md).
+
+## The .battle file
+```text
+[name].battle
+    battle.json
+    skin.css
+    assets/
+        logo.jpeg
+        background.png
+    0/
+        game.json
+        assets/
+            image.png
+            video.mp4
+            audio.ogg
+    1/
+        ...
+```
+
+The *[name].battle* file is essentially a renamed (and compressed) zip file containing
+- a *battle.json*, which lists all games and other battle setup things.
+- a *skin.css* (optional), the skin for the battle, see [Skins](#skins).
+- an */assets* folder at the root, containing the background image and/or logo, and other files used by the skin.
+- folders that are enumerated: */0*, */1*, */2*, */3* ... (coding style starting from 0 for simplicity) for the specific games. The number is the position in the battle. They contain:
+  - a *game.json*, which defines a game: name, win condition, and all rounds played (for a quiz that might be the questions and answers, and any images or videos that are embedded).
+  - an */assets* folder containing all assets that are needed for the game to run (audio, video, images, other files).
+
+General rules:
+- All JSON files are UTF-8 encoded.
+- Paths to assets are always relative to the *assets* folder next to the JSON file. They must not leave that folder.
+- When saving, the Creator renumbers the game folders to match the order, and removes assets that are not used anymore. For this, it treats everything in the root *assets* folder that is referenced in *skin.css* as used.
+- If two imported files have the same name but different content, the Creator renames the second one.
+- Files that already are compressed (images, video, audio) are stored in the zip without compressing them again.
+
+### Supported media
+| Type | Formats |
+| --- | --- |
+| Image | png, jpg/jpeg, webp, gif, svg |
+| Video | mp4 (H.264 with AAC), webm |
+| Audio | mp3, ogg, wav |
+
+The Creator checks when importing whether the browser can play the file. Not every browser supports every format (e.g. ogg in older Safari versions), mp4 and mp3 are the safest choice. There is no size limit, but the Creator warns for files larger than 200 MB.
+
+### The battle.json
+```json
+{
+    "formatVersion": 1,
+    "appVersion": "0.1.0",
+    "id": "3f0c8f3e-6a56-4c0e-9d0b-5b8a4b7f1c22",
+    "lastEdited": "2026-12-24T18:30:00Z",
+    "name": "The legendary big brain battle",
+    "description": "A big battle containing loads of hard brain-teaser questions, challenging anyone who wants to take the big brain crown.",
+    "playersMin": 2,
+    "playersMax": 8,
+    "winCondition": {
+        "type": "firstToReach",
+        "value": 6
+    },
+    "pointAllocation": "constant",
+    "assets": {
+        "background": "background.png",
+        "logo": "logo.jpeg"
+    },
+    "games": [
+        { "gameType": "simple-question-answer" },
+        { "gameType": "simple-question-answer" }
+    ]
+}
+```
+
+| Field | Explanation |
+| --- | --- |
+| `formatVersion` | Version of the file format, for the whole .battle file. See [Versions](#versions). |
+| `appVersion`, `lastEdited` | Written by the Creator when saving. Only for information. |
+| `id` | Created once for a new battle and never changed. |
+| `playersMin`, `playersMax` | At least 1, and `playersMin` must not be larger than `playersMax`. A new battle starts with 2 and 8. |
+| `winCondition` | `type` is `firstToReach`, `bestOf` or `playAll`. `value` is a whole number from 1 and is left out for `playAll`. See [Win conditions](../../SPEC.md#win-conditions). |
+| `pointAllocation` | `constant`: every game gives a single point. `linear`: the first game gives 1 point, the second 2 points, the third 3 points, etc. |
+| `assets` | Both entries are optional. |
+| `games` | The games in the order they are played. The first entry belongs to folder */0*, the second to */1*, etc. `gameType` decides which game module reads the *game.json*. |
+
+### The game.json
+Every *game.json* has the fields `name` and `winCondition` (same structure as in *battle.json*). Everything else is defined by the game type.
+
+#### game.json for simple-question-answer
+```json
+{
+    "name": "Stars and Quasars",
+    "winCondition": {
+        "type": "firstToReach",
+        "value": 16
+    },
+    "defaults": {
+        "answerType": {
+            "type": "buzzer",
+            "openAgain": true,
+            "bannedAfterWrong": true
+        }
+    },
+    "rounds": [
+        {
+            "shortName": "Person from Russia",
+            "question": [
+                {
+                    "type": "text",
+                    "value": "Which country is this person from?"
+                },
+                {
+                    "type": "image",
+                    "value": "person1.jpeg"
+                }
+            ],
+            "answerType": {
+                "type": "buzzer",
+                "openAgain": true,
+                "bannedAfterWrong": false
+            },
+            "answer": "Russia",
+            "answerHint": "also accept USSR"
+        },
+        {
+            "question": [
+                {
+                    "type": "text",
+                    "value": "What is the capital of Australia?"
+                }
+            ],
+            "answerType": {
+                "type": "input"
+            },
+            "answer": "Canberra"
+        },
+        {
+            "question": [
+                {
+                    "type": "text",
+                    "value": "How tall is the Burj Khalifa?"
+                }
+            ],
+            "answerType": {
+                "type": "estimation",
+                "unitType": "length",
+                "unit": "meter"
+            },
+            "answer": 828
+        },
+        {
+            "question": [
+                {
+                    "type": "text",
+                    "value": "How many goals were scored at the 2014 World Cup?"
+                }
+            ],
+            "answerType": {
+                "type": "estimation",
+                "unitType": "custom",
+                "unit": "Goals"
+            },
+            "answer": 171
+        }
+    ]
+}
+```
+
+| Field | Explanation |
+| --- | --- |
+| `defaults` | Values copied into new rounds by the Creator. Not used when playing. |
+| `shortName` | Optional. Only used in the Creator. |
+| `question` | At least one part. `type` is `text`, `image`, `video` or `audio`. `value` is the text, or the file name of the asset. Text is plain text, line breaks are kept. |
+| `answerType` | See [Answer types](simple-question-answer.md#answer-types) for the options. |
+| `answerType.unitType`, `answerType.unit` | Only for `estimation`. See [Units](simple-question-answer.md#units) for all values. `unit` is left out for `number`, and is the label for `custom`. |
+| `answer` | A text for `buzzer` and `input`, a number for `estimation`. |
+| `answerHint` | Optional. Only shown to the host, contains more info about the answer if it is a bit more complicated. |
+
+### Validation
+- The structure of every file is checked when loading. A broken file never crashes the app, but leads to an understandable message that names the file and the field.
+- The Creator can open and save unfinished battles, e.g. with empty questions or answers.
+- A battle is playable if it has a name and at least one game, every game has a name and at least one round, all rounds are complete, and all referenced assets exist.
+
+### Skins
+A skin can change the look of all components on screen, the background, as well as the announcement animation, e.g. for themed battles (Marvel Superheroes, Ancient History, etc.).
+
+- The skin is active for everyone from the Lobby up to and including the BattleResults, and is removed afterwards.
+- It is loaded after the styles of the app and takes precedence over them.
+- All colors, fonts, spacings, borders and shadows of the app are CSS variables with the prefix `--bm-`. Simple skins only change these.
+- Components have stable class names with the prefix `bm-` (e.g. `bm-player-tile`, `bm-buzzer`, `bm-question`), and states are data attributes (e.g. `data-buzzed`). Internal class names are not part of this and can change at any time.
+- The announcement animation is made purely with CSS, so a skin can replace it. The app moves on after a fixed time of 5 seconds, independent of the animation.
+- `url(assets/...)` in the skin refers to files in the root *assets* folder, e.g. fonts or images. The Creator can not add such files in the first version, they have to be put into the zip file by hand.
+- External addresses are blocked, so that opening a foreign .battle file does not contact unknown servers. `@import` is not supported.
+- The available variables, class names and data attributes are documented in `docs/skinning.md` during implementation.
+
+## The .bpg file
+The battle progress file is a single JSON file. It does not contain the battle itself, only the progress, so the .battle file is needed as well.
+
+```json
+{
+    "formatVersion": 1,
+    "battleId": "3f0c8f3e-6a56-4c0e-9d0b-5b8a4b7f1c22",
+    "battleName": "The legendary big brain battle",
+    "fingerprint": "9b74c9897bac770ffc029102a200c5de...",
+    "joinCode": "K7RX2P",
+    "savedAt": "2026-12-24T20:15:00Z",
+    "phase": "inGame",
+    "players": [
+        { "id": "a8d0...", "name": "Alice", "battlePoints": 1 },
+        { "id": "c41f...", "name": "Bob", "battlePoints": 0 }
+    ],
+    "finishedGames": [
+        { "winners": ["a8d0..."], "battlePoints": 1, "roundPoints": { "a8d0...": 16, "c41f...": 11 } }
+    ],
+    "currentGame": {
+        "index": 1,
+        "roundIndex": 4,
+        "roundPoints": { "a8d0...": 2, "c41f...": 2 },
+        "moduleState": null
+    }
+}
+```
+
+| Field | Explanation |
+| --- | --- |
+| `fingerprint` | Identifies the exact content of the .battle file, see below. |
+| `phase` | `inGame`, `gameResults` or `finished`. A finished battle cannot be resumed. |
+| `currentGame` | Only for `inGame`. `roundIndex` is the round that will be played next, i.e. the one that was interrupted. |
+| `currentGame.moduleState` | For games that have to remember more between rounds than the points. Not used by simple-question-answer. |
+
+If the `battleId` fits but the `fingerprint` does not, the .battle file was edited after the battle started. In this case, resuming is refused with a message that explains this.
+
+### Fingerprint
+The fingerprint is used for the .bpg file and to check whether a player has loaded the same .battle file as the host. It is the SHA-256 hash of the sorted list of all files in the zip, each with path, uncompressed size and CRC-32 checksum. All of these can be read from the directory of the zip, so that large files do not have to be loaded completely.
+
+## Versions
+- `formatVersion` is increased when a change is not compatible with older versions of the app.
+- Older files are converted when loading. The file on disk is only changed when the user saves.
+- Files with a newer `formatVersion` than the app knows are refused, with a message to update the app (reload the page).
