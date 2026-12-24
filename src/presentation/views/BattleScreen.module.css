@@ -1,0 +1,25 @@
+.screen {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+}
+
+.content {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+}
+
+.notices {
+    display: grid;
+    gap: var(--bm-space-s);
+}
+
+.notices > * {
+    margin: var(--bm-space-s) var(--bm-space-l) 0;
+}
+
+.view {
+    min-height: 0;
+    overflow: auto;
+}

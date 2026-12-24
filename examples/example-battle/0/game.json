@@ -1,0 +1,36 @@
+{
+    "name": "Quick on the buzzer",
+    "winCondition": { "type": "firstToReach", "value": 3 },
+    "defaults": { "answerType": { "type": "buzzer", "openAgain": true, "bannedAfterWrong": true } },
+    "rounds": [
+        {
+            "question": [{ "type": "text", "value": "Which planet is closest to the sun?" }],
+            "answerType": { "type": "buzzer", "openAgain": true, "bannedAfterWrong": true },
+            "answer": "Mercury"
+        },
+        {
+            "shortName": "Flag",
+            "question": [
+                { "type": "text", "value": "Which country does this flag belong to?" },
+                { "type": "image", "value": "flag.svg" }
+            ],
+            "answerType": { "type": "buzzer", "openAgain": true, "bannedAfterWrong": false },
+            "answer": "Japan"
+        },
+        {
+            "shortName": "Melody",
+            "question": [
+                { "type": "text", "value": "Who composed this melody?" },
+                { "type": "audio", "value": "melody.mp3" }
+            ],
+            "answerType": { "type": "buzzer", "openAgain": true, "bannedAfterWrong": true },
+            "answer": "Ludwig van Beethoven",
+            "answerHint": "\"Ode to Joy\" from his 9th symphony"
+        },
+        {
+            "question": [{ "type": "text", "value": "In which city would you find the Colosseum?" }],
+            "answerType": { "type": "buzzer", "openAgain": false, "bannedAfterWrong": true },
+            "answer": "Rome"
+        }
+    ]
+}

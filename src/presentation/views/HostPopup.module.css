@@ -1,0 +1,35 @@
+.step {
+    display: grid;
+    gap: var(--bm-space-s);
+}
+
+.label {
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--bm-space-m);
+    padding-bottom: var(--bm-edge-depth);
+}
+
+.fileName {
+    flex: 1;
+    min-width: 10rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.fileName[data-empty] {
+    color: var(--bm-color-text-muted);
+    font-weight: 500;
+}
+
+.hint {
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
+}

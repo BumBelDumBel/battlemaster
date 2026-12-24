@@ -1,0 +1,67 @@
+/** Everything about how numbers are written and typed in the app, e.g. `1 234 567.89`. */
+
+const COMPLETE_NUMBER = /^-?(\d+\.?\d*|\.\d+)$/;
+const UNFINISHED_NUMBER = /^-?\d*\.?\d*$/;
+
+/** A double cannot represent more digits reliably. */
+const MAX_SIGNIFICANT_DIGITS = 15;
+const MAX_LENGTH = 40;
+
+const plainFormat = new Intl.NumberFormat('en-US', { useGrouping: false, maximumFractionDigits: 100 });
+
+function groupThousands(text: string): string {
+    const [whole = '', ...fraction] = text.split('.');
+    const grouped = whole.replace(/\B(?=(\d{3})+$)/g, ' ');
+    return [grouped, ...fraction].join('.');
+}
+
+export function formatNumber(value: number): string {
+    return groupThousands(plainFormat.format(value === 0 ? 0 : value));
+}
+
+/** For calculated values, where the last digits are only rounding errors. */
+export function formatRounded(value: number): string {
+    return formatNumber(Number(value.toPrecision(10)));
+}
+
+/** Reads a number as it is written in the app. Returns null if the text is not a finished number. */
+export function parseNumber(text: string): number | null {
+    const compact = text.replace(/\s/g, '');
+    if (!COMPLETE_NUMBER.test(compact)) return null;
+    const value = Number(compact);
+    return Number.isFinite(value) ? value : null;
+}
+
+function countSignificantDigits(text: string): number {
+    const digits = text.replace(/[^\d.]/g, '');
+    const withoutLeadingZeros = digits.replace('.', '').replace(/^0+/, '');
+    return digits.includes('.') ? withoutLeadingZeros.length : withoutLeadingZeros.replace(/0+$/, '').length;
+}
+
+export type NumberEdit =
+    { accepted: true; text: string; cursor: number } | { accepted: false; reason: 'comma' | 'invalid' };
+
+/**
+ * Checks and groups the text of a number field after it was changed by the user.
+ * The cursor stays behind the same digit as before, even if spaces were added or removed.
+ */
+export function editNumber(text: string, cursor: number): NumberEdit {
+    if (text.includes(',')) return { accepted: false, reason: 'comma' };
+    const compact = text.replace(/\s/g, '');
+    if (
+        !UNFINISHED_NUMBER.test(compact) ||
+        compact.length > MAX_LENGTH ||
+        countSignificantDigits(compact) > MAX_SIGNIFICANT_DIGITS
+    ) {
+        return { accepted: false, reason: 'invalid' };
+    }
+
+    const grouped = groupThousands(compact);
+    let charactersLeft = text.slice(0, cursor).replace(/\s/g, '').length;
+    let newCursor = 0;
+    while (charactersLeft > 0) {
+        if (grouped[newCursor] !== ' ') charactersLeft--;
+        newCursor++;
+    }
+    return { accepted: true, text: grouped, cursor: newCursor };
+}

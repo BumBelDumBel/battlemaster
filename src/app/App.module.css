@@ -1,0 +1,30 @@
+.app {
+    position: relative;
+    isolation: isolate;
+    height: 100%;
+    overflow: auto;
+}
+
+/* Two spotlights above a dark stage. A background image of the battle is shown below a dark layer. */
+.background {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+        conic-gradient(
+            from 155deg at 18% -12%,
+            transparent 0deg,
+            var(--bm-color-backdrop-light) 16deg,
+            transparent 34deg
+        ),
+        conic-gradient(
+            from 172deg at 82% -12%,
+            transparent 0deg,
+            var(--bm-color-backdrop-light) 18deg,
+            transparent 34deg
+        ),
+        radial-gradient(ellipse 75% 55% at 50% 108%, var(--bm-color-backdrop-glow), transparent),
+        linear-gradient(var(--bm-background-dim), var(--bm-background-dim)),
+        var(--bm-battle-background) center / cover no-repeat,
+        var(--bm-color-background);
+}

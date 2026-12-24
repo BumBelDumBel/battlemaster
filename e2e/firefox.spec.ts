@@ -1,0 +1,36 @@
+import { firefox } from '@playwright/test';
+import { button, chooseFile, expect, test } from './support/app.ts';
+import { exampleBattle } from './support/battles.ts';
+
+/**
+ * Connections are left out on purpose: Firefox hides its local addresses from other browsers, and there
+ * is no STUN server in the tests.
+ */
+test('Firefox can open, play and save the files of a battle', async ({ openApp }) => {
+    const browser = await firefox.launch();
+    try {
+        const page = await openApp('Ada', { browser });
+        await button(page, /^Create/).click();
+        await chooseFile(page, 'Open .battle file', await exampleBattle());
+        await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Journey through space and time');
+
+        await button(page, 'Game 1: Quick on the buzzer').click();
+        await button(page, 'Round 2: Flag').click();
+        const picture = page.getByRole('img', { name: 'Picture' });
+        await expect
+            .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+            .toBeGreaterThan(1);
+        await button(page, 'Round 3: Melody').click();
+        const readDuration = (media: HTMLMediaElement) => media.duration;
+        await expect.poll(() => page.locator('audio').evaluate(readDuration)).toBeGreaterThan(10);
+        await button(page, 'Game 2: Write it down').click();
+        await button(page, 'Round 2: Fractal').click();
+        await expect.poll(() => page.locator('video').evaluate(readDuration)).toBeGreaterThan(7);
+
+        const download = page.waitForEvent('download');
+        await button(page, 'Save').click();
+        expect((await download).suggestedFilename()).toMatch(/\.battle$/);
+    } finally {
+        await browser.close();
+    }
+});

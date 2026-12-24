@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest';
+import { zipArchiveFormat } from '@/infrastructure/files/ZipArchiveFormat.ts';
+import { logic } from '@/games/simple-question-answer/logic/index.ts';
+import type { Game } from '@/games/simple-question-answer/logic/schema.ts';
+import { FakeSystem, silentLogger } from '@/testing/fakes.ts';
+import { loadBattle } from '../battle/loadBattle.ts';
+import type { AnyGameLogic } from '../gameModules/gameLogic.ts';
+import type { FileAccess } from '../ports/files.ts';
+import { BattleEditor } from './BattleEditor.ts';
+import { draftFrom, emptyDraft } from './draft.ts';
+
+const catalog = { find: (type: string) => (type === logic.type ? (logic as AnyGameLogic) : undefined) };
+const image = (content: string, name = 'image.png') => ({ name, content: new Blob([content]) });
+
+function createEditor(isNew = true) {
+    const downloads: Blob[] = [];
+    const files: FileAccess = {
+        canWrite: false,
+        open: () => Promise.resolve(null),
+        chooseTarget: () => Promise.resolve(null),
+        download: (_name, content) => downloads.push(content),
+    };
+    const system = new FakeSystem();
+    const editor = new BattleEditor(emptyDraft('id', 'Battle'), null, isNew, {
+        files,
+        system,
+        archiveFormat: zipArchiveFormat,
+        probe: { canPlay: () => Promise.resolve(true) },
+        logger: silentLogger,
+        appVersion: '0.1.0',
+    });
+    const save = async () => {
+        expect(await editor.save()).toBe('saved');
+        const file = downloads.at(-1);
+        if (!file) throw new Error('Nothing was saved');
+        return loadBattle(file, 'battle.battle', zipArchiveFormat, catalog);
+    };
+    return { editor, save, draft: () => editor.store.getState().draft, system };
+}
+
+describe('BattleEditor', () => {
+    it('saves a battle that can be opened again', async () => {
+        const { editor, save, draft, system } = createEditor();
+        const first = editor.addGame(logic);
+        editor.updateGame(first, { ...(draft().games[0]?.game as Game), name: 'First' });
+        const round = editor.addRound(first);
+        const imported = await editor.addMedia('image', { type: 'game', key: first }, image('picture'));
+        expect(imported).toEqual({ type: 'imported', path: 'image.png', isLarge: false });
+        editor.updateRound(first, round, {
+            question: [{ type: 'image', value: 'image.png' }],
+            answerType: { type: 'input' },
+            answer: 'Yes',
+        });
+        editor.addGame(logic);
+        editor.moveGame(0, 1);
+
+        const loaded = await save();
+        expect(loaded.games.map(({ game }) => game.name)).toEqual(['', 'First']);
+        expect(await (await loaded.loadAsset(1, 'image.png')).text()).toBe('picture');
+        expect(editor.store.getState().hasUnsavedChanges).toBe(false);
+
+        const reopened = await draftFrom(loaded, () => system.uuid());
+        expect(reopened.battle).toEqual(draft().battle);
+        expect(reopened.games.map(({ game }) => game)).toEqual(draft().games.map(({ game }) => game));
+    });
+
+    it('removes unused files and renames different files with the same name', async () => {
+        const { editor, save, draft } = createEditor();
+        const add = async (content: string, name?: string) => {
+            const result = await editor.addMedia('image', { type: 'battle' }, image(content, name));
+            return result.type === 'imported' ? result.path : result.type;
+        };
+        expect(await add('one')).toBe('image.png');
+        expect(await add('one')).toBe('image.png');
+        expect(await add('two')).toBe('image-2.png');
+        expect(await add('three', 'IMAGE.PNG')).toBe('IMAGE-3.PNG');
+        expect(await add('text', 'file.txt')).toBe('unsupportedFormat');
+
+        editor.updateBattle({ assets: { ...draft().battle.assets, logo: 'image-2.png' } });
+        const loaded = await save();
+        expect(loaded.hasAsset('battle', 'image-2.png')).toBe(true);
+        expect(loaded.hasAsset('battle', 'image.png')).toBe(false);
+    });
+
+    it('edits lists of games and rounds', () => {
+        const { editor, draft } = createEditor();
+        const game = editor.addGame(logic);
+        const keys = [editor.addRound(game), editor.addRound(game), editor.addRound(game)];
+        editor.moveRound(game, 2, 0);
+        expect(draft().games[0]?.roundKeys).toEqual([keys[2], keys[0], keys[1]]);
+        const copy = editor.duplicateRound(game, keys[0]!);
+        expect(draft().games[0]?.roundKeys).toEqual([keys[2], keys[0], copy, keys[1]]);
+        editor.deleteRound(game, keys[2]!);
+        editor.shuffleRounds(game);
+        expect([...(draft().games[0]?.roundKeys ?? [])].sort()).toEqual([keys[0], copy, keys[1]].sort());
+
+        const gameCopy = editor.duplicateGame(game);
+        expect(draft().games.map(({ key }) => key)).toEqual([game, gameCopy]);
+        editor.deleteGame(game);
+        expect(draft().games.map(({ key }) => key)).toEqual([gameCopy]);
+    });
+
+    it('knows about unsaved changes', async () => {
+        const { editor, save } = createEditor(false);
+        expect(editor.store.getState().hasUnsavedChanges).toBe(false);
+        editor.updateBattle({ name: 'New name' });
+        expect(editor.store.getState().hasUnsavedChanges).toBe(true);
+        await save();
+        expect(editor.store.getState().hasUnsavedChanges).toBe(false);
+    });
+
+    it('marks problems, but only warns about unreachable values', () => {
+        const { editor, draft } = createEditor();
+        const codes = () =>
+            editor.store.getState().problems.map(({ severity, message }) => [severity, message.code]);
+        expect(codes()).toEqual([['error', 'noGames']]);
+        const game = editor.addGame(logic);
+        const round = editor.addRound(game);
+        editor.updateRound(game, round, {
+            question: [{ type: 'image', value: 'missing.png' }],
+            answerType: { type: 'input' },
+            answer: 'Yes',
+        });
+        editor.updateGame(game, {
+            ...draft().games[0]!.game,
+            name: 'Game',
+            winCondition: { type: 'firstToReach', value: 2 },
+        });
+        expect(codes()).toEqual([
+            ['warning', 'gameUnreachable'],
+            ['error', 'assetMissing'],
+        ]);
+    });
+});
+
+describe('zip files', () => {
+    it('have a fingerprint that only depends on their content', async () => {
+        const entries = [
+            { path: 'battle.json', content: '{}' },
+            { path: 'assets/a.png', content: new Blob(['picture']) },
+        ];
+        const open = async (list: typeof entries) =>
+            (await zipArchiveFormat.open(await zipArchiveFormat.pack(list), 'x')).fingerprint;
+        const fingerprint = await open(entries);
+        expect(fingerprint).toMatch(/^[0-9a-f]{64}$/);
+        expect(await open([...entries].reverse())).toBe(fingerprint);
+        expect(await open([entries[0]!, { ...entries[1]!, content: new Blob(['Picture']) }])).not.toBe(
+            fingerprint,
+        );
+    });
+
+    it('are refused if they are no zip files', async () => {
+        await expect(zipArchiveFormat.open(new Blob(['nothing']), 'x.battle')).rejects.toMatchObject({
+            code: 'notABattle',
+            file: 'x.battle',
+        });
+    });
+});

@@ -1,0 +1,27 @@
+{
+    "name": "Write it down",
+    "winCondition": { "type": "bestOf", "value": 3 },
+    "defaults": { "answerType": { "type": "input" } },
+    "rounds": [
+        {
+            "question": [{ "type": "text", "value": "What is the capital of Australia?" }],
+            "answerType": { "type": "input" },
+            "answer": "Canberra"
+        },
+        {
+            "shortName": "Fractal",
+            "question": [
+                { "type": "text", "value": "After which mathematician is this fractal named?" },
+                { "type": "video", "value": "fractal.mp4" }
+            ],
+            "answerType": { "type": "input" },
+            "answer": "Mandelbrot",
+            "answerHint": "Benoît Mandelbrot. Also accept small spelling mistakes."
+        },
+        {
+            "question": [{ "type": "text", "value": "What is the chemical symbol of gold?" }],
+            "answerType": { "type": "input" },
+            "answer": "Au"
+        }
+    ]
+}

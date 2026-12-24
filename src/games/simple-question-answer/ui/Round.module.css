@@ -1,0 +1,191 @@
+.banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: var(--bm-space-xs) var(--bm-space-m);
+    padding: var(--bm-space-s) var(--bm-space-l);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-accent);
+    color: var(--bm-color-accent-text);
+}
+
+.bannerLabel {
+    font-weight: 600;
+}
+
+.bannerText {
+    font-family: var(--bm-font-display);
+    font-size: 2.2rem;
+    font-weight: var(--bm-font-weight-display);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+}
+
+.status {
+    font-size: 1.15rem;
+    font-weight: 600;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.hint {
+    color: var(--bm-color-text-muted);
+    text-align: center;
+    text-wrap: balance;
+}
+
+.yourTurn {
+    padding: var(--bm-space-m);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-accent);
+    color: var(--bm-color-accent-text);
+    font-family: var(--bm-font-display);
+    font-size: 2.1rem;
+    font-weight: var(--bm-font-weight-display);
+    line-height: 1.05;
+    text-align: center;
+    animation: blink 450ms ease-in-out 4 alternate;
+}
+
+@keyframes blink {
+    to {
+        filter: brightness(1.5);
+    }
+}
+
+.buzzerBox {
+    display: grid;
+    gap: 1.6rem;
+    justify-items: center;
+}
+
+.form {
+    display: grid;
+    gap: var(--bm-space-m);
+    padding-bottom: var(--bm-edge-depth);
+}
+
+.customUnit {
+    font-weight: 700;
+}
+
+.card {
+    display: grid;
+    gap: var(--bm-space-xs);
+    padding: var(--bm-space-s) var(--bm-space-m);
+    border: var(--bm-border-width) solid var(--bm-color-accent);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface);
+}
+
+.cardLabel {
+    color: var(--bm-color-text-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.cardText {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.cardHint {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.buttons {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: var(--bm-space-m);
+    padding-bottom: var(--bm-edge-depth);
+}
+
+/* If there is not enough space, only the list scrolls, so that the buttons around it stay visible. */
+.answers {
+    display: grid;
+    gap: var(--bm-space-xs);
+    min-height: 6rem;
+    overflow: auto;
+}
+
+.answer {
+    display: grid;
+    grid-template-columns: minmax(4rem, 0.45fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 var(--bm-space-s);
+    min-height: 2rem;
+    padding: 0 var(--bm-space-s);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-s);
+    background: var(--bm-color-surface);
+}
+
+.answer[data-correct] {
+    border-color: var(--bm-color-correct);
+}
+
+.answer[data-wrong] {
+    border-color: var(--bm-color-wrong);
+}
+
+.answerName {
+    overflow: hidden;
+    color: var(--bm-color-text-muted);
+    font-size: 0.85rem;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.answerText {
+    grid-column: 2;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.answerText[data-missing] {
+    color: var(--bm-color-text-muted);
+    font-weight: 500;
+}
+
+.converted {
+    grid-column: 2;
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
+    line-height: 1.2;
+}
+
+.verdict {
+    display: flex;
+    align-items: center;
+    grid-column: 3;
+    grid-row: 1;
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.answer[data-correct] .verdict {
+    color: var(--bm-color-correct);
+}
+
+.answer[data-wrong] .verdict {
+    color: var(--bm-color-wrong);
+}
+
+.mark[aria-pressed='true'][data-kind='correct'] {
+    background: var(--bm-color-correct);
+    color: var(--bm-color-correct-text);
+}
+
+.mark[aria-pressed='true'][data-kind='wrong'] {
+    background: var(--bm-color-wrong);
+    color: var(--bm-color-wrong-text);
+}

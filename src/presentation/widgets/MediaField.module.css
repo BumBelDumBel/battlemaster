@@ -1,0 +1,44 @@
+.box {
+    display: grid;
+    gap: var(--bm-space-s);
+}
+
+.preview {
+    display: grid;
+    place-items: center;
+    min-height: 5rem;
+    padding: var(--bm-space-s);
+    border: var(--bm-border-width) dashed var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface-sunken);
+    color: var(--bm-color-text-muted);
+}
+
+.preview img,
+.preview video {
+    max-width: 100%;
+    max-height: 16rem;
+    border-radius: var(--bm-radius-s);
+}
+
+.preview audio {
+    width: 100%;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--bm-space-m);
+    padding-bottom: var(--bm-edge-depth);
+}
+
+.fileName {
+    overflow-wrap: anywhere;
+}
+
+.label {
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+}

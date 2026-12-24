@@ -1,0 +1,86 @@
+import type { ComponentType } from 'react';
+import type { ImportOutcome } from '@/application/editing/BattleEditor.ts';
+import type { AnyGameLogic, GameLogic } from '@/application/gameModules/gameLogic.ts';
+import type { PlayerInfo } from '@/application/protocol/battleView.ts';
+import type { BaseGame } from '@/domain/files/battleFile.ts';
+import type { MediaKind } from '@/domain/media/mediaFormats.ts';
+import type { Language, TextTree } from '../i18n/texts.ts';
+
+/** Loads the files that belong to a game or battle. */
+export interface AssetSource {
+    load(path: string): Promise<Blob>;
+}
+
+/** Adds files to a game or battle in the Creator. */
+export interface MediaImporter extends AssetSource {
+    importFile(kind: MediaKind): Promise<ImportOutcome>;
+}
+
+/** What is special about a player in the current round. Shown on the tile of the player. */
+export type PlayerMark = 'buzzed' | 'answered' | 'correct' | 'wrong';
+export type PlayerMarks = Readonly<Record<string, PlayerMark>>;
+
+interface RoundProps<Game> {
+    game: Game;
+    roundIndex: number;
+    players: readonly PlayerInfo[];
+    assets: AssetSource;
+    /** Current time of the host in milliseconds. */
+    hostNow(): number;
+}
+
+export interface PlayerRoundProps<Game, PlayerView, PlayerAction> extends RoundProps<Game> {
+    /** Public id of the player in front of the screen. */
+    you: string;
+    view: PlayerView;
+    act(action: PlayerAction): void;
+}
+
+export interface HostRoundProps<Game, State, HostAction> extends RoundProps<Game> {
+    state: State;
+    act(action: HostAction): void;
+}
+
+export interface GameEditorProps<Game> {
+    game: Game;
+    onChange(game: Game): void;
+}
+
+export interface RoundEditorProps<Round> {
+    round: Round;
+    onChange(round: Round): void;
+    media: MediaImporter;
+}
+
+/** The part of a game module that belongs to the user interface. */
+export interface GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView> {
+    /** Needs at least `name`, `description`, and `problems` with a text for each code. */
+    texts: Record<Language, TextTree>;
+    /** Both use `GameStage` as their outermost element. */
+    PlayerRound: ComponentType<PlayerRoundProps<Game, PlayerView, PlayerAction>>;
+    HostRound: ComponentType<HostRoundProps<Game, State, HostAction>>;
+    marksForPlayer(view: PlayerView): PlayerMarks;
+    marksForHost(state: State): PlayerMarks;
+    /** Only if there are settings beyond name and win condition. */
+    SettingsEditor?: ComponentType<GameEditorProps<Game>>;
+    DefaultsEditor: ComponentType<GameEditorProps<Game>>;
+    RoundEditor: ComponentType<RoundEditorProps<Round>>;
+}
+
+export type AnyGameUi = GameUi<BaseGame, unknown, unknown, unknown, unknown, unknown>;
+
+export interface GameModule {
+    logic: AnyGameLogic;
+    ui: AnyGameUi;
+}
+
+/**
+ * Combines both parts of a game. The types of the parts are checked against each other here. After
+ * that, the rest of the app does not have to know them, as it only passes the values through.
+ */
+export function defineGame<Game extends BaseGame, Round, State, PlayerAction, HostAction, PlayerView>(
+    logic: GameLogic<Game, Round, State, PlayerAction, HostAction, PlayerView>,
+    ui: GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView>,
+): GameModule {
+    return { logic: logic, ui: ui as unknown as AnyGameUi };
+}

@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest';
+import {
+    cancelTie,
+    correctPoints,
+    finishAnnouncement,
+    finishRound,
+    gamesLeft,
+    moveOn,
+    nextStep,
+    resolveTie,
+    roundCount,
+    startBattle,
+    type Battle,
+    type BattleRules,
+} from './battle.ts';
+import { createJoinCode, readJoinCode } from './joinCode.ts';
+import { isDecided, isUnreachable, type WinCondition } from './winCondition.ts';
+
+const playAll: WinCondition = { type: 'playAll' };
+const ones = (count: number) => Array.from({ length: count }, () => 1);
+
+function rules(games: number, rounds: number, changes: Partial<BattleRules> = {}): BattleRules {
+    return {
+        winCondition: playAll,
+        pointAllocation: 'constant',
+        games: Array.from({ length: games }, () => ({ winCondition: playAll, maxRoundPoints: ones(rounds) })),
+        ...changes,
+    };
+}
+
+/** Plays one game with one round, which is won by the given players. */
+function playGame(battle: Battle, battleRules: BattleRules, ...winners: string[]): Battle {
+    const points = Object.fromEntries(winners.map((id) => [id, 1]));
+    return moveOn(finishRound(finishAnnouncement(battle), points), battleRules);
+}
+
+describe('win conditions', () => {
+    it('firstToReach ends when someone has enough points', () => {
+        const condition: WinCondition = { type: 'firstToReach', value: 3 };
+        expect(isDecided(condition, { a: 2, b: 0 }, ones(9), 2)).toBe(false);
+        expect(isDecided(condition, { a: 3, b: 0 }, ones(9), 3)).toBe(true);
+        expect(isDecided(condition, { a: 4, b: 3 }, ones(9), 7)).toBe(true);
+    });
+
+    it('firstToReach ends when there is nothing left to play', () => {
+        expect(isDecided({ type: 'firstToReach', value: 9 }, { a: 1, b: 0 }, ones(2), 2)).toBe(true);
+    });
+
+    it('bestOf ends after the given number', () => {
+        expect(isDecided({ type: 'bestOf', value: 3 }, { a: 1, b: 1 }, ones(9), 2)).toBe(false);
+        expect(isDecided({ type: 'bestOf', value: 3 }, { a: 1, b: 1 }, ones(9), 3)).toBe(true);
+    });
+
+    it('bestOf ends early once nobody can catch up or tie', () => {
+        const condition: WinCondition = { type: 'bestOf', value: 5 };
+        expect(isDecided(condition, { a: 2, b: 0 }, ones(9), 3)).toBe(false); // b could still tie
+        expect(isDecided(condition, { a: 3, b: 0 }, ones(9), 3)).toBe(true);
+        expect(isDecided(condition, { a: 3, b: 0, c: 1 }, ones(9), 3)).toBe(false); // c could still tie
+    });
+
+    it('bestOf only counts what exists', () => {
+        expect(isDecided({ type: 'bestOf', value: 9 }, { a: 2, b: 0 }, ones(3), 2)).toBe(true);
+    });
+
+    it('bestOf counts later games with their higher value', () => {
+        const condition: WinCondition = { type: 'bestOf', value: 4 };
+        expect(isDecided(condition, { a: 3, b: 0 }, [1, 2, 3, 4], 2)).toBe(false);
+        expect(isDecided(condition, { a: 6, b: 0 }, [1, 2, 3, 4], 3)).toBe(true);
+        expect(isDecided(condition, { a: 5, b: 1 }, [1, 2, 3, 4], 3)).toBe(false); // b could still tie
+    });
+
+    it('bestOf plays everything for a single player', () => {
+        expect(isDecided({ type: 'bestOf', value: 3 }, { a: 1 }, ones(3), 1)).toBe(false);
+    });
+
+    it('playAll never ends early', () => {
+        expect(isDecided(playAll, { a: 8, b: 0 }, ones(9), 8)).toBe(false);
+        expect(isDecided(playAll, { a: 8, b: 0 }, ones(9), 9)).toBe(true);
+    });
+
+    it('recognizes values that cannot be reached', () => {
+        expect(isUnreachable({ type: 'firstToReach', value: 4 }, ones(3))).toBe(true);
+        expect(isUnreachable({ type: 'firstToReach', value: 6 }, [1, 2, 3])).toBe(false);
+        expect(isUnreachable({ type: 'bestOf', value: 4 }, ones(3))).toBe(false);
+    });
+});
+
+describe('course of a battle', () => {
+    it('goes through rounds and games up to the results', () => {
+        const twoGames = rules(2, 2);
+        let battle = startBattle(['a', 'b']);
+        expect(battle.phase).toBe('announcement');
+        expect(nextStep(battle, twoGames)).toBeNull();
+
+        battle = finishAnnouncement(battle);
+        expect(moveOn(battle, twoGames)).toBe(battle); // the round is not finished yet
+        battle = finishRound(battle, { a: 1 });
+        expect(finishRound(battle, { a: 1 })).toBe(battle); // points are only given once
+        expect(nextStep(battle, twoGames)).toBe('nextRound');
+        battle = moveOn(battle, twoGames);
+        expect(battle).toMatchObject({ phase: 'round', roundIndex: 1, roundFinished: false });
+
+        battle = finishRound(battle, { a: 1 });
+        expect(nextStep(battle, twoGames)).toBe('finishGame');
+        battle = moveOn(battle, twoGames);
+        expect(battle).toMatchObject({
+            phase: 'gameResults',
+            battlePoints: { a: 1, b: 0 },
+            finishedGames: [{ winners: ['a'], battlePoints: 1, roundPoints: { a: 2, b: 0 } }],
+        });
+        expect(gamesLeft(battle, twoGames)).toBe(1);
+
+        battle = moveOn(battle, twoGames);
+        expect(battle).toMatchObject({ phase: 'announcement', gameIndex: 1, roundPoints: { a: 0, b: 0 } });
+    });
+
+    it('shows the final results directly after the last game', () => {
+        const oneGame = rules(1, 1);
+        const battle = playGame(startBattle(['a', 'b']), oneGame, 'b');
+        expect(battle).toMatchObject({ phase: 'battleResults', winners: ['b'] });
+    });
+
+    it('gives more points for later games with linear allocation', () => {
+        const linear = rules(3, 1, { pointAllocation: 'linear' });
+        let battle = playGame(startBattle(['a', 'b']), linear, 'a');
+        battle = playGame(moveOn(battle, linear), linear, 'a');
+        expect(battle.battlePoints).toEqual({ a: 3, b: 0 });
+        battle = playGame(moveOn(battle, linear), linear, 'b');
+        expect(battle).toMatchObject({ battlePoints: { a: 3, b: 3 }, tie: { scope: 'battle' } });
+    });
+
+    it('lets one tied player win the game', () => {
+        const oneRound = rules(2, 1);
+        const tied = playGame(startBattle(['a', 'b', 'c']), oneRound, 'a', 'b');
+        expect(tied).toMatchObject({ phase: 'round', tie: { scope: 'game', candidates: ['a', 'b'] } });
+        expect(resolveTie(tied, oneRound, ['c'])).toBe(tied);
+        expect(resolveTie(tied, oneRound, ['b']).battlePoints).toEqual({ a: 0, b: 1, c: 0 });
+    });
+
+    it('gives all tied players the full battle points', () => {
+        const oneRound = rules(2, 1, { pointAllocation: 'linear' });
+        let battle = resolveTie(playGame(startBattle(['a', 'b']), oneRound), oneRound, ['a', 'b']);
+        expect(battle.battlePoints).toEqual({ a: 1, b: 1 });
+        battle = playGame(moveOn(battle, oneRound), oneRound, 'a', 'b');
+        battle = resolveTie(battle, oneRound, ['a', 'b']);
+        expect(battle).toMatchObject({ battlePoints: { a: 3, b: 3 }, tie: { scope: 'battle' } });
+        expect(resolveTie(battle, oneRound, ['a', 'b'])).toMatchObject({
+            phase: 'battleResults',
+            winners: ['a', 'b'],
+        });
+    });
+
+    it('allows a correction instead of deciding a tie', () => {
+        const oneRound = rules(2, 1);
+        const tied = playGame(startBattle(['a', 'b']), oneRound, 'a', 'b');
+        const corrected = correctPoints(cancelTie(tied), 'roundPoints', 'a', 1);
+        expect(moveOn(corrected, oneRound)).toMatchObject({ phase: 'gameResults', battlePoints: { a: 1 } });
+    });
+
+    it('counts corrections before moving on, but never goes below 0', () => {
+        const firstToTwo = rules(3, 1, { winCondition: { type: 'firstToReach', value: 2 } });
+        let battle = playGame(startBattle(['a', 'b']), firstToTwo, 'a');
+        expect(correctPoints(battle, 'battlePoints', 'b', -1)).toBe(battle);
+        expect(nextStep(battle, firstToTwo)).toBe('nextGame');
+        battle = correctPoints(battle, 'battlePoints', 'a', 1);
+        expect(nextStep(battle, firstToTwo)).toBe('finishBattle');
+        expect(moveOn(battle, firstToTwo)).toMatchObject({ phase: 'battleResults', winners: ['a'] });
+    });
+
+    it('knows how many rounds are played at most', () => {
+        const bestOf = rules(1, 9);
+        const battle = startBattle(['a']);
+        expect(roundCount(battle, bestOf)).toBe(9);
+        const [game] = bestOf.games;
+        const limited = {
+            ...bestOf,
+            games: [{ ...game!, winCondition: { type: 'bestOf', value: 5 } as const }],
+        };
+        expect(roundCount(battle, limited)).toBe(5);
+    });
+});
+
+describe('join code', () => {
+    it('avoids characters that are easily confused', () => {
+        let counter = 0;
+        const codes = Array.from({ length: 50 }, () => createJoinCode((limit) => counter++ % limit)).join('');
+        expect(codes).toMatch(/^[2-9A-HJKMNP-Z]+$/);
+    });
+
+    it('ignores case and spaces when reading', () => {
+        expect(readJoinCode(' k7r x2p ')).toBe('K7RX2P');
+        expect(readJoinCode('K7RX2')).toBeNull();
+        expect(readJoinCode('K7RX20')).toBeNull();
+    });
+});

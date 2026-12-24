@@ -1,0 +1,55 @@
+.stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 28%);
+    gap: var(--bm-space-l);
+    min-height: 0;
+}
+
+.main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--bm-space-m);
+    min-width: 0;
+    min-height: 0;
+}
+
+.main > :first-child {
+    flex: 1;
+}
+
+.side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--bm-space-m);
+    min-height: 0;
+    padding-bottom: var(--bm-edge-depth);
+}
+
+.host {
+    display: flex;
+    justify-content: center;
+}
+
+.panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    /* Centering would make the start unreachable if there is too much content. */
+    justify-content: safe center;
+    gap: var(--bm-space-m);
+    min-height: 0;
+    /* Leaves room for the outline of focused elements. */
+    padding: 0.3rem;
+    overflow: auto;
+}
+
+@media (max-aspect-ratio: 1/1) {
+    .stage {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(16rem, 1fr) auto;
+    }
+
+    .host {
+        display: none;
+    }
+}

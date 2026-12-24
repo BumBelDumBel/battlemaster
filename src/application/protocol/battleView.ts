@@ -1,0 +1,54 @@
+import { z } from 'zod';
+
+/**
+ * The complete state of a battle, as it is sent to a player after every change. It must never contain
+ * anything that this player is not supposed to know yet.
+ */
+
+const playerSchema = z.object({
+    /** The public id. The secret id of other players is never sent. */
+    id: z.string(),
+    name: z.string(),
+    connected: z.boolean(),
+    fileLoaded: z.boolean(),
+    ready: z.boolean(),
+    roundPoints: z.number(),
+    battlePoints: z.number(),
+});
+
+const finishedGameSchema = z.object({
+    name: z.string(),
+    winners: z.array(z.string()),
+    battlePoints: z.number(),
+});
+
+export const battleViewSchema = z.object({
+    phase: z.enum(['lobby', 'announcement', 'round', 'gameResults', 'battleResults']),
+    /** Public id of the player who receives this. Null for the host. */
+    you: z.string().nullable(),
+    battleName: z.string(),
+    hostName: z.string(),
+    players: z.array(playerSchema),
+    /** Null in the lobby of a new battle. */
+    game: z
+        .object({
+            index: z.number(),
+            name: z.string(),
+            roundIndex: z.number(),
+            roundCount: z.number(),
+            gamesLeft: z.number(),
+        })
+        .nullable(),
+    /** Belongs to the module of the game. */
+    round: z.unknown(),
+    roundFinished: z.boolean(),
+    /** The host has to decide a tie. */
+    tied: z.array(z.string()),
+    finishedGames: z.array(finishedGameSchema),
+    winners: z.array(z.string()),
+    resumed: z.boolean(),
+});
+
+export type BattleView = z.infer<typeof battleViewSchema>;
+export type PlayerInfo = z.infer<typeof playerSchema>;
+export type FinishedGameInfo = z.infer<typeof finishedGameSchema>;

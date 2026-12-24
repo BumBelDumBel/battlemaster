@@ -1,0 +1,48 @@
+# Battlemaster
+
+A quiz app for the browser: one host, many players, one battle. What it does is specified in [SPEC.md](SPEC.md).
+
+## Getting started
+
+Needs [Node.js](https://nodejs.org) 22.12 or newer.
+
+```sh
+npm install
+npm run dev
+```
+
+Then open the shown address. To try everything alone, host [examples/example.battle](examples/example.battle), and join from a private window or a second browser with the same file.
+
+| Command              |                                                                                                      |
+| -------------------- | ---------------------------------------------------------------------------------------------------- |
+| `npm run dev`        | Development server                                                                                   |
+| `npm run build`      | Creates the website in `dist`. It is static and can be put on any web server that uses HTTPS.        |
+| `npm test`           | Unit and component tests                                                                             |
+| `npm run test:e2e`   | Tests in real browsers, about 30 seconds. Run `npx playwright install chromium firefox` once before. |
+| `npm run check`      | Types, linter, formatting and all tests                                                              |
+| `npm run example`    | Packs `examples/example-battle` into `examples/example.battle`                                       |
+| `npm run peerserver` | Local PeerServer, see below                                                                          |
+
+## Servers
+
+Host and players are connected directly (WebRTC). A signaling server is only needed for finding each other, and by default this is the public server of [PeerJS](https://peerjs.com). To use other servers, copy `.env.example` to `.env.local` and build again.
+
+To develop without internet, run `npm run peerserver` and `npm run dev -- --mode e2e` next to each other.
+
+## Code
+
+Dependencies only point inwards. The linter enforces this.
+
+| Folder               |                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| `src/domain`         | Rules of a battle, file formats, numbers and units. No browser, no React.                      |
+| `src/application`    | What the app can do: host, play and edit. Defines interfaces (`ports`) for everything outside. |
+| `src/infrastructure` | Implements the ports: PeerJS, zip files, file dialogs, browser storage                         |
+| `src/presentation`   | Views, common widgets and texts                                                                |
+| `src/games`          | One folder per game, and the `registry.ts` that lists them                                     |
+| `src/app`            | Puts everything together                                                                       |
+| `e2e`                | Browser tests                                                                                  |
+
+**Adding a game:** create a folder in `src/games` with a logic part (`GameLogic`, runs without React) and an interface part (`GameUi`, including its texts), join them with `defineGame`, and add the result to `registry.ts`. Nothing else has to change.
+
+More about: [skins](docs/skinning.md), [decisions that go beyond the specification](docs/decisions.md).

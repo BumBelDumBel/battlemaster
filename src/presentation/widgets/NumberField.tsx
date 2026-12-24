@@ -1,0 +1,150 @@
+import {
+    useLayoutEffect,
+    useRef,
+    useState,
+    type ChangeEvent,
+    type ClipboardEvent,
+    type KeyboardEvent,
+} from 'react';
+import { editNumber, formatNumber, parseNumber } from '@/domain/numbers/numberFormat.ts';
+import { useTexts } from '../i18n/texts.ts';
+import { classNames } from './classNames.ts';
+import { Field } from './Fields.tsx';
+import styles from './Fields.module.css';
+
+interface NumberFieldProps {
+    label: string;
+    hint?: string;
+    /** Null if there is no finished number in the field. */
+    value: number | null;
+    onChange(value: number | null): void;
+    /** Numbers that are refused are not passed on, and are replaced when leaving the field. */
+    accepts?(value: number | null): boolean;
+    disabled?: boolean;
+    placeholder?: string;
+}
+
+/** A field for numbers that groups thousands automatically while typing, e.g. `1 234 567.89`. */
+export function NumberField({
+    label,
+    hint,
+    value,
+    onChange,
+    accepts = () => true,
+    disabled,
+    placeholder,
+}: NumberFieldProps) {
+    const t = useTexts();
+    const input = useRef<HTMLInputElement>(null);
+    const [text, setText] = useState(() => (value === null ? '' : formatNumber(value)));
+    const [knownValue, setKnownValue] = useState(value);
+    const [showCommaHint, setShowCommaHint] = useState(false);
+    const cursor = useRef<number | null>(null);
+
+    // The value was changed from outside, e.g. because another round is shown.
+    if (value !== knownValue) {
+        setKnownValue(value);
+        if (parseNumber(text) !== value) setText(value === null ? '' : formatNumber(value));
+    }
+
+    // React puts the cursor to the end when the text is different from what was typed.
+    useLayoutEffect(() => {
+        if (cursor.current !== null) input.current?.setSelectionRange(cursor.current, cursor.current);
+        cursor.current = null;
+    });
+
+    const edit = (newText: string, newCursor: number) => {
+        const result = editNumber(newText, newCursor);
+        if (!result.accepted) {
+            setShowCommaHint(result.reason === 'comma');
+            // The refused character was typed in front of the cursor. As the text of the component did not
+            // change, React does not touch the field, so it is reset by hand.
+            const oldCursor = Math.max(0, newCursor - (newText.length - text.length));
+            if (input.current) {
+                input.current.value = text;
+                input.current.setSelectionRange(oldCursor, oldCursor);
+            }
+            return;
+        }
+        setShowCommaHint(false);
+        cursor.current = result.cursor;
+        setText(result.text);
+        const newValue = parseNumber(result.text);
+        if (newValue !== value && accepts(newValue)) {
+            setKnownValue(newValue);
+            onChange(newValue);
+        }
+    };
+
+    const change = ({ target }: ChangeEvent<HTMLInputElement>) => {
+        edit(target.value, target.selectionStart ?? target.value.length);
+    };
+
+    const paste = (event: ClipboardEvent<HTMLInputElement>) => {
+        event.preventDefault();
+        const pasted = event.clipboardData.getData('text').replace(/\s/g, '');
+        if (parseNumber(pasted) === null) return;
+        const { selectionStart, selectionEnd } = event.currentTarget;
+        const start = selectionStart ?? text.length;
+        const end = selectionEnd ?? text.length;
+        edit(text.slice(0, start) + pasted + text.slice(end), start + pasted.length);
+    };
+
+    /** Deleting a space would have no effect, so the digit behind it is deleted instead. */
+    const skipSpaces = ({ key, currentTarget }: KeyboardEvent<HTMLInputElement>) => {
+        const { selectionStart: start, selectionEnd: end } = currentTarget;
+        if (start === null || start !== end) return;
+        if (key === 'Backspace' && text[start - 1] === ' ')
+            currentTarget.setSelectionRange(start - 1, start - 1);
+        if (key === 'Delete' && text[start] === ' ') currentTarget.setSelectionRange(start + 1, start + 1);
+    };
+
+    const leave = () => {
+        setShowCommaHint(false);
+        setText(value === null ? '' : formatNumber(value));
+    };
+
+    return (
+        <Field label={label} hint={showCommaHint ? t('numberField.useDot') : hint}>
+            {({ id, describedBy }) => (
+                <input
+                    ref={input}
+                    id={id}
+                    className={classNames(styles.input, styles.number, 'bm-input', 'bm-number-field')}
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={text}
+                    disabled={disabled}
+                    placeholder={placeholder}
+                    aria-describedby={describedBy}
+                    onChange={change}
+                    onPaste={paste}
+                    onKeyDown={skipSpaces}
+                    onBlur={leave}
+                />
+            )}
+        </Field>
+    );
+}
+
+interface IntegerFieldProps {
+    label: string;
+    value: number;
+    min: number;
+    onChange(value: number): void;
+}
+
+/** For whole numbers that must always have a value. */
+export function IntegerField({ label, value, min, onChange }: IntegerFieldProps) {
+    return (
+        <NumberField
+            label={label}
+            value={value}
+            accepts={(number) => number !== null && Number.isInteger(number) && number >= min}
+            onChange={(number) => {
+                if (number !== null) onChange(number);
+            }}
+        />
+    );
+}

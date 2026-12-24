@@ -1,0 +1,147 @@
+import { expect, test as base, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import type { TestFile } from './battles.ts';
+
+interface AppOptions {
+    savesFiles?: boolean;
+    /** The browser of the project, if left out. */
+    browser?: Browser;
+}
+
+interface AppFixtures {
+    /** Opens the app in an own browser profile, like another person on another computer would. */
+    openApp: (username: string, options?: AppOptions) => Promise<Page>;
+}
+
+export const test = base.extend<AppFixtures>({
+    openApp: async ({ browser }, use) => {
+        const contexts: BrowserContext[] = [];
+        const problems: string[] = [];
+        await use(async (username, { savesFiles = false, browser: ownBrowser = browser } = {}) => {
+            const context = await newContext(ownBrowser, savesFiles);
+            contexts.push(context);
+            const page = await context.newPage();
+            page.on('pageerror', (error) => problems.push(`${username}: ${error.message}`));
+            page.on('console', (message) => {
+                if (message.type() === 'error') problems.push(`${username}: ${message.text()}`);
+            });
+            await page.goto('/');
+            await page.getByLabel('Username').fill(username);
+            await page.getByRole('button', { name: 'Save name' }).click();
+            return page;
+        });
+        await Promise.all(contexts.map((context) => context.close()));
+        expect(problems, 'errors in the console').toEqual([]);
+    },
+});
+
+export { expect };
+
+/**
+ * The file dialogs of the operating system cannot be controlled by tests. With `savesFiles`, they are
+ * replaced by files in the private file system of the browser, which are written in exactly the same way.
+ * Without it, the app sees a browser like Firefox, which can only open files.
+ */
+async function newContext(browser: Browser, savesFiles: boolean): Promise<BrowserContext> {
+    const context = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+    await context.addInitScript((canSave) => {
+        const pickers = window as unknown as Record<string, unknown>;
+        if (!canSave) {
+            delete pickers.showOpenFilePicker;
+            delete pickers.showSaveFilePicker;
+            return;
+        }
+        const handle = async (name: string, create: boolean) =>
+            (await navigator.storage.getDirectory()).getFileHandle(name, { create });
+        pickers.showSaveFilePicker = ({ suggestedName }: { suggestedName: string }) =>
+            handle(suggestedName, true);
+        pickers.showOpenFilePicker = async () => [
+            await handle(localStorage.getItem('test-file') ?? '', false),
+        ];
+    }, savesFiles);
+    return context;
+}
+
+/** Puts a file on the "disk" of a page that was opened with `savesFiles`. */
+export async function putFile(page: Page, { name, buffer }: TestFile): Promise<void> {
+    await page.evaluate(
+        async ([fileName, content]) => {
+            const directory = await navigator.storage.getDirectory();
+            const handle = await directory.getFileHandle(fileName, { create: true });
+            const stream = await handle.createWritable();
+            await stream.write(Uint8Array.from(atob(content), (character) => character.charCodeAt(0)));
+            await stream.close();
+        },
+        [name, buffer.toString('base64')] as const,
+    );
+}
+
+export async function readFile(page: Page, name: string): Promise<Buffer> {
+    const content = await page.evaluate(async (fileName) => {
+        const directory = await navigator.storage.getDirectory();
+        const file = await (await directory.getFileHandle(fileName)).getFile();
+        return Array.from(new Uint8Array(await file.arrayBuffer()));
+    }, name);
+    return Buffer.from(content);
+}
+
+/** Clicks on a button that opens a file dialog, and chooses the file. */
+export async function chooseFile(page: Page, button: string, file: TestFile | string): Promise<void> {
+    if (typeof file === 'string') {
+        // It was put on the "disk" before.
+        await page.evaluate((name) => localStorage.setItem('test-file', name), file);
+        await page.getByRole('button', { name: button }).click();
+        return;
+    }
+    const dialog = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: button }).click();
+    await (await dialog).setFiles(file);
+}
+
+/** Opens a lobby and returns its join code. */
+export async function openLobby(page: Page, file: TestFile): Promise<string> {
+    await page.getByRole('button', { name: /^Host/ }).click();
+    await chooseFile(page, 'Choose .battle file', file);
+    await page.getByRole('button', { name: 'Open lobby' }).click();
+    return readJoinCode(page);
+}
+
+export async function readJoinCode(page: Page): Promise<string> {
+    const code = page.getByLabel('Join code');
+    await expect(code).toHaveText(/^[A-Z2-9]{6}$/);
+    return (await code.textContent()) ?? '';
+}
+
+export async function join(page: Page, code: string, file?: TestFile): Promise<void> {
+    await page.getByRole('button', { name: /^Join/ }).click();
+    await page.getByLabel('Join code').fill(code);
+    await page.getByRole('button', { name: 'Join', exact: true }).click();
+    if (file) await chooseFile(page, 'Choose .battle file', file);
+}
+
+export async function getReady(page: Page): Promise<void> {
+    await page.getByRole('button', { name: "I'm ready" }).click();
+    await expect(page.getByRole('button', { name: 'Not ready after all' })).toBeVisible();
+}
+
+export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
+
+/** The tile of a player, which contains the name, the state and the points. */
+export const tile = (page: Page, name: string) =>
+    page.locator('.bm-player-tile').filter({ has: page.getByText(name, { exact: true }) });
+
+export async function expectPoints(
+    page: Page,
+    name: string,
+    points: { round?: number; battle?: number },
+): Promise<void> {
+    const score = (kind: string) => tile(page, name).locator(`[data-kind="${kind}"]`);
+    if (points.round !== undefined) await expect(score('roundPoints')).toContainText(`${points.round}Round`);
+    if (points.battle !== undefined)
+        await expect(score('battlePoints')).toContainText(`${points.battle}Battle`);
+}
+
+/** Buzzes, and lets the host decide. */
+export async function buzz(host: Page, player: Page, verdict: 'Correct' | 'Wrong'): Promise<void> {
+    await button(player, 'Buzz').click();
+    await button(host, verdict).click();
+}

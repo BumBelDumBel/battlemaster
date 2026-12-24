@@ -1,0 +1,93 @@
+.results {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: var(--bm-space-l);
+    min-height: 100%;
+    padding: var(--bm-space-xl);
+}
+
+.headline {
+    text-align: center;
+}
+
+.winner {
+    color: var(--bm-color-accent);
+    font-size: clamp(2.4rem, 5vw, 5rem);
+    overflow-wrap: anywhere;
+}
+
+.final .winner {
+    font-size: clamp(3rem, 8vw, 8rem);
+}
+
+.sub {
+    margin-top: var(--bm-space-s);
+    color: var(--bm-color-text-muted);
+    font-size: 1.25rem;
+}
+
+.standings {
+    width: min(40rem, 100%);
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+    gap: var(--bm-space-xl);
+    width: min(76rem, 100%);
+}
+
+.column {
+    display: grid;
+    align-content: start;
+    gap: var(--bm-space-m);
+}
+
+.games {
+    display: grid;
+    gap: var(--bm-space-s);
+}
+
+.game {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0 var(--bm-space-m);
+    padding: var(--bm-space-s) var(--bm-space-m);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface);
+}
+
+.gameNumber {
+    grid-row: span 2;
+    color: var(--bm-color-text-muted);
+    font-family: var(--bm-font-display);
+    font-size: 1.8rem;
+    font-weight: var(--bm-font-weight-display);
+}
+
+.gameName {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.gameWinners {
+    grid-column: 2;
+    color: var(--bm-color-accent);
+}
+
+.gamePoints {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    color: var(--bm-color-text-muted);
+    white-space: nowrap;
+}
+
+.actions {
+    display: grid;
+    justify-items: center;
+    gap: var(--bm-space-m);
+    padding-bottom: var(--bm-edge-depth);
+}

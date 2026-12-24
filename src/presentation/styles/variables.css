@@ -1,0 +1,74 @@
+/*
+ * The look of the app. Skins change it by overriding these variables, see docs/skinning.md.
+ * Components must not use fixed colors, fonts, spacings, borders or shadows.
+ */
+:root {
+    /* Stage */
+    --bm-color-background: #0c0f1a;
+    --bm-color-backdrop-light: rgb(255 197 61 / 9%);
+    --bm-color-backdrop-glow: rgb(68 101 220 / 20%);
+    --bm-color-surface: #161b2d;
+    --bm-color-surface-raised: #212843;
+    --bm-color-surface-sunken: #0a0d17;
+    --bm-color-overlay: rgb(5 7 14 / 76%);
+    --bm-color-border: #36405f;
+
+    /* Text */
+    --bm-color-text: #f3f1ea;
+    --bm-color-text-muted: #a4adc8;
+
+    /* Meaning */
+    --bm-color-accent: #ffc53d;
+    --bm-color-accent-text: #221804;
+    --bm-color-accent-edge: #a97a0e;
+    --bm-color-own: #5fd4ff;
+    --bm-color-correct: #45d483;
+    --bm-color-correct-text: #04200f;
+    --bm-color-correct-edge: #1d7f49;
+    --bm-color-wrong: #ff6657;
+    --bm-color-wrong-text: #2a0703;
+    --bm-color-wrong-edge: #a3281c;
+    --bm-color-buzzer: #f0382b;
+    --bm-color-buzzer-light: #ff8a73;
+    --bm-color-buzzer-edge: #8d130b;
+    --bm-color-buzzer-text: #ffffff;
+    --bm-color-focus: #ffffff;
+
+    /* Avatars, by position of the player */
+    --bm-color-avatar-1: #ff8b5e;
+    --bm-color-avatar-2: #5fb0ff;
+    --bm-color-avatar-3: #7ad37a;
+    --bm-color-avatar-4: #e58bdb;
+    --bm-color-avatar-5: #ffd35e;
+    --bm-color-avatar-6: #6fdccf;
+    --bm-color-avatar-7: #b59bff;
+    --bm-color-avatar-8: #ff8fa3;
+    --bm-color-avatar-host: #d8dbe8;
+
+    /* Fonts */
+    --bm-font-display: 'Big Shoulders Variable', 'Arial Narrow', sans-serif;
+    --bm-font-body: 'Barlow', 'Segoe UI', sans-serif;
+    --bm-font-weight-display: 800;
+    --bm-letter-spacing-display: 0.02em;
+    --bm-text-transform-display: uppercase;
+
+    /* Spacing */
+    --bm-space-xs: 0.25rem;
+    --bm-space-s: 0.5rem;
+    --bm-space-m: 0.875rem;
+    --bm-space-l: 1.375rem;
+    --bm-space-xl: 2.25rem;
+
+    /* Borders and shadows */
+    --bm-border-width: 0.125rem;
+    --bm-radius-s: 0.3rem;
+    --bm-radius-m: 0.6rem;
+    --bm-radius-l: 1.1rem;
+    --bm-edge-depth: 0.28rem;
+    --bm-shadow-raised: 0 0.6rem 1.6rem rgb(0 0 0 / 38%);
+    --bm-shadow-popup: 0 1.5rem 4rem rgb(0 0 0 / 65%);
+
+    /* Images. The background image of the battle is set by the app. */
+    --bm-battle-background: none;
+    --bm-background-dim: rgb(12 15 26 / 62%);
+}
