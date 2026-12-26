@@ -1,13 +1,25 @@
 .glow {
+    --glow-color: var(--bm-color-accent);
     position: fixed;
     inset: 0;
-    z-index: 2;
-    background: linear-gradient(to top, rgb(from var(--bm-color-accent) r g b / 45%), transparent 9rem);
+    /* In front of the background, but behind everything else. */
+    z-index: -1;
+    background: linear-gradient(to top, rgb(from var(--glow-color) r g b / 50%), transparent 12rem);
     box-shadow:
-        inset 0 0 0 0.2rem var(--bm-color-accent),
-        inset 0 0 5rem rgb(from var(--bm-color-accent) r g b / 60%);
+        inset 0 0 0 0.2rem var(--glow-color),
+        inset 0 0 6rem rgb(from var(--glow-color) r g b / 65%);
     pointer-events: none;
     animation: breathe 900ms ease-in-out infinite alternate;
+}
+
+.glow[data-ticking] {
+    opacity: 0.55;
+    animation: tick 900ms ease-out;
+}
+
+.glow[data-over] {
+    --glow-color: var(--bm-color-wrong);
+    opacity: 0.8;
 }
 
 @keyframes breathe {
@@ -16,8 +28,16 @@
     }
 }
 
+@keyframes tick {
+    from {
+        opacity: 1;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .glow {
+    .glow,
+    .glow[data-ticking] {
+        opacity: 0.8;
         animation: none;
     }
 }

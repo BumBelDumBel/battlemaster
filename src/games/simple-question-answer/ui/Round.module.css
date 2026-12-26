@@ -53,13 +53,6 @@
     text-wrap: balance;
 }
 
-.yourTurn {
-    color: var(--bm-color-accent);
-    font-size: 1.15rem;
-    font-weight: 700;
-    text-align: center;
-}
-
 .center {
     display: grid;
     gap: var(--bm-space-m);
@@ -86,7 +79,7 @@
 
 .estimation {
     display: grid;
-    grid-auto-columns: minmax(0, 10rem);
+    grid-auto-columns: minmax(0, 6.5rem);
     grid-auto-flow: column;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;

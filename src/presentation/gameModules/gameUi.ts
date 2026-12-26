@@ -17,7 +17,7 @@ export interface MediaImporter extends AssetSource {
 }
 
 /** What is special about a player in the current round. Shown on the tile of the player. */
-export type PlayerMark = 'buzzed' | 'correct' | 'wrong';
+export type PlayerMark = 'buzzed' | 'correct' | 'wrong' | 'banned';
 export type PlayerMarks = Readonly<Record<string, PlayerMark>>;
 
 interface RoundProps<Game> {

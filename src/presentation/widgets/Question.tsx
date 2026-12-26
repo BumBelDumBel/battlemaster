@@ -1,4 +1,4 @@
-import { Children, type ReactNode } from 'react';
+import { Children, useState, type CSSProperties, type ReactNode } from 'react';
 import type { AssetSource } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useAssetUrl } from '../state/useAssetUrl.ts';
@@ -47,10 +47,21 @@ export function AssetError({ path }: { path: string }) {
 export function QuestionImage({ assets, path }: { assets: AssetSource; path: string }) {
     const t = useTexts();
     const asset = useAssetUrl(assets, path);
+    /** Width divided by height. The outline can only fit the picture if this is known. */
+    const [ratio, setRatio] = useState<number | null>(null);
     return (
-        <div className={`${styles.media} bm-question-image`}>
+        <div className={styles.media}>
             {asset.status === 'loaded' && (
-                <img className={styles.picture} src={asset.url} alt={t('media.image')} draggable={false} />
+                <img
+                    className={`${styles.picture} bm-question-image`}
+                    style={ratio === null ? undefined : ({ '--ratio': ratio } as CSSProperties)}
+                    src={asset.url}
+                    alt={t('media.image')}
+                    draggable={false}
+                    onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
+                        if (naturalWidth && naturalHeight) setRatio(naturalWidth / naturalHeight);
+                    }}
+                />
             )}
             {asset.status === 'failed' && <AssetError path={path} />}
         </div>

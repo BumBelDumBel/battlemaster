@@ -39,6 +39,7 @@ const STATE_ICONS: Partial<Record<TileState, IconName>> = {
     ready: 'check',
     correct: 'check',
     wrong: 'close',
+    banned: 'banned',
 };
 
 function stateOf({ player, inLobby, mark }: PlayerTileProps): TileState | null {
@@ -72,6 +73,7 @@ function PlayerTile(props: PlayerTileProps) {
                     <span className={styles.remove}>
                         <IconButton
                             icon="close"
+                            className={styles.removeButton}
                             label={t('lobby.remove', { name: player.name })}
                             onClick={() => host.onRemove?.(player)}
                         />

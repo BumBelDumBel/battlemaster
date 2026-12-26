@@ -59,8 +59,13 @@
     padding: var(--bm-space-xl);
 }
 
+/* The empty column on the left keeps the question in the center of the screen. */
 .stage[data-round='player'] {
-    grid-template-columns: minmax(0, 1fr) minmax(14rem, 19%);
+    grid-template:
+        '. main host' auto
+        '. main side' minmax(0, 1fr)
+        'players players players' auto
+        / minmax(13rem, 17%) minmax(0, 1fr) minmax(13rem, 17%);
 }
 
 /* The host needs the whole right side, so the players are only below the question. */
@@ -99,7 +104,7 @@
 
 @media (max-aspect-ratio: 1/1) {
     .stage,
-    .stage[data-round] {
+    .stage[data-round='player'] {
         --center-width: 0rem;
         grid-template:
             'main main' minmax(16rem, 1fr)

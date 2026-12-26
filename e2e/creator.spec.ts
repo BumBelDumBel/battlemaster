@@ -38,7 +38,7 @@ test('a battle can be created, saved and opened again', async ({ openApp }) => {
     await text.fill('How high is Mount Everest?');
     await page.getByLabel('Answer type').selectOption({ label: 'Estimation' });
     await page.getByLabel('What is estimated').selectOption({ label: 'Length' });
-    await page.getByLabel('Unit of the answer').selectOption({ label: 'Meters (m)' });
+    await page.getByLabel('Unit of the answer').selectOption({ label: 'm (meters)' });
     await answer.pressSequentially('8848.86');
     await expect(answer).toHaveValue('8 848.86');
 

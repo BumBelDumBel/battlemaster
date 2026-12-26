@@ -80,8 +80,8 @@ describe('buzzer', () => {
     it('bans players after a wrong answer if wanted', () => {
         const context = contextFor({ answerType: buzzer(true, true) });
         const state = play(context, buzz('a'), wrong);
-        expect(logic.viewFor(state, 'a', context).isBanned).toBe(true);
-        expect(logic.viewFor(state, 'b', context).isBanned).toBe(false);
+        // Everyone can see who is banned.
+        expect(logic.viewFor(state, 'b', context).banned).toEqual(['a']);
         expect(logic.reduce(state, buzz('a', 2), context)).toBe(state);
         expect(logic.reduce(state, buzz('b', 2), context).buzzedBy).toBe('b');
     });
@@ -288,7 +288,7 @@ describe('estimation', () => {
         answer: 828,
     });
 
-    it('gives the point to the closest player', () => {
+    it('gives the point to the closest player without asking the host', () => {
         const state = play(
             meters,
             estimate('a', 1, 'kilometer'),
@@ -312,6 +312,14 @@ describe('estimation', () => {
             ...finish,
         );
         expect(logic.roundResult(state, meters)).toEqual({ a: 1, b: 1 });
+    });
+
+    it('only lets the host decide if there is no clear winner', () => {
+        const [close, solve] = finish as [Event, Event];
+        expect(play(meters, estimate('a', 1, 'meter'), close, solve).step).toBe('finished');
+        expect(play(meters, close, solve)).toMatchObject({ step: 'solution', correct: [] });
+        const tied = play(meters, estimate('a', 838, 'meter'), estimate('b', 818, 'meter'), close, solve);
+        expect(tied).toMatchObject({ step: 'solution', correct: ['a', 'b'] });
     });
 
     it('compares temperatures correctly', () => {

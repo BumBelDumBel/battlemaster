@@ -75,10 +75,11 @@
     align-items: stretch;
     width: 100%;
     min-height: 3rem;
-    border: var(--bm-border-width) solid var(--tile-color);
+    border: var(--bm-border-width) solid var(--plate-color, var(--tile-color));
     border-radius: var(--bm-radius-m);
     background: var(--bm-color-surface);
     box-shadow: var(--bm-shadow-raised);
+    overflow: hidden;
     transition: border-color 150ms;
 }
 
@@ -96,17 +97,15 @@
     white-space: nowrap;
 }
 
+/* Part of the desk, so that there is only one outline around both. */
 .points {
     display: grid;
     place-items: center;
     min-width: 2.7rem;
-    margin: calc(-1 * var(--bm-border-width));
-    margin-left: 0;
     padding: 0 var(--bm-space-s);
-    border: var(--bm-border-width) solid var(--tile-color);
-    border-radius: var(--bm-radius-m);
-    background: var(--bm-color-accent);
-    color: var(--bm-color-accent-text);
+    border-left: var(--bm-border-width) solid var(--bm-color-border);
+    background: var(--bm-color-surface-sunken);
+    color: var(--bm-color-accent);
     font-family: var(--bm-font-display);
     font-size: 1.6rem;
     font-weight: var(--bm-font-weight-display);
@@ -163,18 +162,18 @@
     font-weight: 500;
 }
 
-.tile[data-own] .plate {
-    border-color: var(--bm-color-own);
+.tile[data-own] {
+    --plate-color: var(--bm-color-own);
 }
 
 .tile[data-own] .name {
     color: var(--bm-color-own);
 }
 
-.tile[data-correct],
-.tile[data-correct] .plate {
+/* What is happening to a player is more important than who it is, so there is only ever one color. */
+.tile[data-correct] {
     --tile-color: var(--bm-color-correct);
-    border-color: var(--bm-color-correct);
+    --plate-color: var(--bm-color-correct);
 }
 
 .tile[data-correct] .figure {
@@ -188,6 +187,11 @@
 
 .tile[data-wrong] {
     --tile-color: var(--bm-color-wrong);
+    --plate-color: var(--bm-color-wrong);
+}
+
+.tile[data-banned] .avatar {
+    filter: grayscale(0.85) brightness(0.7);
 }
 
 .tile[data-wrong] .status,
@@ -196,10 +200,9 @@
     color: var(--bm-color-wrong);
 }
 
-.tile[data-buzzed],
-.tile[data-buzzed] .plate {
+.tile[data-buzzed] {
     --tile-color: var(--bm-color-accent);
-    border-color: var(--bm-color-accent);
+    --plate-color: var(--bm-color-accent);
 }
 
 .tile[data-buzzed] .figure {
@@ -221,9 +224,25 @@
 
 .remove {
     position: absolute;
-    top: 0;
-    right: 0;
+    /* On the corner of the avatar, which is narrower than the desk. */
+    top: -0.7rem;
+    right: calc(8% - 0.7rem);
     z-index: 2;
+}
+
+.remove .removeButton {
+    width: 1.8rem;
+    height: 1.8rem;
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: 50%;
+    background: var(--bm-color-surface-raised);
+    font-size: 0.8rem;
+}
+
+.remove .removeButton:hover {
+    border-color: var(--bm-color-wrong);
+    background: var(--bm-color-wrong);
+    color: var(--bm-color-wrong-text);
 }
 
 .host {

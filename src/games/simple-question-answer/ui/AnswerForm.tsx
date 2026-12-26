@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { isMeasured, preselectedUnit, unitsOf } from '@/domain/numbers/units.ts';
+import { isMeasured, preselectedUnit, unitsOf, unitSymbol } from '@/domain/numbers/units.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
 import { Dropdown, TextField } from '@/presentation/widgets/Fields.tsx';
 import { NumberField } from '@/presentation/widgets/NumberField.tsx';
@@ -57,7 +57,13 @@ function EstimationForm({ type, draft, onDraft, onLogIn }: FormProps & { type: E
                 <NumberField label={t('play.yourAnswer')} value={value} onChange={setValue} />
                 {type.unitType === 'custom' && <span className={styles.customUnit}>{type.unit}</span>}
                 {isMeasured(type.unitType) && unit !== undefined && (
-                    <Dropdown label={t('play.unit')} value={unit} options={options} onChange={setUnit} />
+                    <Dropdown
+                        label={t('play.unit')}
+                        value={unit}
+                        shortText={unitSymbol(type.unitType, unit)}
+                        options={options}
+                        onChange={setUnit}
+                    />
                 )}
             </div>
         </Form>

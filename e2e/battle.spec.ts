@@ -58,7 +58,6 @@ test('a battle with all answer types is played to the end', async ({ openApp }) 
     await expect(button(ben, 'Buzz')).toBeDisabled();
     await expect(button(cleo, 'Buzz')).toBeEnabled();
     await cleo.keyboard.press('Space');
-    await expect(cleo.getByText('Your turn!')).toBeVisible();
     await expect(ben.getByText('Cleo has buzzed')).toBeVisible();
     await expect(cleo.locator('.bm-turn-glow')).toBeVisible();
     await expect(ben.locator('.bm-turn-glow')).toBeHidden();
@@ -67,6 +66,7 @@ test('a battle with all answer types is played to the end', async ({ openApp }) 
     await inParallel([host, ben, cleo], async (page) => {
         await expect(page.locator('.bm-countdown-tick[data-lit]')).toHaveCount(5);
     });
+    await expect(cleo.locator('.bm-turn-glow[data-over]')).toBeVisible();
     await expect(button(host, 'Restart timer')).toBeVisible();
     await expect(ben.getByText('Solution')).toBeHidden();
     await button(host, 'Correct').click();
@@ -114,7 +114,7 @@ test('a battle with all answer types is played to the end', async ({ openApp }) 
 
     // Estimation in different units: 0.09 km is closer to 100 m than 120 m.
     await expect(ben.getByText('How high?')).toBeVisible({ timeout: 15_000 });
-    await ben.getByLabel('Unit').selectOption({ label: 'Kilometers (km)' });
+    await ben.getByLabel('Unit').selectOption({ label: 'km (kilometers)' });
     await ben.getByLabel('Your answer').pressSequentially('0.09');
     await button(ben, 'Log in answer').click();
     await cleo.getByLabel('Your answer').pressSequentially('120');
@@ -129,7 +129,6 @@ test('a battle with all answer types is played to the end', async ({ openApp }) 
     await expect(answer(cleo, 'Ben')).toContainText('0.09 km');
     await expect(answer(cleo, 'Ben')).toContainText('= 90 m');
     await expect(answer(cleo, 'Ben')).toContainText('-10 m off');
-    await button(host, 'Confirm').click();
     await expectPoints(cleo, 'Ben', 1);
     await button(host, 'Finish game').click();
 
@@ -212,6 +211,8 @@ test('the host can correct points and ban players during a round', async ({ open
     await expectPoints(ben, 'Ben', 1);
     await button(host, 'Ban Ben from buzzing').click();
     await expect(button(ben, 'Buzz')).toBeDisabled();
+    await expect(tile(ben, 'Ben')).toContainText('Banned');
+    await expect(tile(host, 'Ben')).toContainText('Banned');
     await button(host, 'Allow Ben to buzz again').click();
     await expect(button(ben, 'Buzz')).toBeEnabled();
     await button(host, 'Ban Ben from buzzing').click();
@@ -498,7 +499,6 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
         await answerAll((index) => String(base + index * 3));
         await button(host, 'Reveal solution').click();
         await screenshot(`10-estimation-${base}`);
-        await button(host, 'Confirm').click();
         await expect(ada.locator('.bm-solution')).toBeVisible();
         await button(host, base === 88 ? 'Finish game' : 'Next round').click();
     }

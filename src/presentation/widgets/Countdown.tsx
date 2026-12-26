@@ -1,8 +1,6 @@
-import { useEffect, useEffectEvent, useState } from 'react';
 import { useTexts } from '../i18n/texts.ts';
 import styles from './Countdown.module.css';
-
-const TICKS = 5;
+import { TICKS, useLitTicks } from './useLitTicks.ts';
 
 interface CountdownProps {
     /** Time of the host in milliseconds when it was started. Null if it is not running. */
@@ -19,14 +17,7 @@ export function Countdown({ since, hostNow }: CountdownProps) {
 
 function Ticks({ since, hostNow }: CountdownProps & { since: number }) {
     const t = useTexts();
-    const countLit = () => Math.min(TICKS, Math.max(0, Math.floor((hostNow() - since) / 1000)));
-    const [lit, setLit] = useState(countLit);
-    const update = useEffectEvent(() => setLit(countLit()));
-
-    useEffect(() => {
-        const interval = setInterval(() => update(), 100);
-        return () => clearInterval(interval);
-    }, []);
+    const lit = useLitTicks(since, hostNow);
 
     return (
         <div

@@ -23,6 +23,7 @@ stateDiagram
     Answering --> Closed: host closes answering (input, estimation)
     Closed --> Closed: host reveals the answer of a player
     Closed --> Solution: host reveals the solution
+    Closed --> Finished: host reveals the solution, and one estimation is the closest
     Solution --> Finished: host confirms who gets points
     Answering --> Finished: host ends the round
     Buzzed --> Finished: host ends the round
@@ -40,7 +41,7 @@ The host can **end the round** at any time until the solution is revealed. This 
 There are no time limits. The host decides when to move on.
 
 ### Timer
-The host can start a timer of 5 seconds while someone is answering after buzzing, or while answering is open for `input` and `estimation`. Everyone sees it as 5 ticks that light up one after another. The host can restart it at any time. Nothing happens when it runs out. It disappears when the answer is judged, answering is closed, or the round ends.
+The host can start a timer of 5 seconds while someone is answering after buzzing, or while answering is open for `input` and `estimation`. Everyone sees it as 5 ticks that light up one after another, and the glow of whoever is answering pulsates with it. Both turn red at the end. The host can restart it at any time. Nothing happens when it runs out. It disappears when the answer is judged, answering is closed, or the round ends.
 
 If the browser of the host closes, the interrupted round is played again from the start of step 1.
 
@@ -63,7 +64,7 @@ If the browser of the host closes, the interrupted round is played again from th
 
 - `bannedAfterWrong` has no effect if `openAgain` is false. The Creator hides it in this case.
 - A video or audio stopped by a buzz stays stopped until the host starts it again.
-- The host can ban any player from buzzing until the end of the round, or allow it again. Whoever is answering at that moment can still finish.
+- The host can ban any player from buzzing until the end of the round, or allow it again. Everyone can see who is banned. Whoever is answering at that moment can still finish.
 - If nobody knows the answer or all players are banned, the host ends the round and nobody gets the point.
 
 ### Input
@@ -76,8 +77,8 @@ If the browser of the host closes, the interrupted round is played again from th
 
 ### Estimation
 - Players enter a number and, depending on the unit type, choose a unit. Everything else works the same as for `input`. Text that is not a finished number does not count.
-- **Solution**: the app suggests a point for the closest answer. If several players are equally close, all of them are suggested.
-- Together with the solution, everyone sees how far each answer is off, in the unit of the solution. The host sees this from the beginning.
+- **Solution**: the closest player gets the point right away, and the round goes to Finished. The host only decides if several players are equally close (all of them are suggested) or if nobody has answered.
+- Together with the solution, everyone sees how far each answer is off, in the unit of the solution. The host sees this from the beginning. Calculated values are rounded to 2 decimal places, or to 2 significant digits if they would otherwise be shown as zero.
 - Every answer is shown as entered by the player. If its unit differs from the unit of the solution, the converted value is shown as well.
 - Distances are compared in the base unit of the unit type (for temperature in Kelvin). Two distances count as equal if they differ by less than a billionth of the larger one, so that rounding errors of the conversion do not decide the round.
 
@@ -96,7 +97,7 @@ If the browser of the host closes, the interrupted round is played again from th
 | `speed` | **meterPerSecond**, kilometerPerHour, milePerHour |
 
 - For `number` and `custom`, there is no dropdown. The custom label is shown behind the input field.
-- For all others, players choose from all units of the type in a dropdown. The base unit is preselected, for temperature it is celsius. The unit of the solution is not hinted at.
+- For all others, players choose from all units of the type in a dropdown. The dropdown shows the short form of the chosen unit, and the full names in its list. The base unit is preselected, for temperature it is celsius. The unit of the solution is not hinted at.
 - The Creator chooses the unit of the solution from the same list.
 - Factors that are not obvious: 1 year = 365.25 days, 1 lightyear = 9 460 730 472 580 800 m, 1 mph = 0.44704 m/s.
 

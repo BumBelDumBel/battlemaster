@@ -51,6 +51,24 @@ select.input {
     text-overflow: ellipsis;
 }
 
+/* Browsers can only show the label of the chosen option, so it is hidden behind the short text. */
+select.input[data-short] {
+    color: transparent;
+}
+
+select.input[data-short] option {
+    background: var(--bm-color-surface);
+    color: var(--bm-color-text);
+}
+
+.shortText {
+    position: absolute;
+    left: var(--bm-space-m);
+    font-size: 1.25rem;
+    font-weight: 600;
+    pointer-events: none;
+}
+
 .selectBox {
     position: relative;
     display: grid;

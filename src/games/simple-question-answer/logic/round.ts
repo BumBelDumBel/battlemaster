@@ -30,6 +30,7 @@ export type GivenAnswer = z.infer<typeof givenAnswerSchema>;
 /**
  * With a buzzer, a round goes from `answering` to `buzzed` and back, or to `finished`. Otherwise, it goes
  * from `answering` over `closed` (single answers are revealed) and `solution` (points are given) to `finished`.
+ * An estimation with a clear winner skips `solution`.
  */
 const STEPS = ['answering', 'buzzed', 'closed', 'solution', 'finished'] as const;
 export type Step = (typeof STEPS)[number];
@@ -197,7 +198,10 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
             if (step !== 'buzzed' || buzzedBy === null || !isBuzzer) return state;
             const judged = { ...state, timerSince: null };
             if (action.correct) return { ...judged, step: 'finished', correct: [buzzedBy] };
-            const wrongBuzzes = [...new Set([...state.wrongBuzzes, buzzedBy])];
+            // A ban by the host in the meantime is more important than the wrong answer.
+            const wrongBuzzes = state.banned.includes(buzzedBy)
+                ? state.wrongBuzzes
+                : [...new Set([...state.wrongBuzzes, buzzedBy])];
             if (!answerType.openAgain) return { ...judged, step: 'finished', wrongBuzzes };
             return {
                 ...judged,
@@ -216,13 +220,11 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
             const isPossible = isBuzzer && (step === 'answering' || step === 'buzzed');
             if (!isPossible || state.banned.includes(playerId) === banned) return state;
             const withoutPlayer = (ids: readonly string[]) => ids.filter((id) => id !== playerId);
-            return banned
-                ? { ...state, banned: [...state.banned, playerId] }
-                : {
-                      ...state,
-                      banned: withoutPlayer(state.banned),
-                      wrongBuzzes: withoutPlayer(state.wrongBuzzes),
-                  };
+            return {
+                ...state,
+                banned: banned ? [...state.banned, playerId] : withoutPlayer(state.banned),
+                wrongBuzzes: withoutPlayer(state.wrongBuzzes),
+            };
         }
 
         case 'startTimer':
@@ -254,14 +256,18 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
             return isPossible ? { ...state, shown: [...state.shown, playerId] } : state;
         }
 
-        case 'showSolution':
+        case 'showSolution': {
             if (step !== 'closed') return state;
+            const correct = suggestCorrect(round, state.answers);
+            // With a single closest estimation, there is nothing left to decide.
+            const isClear = answerType.type === 'estimation' && correct.length === 1;
             return {
                 ...state,
-                step: 'solution',
+                step: isClear ? 'finished' : 'solution',
                 shown: Object.keys(state.answers),
-                correct: suggestCorrect(round, state.answers),
+                correct,
             };
+        }
 
         case 'mark': {
             const { playerId, correct } = action;
@@ -363,7 +369,7 @@ export const playerViewSchema = z.object({
     opening: z.number(),
     buzzedBy: z.string().nullable(),
     wrongBuzzes: z.array(z.string()),
-    isBanned: z.boolean(),
+    banned: z.array(z.string()),
     timerSince: z.number().nullable(),
     /** Who has logged in an answer. */
     answered: z.array(z.string()),
@@ -388,7 +394,7 @@ export function viewFor(state: RoundState, playerId: string, context: Context): 
         opening: state.opening,
         buzzedBy: state.buzzedBy,
         wrongBuzzes: [...state.wrongBuzzes],
-        isBanned: state.banned.includes(playerId),
+        banned: [...state.banned],
         timerSince: state.timerSince,
         answered: Object.keys(answers),
         ownAnswer: answers[playerId] ?? null,

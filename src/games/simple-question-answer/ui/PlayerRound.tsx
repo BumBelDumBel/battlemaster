@@ -22,7 +22,9 @@ export function PlayerRound(props: Props) {
     if (!round) return null;
     return (
         <>
-            {view.step === 'buzzed' && view.buzzedBy === you && <TurnGlow />}
+            {view.step === 'buzzed' && view.buzzedBy === you && (
+                <TurnGlow since={view.timerSince} hostNow={hostNow} />
+            )}
             <GameStage
                 main={
                     <>
@@ -50,12 +52,14 @@ export function PlayerRound(props: Props) {
 function BuzzerPanel({ view, you, players, act }: Props) {
     const t = useGameTexts();
     const names = useNames(players);
-    const { step, buzzedBy, opening, isBanned } = view;
+    const { step, buzzedBy, opening } = view;
+    const isBanned = view.banned.includes(you);
     const isFirst = step === 'buzzed' && buzzedBy === you;
 
     const status = () => {
         if (view.correct) return <PointWinners correct={view.correct} players={players} />;
-        if (isFirst) return <p className={`${styles.yourTurn} bm-your-turn`}>{t('play.yourTurn')}</p>;
+        // The glow says enough.
+        if (isFirst) return null;
         if (buzzedBy !== null) {
             return <p className={styles.hint}>{t('play.otherBuzzed', { name: names([buzzedBy]) })}</p>;
         }

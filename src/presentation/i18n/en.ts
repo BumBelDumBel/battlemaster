@@ -309,6 +309,7 @@ export const en = {
         'not-ready': 'Not ready',
         ready: 'Ready',
         buzzed: 'Buzzed!',
+        banned: 'Banned',
         correct: 'Correct',
         wrong: 'Wrong',
         raise: {
