@@ -34,6 +34,7 @@ export function HostRound(props: Props) {
                         clips={state.clips}
                         assets={assets}
                         hostNow={hostNow}
+                        isSolved={isSolved}
                         onClipCommand={(id, command) => act({ type: 'clip', id, command })}
                     />
                     {isSolved && <SolutionBanner answer={round.answer} answerType={round.answerType} />}

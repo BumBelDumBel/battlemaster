@@ -3,6 +3,8 @@ import type { PlayerView, RoundState } from '../logic/round.ts';
 
 interface Marked {
     step: RoundState['step'];
+    /** Who has logged in an answer. */
+    answered: readonly string[];
     buzzedBy: string | null;
     wrongBuzzes: readonly string[];
     banned: readonly string[];
@@ -10,10 +12,11 @@ interface Marked {
     correct: readonly string[] | null;
 }
 
-function marksOf({ step, buzzedBy, wrongBuzzes, banned, correct }: Marked): PlayerMarks {
+function marksOf({ step, answered, buzzedBy, wrongBuzzes, banned, correct }: Marked): PlayerMarks {
     const all = (ids: readonly string[], mark: PlayerMark) => ids.map((id) => [id, mark] as const);
     // Later entries replace earlier ones.
     return Object.fromEntries([
+        ...(step === 'answering' ? all(answered, 'answered') : []),
         ...(step === 'finished' ? [] : all(banned, 'banned')),
         ...all(wrongBuzzes, 'wrong'),
         ...(step === 'buzzed' && buzzedBy !== null ? all([buzzedBy], 'buzzed') : []),
@@ -27,5 +30,10 @@ export function marksForPlayer(view: PlayerView): PlayerMarks {
 
 /** The suggestion of the app is only shown as soon as the host has confirmed it. */
 export function marksForHost(state: RoundState): PlayerMarks {
-    return marksOf({ ...state, correct: state.step === 'finished' ? state.correct : null });
+    const { answers, step, correct } = state;
+    return marksOf({
+        ...state,
+        answered: Object.keys(answers),
+        correct: step === 'finished' ? correct : null,
+    });
 }

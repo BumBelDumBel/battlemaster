@@ -69,7 +69,7 @@ If the browser of the host closes, the interrupted round is played again from th
 
 ### Input
 - Players type an answer (up to 200 characters) and log it in with a button or Enter. A logged in answer cannot be changed.
-- Everyone sees which players have logged in an answer, but not what they wrote. Only the host sees the answers, already while they are being typed.
+- Everyone sees which players have logged in an answer (their avatars glow, and a covered answer appears above them), but not what they wrote. Only the host sees the answers, already while they are being typed.
 - As long as answering is open, the host can **free** the answer of one or all players. They keep their text and can change it.
 - The host closes answering at any time. If all connected players have answered, the host gets a hint, but answering does not close by itself. Whatever has been typed until then is logged in automatically.
 - **Closed**: the host reveals the answers one by one, in any order. Everyone then sees them above the avatars.
@@ -110,11 +110,12 @@ This applies to players and to the Creator.
 - Numbers are displayed the same way everywhere in the app.
 
 ## Video and audio
-Only the host controls video and audio, always for everyone at once: play, stop and restart. Players have no controls except their own volume.
+Only the host controls video and audio, always for everyone at once: play, stop and restart. Players have no controls. Everyone can change their own volume directly at the video or audio, which is the same value as in the top bar.
 
 - **Play** starts from the current position, **stop** halts and keeps the position, **restart** plays from the beginning.
 - While a video is not playing, players see a black screen instead of a frame of the video. This applies before the first start, after stopping, and after the video has ended.
 - The host sees which part of the clip is reached, and a preview of the video even if it is stopped.
+- Everyone can enlarge a picture or video with a click, only for themselves. Another click or Escape makes it small again, and so does the solution. For players, the buzzer or answer field stays visible below it, for the host the right side.
 - An audio is shown as bars that move with the sound, and a progress bar. The bars do not depend on the volume of the user.
 - Only one clip can play at a time. Starting another one stops the current one.
 - When the solution is revealed, a running clip continues. It stops when the host moves on to the next round.

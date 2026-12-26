@@ -1,8 +1,9 @@
-import { Children, useState, type CSSProperties, type ReactNode } from 'react';
+import { Children, useState, type ReactNode } from 'react';
 import type { AssetSource } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useAssetUrl } from '../state/useAssetUrl.ts';
 import { Icon } from './Icon.tsx';
+import { MediaFrame } from './MediaFrame.tsx';
 import styles from './Question.module.css';
 
 /** The text field at the top of a round. */
@@ -44,17 +45,22 @@ export function AssetError({ path }: { path: string }) {
     );
 }
 
-export function QuestionImage({ assets, path }: { assets: AssetSource; path: string }) {
+interface QuestionImageProps {
+    assets: AssetSource;
+    path: string;
+    /** See `MediaFrame`. */
+    phase: string;
+}
+
+export function QuestionImage({ assets, path, phase }: QuestionImageProps) {
     const t = useTexts();
     const asset = useAssetUrl(assets, path);
-    /** Width divided by height. The outline can only fit the picture if this is known. */
     const [ratio, setRatio] = useState<number | null>(null);
+    if (asset.status === 'failed') return <AssetError path={path} />;
     return (
-        <div className={styles.media}>
+        <MediaFrame kind="image" ratio={ratio} phase={phase} className="bm-question-image">
             {asset.status === 'loaded' && (
                 <img
-                    className={`${styles.picture} bm-question-image`}
-                    style={ratio === null ? undefined : ({ '--ratio': ratio } as CSSProperties)}
                     src={asset.url}
                     alt={t('media.image')}
                     draggable={false}
@@ -63,7 +69,6 @@ export function QuestionImage({ assets, path }: { assets: AssetSource; path: str
                     }}
                 />
             )}
-            {asset.status === 'failed' && <AssetError path={path} />}
-        </div>
+        </MediaFrame>
     );
 }

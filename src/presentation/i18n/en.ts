@@ -287,6 +287,8 @@ export const en = {
     },
     media: {
         image: 'Picture',
+        enlarge: 'Enlarge',
+        shrink: 'Make smaller again',
         none: 'No file chosen',
         choose: 'Choose file',
         replace: 'Replace file',

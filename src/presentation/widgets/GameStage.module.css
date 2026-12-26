@@ -53,6 +53,16 @@
     max-width: 100%;
 }
 
+/* Whatever a player can do stays in reach below an enlarged picture, see `MediaFrame`. */
+.main:has([data-enlarged]) ~ .center {
+    position: fixed;
+    bottom: var(--bm-space-l);
+    left: 50%;
+    z-index: 4;
+    width: min(26rem, 100vw);
+    transform: translateX(-50%);
+}
+
 @media (max-aspect-ratio: 1/1) {
     .center {
         grid-area: center;

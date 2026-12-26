@@ -126,7 +126,7 @@ The default look (without a skin) is a new, dark, game-show-like design. It does
 ### Top bar
 In a lot of views, you will see a top bar. This bar contains from left to right: a back button (if applicable), the name of the current view, a volume slider, and a settings button.
 
-- The volume slider controls the volume of video and audio in questions, only for the local user. The value is remembered in the browser.
+- The volume slider controls the volume of video and audio in questions, only for the local user. The same slider is also part of every video and audio. The value is remembered in the browser.
 - The settings button currently does nothing.
 - After the lobby, the bar is hidden for host and players. It appears when the mouse is moved to the upper edge of the screen, like a hidden taskbar.
 - From the lobby on, the ping the player has to the host is shown in the upper right corner of the screen, small and independent of the bar (for the host nothing is shown).

@@ -60,7 +60,9 @@
 }
 
 /* The empty column on the left keeps the question in the center of the screen. */
+/* An enlarged picture ends above the buzzer. */
 .stage[data-round='player'] {
+    --enlarged-bottom: 14.5rem;
     grid-template:
         '. main host' auto
         '. main side' minmax(0, 1fr)
@@ -69,7 +71,9 @@
 }
 
 /* The host needs the whole right side, so the players are only below the question. */
+/* For the host, an enlarged picture never covers the right side. */
 .stage[data-round='host'] {
+    --enlarged-right: calc(max(24rem, 26vw) + var(--bm-space-xl) + var(--bm-space-s));
     grid-template:
         'main host' auto
         'main side' minmax(0, 1fr)
@@ -115,6 +119,7 @@
     }
 
     .stage[data-round='host'] {
+        --enlarged-right: 0rem;
         grid-template:
             'main main' minmax(16rem, 1fr)
             'host host' auto

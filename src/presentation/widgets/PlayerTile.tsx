@@ -30,7 +30,7 @@ interface PlayerTileProps {
     above: ReactNode;
 }
 
-type TileState = PlayerMark | 'disconnected' | 'file-missing' | 'not-ready' | 'ready';
+type TileState = Exclude<PlayerMark, 'answered'> | 'disconnected' | 'file-missing' | 'not-ready' | 'ready';
 
 const STATE_ICONS: Partial<Record<TileState, IconName>> = {
     disconnected: 'offline',
@@ -46,7 +46,8 @@ function stateOf({ player, inLobby, mark }: PlayerTileProps): TileState | null {
     if (!player.connected) return 'disconnected';
     if (!player.fileLoaded) return 'file-missing';
     if (inLobby) return player.ready ? 'ready' : 'not-ready';
-    return mark ?? null;
+    // The glow and the answer above the avatar are enough.
+    return mark === undefined || mark === 'answered' ? null : mark;
 }
 
 function PlayerTile(props: PlayerTileProps) {

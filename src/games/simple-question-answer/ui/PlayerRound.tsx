@@ -28,7 +28,13 @@ export function PlayerRound(props: Props) {
             <GameStage
                 main={
                     <>
-                        <Question round={round} clips={view.clips} assets={assets} hostNow={hostNow} />
+                        <Question
+                            round={round}
+                            clips={view.clips}
+                            assets={assets}
+                            hostNow={hostNow}
+                            isSolved={view.solution !== null}
+                        />
                         {view.solution !== null && (
                             <SolutionBanner answerType={round.answerType} answer={view.solution} />
                         )}

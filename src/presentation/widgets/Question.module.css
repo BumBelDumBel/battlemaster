@@ -47,27 +47,6 @@
     text-wrap: pretty;
 }
 
-.media {
-    display: grid;
-    place-items: center;
-    min-width: 0;
-    min-height: 0;
-    /* The picture depends on both dimensions of the available space. */
-    container-type: size;
-}
-
-/* As large as possible, with the outline directly around the picture. */
-.picture {
-    --ratio: 1.5;
-    box-sizing: content-box;
-    width: min(100cqw - 2 * var(--bm-border-width), (100cqh - 2 * var(--bm-border-width)) * var(--ratio));
-    aspect-ratio: var(--ratio);
-    border: var(--bm-border-width) solid var(--bm-color-border);
-    border-radius: var(--bm-radius-m);
-    box-shadow: var(--bm-shadow-raised);
-    object-fit: contain;
-}
-
 .failed {
     display: grid;
     justify-items: center;
@@ -80,39 +59,18 @@
     display: flex;
     flex-direction: column;
     gap: var(--bm-space-s);
+    align-self: center;
+    justify-self: center;
     width: 100%;
     min-width: 0;
+    max-width: 46rem;
     min-height: 0;
-    padding: var(--bm-space-s);
+    max-height: 100%;
+    padding: var(--bm-space-m);
     border: var(--bm-border-width) solid var(--bm-color-border);
     border-radius: var(--bm-radius-l);
     background: var(--bm-color-surface);
     box-shadow: var(--bm-shadow-raised);
-}
-
-.clip[data-kind='audio'] {
-    align-self: center;
-    justify-self: center;
-    max-width: 46rem;
-    max-height: 100%;
-    padding: var(--bm-space-m);
-}
-
-.screen {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    border-radius: var(--bm-radius-m);
-    background: #000;
-    overflow: hidden;
-}
-
-.screen video {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
 }
 
 /* Players must not see a frame of the video while it is not playing. */
@@ -122,10 +80,17 @@
     background: #000;
 }
 
+.controls > :last-child {
+    flex: 0 1 9rem;
+    min-width: 4.5rem;
+    margin-left: auto;
+}
+
 .controls {
     display: flex;
     align-items: center;
     gap: var(--bm-space-s);
+    min-width: 0;
 }
 
 .progress {
@@ -159,7 +124,7 @@
     white-space: nowrap;
 }
 
-.clip[data-kind='audio'] > .progress {
+.clip > .progress {
     flex: none;
 }
 

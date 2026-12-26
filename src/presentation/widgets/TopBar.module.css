@@ -41,18 +41,6 @@
     flex: none;
 }
 
-.volume {
-    display: flex;
-    align-items: center;
-    gap: var(--bm-space-s);
-    color: var(--bm-color-text-muted);
-}
-
-.volume input {
-    width: 9rem;
-    accent-color: var(--bm-color-accent);
-}
-
 /* The upper edge of the screen, which reveals the bar. The bar itself lies on top of everything else. */
 .edge {
     position: absolute;

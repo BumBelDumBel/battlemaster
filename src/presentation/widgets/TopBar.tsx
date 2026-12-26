@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { useTexts } from '../i18n/texts.ts';
-import { useVolume } from '../state/volume.ts';
 import { IconButton } from './Button.tsx';
 import { Icon } from './Icon.tsx';
 import styles from './TopBar.module.css';
+import { VolumeSlider } from './VolumeSlider.tsx';
 
 interface TopBarProps {
     title: string;
@@ -16,7 +16,6 @@ interface TopBarProps {
 
 export function TopBar({ title, onBack, autoHide = false, children }: TopBarProps) {
     const t = useTexts();
-    const { volume, setVolume } = useVolume();
     const bar = (
         <header className={`${styles.bar} bm-top-bar`}>
             {onBack && (
@@ -28,18 +27,7 @@ export function TopBar({ title, onBack, autoHide = false, children }: TopBarProp
             <h1 className={`${styles.title} bm-top-bar-title`}>{title}</h1>
             <div className={styles.extra}>
                 {children}
-                <label className={`${styles.volume} bm-volume`}>
-                    <Icon name={volume === 0 ? 'muted' : 'volume'} />
-                    <input
-                        type="range"
-                        min={0}
-                        max={1}
-                        step={0.01}
-                        value={volume}
-                        aria-label={t('topBar.volume')}
-                        onChange={(event) => setVolume(Number(event.target.value))}
-                    />
-                </label>
+                <VolumeSlider />
                 {/* Has no function yet, see "Out-of-scope" in SPEC.md. */}
                 <IconButton icon="settings" label={t('topBar.settings')} />
             </div>

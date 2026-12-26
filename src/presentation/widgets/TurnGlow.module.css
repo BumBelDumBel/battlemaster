@@ -12,6 +12,11 @@
     animation: breathe 900ms ease-in-out infinite alternate;
 }
 
+/* An enlarged picture covers the background, see `MediaFrame`. */
+.glow:has(~ * [data-enlarged]) {
+    z-index: 4;
+}
+
 .glow[data-ticking] {
     opacity: 0.55;
     animation: tick 900ms ease-out;

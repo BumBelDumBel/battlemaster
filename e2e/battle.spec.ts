@@ -68,7 +68,7 @@ test('a battle with all answer types is played to the end', async ({ openApp }) 
     });
     await expect(cleo.locator('.bm-turn-glow[data-over]')).toBeVisible();
     await expect(button(host, 'Restart timer')).toBeVisible();
-    await expect(ben.getByText('Solution')).toBeHidden();
+    await expect(ben.locator('.bm-solution')).toBeHidden();
     await button(host, 'Correct').click();
     await expect(ben.getByText('Cleo gets the point')).toBeVisible();
     await expect(ben.locator('.bm-solution')).toContainText('Me');
@@ -83,6 +83,8 @@ test('a battle with all answer types is played to the end', async ({ openApp }) 
     await button(ben, 'Log in answer').click();
     await expect(ben.getByText('You answered:')).toBeVisible();
     await expect(answer(cleo, 'Ben')).toHaveText('Logged in');
+    await expect(cleo.locator('.bm-player-tile[data-answered]')).toHaveCount(1);
+    await expect(host.locator('.bm-player-tile[data-answered]')).toHaveCount(1);
 
     // The host has mercy, and Ben continues with the same text.
     await button(host, 'Edit').click();
@@ -431,7 +433,18 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     // Round 2: a picture.
     await expect(ada.getByRole('img', { name: 'Picture' })).toBeVisible();
     await screenshot('4-picture');
-    await buzz(host, ada, 'Correct');
+    // An enlarged picture leaves room for the buzzer, and the space bar still works.
+    const picture = ada.getByRole('img', { name: 'Picture' });
+    const smallWidth = (await picture.boundingBox())?.width ?? 0;
+    await button(ada, 'Enlarge').click();
+    const large = await picture.boundingBox();
+    const buzzer = await button(ada, 'Buzz').boundingBox();
+    expect(large?.width).toBeGreaterThan(smallWidth * 1.2);
+    expect((large?.y ?? 0) + (large?.height ?? 0)).toBeLessThan(buzzer?.y ?? 0);
+    await screenshot('4-picture-enlarged');
+    await ada.keyboard.press('Space');
+    await button(host, 'Correct').click();
+    await expect(button(ada, 'Enlarge')).toBeVisible();
     await button(host, 'Next round').click();
 
     // Round 3: music that plays for everyone.
@@ -454,8 +467,9 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     await button(host, 'Start next game').click();
     await startFirstRound(host);
 
-    const answerAll = async (answerOf: (index: number) => string) => {
+    const answerAll = async (answerOf: (index: number) => string, alreadyAnswered: Page[] = []) => {
         await inParallel(players, async (page, index) => {
+            if (alreadyAnswered.includes(page)) return;
             await page.getByLabel('Your answer').fill(answerOf(index), { timeout: 20_000 });
             await button(page, 'Log in answer').click();
         });
@@ -486,7 +500,22 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     );
     expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(0.7);
     await screenshot('9-video');
-    await answerAll((index) => (index === 1 ? 'Mandelbrot' : 'Newton'));
+
+    // Everyone enlarges the video on their own, and can still do everything else.
+    await button(host, 'Enlarge').click();
+    await button(ada, 'Enlarge').click();
+    await expect(button(cleo, 'Enlarge')).toBeVisible();
+    await ada.getByLabel('Your answer').fill('Newton');
+    await button(ada, 'Log in answer').click();
+    await expect(host.locator('.bm-player-tile[data-answered]')).toHaveCount(1);
+    await expect(cleo.locator('.bm-player-tile[data-answered]')).toHaveCount(1);
+    // The highlight starts with a short flash.
+    await cleo.waitForTimeout(800);
+    await cleo.screenshot({ path: testInfo.outputPath('9-video-logged-in.png') });
+    await screenshot('9-video-enlarged');
+    await button(host, 'Make smaller again').click();
+    await button(ada, 'Make smaller again').click();
+    await answerAll((index) => (index === 1 ? 'Mandelbrot' : 'Newton'), [ada]);
     await button(host, 'Reveal solution').click();
     await button(host, 'Confirm').click();
 

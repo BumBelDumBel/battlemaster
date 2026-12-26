@@ -1,11 +1,9 @@
 .banner {
-    display: flex;
     flex: none;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: center;
-    gap: var(--bm-space-xs) var(--bm-space-m);
+    /* Only very long solutions have to be scrolled. */
+    max-height: 11rem;
     padding: var(--bm-space-s) var(--bm-space-l);
+    overflow: auto;
     border-radius: var(--bm-radius-l);
     background: var(--bm-color-accent);
     box-shadow: var(--bm-shadow-raised);
@@ -26,18 +24,17 @@
     }
 }
 
-.bannerLabel {
-    font-weight: 600;
-}
-
 .bannerText {
     font-family: var(--bm-font-display);
-    max-height: 9rem;
     font-size: 2.2rem;
-    overflow: auto;
     font-weight: var(--bm-font-weight-display);
-    line-height: 1.1;
+    line-height: 1.2;
+    text-align: center;
     overflow-wrap: anywhere;
+}
+
+.bannerText[data-long] {
+    font-size: 1.5rem;
 }
 
 .status {

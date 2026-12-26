@@ -200,6 +200,29 @@
     color: var(--bm-color-wrong);
 }
 
+/* Someone has logged in an answer. */
+.tile[data-answered] {
+    --tile-color: var(--bm-color-text);
+    --plate-color: var(--bm-color-text);
+}
+
+.tile[data-answered] .figure {
+    filter: drop-shadow(0 0 0.9rem rgb(from var(--bm-color-text) r g b / 45%));
+    animation: flash 700ms ease-out;
+}
+
+@keyframes flash {
+    from {
+        filter: drop-shadow(0 0 2.4rem var(--bm-color-text)) brightness(1.5);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tile[data-answered] .figure {
+        animation: none;
+    }
+}
+
 .tile[data-buzzed] {
     --tile-color: var(--bm-color-accent);
     --plate-color: var(--bm-color-accent);
