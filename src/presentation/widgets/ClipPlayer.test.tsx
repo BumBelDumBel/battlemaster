@@ -105,6 +105,15 @@ describe('ClipPlayer', () => {
         expect(video.volume).toBe(0.25);
     });
 
+    it('never mutes a clip completely, because browsers would delay it', async () => {
+        const { video } = await show(playing);
+        fireEvent.change(screen.getByLabelText('Volume'), { target: { value: '0' } });
+        expect(screen.getByLabelText('Volume')).toHaveValue('0');
+        expect(video.volume).toBeGreaterThan(0);
+        expect(video.volume).toBeLessThan(0.001);
+        expect(video.muted).toBe(false);
+    });
+
     it('has controls for the host only', async () => {
         const onCommand = vi.fn();
         await show(stopped, onCommand);

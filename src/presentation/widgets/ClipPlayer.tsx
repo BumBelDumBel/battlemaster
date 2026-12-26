@@ -3,7 +3,7 @@ import { CLIP_AT_START, clipPosition, type Clip, type ClipCommand } from '@/doma
 import type { AssetSource } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useAssetUrl } from '../state/useAssetUrl.ts';
-import { useVolume } from '../state/volume.ts';
+import { applyVolume, useVolume } from '../state/volume.ts';
 import { AudioVisualizer } from './AudioVisualizer.tsx';
 import { Button, IconButton } from './Button.tsx';
 import { MediaFrame } from './MediaFrame.tsx';
@@ -77,7 +77,7 @@ export function ClipPlayer({
     useEffect(() => synchronize(), [url, clip.playing, clip.position, clip.since]);
 
     useEffect(() => {
-        if (element.current) element.current.volume = volume;
+        if (element.current) applyVolume(element.current, volume);
     }, [url, volume]);
 
     if (asset.status === 'failed') return <AssetError path={path} />;

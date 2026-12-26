@@ -4,7 +4,7 @@ import { extensionsOf, type MediaKind } from '@/domain/media/mediaFormats.ts';
 import type { MediaImporter } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useAssetUrl } from '../state/useAssetUrl.ts';
-import { useVolume } from '../state/volume.ts';
+import { applyVolume, useVolume } from '../state/volume.ts';
 import { Button } from './Button.tsx';
 import styles from './MediaField.module.css';
 import { Notice } from './Notice.tsx';
@@ -78,7 +78,7 @@ function Preview({ kind, path, media }: { kind: MediaKind; path: string; media: 
     const url = asset.status === 'loaded' ? asset.url : undefined;
 
     useEffect(() => {
-        if (element.current) element.current.volume = volume;
+        if (element.current) applyVolume(element.current, volume);
     }, [url, volume]);
 
     if (asset.status === 'failed') return <AssetError path={path} />;
