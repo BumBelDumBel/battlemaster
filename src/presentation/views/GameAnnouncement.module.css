@@ -1,15 +1,25 @@
 .announcement {
+    position: fixed;
+    inset: 0;
+    /* Below the top bar, which still has to be reachable. */
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0;
     text-align: center;
+    padding: var(--bm-space-xl);
+    background: var(--bm-announcement-dim);
+    text-shadow: 0 0.2rem 1.6rem var(--bm-color-background);
     overflow: hidden;
+    animation: darken 500ms ease-out both;
 }
 
 .number {
     color: var(--bm-color-accent);
     font-family: var(--bm-font-display);
-    font-size: clamp(3rem, 12cqw, 9rem);
+    font-size: clamp(3rem, 12vw, 13rem);
     font-weight: 900;
     line-height: 0.9;
     text-transform: var(--bm-text-transform-display);
@@ -27,9 +37,15 @@
 
 .name {
     max-width: 100%;
-    font-size: clamp(2.5rem, 9.5cqw, 7rem);
+    font-size: clamp(2.5rem, 9.5vw, 10rem);
     overflow-wrap: anywhere;
     animation: rise 600ms 900ms ease-out both;
+}
+
+@keyframes darken {
+    from {
+        background: transparent;
+    }
 }
 
 @keyframes drop {

@@ -1,13 +1,29 @@
 .banner {
     display: flex;
+    flex: none;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: center;
     gap: var(--bm-space-xs) var(--bm-space-m);
     padding: var(--bm-space-s) var(--bm-space-l);
-    border-radius: var(--bm-radius-m);
+    border-radius: var(--bm-radius-l);
     background: var(--bm-color-accent);
+    box-shadow: var(--bm-shadow-raised);
     color: var(--bm-color-accent-text);
+    animation: appear 350ms ease-out both;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(1rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .banner {
+        animation: none;
+    }
 }
 
 .bannerLabel {
@@ -16,7 +32,9 @@
 
 .bannerText {
     font-family: var(--bm-font-display);
+    max-height: 9rem;
     font-size: 2.2rem;
+    overflow: auto;
     font-weight: var(--bm-font-weight-display);
     line-height: 1.1;
     overflow-wrap: anywhere;
@@ -36,28 +54,22 @@
 }
 
 .yourTurn {
-    padding: var(--bm-space-m);
-    border-radius: var(--bm-radius-m);
-    background: var(--bm-color-accent);
-    color: var(--bm-color-accent-text);
-    font-family: var(--bm-font-display);
-    font-size: 2.1rem;
-    font-weight: var(--bm-font-weight-display);
-    line-height: 1.05;
+    color: var(--bm-color-accent);
+    font-size: 1.15rem;
+    font-weight: 700;
     text-align: center;
-    animation: blink 450ms ease-in-out 4 alternate;
 }
 
-@keyframes blink {
-    to {
-        filter: brightness(1.5);
-    }
-}
-
-.buzzerBox {
+.center {
     display: grid;
-    gap: 1.6rem;
-    justify-items: center;
+    gap: var(--bm-space-m);
+}
+
+/* Always the same height, so that the buzzer does not move. */
+.message {
+    display: grid;
+    place-content: center;
+    min-height: 3.2rem;
 }
 
 .form {
@@ -66,37 +78,79 @@
     padding-bottom: var(--bm-edge-depth);
 }
 
+.form input,
+.form select {
+    min-height: 3.2rem;
+    font-size: 1.25rem;
+}
+
+.estimation {
+    display: grid;
+    grid-auto-columns: minmax(0, 10rem);
+    grid-auto-flow: column;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+
 .customUnit {
+    /* On the same height as the text in the field next to it. */
+    align-self: end;
+    padding: 0 0 0.8rem var(--bm-space-m);
+    font-size: 1.15rem;
     font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.ownAnswer {
+    max-height: 9rem;
+    padding: var(--bm-space-m);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface);
+    font-size: 1.15rem;
+    font-weight: 600;
+    text-align: center;
+    overflow: auto;
+    overflow-wrap: anywhere;
 }
 
 .card {
-    display: grid;
-    align-content: center;
-    gap: var(--bm-space-xs);
-    padding: var(--bm-space-s) var(--bm-space-m);
-    border: var(--bm-border-width) solid var(--bm-color-accent);
-    border-radius: var(--bm-radius-m);
+    flex: 1 1 0;
+    min-height: 5rem;
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-l);
     background: var(--bm-color-surface);
-}
-
-.cardLabel {
-    color: var(--bm-color-text-muted);
-    font-size: 0.85rem;
-    font-weight: 600;
+    overflow: auto;
 }
 
 .cardText {
+    position: sticky;
+    top: 0;
+    padding: var(--bm-space-s) var(--bm-space-m);
+    border-bottom: var(--bm-border-width) solid var(--bm-color-border);
+    background: var(--bm-color-surface);
     font-size: 1.35rem;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.25;
+    text-align: center;
     overflow-wrap: anywhere;
     white-space: pre-line;
 }
 
 .cardHint {
+    padding: var(--bm-space-m);
+    color: var(--bm-color-text-muted);
     overflow-wrap: anywhere;
     white-space: pre-line;
+}
+
+.panel {
+    display: grid;
+    gap: var(--bm-space-l);
+    padding: var(--bm-space-m) var(--bm-space-m) var(--bm-space-l);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface);
 }
 
 .buttons {
@@ -104,94 +158,8 @@
     grid-auto-columns: 1fr;
     grid-auto-flow: column;
     gap: var(--bm-space-m);
-    padding-bottom: var(--bm-edge-depth);
 }
 
-/* If there is not enough space, only the list scrolls, so that the buttons around it stay visible. */
-.answers {
-    display: grid;
-    grid-auto-rows: max-content;
-    gap: var(--bm-space-xs);
-    min-height: 6rem;
-    overflow: auto;
-}
-
-.answer {
-    display: grid;
-    grid-template-columns: minmax(4rem, 0.45fr) minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0 var(--bm-space-s);
-    min-height: 1.85rem;
-    padding: 0 var(--bm-space-s);
-    border: var(--bm-border-width) solid var(--bm-color-border);
-    border-radius: var(--bm-radius-s);
-    background: var(--bm-color-surface);
-}
-
-.answer[data-correct] {
-    border-color: var(--bm-color-correct);
-}
-
-.answer[data-wrong] {
-    border-color: var(--bm-color-wrong);
-}
-
-.answerName {
-    overflow: hidden;
-    color: var(--bm-color-text-muted);
-    font-size: 0.85rem;
-    line-height: 1.2;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.answerText {
-    grid-column: 2;
-    font-weight: 700;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
-}
-
-.answerText[data-missing] {
-    color: var(--bm-color-text-muted);
-    font-weight: 500;
-}
-
-.converted {
-    grid-column: 2;
-    color: var(--bm-color-text-muted);
-    font-size: 0.9rem;
-    line-height: 1.2;
-}
-
-.verdict {
-    display: flex;
-    align-items: center;
-    grid-column: 3;
-    grid-row: 1;
-    color: var(--bm-color-text-muted);
-    font-size: 0.9rem;
-    font-weight: 700;
-}
-
-.answer[data-correct] .verdict {
-    color: var(--bm-color-correct);
-}
-
-.answer[data-wrong] .verdict {
-    color: var(--bm-color-wrong);
-}
-
-.mark {
-    height: 1.6rem;
-}
-
-.mark[aria-pressed='true'][data-kind='correct'] {
-    background: var(--bm-color-correct);
-    color: var(--bm-color-correct-text);
-}
-
-.mark[aria-pressed='true'][data-kind='wrong'] {
-    background: var(--bm-color-wrong);
-    color: var(--bm-color-wrong-text);
+.buttons > * {
+    padding-inline: var(--bm-space-s);
 }

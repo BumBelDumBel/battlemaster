@@ -71,4 +71,5 @@
     /* Images. The background image of the battle is set by the app. */
     --bm-battle-background: none;
     --bm-background-dim: rgb(12 15 26 / 62%);
+    --bm-announcement-dim: rgb(5 7 14 / 46%);
 }

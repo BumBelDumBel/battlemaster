@@ -40,7 +40,8 @@
 }
 
 .stage {
-    --host-tile-width: 11.5rem;
+    --host-tile-width: 12.5rem;
+    --center-width: 27rem;
     display: grid;
     grid-template:
         'main host' auto
@@ -53,20 +54,39 @@
     padding: var(--bm-space-l);
 }
 
+.stage[data-round] {
+    min-height: 44rem;
+    padding: var(--bm-space-xl);
+}
+
+.stage[data-round='player'] {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 19%);
+}
+
+/* The host needs the whole right side, so the players are only below the question. */
+.stage[data-round='host'] {
+    grid-template:
+        'main host' auto
+        'main side' minmax(0, 1fr)
+        'players side' auto
+        / minmax(0, 1fr) minmax(24rem, 26%);
+}
+
 .host {
     display: flex;
     grid-area: host;
     justify-content: center;
     min-width: 0;
-    /* Not over the notes next to it. */
+    /* Not over the buttons next to it. */
     pointer-events: none;
 }
 
-.stage:has(> :global(.bm-notes)) .host {
-    justify-content: end;
+.stage[data-round='host'] .host {
+    justify-content: start;
 }
 
 .players {
+    align-self: end;
     grid-area: players;
     min-width: 0;
 }
@@ -78,13 +98,24 @@
 }
 
 @media (max-aspect-ratio: 1/1) {
-    .stage {
+    .stage,
+    .stage[data-round] {
+        --center-width: 0rem;
         grid-template:
             'main main' minmax(16rem, 1fr)
-            'notes notes' auto
             'host side' auto
+            'center center' auto
             'players players' auto
             / var(--host-tile-width) minmax(0, 1fr);
+    }
+
+    .stage[data-round='host'] {
+        grid-template:
+            'main main' minmax(16rem, 1fr)
+            'host host' auto
+            'side side' auto
+            'players players' auto
+            / minmax(0, 1fr) minmax(0, 1fr);
     }
 
     .host {

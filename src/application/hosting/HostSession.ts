@@ -61,6 +61,8 @@ interface Link {
     ping: PingMeter;
     lastHeard: number;
     seat: Seat | null;
+    /** The last state that was sent, to recognize changes that do not concern this player. */
+    lastView?: string;
 }
 
 /** Someone without a known id, who says to be a disconnected player. */
@@ -618,11 +620,12 @@ export class HostSession {
                           this.#roundContext(game, this.#progress.roundIndex),
                       )
                     : null;
-            this.#send(seat.link, {
-                type: 'state',
-                hostTime: this.#system.now(),
-                view: this.#view(seat.id, round),
-            });
+            const view = this.#view(seat.id, round);
+            // E.g. while someone else is typing, which only the host can see.
+            const serialized = JSON.stringify(view);
+            if (serialized === seat.link.lastView) continue;
+            seat.link.lastView = serialized;
+            this.#send(seat.link, { type: 'state', hostTime: this.#system.now(), view });
         }
     }
 }

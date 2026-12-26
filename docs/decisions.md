@@ -41,6 +41,11 @@ What was added, interpreted or done differently while implementing the first ver
     - After the last game, the battle goes directly to the BattleResults, unless it is tied. Then the results of the game stay until the host finishes the battle.
     - The dialog for a tie can be closed, so that the host can correct points first.
     - With a single player, `bestOf` does not end early.
+- Rounds
+    - The bars of an audio are calculated from the file, and not from what is being played. This way, the browser cannot mute the sound because of them, and they do not depend on the volume.
+    - The ticks of the timer turn red when it has run out.
+    - The host cannot end a round anymore once the solution is revealed. Confirming without selecting anyone has the same effect.
+    - Allowing a player to buzz again also removes the mark for the wrong answer.
 - In the intro, a game only explains what occurs in it, e.g. nothing about buzzers if there is no round with a buzzer.
 - In browsers that cannot update the progress file, the button to download it is part of the hidden top bar.
 - Numbers have at most 15 significant digits. More cannot be represented exactly.

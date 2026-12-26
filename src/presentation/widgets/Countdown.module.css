@@ -1,0 +1,29 @@
+.countdown {
+    display: flex;
+    justify-content: center;
+    gap: var(--bm-space-s);
+    width: 100%;
+}
+
+.tick {
+    flex: 0 1 3rem;
+    height: 0.9rem;
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-s);
+    background: var(--bm-color-surface-sunken);
+    transition:
+        background 120ms,
+        box-shadow 120ms;
+}
+
+.tick[data-lit] {
+    border-color: var(--bm-color-accent);
+    background: var(--bm-color-accent);
+    box-shadow: 0 0 0.8rem rgb(from var(--bm-color-accent) r g b / 55%);
+}
+
+.countdown[data-over] .tick {
+    border-color: var(--bm-color-wrong);
+    background: var(--bm-color-wrong);
+    box-shadow: 0 0 0.8rem rgb(from var(--bm-color-wrong) r g b / 55%);
+}

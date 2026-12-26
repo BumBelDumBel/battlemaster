@@ -1,5 +1,5 @@
+import type { ReactNode } from 'react';
 import type { PlayerInfo } from '@/application/protocol/battleView.ts';
-import type { PointKind } from '@/domain/battle/battle.ts';
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import type { PlayerMark, PlayerMarks } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
@@ -11,9 +11,11 @@ import styles from './PlayerTile.module.css';
 /** What only the host can see and do. */
 export interface HostControls {
     pings: Readonly<Record<string, number | null>>;
-    onCorrect?(kind: PointKind, playerId: string, change: number): void;
     onRemove?(player: PlayerInfo): void;
 }
+
+/** How round points are shown: as a number, or as one dot for each point that is needed. */
+export type PointsLook = { type: 'none' } | { type: 'number' } | { type: 'dots'; count: number };
 
 interface PlayerTileProps {
     player: PlayerInfo;
@@ -21,9 +23,11 @@ interface PlayerTileProps {
     isOwn: boolean;
     /** In the lobby, the tile shows who is ready. */
     inLobby: boolean;
-    showPoints: boolean;
+    pointsLook: PointsLook;
     mark: PlayerMark | undefined;
     host: HostControls | undefined;
+    /** Shown above the avatar. */
+    above: ReactNode;
 }
 
 type TileState = PlayerMark | 'disconnected' | 'file-missing' | 'not-ready' | 'ready';
@@ -33,7 +37,6 @@ const STATE_ICONS: Partial<Record<TileState, IconName>> = {
     'file-missing': 'fileMissing',
     'not-ready': 'clock',
     ready: 'check',
-    answered: 'check',
     correct: 'check',
     wrong: 'close',
 };
@@ -45,14 +48,17 @@ function stateOf({ player, inLobby, mark }: PlayerTileProps): TileState | null {
     return mark ?? null;
 }
 
-export function PlayerTile(props: PlayerTileProps) {
-    const { player, index, isOwn, showPoints, host } = props;
+function PlayerTile(props: PlayerTileProps) {
+    const { player, index, isOwn, pointsLook, host, above } = props;
     const t = useTexts();
     const state = stateOf(props);
     // Being disconnected is more important for the text, but the look still shows who has buzzed.
     const marks = [state, props.mark].filter((mark) => mark !== null && mark !== undefined);
     const icon = state && STATE_ICONS[state];
     const ping = host?.pings[player.id];
+    const status = state
+        ? t(`tile.${state}`)
+        : ping !== undefined && ping !== null && t('ping.value', { ping });
 
     return (
         <li
@@ -60,90 +66,68 @@ export function PlayerTile(props: PlayerTileProps) {
             data-own={isOwn || undefined}
             {...Object.fromEntries(marks.map((mark) => [`data-${mark}`, true]))}
         >
-            {host?.onRemove && (
-                <span className={styles.remove}>
-                    <IconButton
-                        icon="close"
-                        label={t('lobby.remove', { name: player.name })}
-                        onClick={() => host.onRemove?.(player)}
-                    />
-                </span>
-            )}
-            <div className={`${styles.avatar} bm-player-avatar`}>
-                <Avatar who={index} className={styles.figure} />
-            </div>
-            <div className={`${styles.plate} bm-player-plate`}>
-                <div className={`${styles.name} bm-player-name`} title={player.name}>
-                    {player.name}
-                </div>
-                {showPoints && (
-                    <div className={styles.points}>
-                        <Score kind="roundPoints" player={player} host={host} label={t('tile.roundPoints')} />
-                        <Score
-                            kind="battlePoints"
-                            player={player}
-                            host={host}
-                            label={t('tile.battlePoints')}
+            {above}
+            <div className={styles.figure}>
+                {host?.onRemove && (
+                    <span className={styles.remove}>
+                        <IconButton
+                            icon="close"
+                            label={t('lobby.remove', { name: player.name })}
+                            onClick={() => host.onRemove?.(player)}
                         />
+                    </span>
+                )}
+                <Portrait who={index} />
+                {status && (
+                    <div className={`${styles.status} bm-player-status`} data-quiet={!state || undefined}>
+                        {icon && <Icon name={icon} />}
+                        {status}
                     </div>
                 )}
-                <div className={`${styles.status} bm-player-status`}>
-                    {icon && <Icon name={icon} />}
-                    {state
-                        ? t(`tile.${state}`)
-                        : ping !== undefined && ping !== null && t('ping.value', { ping })}
+                <div className={`${styles.plate} bm-player-plate`}>
+                    <div className={`${styles.name} bm-player-name`} title={player.name}>
+                        {player.name}
+                    </div>
+                    {pointsLook.type === 'number' && (
+                        <div
+                            className={`${styles.points} bm-player-points`}
+                            aria-label={t('tile.roundPoints', { count: player.roundPoints })}
+                            role="img"
+                        >
+                            {formatNumber(player.roundPoints)}
+                        </div>
+                    )}
                 </div>
+                {pointsLook.type === 'dots' && <Dots points={player.roundPoints} count={pointsLook.count} />}
             </div>
         </li>
     );
 }
 
-interface ScoreProps {
-    kind: PointKind;
-    player: PlayerInfo;
-    host: HostControls | undefined;
-    label: string;
-}
-
-function Score({ kind, player, host, label }: ScoreProps) {
-    const value = player[kind];
+function Portrait({ who }: { who: number | 'host' }) {
     return (
-        <div
-            className={`${styles.score} ${kind === 'battlePoints' ? styles.battleScore : ''} bm-player-points`}
-            data-kind={kind}
-        >
-            <span className={styles.scoreValue}>{formatNumber(value)}</span>
-            <span className={styles.scoreLabel}>{label}</span>
-            {host?.onCorrect && <PointButtons kind={kind} player={player} onCorrect={host.onCorrect} />}
+        <div className={`${styles.avatar} bm-player-avatar`}>
+            <Avatar who={who} className={styles.person} />
         </div>
     );
 }
 
-interface PointButtonsProps {
-    kind: PointKind;
-    player: PlayerInfo;
-    onCorrect: NonNullable<HostControls['onCorrect']>;
-}
-
-/** Lets the host correct the points of a player. */
-export function PointButtons({ kind, player, onCorrect }: PointButtonsProps) {
+function Dots({ points, count }: { points: number; count: number }) {
     const t = useTexts();
     return (
-        <span className={styles.correction}>
-            <IconButton
-                small
-                icon="minus"
-                label={t(`tile.lower.${kind}`, { name: player.name })}
-                disabled={player[kind] === 0}
-                onClick={() => onCorrect(kind, player.id, -1)}
-            />
-            <IconButton
-                small
-                icon="plus"
-                label={t(`tile.raise.${kind}`, { name: player.name })}
-                onClick={() => onCorrect(kind, player.id, 1)}
-            />
-        </span>
+        <div
+            className={`${styles.dots} bm-player-dots`}
+            role="img"
+            aria-label={t('tile.roundPoints', { count: points })}
+        >
+            {Array.from({ length: count }, (_, index) => (
+                <span
+                    key={index}
+                    className={`${styles.dot} bm-player-dot`}
+                    data-won={index < points || undefined}
+                />
+            ))}
+        </div>
     );
 }
 
@@ -151,27 +135,41 @@ interface PlayerRowProps {
     players: readonly PlayerInfo[];
     you: string | null;
     inLobby: boolean;
-    showPoints: boolean;
+    pointsLook: PointsLook;
     marks: PlayerMarks;
     host?: HostControls | undefined;
+    /** Leaves room in the middle, e.g. for the buzzer. */
+    hasCenter: boolean;
+    renderAbove?: ((player: PlayerInfo) => ReactNode) | undefined;
 }
 
-export function PlayerRow({ players, you, inLobby, showPoints, marks, host }: PlayerRowProps) {
+export function PlayerRow({ players, you, marks, hasCenter, renderAbove, ...rest }: PlayerRowProps) {
+    // With an odd number, the additional player is on the left.
+    const half = Math.ceil(players.length / 2);
+    const groups = hasCenter ? [players.slice(0, half), players.slice(half)] : [players];
     return (
-        <ul className={`${styles.row} bm-player-row`} data-crowded={players.length > 8 || undefined}>
-            {players.map((player, index) => (
-                <PlayerTile
-                    key={player.id}
-                    player={player}
-                    index={index}
-                    isOwn={player.id === you}
-                    inLobby={inLobby}
-                    showPoints={showPoints}
-                    mark={marks[player.id]}
-                    host={host}
-                />
+        <div
+            className={`${styles.row} bm-player-row`}
+            data-center={hasCenter || undefined}
+            data-crowded={players.length > 8 || undefined}
+        >
+            {groups.map((group, side) => (
+                <ul key={side} className={styles.group}>
+                    {group.map((player, position) => (
+                        <PlayerTile
+                            key={player.id}
+                            player={player}
+                            index={side * half + position}
+                            isOwn={player.id === you}
+                            mark={marks[player.id]}
+                            above={renderAbove?.(player)}
+                            {...rest}
+                            host={rest.host}
+                        />
+                    ))}
+                </ul>
             ))}
-        </ul>
+        </div>
     );
 }
 
@@ -180,14 +178,16 @@ export function HostTile({ name, isOwn }: { name: string; isOwn: boolean }) {
     const t = useTexts();
     return (
         <div className={`${styles.tile} ${styles.host} bm-host-tile`} data-own={isOwn || undefined}>
-            <div className={`${styles.avatar} bm-player-avatar`}>
-                <Avatar who="host" className={styles.figure} />
-            </div>
-            <div className={`${styles.plate} bm-player-plate`}>
-                <div className={`${styles.name} bm-player-name`} title={name}>
-                    {name}
+            <div className={styles.figure}>
+                <Portrait who="host" />
+                <div className={`${styles.status} bm-player-status`} data-quiet>
+                    {t('tile.host')}
                 </div>
-                <div className={styles.status}>{t('tile.host')}</div>
+                <div className={`${styles.plate} bm-player-plate`}>
+                    <div className={`${styles.name} bm-player-name`} title={name}>
+                        {name}
+                    </div>
+                </div>
             </div>
         </div>
     );

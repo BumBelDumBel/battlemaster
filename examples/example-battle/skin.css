@@ -21,8 +21,8 @@
 /* A picture as background of the question, to show how files of the battle are used. */
 .bm-question {
     background-image: url('assets/orbit.svg');
-    background-position: right -4rem bottom -4rem;
-    background-size: 24rem;
+    background-position: right -2rem bottom -3rem;
+    background-size: 13rem;
     background-repeat: no-repeat;
 }
 

@@ -19,19 +19,28 @@ stateDiagram
     [*] --> Answering: round starts, question is shown
     Answering --> Buzzed: first buzz (buzzer only)
     Buzzed --> Answering: wrong, question is open again
-    Buzzed --> Revealed: correct, or wrong and not open again
-    Answering --> Judging: host closes answering (input, estimation)
-    Answering --> Revealed: host ends the round (buzzer only)
-    Judging --> Revealed: host confirms
-    Revealed --> [*]: host moves on
+    Buzzed --> Finished: correct, or wrong and not open again
+    Answering --> Closed: host closes answering (input, estimation)
+    Closed --> Closed: host reveals the answer of a player
+    Closed --> Solution: host reveals the solution
+    Solution --> Finished: host confirms who gets points
+    Answering --> Finished: host ends the round
+    Buzzed --> Finished: host ends the round
+    Closed --> Finished: host ends the round
+    Finished --> [*]: host moves on
 ```
 
-1. **Answering**: the whole question is shown to everyone at once: all texts, images, videos and audios, in the order they are defined. Buzzers and answer fields are open right away. Videos and audios do not start by themselves (see [Video and audio](#video-and-audio)).
-2. **Buzzed** or **Judging**, depending on the answer type, see below.
-3. **Revealed**: the solution is shown to everyone, and the points are given. For `input` and `estimation`, the answers of all players are shown as well, marked as correct/wrong or closest.
+1. **Answering**: the whole question is shown to everyone at once: all texts at the top, and all images, videos and audios below, each group in the order it is defined. Buzzers and answer fields are open right away. Videos and audios do not start by themselves (see [Video and audio](#video-and-audio)).
+2. **Buzzed**, or **Closed** and **Solution**, depending on the answer type, see below.
+3. **Finished**: the solution is shown to everyone, and the points are given. For `input` and `estimation`, the answers of all players are shown as well.
 4. The host moves on to the next round. If the win condition is met or there are no rounds left, the button finishes the game instead.
 
+The host can **end the round** at any time until the solution is revealed. This reveals everything, and nobody gets a point.
+
 There are no time limits. The host decides when to move on.
+
+### Timer
+The host can start a timer of 5 seconds while someone is answering after buzzing, or while answering is open for `input` and `estimation`. Everyone sees it as 5 ticks that light up one after another. The host can restart it at any time. Nothing happens when it runs out. It disappears when the answer is judged, answering is closed, or the round ends.
 
 If the browser of the host closes, the interrupted round is played again from the start of step 1.
 
@@ -43,29 +52,32 @@ If the browser of the host closes, the interrupted round is played again from th
 - The player who buzzed also gets a clearly visible hint that it's their turn to answer. This is only shown after the host has confirmed the buzz. Until then, the buzzer only shows that it was pressed.
 - A running video or audio stops as soon as the buzz is registered.
 - The player says the answer aloud, and the host marks it as correct or wrong.
-- **Correct**: the player gets the point and the round goes to Revealed.
+- **Correct**: the player gets the point and the round goes to Finished.
 - **Wrong**: depends on the options of the round:
 
 | Option | Meaning |
 | --- | --- |
-| `openAgain: false` | The round goes to Revealed. Nobody gets the point. |
+| `openAgain: false` | The round goes to Finished. Nobody gets the point. |
 | `openAgain: true`, `bannedAfterWrong: true` | Buzzers open again right away, except for players who already answered wrongly in this round. |
 | `openAgain: true`, `bannedAfterWrong: false` | Buzzers open again right away for everyone. |
 
 - `bannedAfterWrong` has no effect if `openAgain` is false. The Creator hides it in this case.
 - A video or audio stopped by a buzz stays stopped until the host starts it again.
+- The host can ban any player from buzzing until the end of the round, or allow it again. Whoever is answering at that moment can still finish.
 - If nobody knows the answer or all players are banned, the host ends the round and nobody gets the point.
 
 ### Input
 - Players type an answer (up to 200 characters) and log it in with a button or Enter. A logged in answer cannot be changed.
-- Everyone sees which players have logged in an answer, but not what they wrote. Only the host sees the answers, as soon as they are logged in.
-- The host closes answering at any time. If all connected players have answered, the host gets a hint, but answering does not close by itself.
-- **Judging**: the app marks each answer as correct if it is the same as the solution, ignoring upper and lower case as well as surrounding and repeated spaces. All others are marked as wrong. The host can change every mark and then confirms.
-- Players without an answer get no point.
+- Everyone sees which players have logged in an answer, but not what they wrote. Only the host sees the answers, already while they are being typed.
+- As long as answering is open, the host can **free** the answer of one or all players. They keep their text and can change it.
+- The host closes answering at any time. If all connected players have answered, the host gets a hint, but answering does not close by itself. Whatever has been typed until then is logged in automatically.
+- **Closed**: the host reveals the answers one by one, in any order. Everyone then sees them above the avatars.
+- **Solution**: the host reveals the solution at any time, which also reveals all remaining answers. The app suggests a point for each answer that is the same as the solution, ignoring upper and lower case as well as surrounding and repeated spaces. The host can change this for every player, also for those without an answer, and then confirms. Players do not see the suggestion.
 
 ### Estimation
-- Players enter a number and, depending on the unit type, choose a unit. Logging in and closing works the same as for `input`.
-- **Judging**: the app converts all answers, sorts them by their distance to the solution and marks the closest. If several players are equally close, all of them are marked. The host sees the ranking and confirms. If something needs to be changed, the host edits the points.
+- Players enter a number and, depending on the unit type, choose a unit. Everything else works the same as for `input`. Text that is not a finished number does not count.
+- **Solution**: the app suggests a point for the closest answer. If several players are equally close, all of them are suggested.
+- Together with the solution, everyone sees how far each answer is off, in the unit of the solution. The host sees this from the beginning.
 - Every answer is shown as entered by the player. If its unit differs from the unit of the solution, the converted value is shown as well.
 - Distances are compared in the base unit of the unit type (for temperature in Kelvin). Two distances count as equal if they differ by less than a billionth of the larger one, so that rounding errors of the conversion do not decide the round.
 
@@ -102,26 +114,28 @@ Only the host controls video and audio, always for everyone at once: play, stop 
 - **Play** starts from the current position, **stop** halts and keeps the position, **restart** plays from the beginning.
 - While a video is not playing, players see a black screen instead of a frame of the video. This applies before the first start, after stopping, and after the video has ended.
 - The host sees which part of the clip is reached, and a preview of the video even if it is stopped.
-- An audio is shown as a generic audio symbol that displays whether it is playing.
+- An audio is shown as bars that move with the sound, and a progress bar. The bars do not depend on the volume of the user.
 - Only one clip can play at a time. Starting another one stops the current one.
 - When the solution is revealed, a running clip continues. It stops when the host moves on to the next round.
 
 ## Views
-Both views use the layout of the [in-game sketch](../ingame.png), with the question block as the largest element.
+The question is at the top. Host and players are arranged as described in [SPEC.md](../../SPEC.md#in-game). Points are shown as dots if the game is won by `firstToReach` with up to 8 points, otherwise as a number.
 
 **Players see**
 - the question,
-- the buzzer or the answer field with the button for logging in the answer,
+- between the players the buzzer, or the answer field with the button for logging in the answer,
 - who has buzzed or logged in an answer,
-- after the reveal the solution, and the answers of everyone for `input` and `estimation`.
+- a glow at the borders of the screen if it is their turn to answer,
+- the answers and the solution as soon as they are revealed.
 
 The `answerHint` is never shown to players.
 
 **The host sees**
 - the question, with controls for video and audio,
 - the solution and the hint, if it exists, during the whole round,
-- no answer field, but the logged in answers of the players,
-- the buttons fitting the current step: correct / wrong, close answering, confirm, end round, next round / finish game.
+- no buzzer or answer field, but the answers above the avatars of the players,
+- the buttons fitting the current step: timer, correct / wrong, close answering, reveal, confirm, next round / finish game,
+- the buttons for ending the round and for editing (points, bans, freeing answers).
 
 ## Editor
 The Creator shows these fields for a round:

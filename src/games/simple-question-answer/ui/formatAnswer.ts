@@ -23,6 +23,11 @@ export function formatConverted(value: number, answerType: AnswerType): string {
     );
 }
 
+/** How far an estimation is off, with a sign that says in which direction. */
+export function formatDifference(value: number, answerType: AnswerType): string {
+    return `${value > 0 ? '+' : ''}${formatConverted(value, answerType)}`;
+}
+
 export function formatSolution({ answer, answerType }: Pick<Round, 'answer' | 'answerType'>): string {
     if (typeof answer !== 'number') return answer ?? '';
     return withUnit(

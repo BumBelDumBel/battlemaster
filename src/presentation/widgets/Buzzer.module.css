@@ -1,19 +1,21 @@
 .buzzer {
+    --depth: 0.65rem;
     display: grid;
     place-items: center;
-    width: min(100%, 14rem);
-    aspect-ratio: 1;
-    margin-inline: auto;
+    width: 100%;
+    max-width: 15rem;
+    height: 7rem;
+    margin: 0 auto var(--depth);
     padding: 0;
-    border: 0.7rem solid var(--bm-color-surface-raised);
-    border-radius: 50%;
-    background: radial-gradient(circle at 38% 28%, var(--bm-color-buzzer-light), var(--bm-color-buzzer) 46%);
+    border: var(--bm-border-width) solid var(--bm-color-buzzer-edge);
+    border-radius: var(--bm-radius-l);
+    background: radial-gradient(ellipse at 50% 0%, var(--bm-color-buzzer-light), var(--bm-color-buzzer) 65%);
     box-shadow:
-        0 1.05rem 0 var(--bm-color-buzzer-edge),
-        var(--bm-shadow-raised);
+        0 var(--depth) 0 var(--bm-color-buzzer-edge),
+        0 calc(var(--depth) + 0.6rem) 1.6rem rgb(0 0 0 / 38%);
     color: var(--bm-color-buzzer-text);
     font-family: var(--bm-font-display);
-    font-size: 2.6rem;
+    font-size: 2.8rem;
     font-weight: var(--bm-font-weight-display);
     letter-spacing: var(--bm-letter-spacing-display);
     line-height: 1;
@@ -25,19 +27,18 @@
 }
 
 .buzzer:active:not(:disabled),
-.buzzer[data-pressed] {
-    transform: translateY(0.75rem);
-    box-shadow:
-        0 0.3rem 0 var(--bm-color-buzzer-edge),
-        var(--bm-shadow-raised);
+.buzzer[data-pressed],
+.buzzer[data-buzzed] {
+    box-shadow: 0 0 0 var(--bm-color-buzzer-edge);
+    transform: translateY(var(--depth));
 }
 
 .buzzer:disabled {
-    filter: saturate(0.25) brightness(0.6);
+    filter: grayscale(1) brightness(0.6);
     cursor: not-allowed;
 }
 
 .buzzer[data-buzzed] {
-    filter: none;
-    border-color: var(--bm-color-accent);
+    box-shadow: 0 0 2.2rem var(--bm-color-buzzer);
+    filter: brightness(1.15);
 }

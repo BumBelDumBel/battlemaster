@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from 'zustand';
 import type { LoadedBattle } from '@/application/battle/loadBattle.ts';
 import type { PlayerSession, PlayerState } from '@/application/playing/PlayerSession.ts';
-import type { BattleView } from '@/application/protocol/battleView.ts';
+import type { BattleView, PlayerInfo } from '@/application/protocol/battleView.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useServices } from '../state/services.ts';
 import { useBattleAssets } from '../state/useBattleAssets.ts';
@@ -55,6 +55,19 @@ export function PlayerScreen({ session, onLeave }: PlayerScreenProps) {
                 battle={battle}
                 ping={ping}
                 marks={round ? round.module.ui.marksForPlayer(round.state) : {}}
+                renderAbove={
+                    battle && round?.module.ui.PlayerBubble
+                        ? (player) => (
+                              <PlayerBubble
+                                  session={session}
+                                  view={view}
+                                  battle={battle}
+                                  round={round}
+                                  player={player}
+                              />
+                          )
+                        : undefined
+                }
                 onBack={() => {
                     if (isOver || view.phase === 'lobby') leave();
                     else setIsLeaving(true);
@@ -200,20 +213,33 @@ interface PlayerRoundViewProps {
     round: CurrentRound;
 }
 
-function PlayerRound({ session, view, battle, round }: PlayerRoundViewProps) {
-    const { game, module, gameIndex, roundIndex, state } = round;
-    const assets = useBattleAssets(battle, gameIndex);
+function useRoundProps({ session, view, battle, round }: PlayerRoundViewProps) {
+    const { game, gameIndex, roundIndex, state } = round;
+    return {
+        game: game.game,
+        roundIndex,
+        players: view.players,
+        assets: useBattleAssets(battle, gameIndex),
+        hostNow: () => session.hostNow(),
+        view: state,
+    };
+}
+
+function PlayerRound(props: PlayerRoundViewProps) {
+    const { module, gameIndex, roundIndex } = props.round;
+    const roundProps = useRoundProps(props);
     return (
         <module.ui.PlayerRound
             key={`${gameIndex}-${roundIndex}`}
-            game={game.game}
-            roundIndex={roundIndex}
-            players={view.players}
-            assets={assets}
-            hostNow={() => session.hostNow()}
-            you={view.you ?? ''}
-            view={state}
-            act={(action) => session.gameAction(action)}
+            {...roundProps}
+            you={props.view.you ?? ''}
+            act={(action) => props.session.gameAction(action)}
         />
     );
+}
+
+function PlayerBubble({ player, ...props }: PlayerRoundViewProps & { player: PlayerInfo }) {
+    const { ui } = props.round.module;
+    const roundProps = useRoundProps(props);
+    return ui.PlayerBubble && <ui.PlayerBubble player={player} {...roundProps} />;
 }

@@ -1,13 +1,27 @@
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import type { AssetSource } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useAssetUrl } from '../state/useAssetUrl.ts';
 import { Icon } from './Icon.tsx';
 import styles from './Question.module.css';
 
-/** The largest element of a round. Contains texts, pictures and clips. */
+/** The text field at the top of a round. */
 export function QuestionBlock({ children }: { children: ReactNode }) {
     return <section className={`${styles.question} bm-question`}>{children}</section>;
+}
+
+/** Pictures and clips of a question. They share the space between the question and the players. */
+export function MediaArea({ children }: { children: ReactNode }) {
+    const count = Children.count(children);
+    const columns = count > 3 ? Math.ceil(count / 2) : count;
+    return (
+        <div
+            className={`${styles.area} bm-question-media`}
+            style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+        >
+            {children}
+        </div>
+    );
 }
 
 const LONG_TEXT = 160;

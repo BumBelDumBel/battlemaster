@@ -1,22 +1,3 @@
-.header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--bm-space-l);
-    font-family: var(--bm-font-display);
-    font-size: 1.4rem;
-    font-weight: var(--bm-font-weight-display);
-    line-height: 1;
-    text-transform: var(--bm-text-transform-display);
-    white-space: nowrap;
-}
-
-.name {
-    overflow: hidden;
-    color: var(--bm-color-text-muted);
-    text-overflow: ellipsis;
-}
-
 .empty {
     color: var(--bm-color-text-muted);
     font-size: 1.4rem;

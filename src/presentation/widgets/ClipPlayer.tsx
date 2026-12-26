@@ -4,8 +4,8 @@ import type { AssetSource } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useAssetUrl } from '../state/useAssetUrl.ts';
 import { useVolume } from '../state/volume.ts';
+import { AudioVisualizer } from './AudioVisualizer.tsx';
 import { Button, IconButton } from './Button.tsx';
-import { Icon } from './Icon.tsx';
 import { AssetError } from './Question.tsx';
 import styles from './Question.module.css';
 
@@ -110,6 +110,15 @@ export function ClipPlayer({
         );
     };
 
+    const progress = (
+        <progress
+            className={`${styles.progress} bm-clip-progress`}
+            value={Math.min(time.position, time.duration)}
+            max={time.duration || 1}
+            aria-label={t('media.position')}
+        />
+    );
+
     return (
         <div
             className={`${styles.clip} bm-clip`}
@@ -139,16 +148,20 @@ export function ClipPlayer({
             ) : (
                 <>
                     <audio ref={setElement} src={url} preload="auto" {...events} />
-                    <div className={`${styles.speaker} bm-audio`}>
-                        <Icon name="audio" />
+                    <div className={styles.sound}>
+                        <AudioVisualizer
+                            assets={assets}
+                            path={path}
+                            isPlaying={isVisiblyPlaying}
+                            position={() => element.current?.currentTime ?? 0}
+                        />
+                        {isBlocked && (
+                            <div className={styles.activate}>
+                                <ActivateSound onClick={activate} />
+                            </div>
+                        )}
                     </div>
-                    {isBlocked ? (
-                        <ActivateSound onClick={activate} />
-                    ) : (
-                        <p className={styles.clipState}>
-                            {isVisiblyPlaying ? t('media.playing') : t('media.notPlaying')}
-                        </p>
-                    )}
+                    {progress}
                 </>
             )}
             {onCommand && (
@@ -163,11 +176,7 @@ export function ClipPlayer({
                         label={t('media.restart')}
                         onClick={() => onCommand('restart')}
                     />
-                    <progress
-                        value={Math.min(time.position, time.duration)}
-                        max={time.duration || 1}
-                        aria-label={t('media.position')}
-                    />
+                    {kind === 'video' && progress}
                     <span className={styles.time}>
                         {formatTime(time.position)} / {formatTime(time.duration)}
                     </span>

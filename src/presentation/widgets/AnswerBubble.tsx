@@ -1,0 +1,41 @@
+import type { ReactNode } from 'react';
+import styles from './AnswerBubble.module.css';
+
+interface AnswerBubbleProps {
+    /**
+     * `draft` and `hidden` are answers that only the host can read, `blank` is one that is hidden from
+     * whoever sees it.
+     */
+    state: 'empty' | 'draft' | 'hidden' | 'blank' | 'shown';
+    isCorrect?: boolean;
+    text?: string;
+    /** Additional information, e.g. how far an estimation is off. */
+    details?: ReactNode;
+    /** Buttons of the host. */
+    controls?: ReactNode;
+}
+
+const LONG_TEXT = 28;
+
+/** What a player has answered, above their avatar. Takes the same space if there is nothing to show. */
+export function AnswerBubble({ state, isCorrect = false, text, details, controls }: AnswerBubbleProps) {
+    return (
+        <div className={styles.space} data-controls={controls !== undefined || undefined}>
+            {(state !== 'empty' || text !== undefined) && (
+                <div
+                    // Makes a revealed answer pop up.
+                    key={state === 'shown' ? 'shown' : 'other'}
+                    className={`${styles.bubble} bm-answer`}
+                    data-state={state}
+                    data-correct={isCorrect || undefined}
+                >
+                    <span className={styles.text} data-long={(text?.length ?? 0) > LONG_TEXT || undefined}>
+                        {text}
+                    </span>
+                    {details && <span className={`${styles.details} bm-answer-details`}>{details}</span>}
+                </div>
+            )}
+            {controls}
+        </div>
+    );
+}

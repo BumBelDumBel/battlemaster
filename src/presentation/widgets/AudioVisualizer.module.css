@@ -1,0 +1,22 @@
+.visualizer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    flex: 1 1 8rem;
+    min-height: 3rem;
+    max-height: 11rem;
+    padding: var(--bm-space-m);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface-sunken);
+    overflow: hidden;
+}
+
+.bar {
+    --level: 0;
+    flex: 0 1 0.8rem;
+    height: 100%;
+    border-radius: 1rem;
+    background: var(--bm-color-accent);
+    transform: scaleY(calc(0.05 + 0.95 * var(--level)));
+}

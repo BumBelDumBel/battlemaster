@@ -61,7 +61,7 @@ test('host and player can use different browsers', async ({ openApp }) => {
         await startFirstRound(host);
         await expect(button(ben, 'Buzz')).toBeEnabled({ timeout: 15_000 });
         await buzz(host, ben, 'Correct');
-        await expectPoints(ben, 'Ben', { round: 1 });
+        await expectPoints(ben, 'Ben', 1);
         await button(host, 'Next round').click();
         await buzz(host, ben, 'Correct');
         await button(host, 'Next round').click();

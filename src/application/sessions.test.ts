@@ -262,6 +262,7 @@ describe('battle', () => {
         await settle();
         await doPlayer(bob, { type: 'answer', answer: { text: 'solution' } });
         await doHost(host, { type: 'closeAnswering' });
+        await doHost(host, { type: 'showSolution' });
         await doHost(host, { type: 'confirm' });
 
         host.moveOn();
@@ -290,10 +291,16 @@ describe('battle', () => {
 
     it('never tells secrets to players', async () => {
         const { host, alice } = await startedBattle([[inputRound]]);
+        const received = () => network.connections[1]?.received ?? [];
+        // Bob does not even notice that somebody is typing.
+        const count = received().length;
+        await doPlayer(alice, { type: 'draft', answer: { text: 'my secret answer' } });
+        expect(host.store.getState().round).toMatchObject({ drafts: { p1: { text: 'my secret answer' } } });
+        expect(received()).toHaveLength(count);
         await doPlayer(alice, { type: 'answer', answer: { text: 'my secret answer' } });
         await doHost(host, { type: 'closeAnswering' });
-        const toBob = network.connections[1]?.received.join() ?? '';
-        expect(toBob).toContain('"judging"');
+        const toBob = received().join();
+        expect(toBob).toContain('"closed"');
         expect(toBob).not.toMatch(/my secret answer|Solution|secret-Alice/);
     });
 
