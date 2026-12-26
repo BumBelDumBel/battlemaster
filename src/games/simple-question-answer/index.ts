@@ -2,6 +2,8 @@ import { defineGame } from '@/presentation/gameModules/gameUi.ts';
 import { logic } from './logic/index.ts';
 import { en } from './texts/en.ts';
 import { DefaultsEditor, RoundEditor } from './ui/Editors.tsx';
+import { HostBubble, PlayerBubble } from './ui/Bubbles.tsx';
+import { pointDots } from './ui/pointDots.ts';
 import { rules } from './ui/rules.ts';
 import { HostRound } from './ui/HostRound.tsx';
 import { marksForHost, marksForPlayer } from './ui/marks.ts';
@@ -14,6 +16,9 @@ export const simpleQuestionAnswer = defineGame(logic, {
     HostRound,
     marksForPlayer,
     marksForHost,
+    PlayerBubble,
+    HostBubble,
+    pointDots,
     DefaultsEditor,
     RoundEditor,
 });

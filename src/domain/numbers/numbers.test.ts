@@ -17,9 +17,14 @@ describe('formatNumber', () => {
         expect(formatNumber(value)).toBe(text);
     });
 
-    it('hides rounding errors of calculated values', () => {
+    it('rounds calculated values to two decimal places, but never to zero', () => {
         expect(formatRounded(0.1 + 0.2)).toBe('0.3');
-        expect(formatRounded(9_460_730_472_580_800)).toBe('9 460 730 473 000 000');
+        expect(formatRounded(1234.5678)).toBe('1 234.57');
+        expect(formatRounded(-27.999)).toBe('-28');
+        expect(formatRounded(0.0051)).toBe('0.01');
+        expect(formatRounded(0.0012345)).toBe('0.0012');
+        expect(formatRounded(-0.0000004567)).toBe('-0.00000046');
+        expect(formatRounded(0)).toBe('0');
     });
 });
 

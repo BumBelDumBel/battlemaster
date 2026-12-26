@@ -125,19 +125,16 @@ export async function getReady(page: Page): Promise<void> {
 
 export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 
-/** The tile of a player, which contains the name, the state and the points. */
+/** The tile of a player, which contains the name, the state, the points and the answer. */
 export const tile = (page: Page, name: string) =>
     page.locator('.bm-player-tile').filter({ has: page.getByText(name, { exact: true }) });
 
-export async function expectPoints(
-    page: Page,
-    name: string,
-    points: { round?: number; battle?: number },
-): Promise<void> {
-    const score = (kind: string) => tile(page, name).locator(`[data-kind="${kind}"]`);
-    if (points.round !== undefined) await expect(score('roundPoints')).toContainText(`${points.round}Round`);
-    if (points.battle !== undefined)
-        await expect(score('battlePoints')).toContainText(`${points.battle}Battle`);
+export const answer = (page: Page, name: string) => tile(page, name).locator('.bm-answer');
+
+export async function expectPoints(page: Page, name: string, roundPoints: number): Promise<void> {
+    // Some games show dots instead of a number, but both have the same description.
+    const label = new RegExp(`^${roundPoints} round points?$`);
+    await expect(tile(page, name).getByRole('img', { name: label })).toBeVisible();
 }
 
 /** Waits for the end of the announcement, and leaves the explanation of the game. */

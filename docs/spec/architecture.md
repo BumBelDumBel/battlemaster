@@ -72,7 +72,7 @@ A game module provides:
 | Result of a round | Which players get how many round points, and how many a player can get at most per round (needed for `bestOf`) |
 | Module state | Optional, what has to be saved between rounds in the .bpg file |
 | Rules | Short texts that explain the game in the GameIntro |
-| React components | Player view, host view, and editors for settings, defaults and rounds |
+| React components | Player view, host view, optionally what is shown above each avatar, and editors for settings, defaults and rounds |
 
 The battle itself takes care of everything that is the same for all games: announcement, intro, player list, points, corrections, win conditions, ties, saving, connection and reconnecting.
 
@@ -83,8 +83,9 @@ Games should rely on a common widgets library, which also helps with full skinni
 - top bar
 - buttons, popups, confirmation dialog, input fields, dropdown
 - number field with automatic grouping
-- question block, image, video and audio controlled by the host
-- buzzer
+- question text, image, video and audio controlled by the host
+- buzzer, timer, answer above an avatar, glow for whoever has to act
+- edit menu of the host
 - standings
 
 All widgets only use CSS variables for their look, and have the stable class names described in [Skins](file-formats.md#skins).

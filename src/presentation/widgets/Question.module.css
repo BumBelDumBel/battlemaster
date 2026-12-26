@@ -1,11 +1,11 @@
 .question {
     display: flex;
+    flex: 0 1 auto;
     flex-direction: column;
     align-items: center;
     gap: var(--bm-space-m);
     width: 100%;
-    height: 100%;
-    min-height: 0;
+    min-height: 6.4rem;
     padding: var(--bm-space-l);
     border: var(--bm-border-width) solid var(--bm-color-border);
     border-radius: var(--bm-radius-l);
@@ -19,6 +19,15 @@
 .question::after {
     content: '';
     margin: auto;
+}
+
+.area {
+    display: grid;
+    flex: 1 1 0;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: var(--bm-space-m);
+    width: 100%;
+    min-height: 8rem;
 }
 
 .text {
@@ -38,21 +47,6 @@
     text-wrap: pretty;
 }
 
-.media {
-    display: grid;
-    place-items: center;
-    flex: 1 1 0;
-    width: 100%;
-    min-height: 13rem;
-}
-
-.picture {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    object-fit: contain;
-}
-
 .failed {
     display: grid;
     justify-items: center;
@@ -65,34 +59,18 @@
     display: flex;
     flex-direction: column;
     gap: var(--bm-space-s);
+    align-self: center;
+    justify-self: center;
     width: 100%;
-}
-
-.clip[data-kind='video'] {
-    flex: 1 1 0;
-    min-height: 15rem;
-}
-
-.clip[data-kind='audio'] {
-    flex: none;
-    max-width: 32rem;
-}
-
-.screen {
-    position: relative;
-    flex: 1;
+    min-width: 0;
+    max-width: 46rem;
     min-height: 0;
-    border-radius: var(--bm-radius-m);
-    background: #000;
-    overflow: hidden;
-}
-
-.screen video {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+    max-height: 100%;
+    padding: var(--bm-space-m);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-l);
+    background: var(--bm-color-surface);
+    box-shadow: var(--bm-shadow-raised);
 }
 
 /* Players must not see a frame of the video while it is not playing. */
@@ -102,44 +80,22 @@
     background: #000;
 }
 
-.speaker {
-    display: grid;
-    place-items: center;
-    align-self: center;
-    width: 7rem;
-    aspect-ratio: 1;
-    border: 0.3rem solid var(--bm-color-border);
-    border-radius: 50%;
-    background: var(--bm-color-surface-sunken);
-    color: var(--bm-color-text-muted);
-    font-size: 2.6rem;
-}
-
-.clip[data-playing] .speaker {
-    border-color: var(--bm-color-accent);
-    color: var(--bm-color-accent);
-    animation: pulse 0.9s ease-in-out infinite alternate;
-}
-
-@keyframes pulse {
-    to {
-        box-shadow: 0 0 0 0.8rem rgb(from var(--bm-color-accent) r g b / 20%);
-    }
-}
-
-.clipState {
-    color: var(--bm-color-text-muted);
-    text-align: center;
+.controls > :last-child {
+    flex: 0 1 9rem;
+    min-width: 4.5rem;
+    margin-left: auto;
 }
 
 .controls {
     display: flex;
     align-items: center;
     gap: var(--bm-space-s);
+    min-width: 0;
 }
 
-.controls progress {
+.progress {
     flex: 1;
+    width: 100%;
     min-width: 4rem;
     height: 0.6rem;
     border: 0;
@@ -149,15 +105,15 @@
     overflow: hidden;
 }
 
-.controls progress::-webkit-progress-bar {
+.progress::-webkit-progress-bar {
     background: var(--bm-color-surface-sunken);
 }
 
-.controls progress::-webkit-progress-value {
+.progress::-webkit-progress-value {
     background: var(--bm-color-accent);
 }
 
-.controls progress::-moz-progress-bar {
+.progress::-moz-progress-bar {
     background: var(--bm-color-accent);
 }
 
@@ -166,6 +122,18 @@
     font-size: 0.9rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+.clip > .progress {
+    flex: none;
+}
+
+.sound {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
 }
 
 .activate {

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import {
+    answer,
     button,
     buzz,
     chooseFile,
@@ -50,39 +51,64 @@ test('a battle with all answer types is played to the end', async ({ openApp }) 
     await startFirstRound(host);
 
     // Buzzer: a wrong answer, and then the other player gets the chance.
-    await expect(host.getByText('Round 1 of 2')).toBeVisible();
+    await expect(host.getByText('Round 1 / 2')).toBeVisible();
     await expect(button(host, 'Next round')).toBeHidden();
     await buzz(host, ben, 'Wrong');
-    await expect(ben.getByText('You already answered wrongly.')).toBeVisible();
+    await expect(ben.getByText('You may not buzz anymore')).toBeVisible();
     await expect(button(ben, 'Buzz')).toBeDisabled();
     await expect(button(cleo, 'Buzz')).toBeEnabled();
     await cleo.keyboard.press('Space');
-    await expect(cleo.getByText('Your turn!')).toBeVisible();
     await expect(ben.getByText('Cleo has buzzed')).toBeVisible();
-    await expect(ben.getByText('Solution')).toBeHidden();
+    await expect(cleo.locator('.bm-turn-glow')).toBeVisible();
+    await expect(ben.locator('.bm-turn-glow')).toBeHidden();
+    // The timer is shown to everyone, but nothing happens at its end.
+    await button(host, 'Start timer').click();
+    await inParallel([host, ben, cleo], async (page) => {
+        await expect(page.locator('.bm-countdown-tick[data-lit]')).toHaveCount(5);
+    });
+    await expect(cleo.locator('.bm-turn-glow[data-over]')).toBeVisible();
+    await expect(button(host, 'Restart timer')).toBeVisible();
+    await expect(ben.locator('.bm-solution')).toBeHidden();
     await button(host, 'Correct').click();
     await expect(ben.getByText('Cleo gets the point')).toBeVisible();
     await expect(ben.locator('.bm-solution')).toContainText('Me');
-    await inParallel([host, ben, cleo], (page) => expectPoints(page, 'Cleo', { round: 1, battle: 0 }));
+    await inParallel([host, ben, cleo], (page) => expectPoints(page, 'Cleo', 1));
     await button(host, 'Next round').click();
 
     // Typed answers: the host decides, and can overrule the suggestion.
     await ben.getByLabel('Your answer').fill('  paris ');
+    // The host can already read along.
+    await expect(answer(host, 'Ben')).toHaveText('paris');
+    await expect(answer(cleo, 'Ben')).toBeHidden();
     await button(ben, 'Log in answer').click();
     await expect(ben.getByText('You answered:')).toBeVisible();
-    await expect(tile(cleo, 'Ben')).toContainText('Answered');
-    await expect(cleo.getByText('paris')).toBeHidden();
+    await expect(answer(cleo, 'Ben')).toHaveText('Logged in');
+    await expect(cleo.locator('.bm-player-tile[data-answered]')).toHaveCount(1);
+    await expect(host.locator('.bm-player-tile[data-answered]')).toHaveCount(1);
+
+    // The host has mercy, and Ben continues with the same text.
+    await button(host, 'Edit').click();
+    await button(host, 'Free the answer of Ben').click();
+    await button(host, 'Done').click();
+    await expect(ben.getByLabel('Your answer')).toHaveValue('paris');
+    await button(ben, 'Log in answer').click();
     await cleo.getByLabel('Your answer').fill('Pariss');
     await cleo.getByLabel('Your answer').press('Enter');
     await expect(host.getByText('Everyone has answered.')).toBeVisible();
     await button(host, 'Close answering').click();
-    await expect(button(host, 'Mark the answer of Ben as correct')).toHaveAttribute('aria-pressed', 'true');
-    await expect(button(host, 'Mark the answer of Cleo as wrong')).toHaveAttribute('aria-pressed', 'true');
-    await button(host, 'Mark the answer of Cleo as correct').click();
+    await button(host, 'Reveal the answer of Cleo').click();
+    await expect(answer(ben, 'Cleo')).toHaveText('Pariss');
+    await expect(answer(cleo, 'Ben')).toHaveText('Logged in');
+    await button(host, 'Reveal solution').click();
+    await expect(answer(cleo, 'Ben')).toHaveText('paris');
+    await expect(cleo.locator('.bm-solution')).toContainText('Paris');
+    await expect(button(host, 'Point for Ben')).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(host, 'Point for Cleo')).toHaveAttribute('aria-pressed', 'false');
+    await button(host, 'Point for Cleo').click();
     await button(host, 'Confirm').click();
     await expect(ben.getByText('Ben and Cleo get the point')).toBeVisible();
-    await expectPoints(ben, 'Cleo', { round: 2 });
-    await expectPoints(ben, 'Ben', { round: 1 });
+    await expectPoints(ben, 'Cleo', 2);
+    await expectPoints(ben, 'Ben', 1);
     await button(host, 'Finish game').click();
     await inParallel([host, ben], (page) => expect(page.getByText('Cleo wins Game A')).toBeVisible());
     await button(host, 'Start next game').click();
@@ -90,15 +116,22 @@ test('a battle with all answer types is played to the end', async ({ openApp }) 
 
     // Estimation in different units: 0.09 km is closer to 100 m than 120 m.
     await expect(ben.getByText('How high?')).toBeVisible({ timeout: 15_000 });
-    await ben.getByLabel('Unit').selectOption({ label: 'Kilometers (km)' });
+    await ben.getByLabel('Unit').selectOption({ label: 'km (kilometers)' });
     await ben.getByLabel('Your answer').pressSequentially('0.09');
     await button(ben, 'Log in answer').click();
     await cleo.getByLabel('Your answer').pressSequentially('120');
-    await button(cleo, 'Log in answer').click();
+    // Cleo has forgotten to log in, but the answer still counts.
+    await expect(answer(host, 'Cleo')).toContainText('+20 m off');
+    await cleo.getByLabel('Your answer').press('Backspace');
+    await cleo.getByLabel('Your answer').press('5');
+    // Right after the last key, so the host cannot know about it yet.
     await button(host, 'Close answering').click();
-    await expect(host.locator('.bm-answer').first()).toContainText('Ben');
-    await button(host, 'Confirm').click();
-    await expectPoints(cleo, 'Ben', { round: 1, battle: 0 });
+    await expect(cleo.getByText('You answered: 125 m')).toBeVisible();
+    await button(host, 'Reveal solution').click();
+    await expect(answer(cleo, 'Ben')).toContainText('0.09 km');
+    await expect(answer(cleo, 'Ben')).toContainText('= 90 m');
+    await expect(answer(cleo, 'Ben')).toContainText('-10 m off');
+    await expectPoints(cleo, 'Ben', 1);
     await button(host, 'Finish game').click();
 
     // The second game counts two points.
@@ -137,7 +170,7 @@ test('a tie for the win is only decided when the host finishes the battle', asyn
     await startFirstRound(host);
     await expect(button(ben, 'Buzz')).toBeEnabled();
     await expectEveryone();
-    await button(host, 'End round without a point').click();
+    await button(host, 'End round').click();
     await button(host, 'Finish game').click();
     await expect(host.getByRole('dialog', { name: 'Tie in this game' })).toBeVisible();
     await button(host, 'All of them win').click();
@@ -158,6 +191,41 @@ test('a tie for the win is only decided when the host finishes the battle', asyn
     await button(ben, 'Back to main menu').click();
     await button(ben, /^Join/).click();
     await expect(ben.getByLabel('Join code')).toHaveValue('');
+});
+
+test('the host can correct points and ban players during a round', async ({ openApp }) => {
+    const file = await battleFile('test.battle', [
+        [
+            { question: 'Who?', answer: 'Me', answerType: BUZZER },
+            { question: 'Again?', answer: 'Yes', answerType: BUZZER },
+        ],
+    ]);
+    const [host, ben] = await Promise.all([openApp('Host'), openApp('Ben')]);
+    const code = await openLobby(host, file);
+    await join(ben, code, file);
+    await getReady(ben);
+    await button(host, 'Start battle').click();
+    await startFirstRound(host);
+    await expect(button(ben, 'Buzz')).toBeEnabled();
+
+    await button(host, 'Edit').click();
+    await button(host, 'One more round point for Ben').click();
+    await expectPoints(ben, 'Ben', 1);
+    await button(host, 'Ban Ben from buzzing').click();
+    await expect(button(ben, 'Buzz')).toBeDisabled();
+    await expect(tile(ben, 'Ben')).toContainText('Banned');
+    await expect(tile(host, 'Ben')).toContainText('Banned');
+    await button(host, 'Allow Ben to buzz again').click();
+    await expect(button(ben, 'Buzz')).toBeEnabled();
+    await button(host, 'Ban Ben from buzzing').click();
+    await button(host, 'Done').click();
+
+    // A ban ends with the round.
+    await button(host, 'End round').click();
+    await expect(ben.getByText('Nobody gets the point.')).toBeVisible();
+    await button(host, 'Next round').click();
+    await buzz(host, ben, 'Correct');
+    await expectPoints(ben, 'Ben', 2);
 });
 
 test('the top bar hides during the battle', async ({ openApp }) => {
@@ -211,6 +279,14 @@ test('a player who reloads the page is back in the running round', async ({ open
     await expect(button(ben, 'Buzz')).toBeEnabled({ timeout: 15_000 });
     await buzz(host, ben, 'Correct');
     await button(host, 'Next round').click();
+    await ben.getByLabel('Your answer').fill('my ans');
+    await expect(answer(host, 'Ben')).toHaveText('my ans');
+
+    // What was typed is still there, although it was not logged in.
+    await ben.reload();
+    await button(ben, /^Join/).click();
+    await button(ben, 'Join').click();
+    await expect(ben.getByLabel('Your answer')).toHaveValue('my ans');
     await ben.getByLabel('Your answer').fill('my answer');
     await button(ben, 'Log in answer').click();
     await expect(ben.getByText('You answered: my answer')).toBeVisible();
@@ -222,7 +298,7 @@ test('a player who reloads the page is back in the running round', async ({ open
     await expect(ben.getByLabel('Join code')).toHaveValue(code);
     await button(ben, 'Join').click();
     await expect(ben.getByText('You answered: my answer')).toBeVisible();
-    await expectPoints(ben, 'Ben', { round: 1 });
+    await expectPoints(ben, 'Ben', 1);
     await expect(tile(host, 'Ben')).not.toContainText('Not connected');
 
     // Someone who was not part of the battle is refused.
@@ -284,9 +360,9 @@ test('the host can resume the battle from the progress file after a reload', asy
     await startFirstRound(host);
 
     await expect(ben.getByText('Second?')).toBeVisible({ timeout: 20_000 });
-    await expectPoints(ben, 'Ben', { round: 1 });
+    await expectPoints(ben, 'Ben', 1);
     await buzz(host, ben, 'Correct');
-    await expectPoints(host, 'Ben', { round: 2 });
+    await expectPoints(host, 'Ben', 2);
     await button(host, 'Finish game').click();
     await expect(ben.getByText('Ben wins the battle!')).toBeVisible();
 });
@@ -351,13 +427,24 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     await screenshot('3-buzzed');
     await expect(host.locator('.bm-player-tile[data-buzzed]')).toHaveCount(1);
     await button(host, 'Wrong').click();
-    await button(host, 'End round without a point').click();
+    await button(host, 'End round').click();
     await button(host, 'Next round').click();
 
     // Round 2: a picture.
     await expect(ada.getByRole('img', { name: 'Picture' })).toBeVisible();
     await screenshot('4-picture');
-    await buzz(host, ada, 'Correct');
+    // An enlarged picture leaves room for the buzzer, and the space bar still works.
+    const picture = ada.getByRole('img', { name: 'Picture' });
+    const smallWidth = (await picture.boundingBox())?.width ?? 0;
+    await button(ada, 'Enlarge').click();
+    const large = await picture.boundingBox();
+    const buzzer = await button(ada, 'Buzz').boundingBox();
+    expect(large?.width).toBeGreaterThan(smallWidth * 1.2);
+    expect((large?.y ?? 0) + (large?.height ?? 0)).toBeLessThan(buzzer?.y ?? 0);
+    await screenshot('4-picture-enlarged');
+    await ada.keyboard.press('Space');
+    await button(host, 'Correct').click();
+    await expect(button(ada, 'Enlarge')).toBeVisible();
     await button(host, 'Next round').click();
 
     // Round 3: music that plays for everyone.
@@ -380,8 +467,9 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     await button(host, 'Start next game').click();
     await startFirstRound(host);
 
-    const answerAll = async (answerOf: (index: number) => string) => {
+    const answerAll = async (answerOf: (index: number) => string, alreadyAnswered: Page[] = []) => {
         await inParallel(players, async (page, index) => {
+            if (alreadyAnswered.includes(page)) return;
             await page.getByLabel('Your answer').fill(answerOf(index), { timeout: 20_000 });
             await button(page, 'Log in answer').click();
         });
@@ -394,6 +482,8 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     // The host sees all answers at once.
     await expect(host.locator('.bm-answer')).toHaveCount(8);
     await expect(host.locator('.bm-answer').last()).toBeInViewport({ ratio: 0.95 });
+    await button(host, 'Reveal solution').click();
+    await screenshot('8-solution');
     await button(host, 'Confirm').click();
     await button(host, 'Next round').click();
 
@@ -410,7 +500,23 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     );
     expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(0.7);
     await screenshot('9-video');
-    await answerAll((index) => (index === 1 ? 'Mandelbrot' : 'Newton'));
+
+    // Everyone enlarges the video on their own, and can still do everything else.
+    await button(host, 'Enlarge').click();
+    await button(ada, 'Enlarge').click();
+    await expect(button(cleo, 'Enlarge')).toBeVisible();
+    await ada.getByLabel('Your answer').fill('Newton');
+    await button(ada, 'Log in answer').click();
+    await expect(host.locator('.bm-player-tile[data-answered]')).toHaveCount(1);
+    await expect(cleo.locator('.bm-player-tile[data-answered]')).toHaveCount(1);
+    // The highlight starts with a short flash.
+    await cleo.waitForTimeout(800);
+    await cleo.screenshot({ path: testInfo.outputPath('9-video-logged-in.png') });
+    await screenshot('9-video-enlarged');
+    await button(host, 'Make smaller again').click();
+    await button(ada, 'Make smaller again').click();
+    await answerAll((index) => (index === 1 ? 'Mandelbrot' : 'Newton'), [ada]);
+    await button(host, 'Reveal solution').click();
     await button(host, 'Confirm').click();
 
     // With two of three points, nobody can catch up anymore.
@@ -420,8 +526,8 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
 
     for (const base of [800, 168, 88]) {
         await answerAll((index) => String(base + index * 3));
+        await button(host, 'Reveal solution').click();
         await screenshot(`10-estimation-${base}`);
-        await button(host, 'Confirm').click();
         await expect(ada.locator('.bm-solution')).toBeVisible();
         await button(host, base === 88 ? 'Finish game' : 'Next round').click();
     }

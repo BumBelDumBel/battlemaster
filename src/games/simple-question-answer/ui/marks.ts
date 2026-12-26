@@ -1,24 +1,25 @@
 import type { PlayerMark, PlayerMarks } from '@/presentation/gameModules/gameUi.ts';
-import type { GivenAnswer, PlayerView, RoundState } from '../logic/round.ts';
+import type { PlayerView, RoundState } from '../logic/round.ts';
 
 interface Marked {
+    step: RoundState['step'];
+    /** Who has logged in an answer. */
+    answered: readonly string[];
     buzzedBy: string | null;
     wrongBuzzes: readonly string[];
-    answered: readonly string[];
-    /** Null until the solution is revealed. */
-    revealed: { correct: readonly string[]; answers: Readonly<Record<string, GivenAnswer>> } | null;
+    banned: readonly string[];
+    /** Null as long as nothing is decided. */
+    correct: readonly string[] | null;
 }
 
-function marksOf({ buzzedBy, wrongBuzzes, answered, revealed }: Marked): PlayerMarks {
-    const correct = revealed?.correct;
-    // An estimation can be further away than others, but that does not make it wrong.
-    const isText = Object.values(revealed?.answers ?? {}).some((answer) => 'text' in answer);
+function marksOf({ step, answered, buzzedBy, wrongBuzzes, banned, correct }: Marked): PlayerMarks {
     const all = (ids: readonly string[], mark: PlayerMark) => ids.map((id) => [id, mark] as const);
     // Later entries replace earlier ones.
     return Object.fromEntries([
-        ...all(answered, isText ? 'wrong' : 'answered'),
+        ...(step === 'answering' ? all(answered, 'answered') : []),
+        ...(step === 'finished' ? [] : all(banned, 'banned')),
         ...all(wrongBuzzes, 'wrong'),
-        ...(buzzedBy === null || correct ? [] : all([buzzedBy], 'buzzed')),
+        ...(step === 'buzzed' && buzzedBy !== null ? all([buzzedBy], 'buzzed') : []),
         ...all(correct ?? [], 'correct'),
     ]);
 }
@@ -27,12 +28,12 @@ export function marksForPlayer(view: PlayerView): PlayerMarks {
     return marksOf(view);
 }
 
+/** The suggestion of the app is only shown as soon as the host has confirmed it. */
 export function marksForHost(state: RoundState): PlayerMarks {
-    const { buzzedBy, wrongBuzzes, answers, correct, step } = state;
+    const { answers, step, correct } = state;
     return marksOf({
-        buzzedBy,
-        wrongBuzzes,
+        ...state,
         answered: Object.keys(answers),
-        revealed: step === 'revealed' ? { correct, answers } : null,
+        correct: step === 'finished' ? correct : null,
     });
 }

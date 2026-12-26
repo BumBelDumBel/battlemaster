@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import type { LoadedBattle } from '@/application/battle/loadBattle.ts';
-import type { BattleView } from '@/application/protocol/battleView.ts';
+import type { BattleView, PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { PlayerMarks } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
-import { HostTile, PlayerRow, type HostControls } from '../widgets/PlayerTile.tsx';
+import { useGameModule } from '../state/services.ts';
+import { HostTile, PlayerRow, type HostControls, type PointsLook } from '../widgets/PlayerTile.tsx';
 import { TopBar } from '../widgets/TopBar.tsx';
 import styles from './BattleScreen.module.css';
 import { BattleTheme } from './BattleTheme.tsx';
@@ -13,6 +14,16 @@ function useTitle({ phase, game }: BattleView): string {
     if (phase === 'lobby') return t('lobby.title');
     if (phase === 'gameResults' || phase === 'battleResults' || !game) return t('results.title');
     return t('battle.gameTitle', { number: game.index + 1, name: game.name });
+}
+
+function usePointsLook({ phase, game }: BattleView, battle: LoadedBattle | null): PointsLook {
+    const loaded = battle?.games[game?.index ?? 0];
+    const module = useGameModule(loaded?.logic.type);
+    // The results have their own list with points.
+    const hasPoints = phase === 'announcement' || phase === 'intro' || phase === 'round';
+    if (!hasPoints) return { type: 'none' };
+    const count = loaded && module?.ui.pointDots?.(loaded.game);
+    return count ? { type: 'dots', count } : { type: 'number' };
 }
 
 interface BattleScreenProps {
@@ -25,6 +36,8 @@ interface BattleScreenProps {
     marks: PlayerMarks;
     /** What only the host can see and do. */
     host?: HostControls;
+    /** What the current game shows above the avatar of a player. */
+    renderAbove?: ((player: PlayerInfo) => ReactNode) | undefined;
     onBack(): void;
     topBarExtra?: ReactNode;
     /** Important messages, shown above everything else. */
@@ -43,6 +56,7 @@ export function BattleScreen({
     ping,
     marks,
     host,
+    renderAbove,
     onBack,
     topBarExtra,
     notices,
@@ -52,7 +66,8 @@ export function BattleScreen({
     const title = useTitle(view);
     const { phase, players, you, hostName } = view;
     const isLobby = phase === 'lobby';
-    const areResults = phase === 'gameResults' || phase === 'battleResults';
+    const isRound = phase === 'round';
+    const pointsLook = usePointsLook(view, battle);
     return (
         <div className={`${styles.screen} bm-battle`} data-phase={phase}>
             {battle && <BattleTheme battle={battle} />}
@@ -67,7 +82,10 @@ export function BattleScreen({
                 )}
                 <div className={styles.notices}>{notices}</div>
                 <div className={styles.view}>
-                    <div className={`${styles.stage} bm-stage`}>
+                    <div
+                        className={`${styles.stage} bm-stage`}
+                        data-round={isRound ? (host ? 'host' : 'player') : undefined}
+                    >
                         {children}
                         <div className={styles.host}>
                             <HostTile name={hostName} isOwn={you === null} />
@@ -80,10 +98,11 @@ export function BattleScreen({
                                     players={players}
                                     you={you}
                                     inLobby={isLobby}
-                                    // The results have their own list with points.
-                                    showPoints={!isLobby && !areResults}
+                                    pointsLook={pointsLook}
                                     marks={marks}
                                     host={host}
+                                    hasCenter={isRound && !host}
+                                    renderAbove={renderAbove}
                                 />
                             )}
                         </div>

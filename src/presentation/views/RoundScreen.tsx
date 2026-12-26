@@ -6,6 +6,7 @@ import type { GameModule } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useGameModule } from '../state/services.ts';
 import { GameStage, StageFrameContext } from '../widgets/GameStage.tsx';
+import type { CorrectPoints } from '../widgets/PointButtons.tsx';
 import { QuestionBlock } from '../widgets/Question.tsx';
 import styles from './RoundScreen.module.css';
 
@@ -35,27 +36,24 @@ export function useCurrentRound(
 interface RoundScreenProps {
     view: BattleView;
     nextButton?: ReactNode;
+    onCorrect?: CorrectPoints | undefined;
     /** The view of the game. Null if there is nothing to show, e.g. right after resuming a battle. */
     children: ReactNode;
 }
 
 /** Everything around a round that is the same for all games. */
-export function RoundScreen({ view, nextButton = null, children }: RoundScreenProps) {
+export function RoundScreen({ view, nextButton = null, onCorrect, children }: RoundScreenProps) {
     const t = useTexts();
-    const { game } = view;
-    const name = game?.name;
-    const round = game && t('battle.round', roundNumbers(game));
+    const { game, players } = view;
+    const roundNumber = game ? t('battle.round', roundNumbers(game)) : '';
     const frame = useMemo(
         () => ({
+            roundNumber,
+            players,
             nextButton,
-            header: (
-                <p className={`${styles.header} bm-round-number`}>
-                    <span className={styles.name}>{name}</span>
-                    <span>{round}</span>
-                </p>
-            ),
+            onCorrect: onCorrect ?? null,
         }),
-        [name, round, nextButton],
+        [roundNumber, players, nextButton, onCorrect],
     );
     return (
         <StageFrameContext value={frame}>
@@ -68,7 +66,6 @@ export function RoundScreen({ view, nextButton = null, children }: RoundScreenPr
                             </p>
                         </QuestionBlock>
                     }
-                    side={null}
                 />
             )}
         </StageFrameContext>

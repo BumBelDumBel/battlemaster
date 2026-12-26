@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import type { Clip } from '@/domain/media/clips.ts';
@@ -24,13 +24,14 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 async function show(clip: Clip, onCommand?: () => void) {
-    const element = (current: Clip) => (
+    const element = (current: Clip, phase = 'open') => (
         <ClipPlayer
             kind="video"
             assets={assets}
             path="clip.mp4"
             clip={current}
             hostNow={() => 4000}
+            phase={phase}
             onCommand={onCommand}
         />
     );
@@ -40,9 +41,9 @@ async function show(clip: Clip, onCommand?: () => void) {
     });
     const video = container.querySelector('video');
     if (!video) throw new Error('There is no video');
-    const change = async (next: Clip) => {
+    const change = async (next: Clip, phase?: string) => {
         await act(async () => {
-            rerender(element(next));
+            rerender(element(next, phase));
             await Promise.resolve();
         });
     };
@@ -81,6 +82,36 @@ describe('ClipPlayer', () => {
         await change({ playing: false, position: 3, since: 2000 });
         expect(screen.queryByRole('button', { name: 'Activate sound' })).not.toBeInTheDocument();
         expect(screen.getByTestId('video-cover')).toBeInTheDocument();
+    });
+
+    it('can be enlarged by a click, until the next phase', async () => {
+        const { video, change } = await show(stopped);
+        await userEvent.click(screen.getByRole('button', { name: 'Enlarge' }));
+        expect(video.closest('[data-enlarged]')).not.toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Make smaller again' }));
+        expect(video.closest('[data-enlarged]')).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Enlarge' }));
+        await userEvent.keyboard('{Escape}');
+        expect(video.closest('[data-enlarged]')).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Enlarge' }));
+        await change(stopped, 'solved');
+        expect(video.closest('[data-enlarged]')).toBeNull();
+    });
+
+    it('lets players change their volume', async () => {
+        const { video } = await show(playing);
+        expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('Volume'), { target: { value: '0.25' } });
+        expect(video.volume).toBe(0.25);
+    });
+
+    it('never mutes a clip completely, because browsers would delay it', async () => {
+        const { video } = await show(playing);
+        fireEvent.change(screen.getByLabelText('Volume'), { target: { value: '0' } });
+        expect(screen.getByLabelText('Volume')).toHaveValue('0');
+        expect(video.volume).toBeGreaterThan(0);
+        expect(video.volume).toBeLessThan(0.001);
+        expect(video.muted).toBe(false);
     });
 
     it('has controls for the host only', async () => {

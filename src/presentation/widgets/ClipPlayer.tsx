@@ -3,11 +3,13 @@ import { CLIP_AT_START, clipPosition, type Clip, type ClipCommand } from '@/doma
 import type { AssetSource } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useAssetUrl } from '../state/useAssetUrl.ts';
-import { useVolume } from '../state/volume.ts';
+import { applyVolume, useVolume } from '../state/volume.ts';
+import { AudioVisualizer } from './AudioVisualizer.tsx';
 import { Button, IconButton } from './Button.tsx';
-import { Icon } from './Icon.tsx';
+import { MediaFrame } from './MediaFrame.tsx';
 import { AssetError } from './Question.tsx';
 import styles from './Question.module.css';
+import { VolumeSlider } from './VolumeSlider.tsx';
 
 /** Smaller differences are not worth an audible jump. */
 const TOLERATED_SECONDS = 0.3;
@@ -19,7 +21,9 @@ interface ClipPlayerProps {
     clip: Clip | undefined;
     /** Current time of the host in milliseconds. */
     hostNow(): number;
-    /** Only for the host. Players have no controls. */
+    /** See `MediaFrame`. */
+    phase: string;
+    /** Only for the host. Players can only change their volume. */
     onCommand?: ((command: ClipCommand) => void) | undefined;
 }
 
@@ -30,6 +34,7 @@ export function ClipPlayer({
     path,
     clip = CLIP_AT_START,
     hostNow,
+    phase,
     onCommand,
 }: ClipPlayerProps) {
     const t = useTexts();
@@ -44,6 +49,7 @@ export function ClipPlayer({
     const isBlocked = wasRefused && clip.playing;
     /** The start time of the clip that has been played until its end. */
     const [endedSince, setEndedSince] = useState<number | null>(null);
+    const [ratio, setRatio] = useState<number | null>(null);
     const [time, setTime] = useState({ position: 0, duration: 0 });
     const url = asset.status === 'loaded' ? asset.url : undefined;
 
@@ -71,7 +77,7 @@ export function ClipPlayer({
     useEffect(() => synchronize(), [url, clip.playing, clip.position, clip.since]);
 
     useEffect(() => {
-        if (element.current) element.current.volume = volume;
+        if (element.current) applyVolume(element.current, volume);
     }, [url, volume]);
 
     if (asset.status === 'failed') return <AssetError path={path} />;
@@ -86,6 +92,10 @@ export function ClipPlayer({
         // The file might need some time to load while the clip is already running for the others.
         onLoadedMetadata: (event: SyntheticEvent<HTMLMediaElement>) => {
             showTime(event);
+            const media = event.currentTarget;
+            if (media instanceof HTMLVideoElement && media.videoWidth && media.videoHeight) {
+                setRatio(media.videoWidth / media.videoHeight);
+            }
             synchronizeAfterLoading();
         },
         onTimeUpdate: showTime,
@@ -110,49 +120,19 @@ export function ClipPlayer({
         );
     };
 
-    return (
-        <div
-            className={`${styles.clip} bm-clip`}
-            data-kind={kind}
-            data-playing={isVisiblyPlaying || undefined}
-        >
-            {kind === 'video' ? (
-                <div className={styles.screen}>
-                    <video
-                        ref={setElement}
-                        src={url}
-                        preload="auto"
-                        playsInline
-                        disablePictureInPicture
-                        disableRemotePlayback
-                        {...events}
-                    />
-                    {!onCommand && !isVisiblyPlaying && (
-                        <div className={`${styles.cover} bm-video-cover`} data-testid="video-cover" />
-                    )}
-                    {isBlocked && (
-                        <div className={styles.activate}>
-                            <ActivateSound onClick={activate} />
-                        </div>
-                    )}
-                </div>
-            ) : (
-                <>
-                    <audio ref={setElement} src={url} preload="auto" {...events} />
-                    <div className={`${styles.speaker} bm-audio`}>
-                        <Icon name="audio" />
-                    </div>
-                    {isBlocked ? (
-                        <ActivateSound onClick={activate} />
-                    ) : (
-                        <p className={styles.clipState}>
-                            {isVisiblyPlaying ? t('media.playing') : t('media.notPlaying')}
-                        </p>
-                    )}
-                </>
-            )}
+    const progress = (
+        <progress
+            className={`${styles.progress} bm-clip-progress`}
+            value={Math.min(time.position, time.duration)}
+            max={time.duration || 1}
+            aria-label={t('media.position')}
+        />
+    );
+
+    const controls = (
+        <div className={`${styles.controls} bm-clip-controls`}>
             {onCommand && (
-                <div className={`${styles.controls} bm-clip-controls`}>
+                <>
                     {clip.playing ? (
                         <IconButton icon="stop" label={t('media.stop')} onClick={() => onCommand('stop')} />
                     ) : (
@@ -163,16 +143,65 @@ export function ClipPlayer({
                         label={t('media.restart')}
                         onClick={() => onCommand('restart')}
                     />
-                    <progress
-                        value={Math.min(time.position, time.duration)}
-                        max={time.duration || 1}
-                        aria-label={t('media.position')}
-                    />
+                    {kind === 'video' && progress}
                     <span className={styles.time}>
                         {formatTime(time.position)} / {formatTime(time.duration)}
                     </span>
-                </div>
+                </>
             )}
+            <VolumeSlider />
+        </div>
+    );
+    const activation = isBlocked && (
+        <div className={styles.activate}>
+            <ActivateSound onClick={activate} />
+        </div>
+    );
+
+    if (kind === 'video') {
+        return (
+            <MediaFrame
+                kind="video"
+                ratio={ratio}
+                phase={phase}
+                className="bm-clip"
+                isPlaying={isVisiblyPlaying}
+                overlay={activation}
+                bar={controls}
+            >
+                <video
+                    ref={setElement}
+                    src={url}
+                    preload="auto"
+                    playsInline
+                    disablePictureInPicture
+                    disableRemotePlayback
+                    {...events}
+                />
+                {!onCommand && !isVisiblyPlaying && (
+                    <div className={`${styles.cover} bm-video-cover`} data-testid="video-cover" />
+                )}
+            </MediaFrame>
+        );
+    }
+    return (
+        <div
+            className={`${styles.clip} bm-clip`}
+            data-kind="audio"
+            data-playing={isVisiblyPlaying || undefined}
+        >
+            <audio ref={setElement} src={url} preload="auto" {...events} />
+            <div className={styles.sound}>
+                <AudioVisualizer
+                    assets={assets}
+                    path={path}
+                    isPlaying={isVisiblyPlaying}
+                    position={() => element.current?.currentTime ?? 0}
+                />
+                {activation}
+            </div>
+            {progress}
+            {controls}
         </div>
     );
 }

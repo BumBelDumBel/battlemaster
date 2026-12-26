@@ -19,9 +19,10 @@ export function formatNumber(value: number): string {
     return groupThousands(plainFormat.format(value === 0 ? 0 : value));
 }
 
-/** For calculated values, where the last digits are only rounding errors. */
+/** For calculated values. Has two decimal places, or more if there would be nothing left but zero. */
 export function formatRounded(value: number): string {
-    return formatNumber(Number(value.toPrecision(10)));
+    const rounded = Number(value.toFixed(2));
+    return formatNumber(rounded === 0 ? Number(value.toPrecision(2)) : rounded);
 }
 
 /** Reads a number as it is written in the app. Returns null if the text is not a finished number. */

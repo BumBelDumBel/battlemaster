@@ -49,7 +49,7 @@ If the battle ends with a tie, the GameResults of the last game are shown first.
 - `linear`: the first game gives 1 battle point, the second 2, the third 3, and so on.
 
 ### Score corrections
-The host can raise or lower the round points and battle points of any player at any time during the battle, including on the GameResults screen. Points cannot go below 0. There is no undo function.
+The host can raise or lower the round points of any player at any time during a round, also after the solution was revealed. Battle points can be corrected on the GameResults screen. Points cannot go below 0. There is no undo function.
 
 ## Program state chart
 
@@ -112,7 +112,7 @@ Here is a brief overview of what all states do:
 - **ConnectPopup** asks the player to enter a code to join a battle. Then joins said battle and moves the player into the lobby, or straight back into the battle if it is already running.
 - **Lobby** is where players assemble until the host starts the battle. Players load the .battle file locally themselves.
 - **BattleLoop** is the battle continually moving through the games that are to be played.
-- **GameAnnouncement** is a transitional state, in which an animation is played showing the number and name of the game, which then automatically moves on to the intro of the game.
+- **GameAnnouncement** is a transitional state, in which an animation is played showing the number and name of the game. It covers the whole screen, but host and players can still be seen behind it. It then automatically moves on to the intro of the game.
 - **GameIntro** gives the host time to explain the rules before anyone sees the first question. It shows the rules of the game, how it is won, and the battle points it gives. It is the same for all games, and only moves on when the host starts the round.
 - **GameInternalLogic** is the logic and the related views of the game itself. As these are different depending on the game being played, this is just a placeholder.
 - **GameResults** is a results screen being shown in between games. It shows current standings, and the amount of games left to play. It is also used as a break when players request it, because it only moves on once the host decides to go to the next game.
@@ -126,7 +126,7 @@ The default look (without a skin) is a new, dark, game-show-like design. It does
 ### Top bar
 In a lot of views, you will see a top bar. This bar contains from left to right: a back button (if applicable), the name of the current view, a volume slider, and a settings button.
 
-- The volume slider controls the volume of video and audio in questions, only for the local user. The value is remembered in the browser.
+- The volume slider controls the volume of video and audio in questions, only for the local user. The same slider is also part of every video and audio. The value is remembered in the browser.
 - The settings button currently does nothing.
 - After the lobby, the bar is hidden for host and players. It appears when the mouse is moved to the upper edge of the screen, like a hidden taskbar.
 - From the lobby on, the ping the player has to the host is shown in the upper right corner of the screen, small and independent of the bar (for the host nothing is shown).
@@ -178,11 +178,12 @@ Host and players are visible for everyone in all views from the lobby up to the 
 
 There is a lot missing in this image. Everything specific to the question-answer game is described in [its own file](docs/spec/simple-question-answer.md). For all games:
 
-- Every player has a tile with avatar, name, round points and battle points. The own tile is recognizable.
-- The tiles of up to 8 players fit comfortably into one row on a 16:9 screen. With more players, they shrink and wrap.
+- Every player has a tile with avatar, name and round points. The points are a number, or dots in games that are won with a small, fixed number of points. Battle points are only shown on the results screens. The own tile is recognizable.
+- During a round, whatever a player has to do (e.g. the buzzer) is in the middle of the screen between the players. With an odd number of players, the additional one is on the left. The host has everything on the right side instead.
+- Most battles have 2 to 4 players, and the layout is made for them. The tiles of up to 8 players still fit into one row on a 16:9 screen. With more players, they shrink and wrap.
 - The number of the current round is shown, and the total number of rounds.
 - Disconnected players are marked as such for everyone.
-- The host also sees the ping of each player connected to them, and can edit the points of each player.
+- The host also sees the ping of each player connected to them, and has a menu for editing points and whatever else the game allows to correct.
 - **Back** asks for confirmation.
   - For a player, it counts as a disconnect: they can come back with the same code.
   - For the host, it ends the session for everyone. The progress is saved and the battle can be resumed later.
@@ -234,7 +235,7 @@ These things will be implemented at a later date, but it might be helpful to kee
 - Players can form teams
 - Support for mobile devices (expect the players to be on computer)
 - Music and sound effects of the app itself. Video and audio that are part of a question do play with sound.
-- Time limits for answering
+- Time limits for answering that end by themselves (there is a timer, but the host decides what happens)
 - Function of the settings button
 - An editor for skins in the Creator
 - Sending the .battle file from the host to the players. As every player has the file, it is technically possible for them to look up the answers. This is accepted.
@@ -244,7 +245,7 @@ These details are easy to overlook or could be mistaken for an oversight. They a
 
 1. The username is remembered, and the InitialPopup is skipped from the second visit on.
 2. Only the announcement ends by itself. All rounds, including the first one, are started by the host.
-3. A logged in answer cannot be changed anymore, and answers that were typed but not logged in do not count.
+3. A logged in answer cannot be changed anymore, unless the host frees it. Answers that were typed but not logged in count as soon as the host closes answering.
 4. "Stop" on a video or audio keeps the position, "play" continues from there, "restart" begins from the start.
 5. The unit dropdown of estimation questions does not preselect the unit of the solution, as this would be a hint.
 6. Numbers are always grouped by thousands, which also applies to years ("1 990").

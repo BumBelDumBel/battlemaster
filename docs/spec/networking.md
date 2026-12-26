@@ -44,16 +44,17 @@ The .battle file itself is never transferred.
 - If the host resumes the battle with the progress file or the backup, the same join code is used again. The signaling server may take a moment to release the code, so this is retried for up to 60 seconds. If it still fails, a new code is created and shown to the host.
 
 ## State and messages
-- After every change, the host sends each player the complete current state from the view of that player. This makes reconnecting simple, because there is no history to catch up on.
+- After every change, the host sends each player the complete current state from the view of that player, unless nothing has changed for this player. This makes reconnecting simple, because there is no history to catch up on.
 - The state for players never contains what they are not supposed to see yet, e.g. typed answers of others before the reveal. The solution is not sent early either, even though players have the file.
 - All messages have a defined type and are checked when received. Invalid messages are ignored and logged.
 - Messages that do not fit the current state are ignored, e.g. a buzz from a banned player or an answer after closing. The host assigns every message to the player by the connection, not by its content.
+- Players send what they are typing up to 5 times per second, so that the host can read along. If answering is closed before the last text has arrived, it is still accepted once.
 - Messages for a round contain the number of the game and round, so that late messages do not end up in the next round.
 - Messages of a game are passed on to the module of that game. The communication module does not know their content.
 
 | Direction | Messages |
 | --- | --- |
-| Player to host | join, file loaded, ready / not ready, game action (e.g. buzz, answer), ping reply, leave |
+| Player to host | join, file loaded, ready / not ready, game action (e.g. buzz, typed text, answer), ping reply, leave |
 | Host to player | accepted / refused, state, ping, removed, battle closed |
 
 ### Protocol version
@@ -70,5 +71,6 @@ The protocol version is increased whenever messages change in an incompatible wa
 ## Media sync
 - The state contains for each clip whether it is playing, from which position, and since when.
 - Players start the clip as soon as the message arrives. The small offset between players is accepted.
+- The timer works the same way: the state only contains since when it is running.
 - A player who reconnects starts at the position the clip has reached in the meantime.
 - Browsers only allow sound after the user has clicked on the page once. The click on ready or connect is enough for this. If the browser still refuses to play, a button to activate sound is shown.

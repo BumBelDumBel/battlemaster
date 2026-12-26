@@ -33,6 +33,11 @@ const write = (playerId: string, text: string): Event => ({
     playerId,
     action: { type: 'answer', answer: { text } },
 });
+const draft = (playerId: string, text: string | null): Event => ({
+    from: 'player',
+    playerId,
+    action: { type: 'draft', answer: text === null ? null : { text } },
+});
 const estimate = (playerId: string, value: number, unit?: string): Event => ({
     from: 'player',
     playerId,
@@ -61,22 +66,22 @@ describe('buzzer', () => {
     it('gives the point for a correct answer', () => {
         const context = contextFor({ answerType: buzzer(true, true) });
         const state = play(context, buzz('b'), correct);
-        expect(state.step).toBe('revealed');
+        expect(state.step).toBe('finished');
         expect(logic.roundResult(state, context)).toEqual({ b: 1 });
     });
 
     it('ends the round after a wrong answer without openAgain', () => {
         const context = contextFor({ answerType: buzzer(false, true) });
         const state = play(context, buzz('a'), wrong);
-        expect(state.step).toBe('revealed');
+        expect(state.step).toBe('finished');
         expect(logic.roundResult(state, context)).toEqual({});
     });
 
     it('bans players after a wrong answer if wanted', () => {
         const context = contextFor({ answerType: buzzer(true, true) });
         const state = play(context, buzz('a'), wrong);
-        expect(logic.viewFor(state, 'a', context).isBanned).toBe(true);
-        expect(logic.viewFor(state, 'b', context).isBanned).toBe(false);
+        // Everyone can see who is banned.
+        expect(logic.viewFor(state, 'b', context).banned).toEqual(['a']);
         expect(logic.reduce(state, buzz('a', 2), context)).toBe(state);
         expect(logic.reduce(state, buzz('b', 2), context).buzzedBy).toBe('b');
     });
@@ -97,6 +102,39 @@ describe('buzzer', () => {
         expect(logic.roundResult(play(context, host({ type: 'endRound' })), context)).toEqual({});
     });
 
+    it('lets the host ban players and allow them again', () => {
+        const context = contextFor({ answerType: buzzer(true, true) });
+        const ban = (playerId: string, banned: boolean) => host({ type: 'setBanned', playerId, banned });
+        const banned = play(context, ban('b', true), buzz('b'));
+        expect(banned).toMatchObject({ step: 'answering', banned: ['b'] });
+        const allowed = play(context, buzz('a'), wrong, ban('a', false), buzz('a', 2));
+        expect(allowed).toMatchObject({ step: 'buzzed', buzzedBy: 'a', wrongBuzzes: [] });
+        // Whoever is answering may finish, and is only banned after that.
+        const during = play(contextFor({ answerType: buzzer(true, false) }), buzz('a'), ban('a', true));
+        expect(during).toMatchObject({ step: 'buzzed', buzzedBy: 'a' });
+        expect(logic.reduce(during, wrong, context).banned).toEqual(['a']);
+        expect(play(context, buzz('a'), correct, ban('b', true)).banned).toEqual([]);
+    });
+
+    it('can be ended without a point while someone is answering', () => {
+        const context = contextFor({ answerType: buzzer(true, true) });
+        const state = play(context, buzz('a'), host({ type: 'endRound' }));
+        expect(logic.roundResult(state, context)).toEqual({});
+        expect(logic.viewFor(state, 'b', context).solution).toBe('Solution');
+    });
+
+    it('has a timer that only runs while someone is answering', () => {
+        const context = contextFor({ answerType: buzzer(true, true) });
+        const start = host({ type: 'startTimer' });
+        expect(play(context, start).timerSince).toBeNull();
+        const running = play(context, buzz('a'), start);
+        expect(logic.viewFor(running, 'b', context).timerSince).toBe(1000);
+        expect(logic.reduce(running, start, { ...context, now: 3000 }).timerSince).toBe(3000);
+        // It never decides anything.
+        expect(running.step).toBe('buzzed');
+        expect(logic.reduce(running, wrong, context).timerSince).toBeNull();
+    });
+
     it('stops a running clip, which stays stopped after a wrong answer', () => {
         const context = contextFor({ answerType: buzzer(true, true) });
         const playing = play(context, host({ type: 'clip', id: '1', command: 'play' }));
@@ -108,12 +146,14 @@ describe('buzzer', () => {
 
 describe('input', () => {
     const close = host({ type: 'closeAnswering' });
+    const solve = host({ type: 'showSolution' });
     const confirm = host({ type: 'confirm' });
+    const show = (playerId: string) => host({ type: 'showAnswer', playerId });
     const context = contextFor({ answer: 'New  York' });
 
     it('marks answers that match the solution', () => {
-        const state = play(context, write('a', '  new york '), write('b', 'Newyork'), close);
-        expect(state).toMatchObject({ step: 'judging', correct: ['a'] });
+        const state = play(context, write('a', '  new york '), write('b', 'Newyork'), close, solve);
+        expect(state).toMatchObject({ step: 'solution', correct: ['a'] });
         expect(logic.roundResult(state, context)).toBeNull();
     });
 
@@ -123,12 +163,13 @@ describe('input', () => {
             write('a', 'New York'),
             write('b', 'NYC'),
             close,
+            solve,
             host({ type: 'mark', playerId: 'a', correct: false }),
             host({ type: 'mark', playerId: 'b', correct: true }),
-            host({ type: 'mark', playerId: 'c', correct: true }), // has not answered
+            host({ type: 'mark', playerId: 'c', correct: true }), // has not answered, but said it aloud
             confirm,
         );
-        expect(logic.roundResult(state, context)).toEqual({ b: 1 });
+        expect(logic.roundResult(state, context)).toEqual({ b: 1, c: 1 });
     });
 
     it('does not accept a second answer, an empty one, or one after closing', () => {
@@ -140,39 +181,114 @@ describe('input', () => {
         expect(play(context, estimate('a', 5), buzz('a')).answers).toEqual({});
     });
 
-    it('never shows answers or the solution before the reveal', () => {
-        const answered = play(context, write('a', 'secret'));
-        const view = logic.viewFor(answered, 'b', context);
-        expect(view).toMatchObject({ answered: ['a'], ownAnswer: null, revealed: null });
-        expect(JSON.stringify(view)).not.toMatch(/secret|York/);
-        expect(logic.viewFor(answered, 'a', context).ownAnswer).toEqual({ text: 'secret' });
+    it('logs in what has been typed when the host closes answering', () => {
+        const typed = play(
+            context,
+            draft('a', 'New'),
+            draft('a', 'New York'),
+            draft('b', 'x'),
+            draft('b', null),
+        );
+        expect(typed.drafts).toEqual({ a: { text: 'New York' } });
+        expect(logic.viewFor(typed, 'a', context)).toMatchObject({
+            answered: [],
+            ownDraft: { text: 'New York' },
+        });
+        const closed = logic.reduce(typed, close, context);
+        expect(closed).toMatchObject({ step: 'closed', drafts: {}, answers: { a: { text: 'New York' } } });
+        expect(closed.answers).not.toHaveProperty('b');
+        // The same draft again changes nothing, and neither does one after logging in or closing.
+        expect(logic.reduce(typed, draft('a', 'New York'), context)).toBe(typed);
+        expect(play(context, write('a', 'final'), draft('a', 'changed')).drafts).toEqual({});
+    });
 
-        const judging = logic.reduce(answered, close, context);
-        expect(JSON.stringify(logic.viewFor(judging, 'b', context))).not.toMatch(/secret|York/);
+    it('accepts the last typed text shortly after closing, but only once', () => {
+        const closed = play(context, write('a', 'done'), draft('b', 'New Yo'), close);
+        const complete = logic.reduce(closed, draft('b', 'New York'), context);
+        expect(complete.answers).toEqual({ a: { text: 'done' }, b: { text: 'New York' } });
+        expect(logic.reduce(complete, draft('b', 'again'), context)).toBe(complete);
+        expect(logic.reduce(closed, draft('a', 'changed'), context)).toBe(closed);
+        const shown = logic.reduce(closed, show('b'), context);
+        expect(logic.reduce(shown, draft('b', 'too late'), context)).toBe(shown);
+    });
 
-        const revealed = logic.reduce(judging, confirm, context);
-        expect(logic.viewFor(revealed, 'b', context).revealed).toEqual({
-            solution: 'New  York',
-            answers: { a: { text: 'secret' } },
-            correct: [],
+    it('lets the host free answers, but only as long as answering is open', () => {
+        const free = (...playerIds: string[]) => host({ type: 'free', playerIds });
+        const state = play(context, write('a', 'one'), write('b', 'two'), free('a'));
+        expect(state).toMatchObject({ drafts: { a: { text: 'one' } }, answers: { b: { text: 'two' } } });
+        expect(logic.reduce(state, write('a', 'better'), context).answers.a).toEqual({ text: 'better' });
+        const closed = logic.reduce(state, close, context);
+        expect(logic.reduce(closed, free('a', 'b'), context)).toBe(closed);
+    });
+
+    it('reveals answers one by one, and the rest with the solution', () => {
+        const closed = play(
+            context,
+            write('a', 'secret A'),
+            write('b', 'secret B'),
+            draft('c', 'secret C'),
+            close,
+        );
+        const viewOf = (state: RoundState) => logic.viewFor(state, 'c', context);
+        expect(viewOf(closed)).toMatchObject({ answered: ['c', 'a', 'b'], shown: {}, solution: null });
+        const one = logic.reduce(closed, show('b'), context);
+        expect(viewOf(one).shown).toEqual({ b: { text: 'secret B' } });
+        expect(JSON.stringify(viewOf(one))).not.toMatch(/secret A|York/);
+        const solved = logic.reduce(one, solve, context);
+        expect(Object.keys(viewOf(solved).shown)).toHaveLength(3);
+        expect(viewOf(solved)).toMatchObject({ solution: 'New  York', correct: null });
+        // Nothing can be revealed while others are still typing.
+        expect(play(context, write('a', 'x'), show('a'), solve)).toMatchObject({
+            step: 'answering',
+            shown: [],
         });
     });
 
+    it('can be ended without a point, until the solution is revealed', () => {
+        const end = host({ type: 'endRound' });
+        const state = play(context, write('a', 'New York'), draft('b', 'typed'), end);
+        expect(logic.roundResult(state, context)).toEqual({});
+        expect(Object.keys(logic.viewFor(state, 'c', context).shown).sort()).toEqual(['a', 'b']);
+        const solved = play(context, close, solve);
+        expect(logic.reduce(solved, end, context)).toBe(solved);
+    });
+
+    it('has a timer that ends together with answering', () => {
+        const running = play(context, host({ type: 'startTimer' }));
+        expect(running).toMatchObject({ step: 'answering', timerSince: 1000 });
+        expect(logic.reduce(running, close, context).timerSince).toBeNull();
+    });
+
+    it('never shows answers, drafts, suggestions or the solution too early', () => {
+        const typing = play(context, write('a', 'secret'), draft('c', 'hidden'));
+        const closed = logic.reduce(typing, close, context);
+        for (const state of [typing, closed]) {
+            const view = logic.viewFor(state, 'b', context);
+            expect(view).toMatchObject({ ownAnswer: null, ownDraft: null, solution: null, correct: null });
+            expect(JSON.stringify(view)).not.toMatch(/secret|hidden|York/);
+        }
+        expect(logic.viewFor(typing, 'a', context).ownAnswer).toEqual({ text: 'secret' });
+    });
+
     it('sends views that match their own schema', () => {
-        const state = play(context, write('a', 'x'), close, confirm);
+        const state = play(context, write('a', 'x'), draft('b', 'y'), close, solve, confirm);
         const view = logic.viewFor(state, 'a', context);
         expect(logic.playerViewSchema.parse(JSON.parse(JSON.stringify(view)))).toEqual(view);
     });
 });
 
 describe('estimation', () => {
-    const finish = [host({ type: 'closeAnswering' }), host({ type: 'confirm' })];
+    const finish = [
+        host({ type: 'closeAnswering' }),
+        host({ type: 'showSolution' }),
+        host({ type: 'confirm' }),
+    ];
     const meters = contextFor({
         answerType: { type: 'estimation', unitType: 'length', unit: 'meter' },
         answer: 828,
     });
 
-    it('gives the point to the closest player', () => {
+    it('gives the point to the closest player without asking the host', () => {
         const state = play(
             meters,
             estimate('a', 1, 'kilometer'),
@@ -184,6 +300,7 @@ describe('estimation', () => {
         const ranking = rankEstimations(meters.game.rounds[0]!, state.answers);
         expect(ranking.map(({ playerId }) => playerId)).toEqual(['b', 'a', 'c']);
         expect(ranking.map(({ converted }) => converted)).toEqual([null, 1000, 0.05]);
+        expect(ranking.map(({ difference }) => difference)).toEqual([-28, 172, -827.95]);
     });
 
     it('gives the point to all equally close players, also with different units', () => {
@@ -195,6 +312,14 @@ describe('estimation', () => {
             ...finish,
         );
         expect(logic.roundResult(state, meters)).toEqual({ a: 1, b: 1 });
+    });
+
+    it('only lets the host decide if there is no clear winner', () => {
+        const [close, solve] = finish as [Event, Event];
+        expect(play(meters, estimate('a', 1, 'meter'), close, solve).step).toBe('finished');
+        expect(play(meters, close, solve)).toMatchObject({ step: 'solution', correct: [] });
+        const tied = play(meters, estimate('a', 838, 'meter'), estimate('b', 818, 'meter'), close, solve);
+        expect(tied).toMatchObject({ step: 'solution', correct: ['a', 'b'] });
     });
 
     it('compares temperatures correctly', () => {

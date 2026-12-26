@@ -1,24 +1,71 @@
 .main {
     display: flex;
-    flex: 1;
     flex-direction: column;
-    gap: var(--bm-space-m);
+    grid-area: main;
+    gap: var(--bm-space-l);
+    min-width: 0;
     min-height: 0;
 }
 
-.main > :first-child {
-    flex: 1;
+.round {
+    font-weight: 600;
+    text-align: center;
 }
 
-.panel {
+.playerSide {
+    grid-area: side;
+    color: var(--bm-color-text-muted);
+}
+
+/* The tile of the host is on the left of it, see `BattleScreen.module.css`. */
+.hostButtons {
+    display: grid;
+    align-content: space-between;
+    grid-area: host;
+    gap: var(--bm-space-s);
+    min-width: 0;
+    margin-left: calc(var(--host-tile-width) + var(--bm-space-m));
+    padding-bottom: var(--bm-edge-depth);
+}
+
+.hostButtons .round {
+    padding: var(--bm-space-s);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface);
+}
+
+.side {
     display: flex;
-    flex: 1;
     flex-direction: column;
-    /* Centering would make the start unreachable if there is too much content. */
-    justify-content: safe center;
+    grid-area: side;
     gap: var(--bm-space-m);
+    min-width: 0;
     min-height: 0;
-    /* Leaves room for the outline of focused elements. */
-    padding: 0.3rem;
-    overflow: auto;
+    padding-bottom: var(--bm-edge-depth);
+}
+
+.center {
+    grid-area: players;
+    place-self: end center;
+    z-index: 1;
+    width: calc(var(--center-width) - var(--bm-space-l));
+    max-width: 100%;
+}
+
+/* Whatever a player can do stays in reach below an enlarged picture, see `MediaFrame`. */
+.main:has([data-enlarged]) ~ .center {
+    position: fixed;
+    bottom: var(--bm-space-l);
+    left: 50%;
+    z-index: 4;
+    width: min(26rem, 100vw);
+    transform: translateX(-50%);
+}
+
+@media (max-aspect-ratio: 1/1) {
+    .center {
+        grid-area: center;
+        width: min(100%, 26rem);
+    }
 }

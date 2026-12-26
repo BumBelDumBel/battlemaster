@@ -1,0 +1,42 @@
+.players {
+    display: grid;
+    gap: var(--bm-space-s);
+}
+
+.player {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 12rem);
+    align-items: center;
+    gap: var(--bm-space-m);
+    min-height: 3.2rem;
+    padding: var(--bm-space-xs) var(--bm-space-m);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface-raised);
+}
+
+.name {
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.points {
+    display: flex;
+    align-items: center;
+    gap: var(--bm-space-s);
+}
+
+.value {
+    min-width: 2ch;
+    font-family: var(--bm-font-display);
+    font-size: 1.65rem;
+    font-weight: var(--bm-font-weight-display);
+    line-height: 1;
+    text-align: right;
+}
+
+.controls {
+    display: grid;
+}

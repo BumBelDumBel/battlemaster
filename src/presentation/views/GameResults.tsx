@@ -4,7 +4,7 @@ import type { WinConditionType } from '@/domain/battle/winCondition.ts';
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useNames } from '../state/useNames.ts';
-import { PointButtons, type HostControls } from '../widgets/PlayerTile.tsx';
+import { PointButtons, type CorrectPoints } from '../widgets/PointButtons.tsx';
 import { Stage } from '../widgets/Stage.tsx';
 import { Standings } from '../widgets/Standings.tsx';
 import styles from './Results.module.css';
@@ -13,7 +13,7 @@ interface GameResultsProps {
     view: BattleView;
     /** Undefined as long as a player has not chosen the file. */
     winCondition: WinConditionType | undefined;
-    onCorrect?: HostControls['onCorrect'];
+    onCorrect?: CorrectPoints;
     /** The button of the host, or a text for the players. */
     children: ReactNode;
 }

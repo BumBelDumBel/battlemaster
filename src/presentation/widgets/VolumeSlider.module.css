@@ -1,0 +1,13 @@
+.volume {
+    display: flex;
+    align-items: center;
+    gap: var(--bm-space-s);
+    color: var(--bm-color-text-muted);
+}
+
+.volume input {
+    flex: 0 1 9rem;
+    width: 9rem;
+    min-width: 2.5rem;
+    accent-color: var(--bm-color-accent);
+}

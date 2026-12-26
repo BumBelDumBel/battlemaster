@@ -86,6 +86,8 @@ export function TextArea({ label, hint, error, value, onChange, ...rest }: TextA
 interface DropdownProps<Value extends string> extends Extra {
     value: Value;
     options: readonly { value: Value; label: string }[];
+    /** Replaces the label of the chosen option as long as the list is closed. */
+    shortText?: string;
     onChange(value: Value): void;
     disabled?: boolean;
 }
@@ -96,6 +98,7 @@ export function Dropdown<Value extends string>({
     error,
     value,
     options,
+    shortText,
     onChange,
     disabled,
 }: DropdownProps<Value>) {
@@ -106,6 +109,7 @@ export function Dropdown<Value extends string>({
                     <select
                         id={id}
                         className={`${styles.input} bm-input bm-dropdown`}
+                        data-short={shortText !== undefined || undefined}
                         value={value}
                         disabled={disabled}
                         aria-describedby={describedBy}
@@ -117,6 +121,11 @@ export function Dropdown<Value extends string>({
                             </option>
                         ))}
                     </select>
+                    {shortText !== undefined && (
+                        <span className={styles.shortText} aria-hidden="true">
+                            {shortText}
+                        </span>
+                    )}
                     <Icon name="down" className={styles.selectArrow} />
                 </div>
             )}

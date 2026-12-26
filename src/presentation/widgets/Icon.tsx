@@ -7,6 +7,7 @@ const PATHS = {
     plus: 'M12 5v14M5 12h14',
     minus: 'M5 12h14',
     close: 'M6 6l12 12M18 6L6 18',
+    banned: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM6.500 6.500l11 11',
     check: 'M5 12.500l4.500 4.500L19 7.500',
     play: 'M8 5.500v13l10.500-6.500z',
     stop: 'M7 7h10v10H7z',
