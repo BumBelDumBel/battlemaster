@@ -16,6 +16,7 @@ export type Selection =
 export interface SelectedGame {
     entry: DraftGame;
     index: number;
+    isTiebreaker: boolean;
 }
 
 /** Null if the general settings are selected, or if the game does not exist anymore. */
@@ -23,7 +24,8 @@ export function findSelectedGame(draft: Draft, selection: Selection): SelectedGa
     if (!('gameKey' in selection)) return null;
     const index = draft.games.findIndex(({ key }) => key === selection.gameKey);
     const entry = draft.games[index];
-    return entry ? { entry, index } : null;
+    if (!entry) return null;
+    return { entry, index, isTiebreaker: index >= draft.games.length - draft.battle.tiebreakerCount };
 }
 
 /** Leaves out what does not exist anymore, e.g. after undoing that it was added. */
@@ -76,4 +78,18 @@ export function selectRounds(
         roundKeys: order.filter((key) => roundKeys.includes(key) !== (key === clicked)),
         anchor: clicked,
     };
+}
+
+/**
+ * Selects all regular rounds, or also the tiebreaker rounds if the regular ones are already selected.
+ *
+ * @param current The selected rounds. Empty if none is selected.
+ */
+export function selectAllRounds(
+    order: readonly string[],
+    regularCount: number,
+    current: readonly string[],
+): string[] {
+    const regular = order.slice(0, regularCount);
+    return regular.every((key) => current.includes(key)) ? [...order] : regular;
 }

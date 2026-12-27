@@ -59,7 +59,7 @@ describe('BattleEditor', () => {
             answer: 'Yes',
         }));
         editor.addGame(logic);
-        editor.moveGame(0, 1);
+        editor.moveGame(first, false);
 
         const loaded = await save();
         expect(loaded.games.map(({ game }) => game.name)).toEqual(['', 'First']);
@@ -173,6 +173,39 @@ describe('BattleEditor', () => {
         expect(draft().games[0]?.roundKeys).toHaveLength(8);
     });
 
+    it('has at most one tiebreaker game, which always comes last', async () => {
+        const { editor, draft, save } = createEditor();
+        const [a, b, c] = [editor.addGame(logic), editor.addGame(logic), editor.addGame(logic)];
+        const order = () => [draft().games.map(({ key }) => key), draft().battle.tiebreakerCount];
+        editor.moveGame(a, true);
+        expect(order()).toEqual([[b, c, a], 1]);
+        editor.moveGame(a, true);
+        // The previous one is a regular game again.
+        editor.moveGame(b, true);
+        expect(order()).toEqual([[c, a, b], 1]);
+        expect(editor.undo()).toEqual({ page: 'games' });
+        expect(order()).toEqual([[b, c, a], 1]);
+        editor.redo();
+
+        const added = editor.addGame(logic);
+        const copy = editor.duplicateGame(b);
+        expect(order()).toEqual([[c, a, added, copy, b], 1]);
+        editor.moveGame(copy, false, c);
+        expect(order()).toEqual([[copy, c, a, added, b], 1]);
+        expect((await save()).battle.tiebreakerCount).toBe(1);
+        const { problems } = editor.store.getState();
+        expect(problems.at(-1)).toMatchObject({ gameIndex: 4, isTiebreakerGame: true });
+
+        editor.moveGame(b, false, a);
+        expect(order()).toEqual([[copy, c, b, a, added], 0]);
+        editor.moveGame(b, true);
+        editor.deleteGame(b);
+        expect(order()).toEqual([[copy, c, a, added], 0]);
+        for (const key of [copy, c, a]) editor.deleteGame(key);
+        editor.moveGame(added, true);
+        expect(editor.store.getState().problems.map(({ message }) => message.code)).toContain('noGames');
+    });
+
     it('recognizes the kind of a file', async () => {
         const { editor } = createEditor();
         const add = (accepts: 'media' | 'image', name: string) =>
@@ -188,7 +221,6 @@ describe('BattleEditor', () => {
         const game = editor.addGame(logic);
         editor.addRound(game);
         const round = editor.addRound(game);
-        expect(() => checkEditable({ games: [] })).not.toThrow();
         checkEditable(await save());
         const text = { type: 'text', value: 'Text' };
         editor.updateRounds(game, [round], () => ({ question: [text, text], answerType: { type: 'input' } }));

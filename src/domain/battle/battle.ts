@@ -10,7 +10,10 @@ import { findLeaders, isDecided, maxPlayable, type Points, type WinCondition } f
 export interface BattleRules {
     winCondition: WinCondition;
     pointAllocation: PointAllocation;
+    /** The tiebreaker game comes last, if there is one. */
     games: readonly GameRules[];
+    /** How many games at the end of the list are only played if the battle is tied. */
+    tiebreakerCount: number;
 }
 
 export interface GameRules {
@@ -22,6 +25,8 @@ export interface GameRules {
 }
 
 export interface FinishedGame {
+    /** The position in the list of games. Not all games before a tiebreaker game have to be played. */
+    gameIndex: number;
     winners: readonly string[];
     battlePoints: number;
     roundPoints: Points;
@@ -50,7 +55,13 @@ export interface Battle {
 }
 
 export type NextStep =
-    'startRound' | 'nextRound' | 'startTiebreaker' | 'finishGame' | 'nextGame' | 'finishBattle';
+    | 'startRound'
+    | 'nextRound'
+    | 'startTiebreaker'
+    | 'finishGame'
+    | 'nextGame'
+    | 'startTiebreakerGame'
+    | 'finishBattle';
 
 function zeroPoints(playerIds: readonly string[]): Points {
     return Object.fromEntries(playerIds.map((id) => [id, 0]));
@@ -105,13 +116,31 @@ function nextTiebreaker(battle: Battle, rules: BattleRules): number | null {
     return isTied && next < maxRoundPoints.length + tiebreakerCount ? next : null;
 }
 
+function regularGameCount({ games, tiebreakerCount }: BattleRules): number {
+    return games.length - tiebreakerCount;
+}
+
+export function isTiebreakerGame(battle: Pick<Battle, 'gameIndex'>, rules: BattleRules): boolean {
+    return battle.gameIndex >= regularGameCount(rules);
+}
+
+/** Null if there is no tie, or no tiebreaker game left. */
+function nextTiebreakerGame(battle: Battle, rules: BattleRules): number | null {
+    const next = Math.max(battle.gameIndex + 1, regularGameCount(rules));
+    const isTied = findLeaders(battle.battlePoints).length > 1;
+    return isTied && next < rules.games.length ? next : null;
+}
+
 function isGameDecided(battle: Battle, rules: BattleRules): boolean {
     const { winCondition, maxRoundPoints } = rulesOfGame(battle, rules);
     return isDecided(winCondition, battle.roundPoints, maxRoundPoints, battle.roundIndex + 1);
 }
 
 function isBattleDecided(battle: Battle, rules: BattleRules): boolean {
-    const available = rules.games.map((_, index) => battlePointsFor(rules.pointAllocation, index));
+    if (isTiebreakerGame(battle, rules)) return true;
+    const available = Array.from({ length: regularGameCount(rules) }, (_, index) =>
+        battlePointsFor(rules.pointAllocation, index),
+    );
     return isDecided(rules.winCondition, battle.battlePoints, available, battle.finishedGames.length);
 }
 
@@ -124,7 +153,8 @@ export function nextStep(battle: Battle, rules: BattleRules): NextStep | null {
         return nextTiebreaker(battle, rules) === null ? 'finishGame' : 'startTiebreaker';
     }
     if (battle.phase === 'gameResults') {
-        return isBattleDecided(battle, rules) ? 'finishBattle' : 'nextGame';
+        if (!isBattleDecided(battle, rules)) return 'nextGame';
+        return nextTiebreakerGame(battle, rules) === null ? 'finishBattle' : 'startTiebreakerGame';
     }
     return null;
 }
@@ -149,14 +179,9 @@ export function moveOn(battle: Battle, rules: BattleRules): Battle {
                 : { ...battle, tie: { scope: 'game', candidates: leaders } };
         }
         case 'nextGame':
-            return {
-                ...battle,
-                phase: 'announcement',
-                gameIndex: battle.gameIndex + 1,
-                roundIndex: 0,
-                roundFinished: false,
-                roundPoints: zeroPoints(Object.keys(battle.roundPoints)),
-            };
+            return startGame(battle, battle.gameIndex + 1);
+        case 'startTiebreakerGame':
+            return startGame(battle, nextTiebreakerGame(battle, rules) ?? battle.gameIndex);
         case 'finishBattle':
             return finishBattle(battle);
         case null:
@@ -164,8 +189,21 @@ export function moveOn(battle: Battle, rules: BattleRules): Battle {
     }
 }
 
+function startGame(battle: Battle, gameIndex: number): Battle {
+    return {
+        ...battle,
+        phase: 'announcement',
+        gameIndex,
+        roundIndex: 0,
+        roundFinished: false,
+        roundPoints: zeroPoints(Object.keys(battle.roundPoints)),
+    };
+}
+
 function finishGame(battle: Battle, rules: BattleRules, winners: readonly string[]): Battle {
-    const battlePoints = battlePointsFor(rules.pointAllocation, battle.gameIndex);
+    // Regular games might have been left out before a tiebreaker game.
+    const battlePoints = battlePointsFor(rules.pointAllocation, battle.finishedGames.length);
+    const { gameIndex, roundPoints } = battle;
     const finished: Battle = {
         ...battle,
         phase: 'gameResults',
@@ -174,7 +212,7 @@ function finishGame(battle: Battle, rules: BattleRules, winners: readonly string
             battle.battlePoints,
             Object.fromEntries(winners.map((id) => [id, battlePoints])),
         ),
-        finishedGames: [...battle.finishedGames, { winners, battlePoints, roundPoints: battle.roundPoints }],
+        finishedGames: [...battle.finishedGames, { gameIndex, winners, battlePoints, roundPoints }],
     };
     // A tie for the win waits on the results of the game until the host finishes the battle.
     const hasWinner = findLeaders(finished.battlePoints).length === 1;
@@ -188,10 +226,17 @@ function finishBattle(battle: Battle): Battle {
         : { ...battle, tie: { scope: 'battle', candidates: leaders } };
 }
 
-/** The host wants to decide a tie without playing the tiebreaker rounds that are left. */
+/** The host wants to decide a tie without playing the tiebreaker rounds or the tiebreaker game. */
 export function skipTiebreakers(battle: Battle, rules: BattleRules): Battle {
-    if (battle.tie || nextStep(battle, rules) !== 'startTiebreaker') return battle;
-    return { ...battle, tie: { scope: 'game', candidates: findLeaders(battle.roundPoints) } };
+    if (battle.tie) return battle;
+    switch (nextStep(battle, rules)) {
+        case 'startTiebreaker':
+            return { ...battle, tie: { scope: 'game', candidates: findLeaders(battle.roundPoints) } };
+        case 'startTiebreakerGame':
+            return finishBattle(battle);
+        default:
+            return battle;
+    }
 }
 
 /** The host has decided a tie, in favor of one or of all tied players. */
@@ -218,8 +263,11 @@ export function correctPoints(battle: Battle, kind: PointKind, playerId: string,
     return corrected === current ? battle : { ...battle, [kind]: { ...battle[kind], [playerId]: corrected } };
 }
 
+/** Without the tiebreaker game. */
 export function gamesLeft(battle: Battle, rules: BattleRules): number {
-    return Math.max(0, maxPlayable(rules.winCondition, rules.games.length) - battle.finishedGames.length);
+    if (isTiebreakerGame(battle, rules)) return 0;
+    const playable = maxPlayable(rules.winCondition, regularGameCount(rules));
+    return Math.max(0, playable - battle.finishedGames.length);
 }
 
 /** Without the tiebreaker rounds. */

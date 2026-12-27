@@ -156,11 +156,19 @@ function HostPhase({ session, state, round, onCorrect, onLeave }: HostPhaseProps
         </Button>
     );
 
+    const tiebreakerChoice = (
+        <>
+            <p className={roundStyles.tied}>{t('battle.tied')}</p>
+            {nextButton}
+            <Button onClick={() => session.skipTiebreakers()}>{t('battle.skipTiebreakers')}</Button>
+        </>
+    );
+
     switch (view.phase) {
         case 'lobby':
             return <HostLobby session={session} state={state} />;
         case 'announcement':
-            return <GameAnnouncement number={(view.game?.index ?? 0) + 1} name={view.game?.name ?? ''} />;
+            return <GameAnnouncement game={view.game} />;
         case 'intro':
             return (
                 <GameIntro view={view} battle={session.battle}>
@@ -172,19 +180,7 @@ function HostPhase({ session, state, round, onCorrect, onLeave }: HostPhaseProps
             return (
                 <RoundScreen
                     view={view}
-                    nextButton={
-                        nextStep === 'startTiebreaker' ? (
-                            <>
-                                <p className={roundStyles.tied}>{t('battle.tied')}</p>
-                                {nextButton}
-                                <Button onClick={() => session.skipTiebreakers()}>
-                                    {t('battle.skipTiebreakers')}
-                                </Button>
-                            </>
-                        ) : (
-                            nextButton
-                        )
-                    }
+                    nextButton={nextStep === 'startTiebreaker' ? tiebreakerChoice : nextButton}
                     onCorrect={onCorrect}
                 >
                     {round && <HostRound session={session} view={view} round={round} />}
@@ -197,7 +193,7 @@ function HostPhase({ session, state, round, onCorrect, onLeave }: HostPhaseProps
                     winCondition={session.battle.battle.winCondition.type}
                     onCorrect={onCorrect}
                 >
-                    {nextButton}
+                    {nextStep === 'startTiebreakerGame' ? tiebreakerChoice : nextButton}
                 </GameResults>
             );
         case 'battleResults':

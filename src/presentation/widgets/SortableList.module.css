@@ -1,5 +1,7 @@
+/* Long names must not make the list wider. */
 .sections {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--bm-space-s);
 }
 

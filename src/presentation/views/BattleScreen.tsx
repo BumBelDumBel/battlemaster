@@ -13,6 +13,7 @@ function useTitle({ phase, game }: BattleView): string {
     const t = useTexts();
     if (phase === 'lobby') return t('lobby.title');
     if (phase === 'gameResults' || phase === 'battleResults' || !game) return t('results.title');
+    if (game.isTiebreaker) return t('battle.tiebreakerGameTitle', { name: game.name });
     return t('battle.gameTitle', { number: game.index + 1, name: game.name });
 }
 

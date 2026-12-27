@@ -5,6 +5,7 @@ import {
     finishAnnouncement,
     finishRound,
     gamesLeft,
+    isTiebreakerGame,
     moveOn,
     nextStep,
     resolveTie,
@@ -25,6 +26,7 @@ function rules(games: number, rounds: number, changes: Partial<BattleRules> = {}
     return {
         winCondition: playAll,
         pointAllocation: 'constant',
+        tiebreakerCount: 0,
         games: Array.from({ length: games }, () => ({
             winCondition: playAll,
             maxRoundPoints: ones(rounds),
@@ -224,6 +226,65 @@ describe('course of a battle', () => {
             const corrected = correctPoints(tied, 'roundPoints', 'a', 1);
             expect(nextStep(corrected, one)).toBe('finishGame');
             expect(skipTiebreakers(corrected, one)).toBe(corrected);
+        });
+    });
+
+    describe('with a tiebreaker game', () => {
+        const three = rules(3, 1, { tiebreakerCount: 1, pointAllocation: 'linear' });
+        const ids = ['a', 'b', 'c'];
+
+        it('is skipped if there is a winner', () => {
+            let battle = moveOn(playGame(startBattle(ids), three, 'a'), three);
+            expect(gamesLeft(battle, three)).toBe(1);
+            battle = playGame(battle, three, 'a');
+            expect(battle).toMatchObject({ phase: 'battleResults', winners: ['a'] });
+        });
+
+        it('is played after a tie, and counts like any other game', () => {
+            let battle = resolveTie(playGame(startBattle(ids), three, 'a', 'b'), three, ['a', 'b']);
+            battle = playGame(moveOn(battle, three), three, 'a', 'b');
+            battle = resolveTie(battle, three, ['a', 'b']);
+            expect(battle).toMatchObject({ phase: 'gameResults', battlePoints: { a: 3, b: 3, c: 0 } });
+            expect(nextStep(battle, three)).toBe('startTiebreakerGame');
+            battle = moveOn(battle, three);
+            expect(battle).toMatchObject({ phase: 'announcement', gameIndex: 2, roundPoints: { a: 0 } });
+            expect(isTiebreakerGame(battle, three)).toBe(true);
+            expect(gamesLeft(battle, three)).toBe(0);
+            expect(playGame(battle, three, 'b')).toMatchObject({
+                phase: 'battleResults',
+                winners: ['b'],
+                battlePoints: { b: 6 },
+            });
+            // Someone who was not tied can catch up. Then the host decides, as there is no other game left.
+            const caughtUp = playGame(battle, three, 'c');
+            expect(caughtUp).toMatchObject({ phase: 'gameResults', battlePoints: { a: 3, b: 3, c: 3 } });
+            expect(nextStep(caughtUp, three)).toBe('finishBattle');
+            expect(moveOn(caughtUp, three).tie).toEqual({ scope: 'battle', candidates: ids });
+        });
+
+        it('leaves out regular games that are not needed anymore', () => {
+            const firstToOne = rules(4, 1, {
+                tiebreakerCount: 1,
+                pointAllocation: 'linear',
+                winCondition: { type: 'firstToReach', value: 1 },
+            });
+            let battle = playGame(startBattle(ids), firstToOne, 'a', 'b');
+            battle = moveOn(resolveTie(battle, firstToOne, ['a', 'b']), firstToOne);
+            expect(battle.gameIndex).toBe(3);
+            battle = playGame(battle, firstToOne, 'a');
+            // It is the second game that was played.
+            expect(battle.finishedGames.at(-1)).toMatchObject({ gameIndex: 3, battlePoints: 2 });
+        });
+
+        it('lets the host decide directly', () => {
+            const two = rules(2, 1, { tiebreakerCount: 1 });
+            const tied = resolveTie(playGame(startBattle(ids), two, 'a', 'b'), two, ['a', 'b']);
+            const asked = skipTiebreakers(tied, two);
+            expect(asked.tie).toEqual({ scope: 'battle', candidates: ['a', 'b'] });
+            expect(nextStep(cancelTie(asked), two)).toBe('startTiebreakerGame');
+            expect(resolveTie(asked, two, ['b'])).toMatchObject({ phase: 'battleResults', winners: ['b'] });
+            const corrected = correctPoints(tied, 'battlePoints', 'a', 1);
+            expect(nextStep(corrected, two)).toBe('finishBattle');
         });
     });
 

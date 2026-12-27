@@ -44,11 +44,13 @@ A game of any type can have tiebreaker rounds. They do not count as rounds for t
 - As soon as one player is alone in first place, the game is over and the remaining tiebreaker rounds are skipped.
 - Before each of them, the host can also decide directly instead.
 
+A battle can also have one **tiebreaker game**. It follows the same rules: if several players are tied for first place when the battle ends, it is played by everyone and gives battle points as usual, like the next game after those that have been played. It does not count as a game for the win condition, and the host can decide directly instead. It is a normal game, so it can have tiebreaker rounds of its own.
+
 If several players are still tied for first place when a game or the battle ends, the host is asked to decide:
 - pick one of the tied players as winner (e.g. after a spoken tie-break question), or
 - let all tied players win. For a game, each of them gets the full battle points. For the battle, they are all shown as winners.
 
-If the battle ends with a tie, the GameResults of the last game are shown first. The host is only asked after clicking on "Finish battle".
+If the battle ends with a tie, the GameResults of the last game are shown first. The host is only asked after clicking on "Finish battle", or can start the tiebreaker game from there.
 
 ### Battle points
 - `constant`: every game gives 1 battle point.
@@ -101,6 +103,7 @@ stateDiagram
         post_game --> GameResults: There will be a next game, or the battle is tied
         GameResults --> GameAnnouncement: host starts next game
         post_game --> [*]: Battle ending condition met, clear winner
+        GameResults --> GameAnnouncement: host starts the tiebreaker game
         GameResults --> [*]: host finishes a tied battle
     }
 
@@ -160,9 +163,11 @@ The creator view is quite simple: on the left is a column containing general set
 - **Defaults** of a game: values that are copied into every newly added round, e.g. the question and the answer type. Changing the defaults later does not change existing rounds. Several rounds can also be created at once from media files here.
 - **Rounds** are listed with their number and short name. If there is no short name, the start of the question text is shown.
 - Games and rounds can be reordered by dragging, duplicated and deleted. Deleting asks for confirmation, which can be switched off separately for games and rounds until the Creator is left.
-- **Several rounds** of a game can be selected like files, with Ctrl and Shift. They are then edited as one: fields with different values show "multiple", and whatever is entered applies to all selected rounds. New media files are added to each of them. Dragging, duplicating and deleting also apply to the whole selection.
+- **Several rounds** of a game can be selected like files, with Ctrl and Shift. Outside of text fields, Ctrl+A selects all regular rounds, and pressing it again also the tiebreaker rounds. They are then edited as one: fields with different values show "multiple", and whatever is entered applies to all selected rounds. New media files are added to each of them. Dragging, duplicating and deleting also apply to the whole selection.
 - Every change can be **undone and redone** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, and buttons in the top bar). Continuous typing in a field is one step.
 - **Tiebreaker rounds** are listed in a section of their own below the other rounds. Rounds get there by dragging, or with a checkbox at the bottom of the round.
+- The **tiebreaker game** is listed below the other games. A game gets there by dragging, or with a checkbox at the bottom of its settings. As there can only be one, the previous one becomes a regular game again.
+- The games are shown as numbers. While the mouse is over them, their names are shown as well, and the rounds are reduced to their numbers. This ends when the mouse leaves the games, or after clicking on one.
 - A **randomize order** button shuffles all rounds of the current game once, except for the tiebreaker rounds. The new order is visible right away and is saved like any other change.
 - There is a **save** button (also Ctrl+S) and an indicator for unsaved changes. Leaving with unsaved changes asks: save, discard or cancel. Closing the browser tab with unsaved changes triggers the browser's warning.
 - Media files can be dropped wherever they can be chosen. Dropping them anywhere else has no effect.

@@ -32,5 +32,6 @@ export function findChangedPlace(from: Draft, to: Draft): ChangedPlace {
         if (!old) return { page: 'settings', gameKey: game.key };
         if (old.game !== game.game) return findInGame(old, game);
     }
+    if (from.battle.tiebreakerCount !== to.battle.tiebreakerCount) return { page: 'games' };
     return from.battle !== to.battle || from.skinCss !== to.skinCss ? { page: 'general' } : { page: 'games' };
 }

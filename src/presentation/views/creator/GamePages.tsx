@@ -49,12 +49,16 @@ interface GameSettingsProps extends GamePageProps {
 
 export function GameSettings({ editor, selected, onDuplicate, onDelete }: GameSettingsProps) {
     const t = useTexts();
-    const { entry, index } = selected;
+    const { entry, index, isTiebreaker } = selected;
     const { game, key, logic } = entry;
     const SettingsEditor = useGameModule(logic.type)?.ui.SettingsEditor;
     return (
         <Page
-            title={t('creator.gameUnnamed', { number: index + 1 })}
+            title={
+                isTiebreaker
+                    ? t('creator.tiebreakerGameUnnamed')
+                    : t('creator.gameUnnamed', { number: index + 1 })
+            }
             actions={
                 <>
                     <Button icon="duplicate" onClick={onDuplicate}>
@@ -81,6 +85,15 @@ export function GameSettings({ editor, selected, onDuplicate, onDelete }: GameSe
             {SettingsEditor && (
                 <SettingsEditor game={game} onChange={(changed) => editor.updateGame(key, changed)} />
             )}
+            <hr className={styles.divider} />
+            <div>
+                <Checkbox
+                    label={t('creator.isTiebreaker')}
+                    checked={isTiebreaker}
+                    onChange={(checked) => editor.moveGame(key, checked)}
+                />
+                <p className={styles.hint}>{t('creator.isTiebreakerGameHint')}</p>
+            </div>
         </Page>
     );
 }
@@ -161,6 +174,7 @@ export function RoundPage({ editor, selected, roundKeys, onDuplicate, onDelete }
             {RoundEditor && (
                 <RoundEditor key={editorKey} rounds={rounds} onChange={changeRounds} media={media} />
             )}
+            <hr className={styles.divider} />
             <div>
                 <Checkbox
                     label={t('creator.isTiebreaker')}

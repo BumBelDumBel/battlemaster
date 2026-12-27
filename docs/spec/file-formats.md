@@ -67,7 +67,8 @@ The Creator checks when importing whether the browser can play the file. Not eve
     "games": [
         { "gameType": "simple-question-answer" },
         { "gameType": "simple-question-answer" }
-    ]
+    ],
+    "tiebreakerCount": 0
 }
 ```
 
@@ -81,6 +82,7 @@ The Creator checks when importing whether the browser can play the file. Not eve
 | `pointAllocation` | `constant`: every game gives a single point. `linear`: the first game gives 1 point, the second 2 points, the third 3 points, etc. |
 | `assets` | Both entries are optional. |
 | `games` | The games in the order they are played. The first entry belongs to folder */0*, the second to */1*, etc. `gameType` decides which game module reads the *game.json*. |
+| `tiebreakerCount` | 1 if the last game is the [tiebreaker game](../../SPEC.md#ties), otherwise 0. 0 if it is missing. |
 
 ### The game.json
 Every *game.json* has the fields `name`, `winCondition` (same structure as in *battle.json*) and `tiebreakerCount`. The latter says how many rounds at the end of the list are [tiebreaker rounds](../../SPEC.md#ties), and is 0 if it is missing. Everything else is defined by the game type.
@@ -226,6 +228,7 @@ The battle progress file is a single JSON file. It does not contain the battle i
 | `fingerprint` | Identifies the exact content of the .battle file, see below. |
 | `phase` | `inGame`, `gameResults` or `finished`. A finished battle cannot be resumed. |
 | `currentGame` | Only for `inGame`. `roundIndex` is the round that will be played next, i.e. the one that was interrupted. Tiebreaker rounds are counted after all regular rounds. |
+| `finishedGames[].index` | Position of the game in the battle. Only there if it is not the same as the position in this list, i.e. if a tiebreaker game was played before all regular games were. |
 | `currentGame.moduleState` | For games that have to remember more between rounds than the points. Not used by simple-question-answer. |
 
 If the `battleId` fits but the `fingerprint` does not, the .battle file was edited after the battle started. In this case, resuming is refused with a message that explains this.

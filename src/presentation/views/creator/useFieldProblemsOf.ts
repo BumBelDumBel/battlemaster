@@ -3,7 +3,7 @@ import type { Problem } from '@/application/battle/findProblems.ts';
 import type { Draft } from '@/application/editing/draft.ts';
 import type { FieldProblems } from '../../state/fieldProblems.ts';
 import { useTexts } from '../../i18n/texts.ts';
-import { useProblemText } from '../ProblemList.tsx';
+import { useProblemPlace, useProblemText } from '../ProblemList.tsx';
 import { allPageIds, pageId, placeOf, singlePageIds } from './problemPlaces.ts';
 import type { Selection } from './selection.ts';
 
@@ -21,10 +21,11 @@ export function useFieldProblemsOf(draft: Draft, problems: readonly Problem[], i
         setKnown((current) => (ids.every((id) => current.has(id)) ? current : new Set([...current, ...ids])));
     };
 
+    const problemPlace = useProblemPlace();
     const textOf = (problem: Problem, page: Selection) => {
         const text = problemText(problem);
         return problem.gameIndex !== null && page.page === 'general'
-            ? `${t('problems.inGame', { game: problem.gameIndex + 1 })}: ${text}`
+            ? `${problemPlace(problem)}: ${text}`
             : text;
     };
 

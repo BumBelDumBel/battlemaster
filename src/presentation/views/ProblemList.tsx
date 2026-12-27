@@ -1,5 +1,6 @@
 import type { Problem } from '@/application/battle/findProblems.ts';
 import { useGameText, useTexts } from '../i18n/texts.ts';
+import { placeName } from '../i18n/places.ts';
 import styles from './ProblemList.module.css';
 
 export function useProblemText(): (problem: Problem) => string {
@@ -14,15 +15,7 @@ export function useProblemText(): (problem: Problem) => string {
 /** Null for the battle itself. */
 export function useProblemPlace(): (problem: Problem) => string | null {
     const t = useTexts();
-    return ({ gameIndex, roundIndex, tiebreakerIndex }) => {
-        if (gameIndex === null) return null;
-        if (tiebreakerIndex !== undefined) {
-            return t('problems.inTiebreaker', { game: gameIndex + 1, round: tiebreakerIndex + 1 });
-        }
-        return roundIndex === null
-            ? t('problems.inGame', { game: gameIndex + 1 })
-            : t('problems.inRound', { game: gameIndex + 1, round: roundIndex + 1 });
-    };
+    return ({ gameIndex, ...place }) => (gameIndex === null ? null : placeName(t, { gameIndex, ...place }));
 }
 
 /** Names the problems of a battle together with the place where they are. */

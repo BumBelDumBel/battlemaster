@@ -19,7 +19,8 @@ interface OverviewProps {
 export function Overview({ state, nameOfGame, onOpen }: OverviewProps) {
     const t = useTexts();
     const gameText = useGameText();
-    const { games } = state.draft;
+    const { games, battle } = state.draft;
+    const isTiebreaker = (index: number) => index >= games.length - battle.tiebreakerCount;
     return (
         <>
             <header className={styles.header}>
@@ -45,7 +46,11 @@ export function Overview({ state, nameOfGame, onOpen }: OverviewProps) {
                             const { key, logic, game } = entry;
                             return (
                                 <tr key={key}>
-                                    <td>{formatNumber(index + 1)}</td>
+                                    <td>
+                                        {isTiebreaker(index)
+                                            ? t('creator.tiebreakerGameShort')
+                                            : formatNumber(index + 1)}
+                                    </td>
                                     <td>{game.name.trim() || t('creator.unnamed')}</td>
                                     <td>{gameText(logic.type, 'name')}</td>
                                     <td>

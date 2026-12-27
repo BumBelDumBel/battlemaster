@@ -426,3 +426,84 @@ test('several rounds can be moved, duplicated and deleted at once', async ({ ope
     await expect(tiebreakers).toHaveCount(3);
     await expect(selected).toHaveCount(3);
 });
+
+test('the names of the games are shown while the mouse is over them', async ({ openApp }) => {
+    const page = await openApp('Ada');
+    await createBattle(page, 'Columns');
+    await button(page, 'Add game').click();
+    await button(page, 'Simple question-answer').click();
+    await page.getByLabel('Name', { exact: true }).fill('Capitals');
+    await button(page, 'Add round').click();
+    const longName = 'A very long name that does not fit into the narrow column at all';
+    await page.getByLabel('Short name (optional)').fill(longName);
+
+    // Long names are shortened, and do not make the column wider.
+    const column = page.getByRole('navigation', { name: 'Game 1: Capitals' });
+    const roundName = column.getByText(longName);
+    const rightEdgeOf = (locator: typeof column) =>
+        locator.evaluate((element) => element.getBoundingClientRect().right);
+    expect(await roundName.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    expect(await rightEdgeOf(button(page, 'Add round'))).toBeLessThan(await rightEdgeOf(column));
+
+    const main = page.getByRole('main');
+    const before = await main.boundingBox();
+    const gameName = page.getByRole('list', { name: 'Games' }).getByText('Capitals');
+    await expect(gameName).toBeHidden();
+    await button(page, 'Game 1: Capitals').hover();
+    await expect(gameName).toBeVisible();
+    await expect(roundName).toBeHidden();
+    await expect.poll(async () => (await main.boundingBox())?.x).toBe(before?.x);
+    await main.hover();
+    await expect(gameName).toBeHidden();
+    await expect(roundName).toBeVisible();
+
+    await button(page, 'Game 1: Capitals').click();
+    await expect(gameName).toBeHidden();
+    await expect(roundName).toBeVisible();
+});
+
+test('a game can be the tiebreaker of the battle', async ({ openApp }) => {
+    const page = await openApp('Ada');
+    await createBattle(page, 'Decider');
+    for (const name of ['One', 'Two', 'Three']) {
+        await button(page, 'Add game').click();
+        await button(page, 'Simple question-answer').click();
+        await page.getByLabel('Name', { exact: true }).fill(name);
+    }
+    const itemsOf = (name: string) => page.getByRole('list', { name, exact: true }).getByRole('listitem');
+    const games = itemsOf('Games');
+    const tiebreaker = itemsOf('Tiebreaker game');
+    await page.getByRole('checkbox', { name: 'Tiebreaker' }).check();
+    await expect(page.getByRole('heading', { name: 'Tiebreaker game', exact: true })).toBeVisible();
+    await expect(games).toHaveText([/One/, /Two/]);
+    await expect(tiebreaker).toHaveText([/T.*Three/]);
+
+    // There is only one, so they change places.
+    await games.nth(0).dragTo(tiebreaker.nth(0));
+    await expect(tiebreaker).toHaveText([/One/]);
+    await expect(games).toHaveText([/Two/, /Three/]);
+    await tiebreaker.nth(0).dragTo(games.nth(0), { targetPosition: { x: 20, y: 3 } });
+    await expect(games).toHaveText([/One/, /Two/, /Three/]);
+    await expect(tiebreaker).toHaveCount(0);
+});
+
+test('Ctrl+A selects all rounds outside of text fields', async ({ openApp }) => {
+    const page = await openApp('Ada');
+    await createBattle(page, 'All');
+    await button(page, 'Add game').click();
+    await button(page, 'Simple question-answer').click();
+    const question = page.getByRole('textbox', { name: 'Question', exact: true });
+    for (const text of ['One', 'Two', 'Three']) {
+        await button(page, 'Add round').click();
+        await question.fill(text);
+    }
+    await page.getByRole('checkbox', { name: 'Tiebreaker' }).check();
+    const selected = page.getByRole('navigation', { name: 'Game 1' }).locator('li[data-selected]');
+    await question.press('Control+a');
+    await expect(selected).toHaveText([/Three/]);
+    await button(page, 'Round 1: One').click();
+    await page.keyboard.press('Control+a');
+    await expect(selected).toHaveText([/One/, /Two/]);
+    await page.keyboard.press('Control+a');
+    await expect(selected).toHaveText([/One/, /Two/, /Three/]);
+});

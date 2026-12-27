@@ -92,6 +92,7 @@ export function rulesOf({ battle, games }: Pick<LoadedBattle, 'battle' | 'games'
     return {
         winCondition: battle.winCondition,
         pointAllocation: battle.pointAllocation,
+        tiebreakerCount: battle.tiebreakerCount,
         games: games.map((entry) => ({
             winCondition: entry.game.winCondition,
             maxRoundPoints: maxRoundPointsOf(entry),

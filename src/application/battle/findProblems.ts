@@ -22,6 +22,8 @@ export interface Problem {
     /** Only errors prevent a battle from being hosted. */
     severity: 'error' | 'warning';
     gameIndex: number | null;
+    /** The game is only played if the battle is tied. */
+    isTiebreakerGame?: true;
     roundIndex: number | null;
     /** The position among the tiebreaker rounds, if the round is one of them. */
     tiebreakerIndex?: number;
@@ -38,7 +40,13 @@ export interface Problem {
 export interface CheckableBattle {
     battle: Pick<
         BattleJson,
-        'name' | 'playersMin' | 'playersMax' | 'winCondition' | 'pointAllocation' | 'assets'
+        | 'name'
+        | 'playersMin'
+        | 'playersMax'
+        | 'winCondition'
+        | 'pointAllocation'
+        | 'assets'
+        | 'tiebreakerCount'
     >;
     games: readonly LoadedGame[];
     skinCss: string | null;
@@ -137,9 +145,14 @@ function findProblemsOfGame(checked: CheckableBattle, entry: LoadedGame, index: 
         const message = { source: 'game', gameType: logic.type, code } as const;
         problems.push({ severity: 'error', gameIndex: index, ...place, message });
     }
+    const isTiebreakerGame = index >= checked.games.length - checked.battle.tiebreakerCount;
     return [...problems, ...findMissingAssets(checked, entry, index)].map((problem) => {
         const tiebreakerIndex = (problem.roundIndex ?? -1) - regularRoundCount(entry);
-        return tiebreakerIndex >= 0 ? { ...problem, tiebreakerIndex } : problem;
+        return {
+            ...problem,
+            ...(isTiebreakerGame && { isTiebreakerGame }),
+            ...(tiebreakerIndex >= 0 && { tiebreakerIndex }),
+        };
     });
 }
 
@@ -149,10 +162,13 @@ export function findProblems(checked: CheckableBattle): Problem[] {
     const problems: Problem[] = [];
 
     if (!battle.name.trim()) problems.push(battleProblem('battleNameMissing'));
-    if (games.length === 0) {
+    const regularCount = games.length - battle.tiebreakerCount;
+    if (regularCount === 0) {
         problems.push(battleProblem('noGames'));
     } else {
-        const available = games.map((_, index) => battlePointsFor(battle.pointAllocation, index));
+        const available = Array.from({ length: regularCount }, (_, index) =>
+            battlePointsFor(battle.pointAllocation, index),
+        );
         problems.push(...winConditionProblem(battle.winCondition, available, null));
     }
     for (const path of Object.values(battle.assets)) {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { selectRounds, type SelectedRounds } from './selection.ts';
+import { selectAllRounds, selectRounds, type SelectedRounds } from './selection.ts';
 
 const ORDER = ['a', 'b', 'c', 'd', 'e'];
 
@@ -37,4 +37,11 @@ it('adds a range with Ctrl and Shift', () => {
 it('starts at the first selected round if the start of the range is gone', () => {
     const current = { roundKeys: ['b', 'c'], anchor: 'gone' };
     expect(selectRounds(ORDER, current, 'd', { add: false, range: true }).roundKeys).toEqual(['b', 'c', 'd']);
+});
+
+it('selects all regular rounds first, and then the tiebreaker rounds', () => {
+    expect(selectAllRounds(ORDER, 3, [])).toEqual(['a', 'b', 'c']);
+    expect(selectAllRounds(ORDER, 3, ['a', 'd'])).toEqual(['a', 'b', 'c']);
+    expect(selectAllRounds(ORDER, 3, ['a', 'b', 'c'])).toEqual(ORDER);
+    expect(selectAllRounds(ORDER, 0, [])).toEqual(ORDER);
 });

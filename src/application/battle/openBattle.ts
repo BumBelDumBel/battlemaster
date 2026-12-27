@@ -29,7 +29,8 @@ export function readFittingProgress(text: string, fileName: string, loaded: Load
     const progress = readProgress(text, fileName);
     const { fingerprint, battle, games } = loaded;
     const roundCounts = games.map(({ logic, game }) => logic.getRounds(game).length);
-    checkProgressFits(progress, { id: battle.id, fingerprint, roundCounts }, fileName);
+    const { id, tiebreakerCount } = battle;
+    checkProgressFits(progress, { id, fingerprint, roundCounts, tiebreakerCount }, fileName);
     return progress;
 }
 

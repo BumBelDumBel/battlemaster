@@ -117,17 +117,16 @@ function AnswerEditor({ values, onChange }: AnswerEditorProps) {
                     onChange={changeAnswer}
                 />
             )}
+            <AnswerTypeEditor
+                values={values.map(({ answerType }) => answerType)}
+                onChange={(change) => onChange((value) => changeAnswerType(value, change(value.answerType)))}
+            />
             <TextArea
                 label={t('editor.answerHint')}
                 hint={t('editor.answerHintHint')}
                 value={answerHint.value}
                 isMixed={answerHint.isMixed}
                 onChange={changeHint}
-            />
-            <hr className={styles.divider} />
-            <AnswerTypeEditor
-                values={values.map(({ answerType }) => answerType)}
-                onChange={(change) => onChange((value) => changeAnswerType(value, change(value.answerType)))}
             />
         </>
     );

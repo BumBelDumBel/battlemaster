@@ -144,8 +144,8 @@ The Creator shows these fields for a round, in this order:
 - **Short name** (optional): next to the number of the round in the title. Only used in the list of rounds in the Creator.
 - **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Their type is recognized by the file ending.
 - **Answer**: a text, or a number for `estimation`. When switching the answer type, the answer is kept if it is valid for the new type.
-- **Answer hint** (optional): only shown to the host.
 - **Answer type**: `buzzer`, `input` or `estimation`, with the options of that type.
+- **Answer hint** (optional): only shown to the host.
 
 Having only one text is a limitation of the Creator, not of the file format. Files that contain a question with several texts can be played, but the Creator refuses to open them.
 

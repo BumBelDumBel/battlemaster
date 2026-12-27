@@ -54,16 +54,6 @@ interface DraftRound {
     isTiebreaker: boolean;
 }
 
-function move<T>(list: readonly T[], from: number, to: number): T[] {
-    const result = [...list];
-    result.splice(to, 0, ...result.splice(from, 1));
-    return result;
-}
-
-function insertAfter<T>(list: readonly T[], index: number, item: T): T[] {
-    return [...list.slice(0, index + 1), item, ...list.slice(index + 1)];
-}
-
 /** Changes a battle in the Creator, and saves it. */
 export class BattleEditor {
     readonly store: StoreApi<EditorState>;
@@ -164,11 +154,27 @@ export class BattleEditor {
         this.#change({ games }, isEdit);
     }
 
-    /** Returns the key of the new game. */
+    #splitGames(): { regular: DraftGame[]; tiebreakers: DraftGame[] } {
+        const { games, battle } = this.#draft;
+        const regularCount = games.length - battle.tiebreakerCount;
+        return { regular: games.slice(0, regularCount), tiebreakers: games.slice(regularCount) };
+    }
+
+    #setGames(regular: readonly DraftGame[], tiebreakers: readonly DraftGame[]): void {
+        const { battle } = this.#draft;
+        const tiebreakerCount = tiebreakers.length;
+        this.#change({
+            games: [...regular, ...tiebreakers],
+            battle: battle.tiebreakerCount === tiebreakerCount ? battle : { ...battle, tiebreakerCount },
+        });
+    }
+
+    /** Adds a regular game, and returns its key. */
     addGame(logic: AnyGameLogic): string {
         const key = this.#createKey();
         const game: DraftGame = { key, logic, game: logic.createGame(''), roundKeys: [], assets: new Map() };
-        this.#change({ games: [...this.#draft.games, game] });
+        const { regular, tiebreakers } = this.#splitGames();
+        this.#setGames([...regular, game], tiebreakers);
         return key;
     }
 
@@ -177,25 +183,53 @@ export class BattleEditor {
         this.#changeGame(key, (entry) => ({ ...entry, game }), true);
     }
 
+    /** Returns the key of the copy. The copy of a tiebreaker game is a regular one, as there can only be one. */
     duplicateGame(key: string): string {
-        const index = this.#draft.games.findIndex((game) => game.key === key);
-        const original = this.#draft.games[index];
+        const original = this.#draft.games.find((game) => game.key === key);
         if (!original) return key;
         const copy = {
             ...original,
             key: this.#createKey(),
             roundKeys: original.roundKeys.map(this.#createKey),
         };
-        this.#change({ games: insertAfter(this.#draft.games, index, copy) });
+        const { regular, tiebreakers } = this.#splitGames();
+        const index = regular.indexOf(original);
+        const position = index < 0 ? regular.length : index + 1;
+        this.#setGames([...regular.slice(0, position), copy, ...regular.slice(position)], tiebreakers);
         return copy.key;
     }
 
     deleteGame(key: string): void {
-        this.#change({ games: this.#draft.games.filter((game) => game.key !== key) });
+        const { regular, tiebreakers } = this.#splitGames();
+        const isOther = (game: DraftGame) => game.key !== key;
+        this.#setGames(regular.filter(isOther), tiebreakers.filter(isOther));
     }
 
-    moveGame(from: number, to: number): void {
-        if (from !== to) this.#change({ games: move(this.#draft.games, from, to) });
+    /**
+     * Moves a game, or makes it the tiebreaker game. As there can only be one, the previous one becomes the
+     * last regular game.
+     *
+     * @param before The regular game in front of which it is inserted. By default, it is moved to the end.
+     */
+    moveGame(key: string, isTiebreaker: boolean, before: string | null = null): void {
+        const { regular, tiebreakers } = this.#splitGames();
+        const moved = this.#draft.games.find((game) => game.key === key);
+        if (!moved) return;
+        const others = regular.filter((game) => game !== moved);
+        if (isTiebreaker) {
+            if (!tiebreakers.includes(moved)) this.#setGames([...others, ...tiebreakers], [moved]);
+            return;
+        }
+        // It cannot be inserted in front of itself, but in front of whatever comes next.
+        const start = before === null ? regular.length : regular.findIndex((game) => game.key === before);
+        const next = regular.slice(start).find((game) => game !== moved);
+        const index = next ? others.indexOf(next) : others.length;
+        const changed = [...others.slice(0, index), moved, ...others.slice(index)];
+        if (changed.every((game, position) => game === regular[position])) return;
+        this.#setGames(
+            changed,
+            tiebreakers.filter((game) => game !== moved),
+        );
     }
 
     // ---- Rounds ----

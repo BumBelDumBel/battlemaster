@@ -12,7 +12,7 @@ import { Icon } from '../../widgets/Icon.tsx';
 import { Notice } from '../../widgets/Notice.tsx';
 import { Popup } from '../../widgets/Popup.tsx';
 import { ProblemMessages } from '../../widgets/ProblemArea.tsx';
-import { SortableList, SortableSections, type Position } from '../../widgets/SortableList.tsx';
+import { SortableSections, type Position } from '../../widgets/SortableList.tsx';
 import { TopBar } from '../../widgets/TopBar.tsx';
 import { Errors, Overview } from './BattlePages.tsx';
 import styles from './Creator.module.css';
@@ -23,6 +23,7 @@ import { focusField, pageId, placeOf } from './problemPlaces.ts';
 import {
     existingSelection,
     findSelectedGame,
+    selectAllRounds,
     selectRounds,
     type SelectedGame,
     type Selection,
@@ -96,7 +97,14 @@ export function Creator({ editor, onLeave }: CreatorProps) {
     };
     const undo = () => showChange(editor.undo());
     const redo = () => showChange(editor.redo());
-    useShortcuts({ save: () => void save(), undo, redo });
+    const selectAll = () => {
+        if (!selected) return;
+        const { entry } = selected;
+        const current = selection.page === 'round' ? selection.roundKeys : [];
+        const roundKeys = selectAllRounds(entry.roundKeys, regularRoundCount(entry), current);
+        if (roundKeys.length > 0) setSelection({ page: 'round', gameKey: entry.key, roundKeys });
+    };
+    useShortcuts({ save: () => void save(), undo, redo, selectAll });
     useCloseWarning(hasUnsavedChanges);
     useIgnoredDrops();
 
@@ -112,8 +120,15 @@ export function Creator({ editor, onLeave }: CreatorProps) {
         else setDialog({ type: 'delete', ...deletion });
     };
 
+    const regularGameCount = draft.games.length - draft.battle.tiebreakerCount;
+    const indexOfGame = ({ section, index }: Position) => index + (section === 1 ? regularGameCount : 0);
+    /** The names of the games are shown while the mouse is over them. The rounds make room for them. */
+    const [showsGameNames, setShowsGameNames] = useState(false);
     const nameOfGame = (index: number) => {
         const name = draft.games[index]?.game.name.trim();
+        if (index >= regularGameCount) {
+            return name ? t('creator.tiebreakerGame', { name }) : t('creator.tiebreakerGameUnnamed');
+        }
         return name
             ? t('creator.game', { number: index + 1, name })
             : t('creator.gameUnnamed', { number: index + 1 });
@@ -152,8 +167,14 @@ export function Creator({ editor, onLeave }: CreatorProps) {
                 </Button>
             </TopBar>
 
-            <div className={styles.columns}>
-                <nav className={styles.games} aria-label={t('creator.title')}>
+            <div className={styles.columns} data-game-names={showsGameNames || undefined}>
+                <nav
+                    className={styles.games}
+                    aria-label={t('creator.title')}
+                    onMouseEnter={() => setShowsGameNames(true)}
+                    onMouseLeave={() => setShowsGameNames(false)}
+                    onClick={() => setShowsGameNames(false)}
+                >
                     <button
                         type="button"
                         className={styles.tab}
@@ -163,33 +184,61 @@ export function Creator({ editor, onLeave }: CreatorProps) {
                         onClick={() => setSelection({ page: 'general' })}
                     >
                         <Icon name="settings" />
+                        <span className={styles.gameName}>{t('creator.generalSettings')}</span>
                         <ProblemBadge problems={problems.filter((p) => !('gameKey' in placeOf(p, draft)))} />
                     </button>
                     <hr className={styles.divider} />
-                    <SortableList
-                        label={t('results.games')}
-                        items={draft.games}
+                    <SortableSections
+                        sections={[
+                            {
+                                label: t('results.games'),
+                                items: draft.games.slice(0, regularGameCount),
+                                emptyHint:
+                                    draft.battle.tiebreakerCount > 0 ? t('creator.gamesEmpty') : undefined,
+                                footer: (
+                                    <Button
+                                        icon="plus"
+                                        aria-label={t('creator.addGame')}
+                                        title={t('creator.addGame')}
+                                        onClick={() => setDialog({ type: 'addGame' })}
+                                    >
+                                        <span className={styles.gameName}>{t('creator.addGame')}</span>
+                                    </Button>
+                                ),
+                            },
+                            {
+                                label: t('creator.tiebreakerGameUnnamed'),
+                                items: draft.games.slice(regularGameCount),
+                                header: <hr className={styles.divider} />,
+                                emptyHint: t('creator.tiebreakerGameEmpty'),
+                            },
+                        ]}
                         keyOf={({ key }) => key}
                         selectedKeys={selected ? [selected.entry.key] : []}
                         hint={t('creator.dragHint')}
-                        nameOf={(_, index) => nameOfGame(index)}
+                        nameOf={(_, position) => nameOfGame(indexOfGame(position))}
                         onSelect={(gameKey) => setSelection({ page: 'settings', gameKey })}
-                        onMove={(from, to) => editor.moveGame(from, to)}
+                        onMove={([key = ''], { section, before }) =>
+                            editor.moveGame(key, section === 1, before)
+                        }
                     >
-                        {(_, index) => (
-                            <>
-                                <span className={styles.gameNumber}>{index + 1}</span>
-                                <ProblemBadge problems={problems.filter((p) => p.gameIndex === index)} />
-                            </>
-                        )}
-                    </SortableList>
-                    <Button
-                        aria-label={t('creator.addGame')}
-                        title={t('creator.addGame')}
-                        onClick={() => setDialog({ type: 'addGame' })}
-                    >
-                        <Icon name="plus" />
-                    </Button>
+                        {({ game }, position) => {
+                            const index = indexOfGame(position);
+                            return (
+                                <>
+                                    <span className={styles.gameNumber}>
+                                        {position.section === 1
+                                            ? t('creator.tiebreakerGameShort')
+                                            : index + 1}
+                                    </span>
+                                    <span className={styles.gameName}>
+                                        {game.name.trim() || t('creator.unnamed')}
+                                    </span>
+                                    <ProblemBadge problems={problems.filter((p) => p.gameIndex === index)} />
+                                </>
+                            );
+                        }}
+                    </SortableSections>
                 </nav>
 
                 {selected ? (
@@ -210,6 +259,7 @@ export function Creator({ editor, onLeave }: CreatorProps) {
                                 key={page}
                                 type="button"
                                 className={styles.tab}
+                                aria-label={t(`creator.${page}`)}
                                 aria-current={selection.page === page || undefined}
                                 onClick={() => setSelection({ page })}
                             >
@@ -357,7 +407,12 @@ function pageOf(place: ChangedPlace, current: Selection): Selection {
     }
 }
 
-function useShortcuts({ save, undo, redo }: Record<'save' | 'undo' | 'redo', () => void>) {
+/** Everything where Ctrl+A already selects the text. */
+const TEXT_FIELDS = 'textarea, select, input:not([type="checkbox"], [type="range"]), [contenteditable]';
+
+type Shortcuts = Record<'save' | 'undo' | 'redo' | 'selectAll', () => void>;
+
+function useShortcuts({ save, undo, redo, selectAll }: Shortcuts) {
     const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
         if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
         const key = event.key.toLowerCase();
@@ -370,6 +425,11 @@ function useShortcuts({ save, undo, redo }: Record<'save' | 'undo' | 'redo', () 
             event.preventDefault();
             if (key === 'y' || event.shiftKey) redo();
             else undo();
+        } else if (key === 'a' && !event.shiftKey) {
+            if (document.querySelector('dialog[open], :popover-open')) return;
+            if (document.activeElement?.matches(TEXT_FIELDS)) return;
+            event.preventDefault();
+            selectAll();
         }
     });
     useEffect(() => {
@@ -446,11 +506,12 @@ function GameColumn({ editor, selected, selection, problems, fields, title, onSe
                     key={page}
                     type="button"
                     className={styles.tab}
+                    aria-label={t(`creator.${page}`)}
                     aria-current={selection.page === page || undefined}
                     onClick={() => onSelect({ page, gameKey })}
                 >
                     <Icon name={page === 'settings' ? 'settings' : 'copy'} />
-                    {t(`creator.${page}`)}
+                    <span className={styles.tabName}>{t(`creator.${page}`)}</span>
                 </button>
             ))}
             <hr className={styles.divider} />

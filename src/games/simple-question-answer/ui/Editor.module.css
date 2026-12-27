@@ -15,13 +15,6 @@
     outline-offset: var(--bm-space-s);
 }
 
-.divider {
-    width: 100%;
-    margin: 0;
-    border: 0;
-    border-top: var(--bm-border-width) solid var(--bm-color-border);
-}
-
 .addHint {
     color: var(--bm-color-text-muted);
     font-size: 0.9rem;

@@ -10,7 +10,6 @@ import { Popup } from '@/presentation/widgets/Popup.tsx';
 import { createRoundFromMedia, TITLE_PLACEHOLDER, type RoundTemplate } from '../logic/editing.ts';
 import type { Game, Round } from '../logic/schema.ts';
 import { AnswerTypeEditor } from './AnswerTypeEditor.tsx';
-import styles from './Editor.module.css';
 import { useGameTexts } from './texts.ts';
 
 const byName = new Intl.Collator(undefined, { numeric: true });
@@ -143,15 +142,14 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
                 value={template.answer}
                 onChange={(answer) => change({ answer })}
             />
+            <AnswerTypeEditor
+                values={[template.answerType]}
+                onChange={(changeType) => change({ answerType: changeType(template.answerType) })}
+            />
             <TextArea
                 label={t('editor.answerHint')}
                 value={template.answerHint}
                 onChange={(answerHint) => change({ answerHint })}
-            />
-            <hr className={styles.divider} />
-            <AnswerTypeEditor
-                values={[template.answerType]}
-                onChange={(changeType) => change({ answerType: changeType(template.answerType) })}
             />
         </Popup>
     );

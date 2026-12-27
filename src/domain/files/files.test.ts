@@ -74,7 +74,7 @@ describe('progress file', () => {
         finishedGames: [],
         currentGame: { index: 0, roundIndex: 1, roundPoints: { x: 1 }, moduleState: null },
     };
-    const battle = { id: 'battle-id', fingerprint: 'abc', roundCounts: [2, 1] };
+    const battle = { id: 'battle-id', fingerprint: 'abc', roundCounts: [2, 1], tiebreakerCount: 0 };
     const check = (changes: Partial<Progress>) =>
         errorOf(() => checkProgressFits({ ...progress, ...changes }, battle, 'p.bpg'));
 
@@ -97,6 +97,34 @@ describe('progress file', () => {
         expect(at(0, 0, true)).toBe('currentGame.roundIndex');
         expect(check({ currentGame: undefined }).field).toBe('currentGame.index');
         expect(check({ phase: 'gameResults' }).field).toBe('finishedGames');
+    });
+
+    it('can skip games only for the tiebreaker game', () => {
+        const three = { ...battle, roundCounts: [1, 1, 1], tiebreakerCount: 1 };
+        const finished = { winners: ['x'], battlePoints: 1, roundPoints: { x: 1 } };
+        const fits = (changes: Partial<Progress>) => () =>
+            checkProgressFits({ ...progress, ...changes }, three, 'p.bpg');
+        const inGame = (index: number) =>
+            fits({
+                finishedGames: [finished],
+                currentGame: { ...progress.currentGame!, index, roundIndex: 0 },
+            });
+        expect(inGame(1)).not.toThrow();
+        expect(inGame(2)).not.toThrow();
+        expect(inGame(0)).toThrow();
+        expect(inGame(3)).toThrow();
+        const results = (...indices: (number | undefined)[]) =>
+            fits({
+                phase: 'gameResults',
+                finishedGames: indices.map((index) => ({
+                    ...finished,
+                    ...(index !== undefined && { index }),
+                })),
+            });
+        expect(results(undefined, 2)).not.toThrow();
+        expect(results(1)).toThrow();
+        expect(results(2, undefined)).toThrow();
+        expect(results(undefined, 3)).toThrow();
     });
 
     it('may point behind the last round if the host has not moved on yet', () => {

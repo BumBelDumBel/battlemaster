@@ -27,6 +27,7 @@ export async function battleFile(
     fileName: string,
     games: TestRound[][],
     tiebreakerCount = 0,
+    tiebreakerGames = 0,
 ): Promise<TestFile> {
     const zip = new ZipWriter(new BlobWriter('application/zip'));
     const add = (path: string, content: unknown) => zip.add(path, new TextReader(JSON.stringify(content)));
@@ -42,6 +43,7 @@ export async function battleFile(
         winCondition: { type: 'playAll' },
         pointAllocation: 'linear',
         assets: {},
+        tiebreakerCount: tiebreakerGames,
         games: games.map(() => ({ gameType: 'simple-question-answer' })),
     });
     for (const [index, rounds] of games.entries()) {
