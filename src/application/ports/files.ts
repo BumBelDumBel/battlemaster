@@ -21,7 +21,8 @@ export interface PickedFile extends NamedFile {
     readonly writable: WritableFile | null;
 }
 
-export type FileKind = 'battle' | 'progress' | 'skin' | AcceptedMedia;
+/** `any` does not limit the choice. */
+export type FileKind = 'battle' | 'progress' | 'skin' | 'any' | AcceptedMedia;
 
 export interface FileAccess {
     /** Whether files can be written repeatedly. Otherwise, everything has to be downloaded. */

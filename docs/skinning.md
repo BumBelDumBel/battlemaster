@@ -1,6 +1,6 @@
 # Skins
 
-A skin changes the look of a battle. It is a single file named `skin.css` at the root of a `.battle` file, and is active for everyone from the Lobby up to and including the BattleResults. The main menu and the Creator always keep the default look.
+A skin changes the look of a battle. It is a single file named `skin.css` at the root of a `.battle` file, and is active for everyone from the Lobby up to and including the BattleResults. The main menu and the Creator always keep the default look. A single game can also have a skin of its own, see [Skins for single games](#skins-for-single-games).
 
 A complete example is in [examples/example-battle/skin.css](../examples/example-battle/skin.css). The background image and the logo of a battle do not need a skin, they are chosen in the Creator.
 
@@ -8,18 +8,28 @@ A complete example is in [examples/example-battle/skin.css](../examples/example-
 
 1. Write a `skin.css`.
 2. In the Creator, open **General settings** and choose **Import skin.css**. Then save.
-3. If the skin uses files such as fonts or images, put them into the `assets` folder at the root of the `.battle` file. It is a normal zip file, but the Creator cannot do this step yet. Files that are used by the skin are kept when the battle is saved again.
+3. If the skin uses files such as fonts or images, they are listed below it. Choose **Add files**, or drop them there. They are assigned by their name, so `url(assets/fonts/runes.woff2)` needs a file named `runes.woff2`. Files that are not used by the skin are not added.
 
 To try out a skin quickly, host the battle, and edit the styles with the developer tools of the browser.
 
 ## Rules
 
-- **Your styles always win.** The styles of the app are in a cascade layer (`bm-app`), and those of a skin are not. A simple `.bm-question { ... }` is enough, `!important` is not necessary.
+- **Your styles always win.** The styles of the app are in a weaker cascade layer (`bm-app`) than those of a skin. A simple `.bm-question { ... }` is enough, `!important` is not necessary.
 - **Only use what is listed here.** Classes that do not start with `bm-` change with every version of the app.
-- **Files:** `url(assets/...)` refers to the `assets` folder at the root of the `.battle` file. `data:` addresses also work.
+- **Files:** `url(assets/...)` refers to the files that were added to this skin. In the `.battle` file, which is a normal zip file, they are in the `assets` folder next to the `skin.css`. `data:` addresses also work.
 - **Nothing is loaded from the internet.** Other addresses and `@import` are removed, and are additionally blocked by the browser. Fonts have to be part of the battle.
 - **Sizes** should be in `rem`. One `rem` grows and shrinks with the window, so the layout looks the same on every 16:9 screen.
 - Do not hide or cover anything that is needed for playing, and check the skin with 8 players.
+
+## Skins for single games
+
+In the settings of a game, you can choose a background image and import a `skin.css` just for this game. Both are active from the announcement of the game up to and including its GameResults.
+
+- The skin of the battle stays active, so the one of the game only needs what is different. Everything described here works the same in both.
+- If both set the same thing, the game wins, no matter how specific the selectors are. This is done with cascade layers: `bm-app` for the app, `bm-battle` for the background image and skin of the battle, and `bm-game` for the background image of the game. The skin of a game is outside of all layers.
+- Do not use `!important` in the skin of a battle. It would also win over the skins of games.
+- The background image of a game replaces whatever the skin of the battle has done with `bm-background`.
+- Each skin has its own files. A game cannot use those of the battle.
 
 ## Variables
 
@@ -102,6 +112,7 @@ Data attributes in the last column only exist while they apply, e.g. `.bm-player
 | `bm-battle`                                                                    | Everything from the Lobby to the BattleResults                                                                                                                                                                | `data-phase`: `lobby`, `announcement`, `intro`, `round`, `gameResults`, `battleResults` |
 | `bm-top-bar`, `bm-top-bar-title`, `bm-back-button`, `bm-settings`, `bm-volume` | Top bar and its parts, and the settings that open below it. The volume is part of the settings, and of videos and audios. After the Lobby, it only appears when the mouse is at the upper edge of the screen. |                                                                                         |
 | `bm-ping`                                                                      | The ping in the upper right corner, only for players                                                                                                                                                          |                                                                                         |
+| `bm-question-timer`                                                            | The time since the round has started, in the upper right corner, only for the host                                                                                                                            |                                                                                         |
 | `bm-popup`, `bm-popup-title`                                                   | Popups                                                                                                                                                                                                        |                                                                                         |
 | `bm-notice`                                                                    | Messages, e.g. about a lost connection                                                                                                                                                                        | `data-tone`: `info`, `warning`, `error`                                                 |
 | `bm-button`                                                                    | Buttons                                                                                                                                                                                                       | `data-look`: `normal`, `primary`, `correct`, `wrong`                                    |

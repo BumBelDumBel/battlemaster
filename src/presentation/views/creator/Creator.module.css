@@ -8,6 +8,12 @@
     display: grid;
     --narrow: 4.6rem;
     --wide: 19rem;
+    /*
+     * Texts always have the width of the wide column, no matter how wide it currently is. Otherwise, they would
+     * wrap again and again during the animation, and everything below would jump. Leaves room for a scrollbar.
+     */
+    --text-width: calc(var(--wide) - 2 * var(--bm-space-s) - var(--bm-border-width) - 17px);
+    --list-text-width: calc(var(--text-width) - 2 * var(--bm-space-m) - 2 * var(--bm-border-width));
     grid-template-columns: var(--narrow) var(--wide) minmax(0, 1fr);
     min-height: 0;
     transition: grid-template-columns 150ms;
@@ -74,9 +80,7 @@
 }
 
 .columns:not([data-game-names]) .games p {
-    height: 1.6rem;
-    padding: 0;
-    font-size: 0;
+    color: transparent;
 }
 
 /* The icons stay where they are. */
@@ -86,13 +90,14 @@
     padding-left: calc((var(--narrow) - 2 * var(--bm-space-s)) / 2 - 0.7em);
 }
 
-/* Only the numbers and icons of the rounds are left. Everything else keeps its size, so that nothing jumps. */
-.columns[data-game-names] .rounds {
-    overflow-x: hidden;
+.gameTitle,
+.listTitle,
+.listActions p {
+    width: var(--text-width);
 }
 
+/* Only the numbers and icons of the rounds are left. Everything else keeps its size, so that nothing jumps. */
 .columns[data-game-names] :is(.gameTitle, .listTitle, .rounds p) {
-    width: calc(var(--wide) - 2 * var(--bm-space-s) - var(--bm-border-width));
     visibility: hidden;
 }
 
@@ -149,6 +154,7 @@
 .tabName {
     flex: 1;
     overflow: hidden;
+    white-space: nowrap;
 }
 
 .gameNumber {
@@ -213,8 +219,15 @@
     font-size: 0.75rem;
 }
 
+.listActions button {
+    justify-content: safe center;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
 .listActions {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--bm-space-m);
     padding: var(--bm-space-xs) 0 var(--bm-space-s);
 }
@@ -268,9 +281,36 @@
     gap: var(--bm-space-m);
 }
 
+.skinArea,
 .skin {
     display: grid;
     gap: var(--bm-space-s);
+}
+
+.skinArea[data-drop] {
+    outline: var(--bm-border-width) dashed var(--bm-color-accent);
+    outline-offset: var(--bm-space-s);
+}
+
+.skinFiles {
+    display: grid;
+    gap: var(--bm-space-xs);
+}
+
+.skinFiles li {
+    display: flex;
+    align-items: center;
+    gap: var(--bm-space-s);
+    overflow-wrap: anywhere;
+}
+
+.skinFiles svg {
+    flex: none;
+    color: var(--bm-color-correct);
+}
+
+.skinFiles [data-missing] svg {
+    color: var(--bm-color-accent);
 }
 
 .buttons {

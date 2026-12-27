@@ -129,13 +129,21 @@ function reducePlayer(
     if (state.step !== 'answering') return state;
 
     if (action.type === 'buzz') {
-        const isPossible =
-            round.answerType.type === 'buzzer' &&
-            action.opening === state.opening &&
-            !state.banned.includes(playerId);
-        return isPossible
-            ? { ...state, step: 'buzzed', buzzedBy: playerId, clips: stopAllClips(state.clips, context.now) }
-            : state;
+        const { answerType } = round;
+        if (
+            answerType.type !== 'buzzer' ||
+            action.opening !== state.opening ||
+            state.banned.includes(playerId)
+        ) {
+            return state;
+        }
+        return {
+            ...state,
+            step: 'buzzed',
+            buzzedBy: playerId,
+            clips: stopAllClips(state.clips, context.now),
+            timerSince: answerType.autoStartTimer ? context.now : null,
+        };
     }
 
     const { answer } = action;

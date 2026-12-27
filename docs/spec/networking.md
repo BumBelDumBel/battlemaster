@@ -71,6 +71,7 @@ The protocol version is increased whenever messages change in an incompatible wa
 ## Media sync
 - The state contains for each clip whether it is playing, from which position, and since when.
 - Players start the clip as soon as the message arrives. The small offset between players is accepted.
+- While a clip is playing, differences of up to 0.3 seconds are not corrected, because this would be audible. Whenever it stops, everyone goes exactly to the position of the host, so that the offsets of several starts do not add up.
 - The timer works the same way: the state only contains since when it is running.
 - A player who reconnects starts at the position the clip has reached in the meantime.
 - Browsers only allow sound after the user has clicked on the page once. The click on ready or connect is enough for this. If the browser still refuses to play, a button to activate sound is shown.

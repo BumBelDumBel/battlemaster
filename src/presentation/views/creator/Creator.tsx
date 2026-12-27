@@ -4,6 +4,7 @@ import type { BattleEditor, SaveOutcome } from '@/application/editing/BattleEdit
 import { regularRoundCount } from '@/application/battle/loadBattle.ts';
 import type { Problem } from '@/application/battle/findProblems.ts';
 import { useGameText, useTexts } from '../../i18n/texts.ts';
+import type { Draft } from '@/application/editing/draft.ts';
 import type { ChangedPlace } from '@/application/editing/findChangedPlace.ts';
 import { FieldProblemsContext, type FieldProblems } from '../../state/fieldProblems.ts';
 import { useServices } from '../../state/services.ts';
@@ -32,7 +33,7 @@ import { useFieldProblemsOf } from './useFieldProblemsOf.ts';
 
 const BATTLE_PAGES = [
     { page: 'general', icon: 'settings' },
-    { page: 'overview', icon: 'text' },
+    { page: 'overview', icon: 'table' },
     { page: 'errors', icon: 'warning' },
 ] as const;
 
@@ -244,6 +245,7 @@ export function Creator({ editor, onLeave }: CreatorProps) {
                 {selected ? (
                     <GameColumn
                         editor={editor}
+                        draft={draft}
                         selected={selected}
                         selection={selection}
                         problems={problems.filter((p) => p.gameIndex === selected.index)}
@@ -479,6 +481,7 @@ function ProblemBadge({ problems }: { problems: readonly Problem[] }) {
 
 interface GameColumnProps {
     editor: BattleEditor;
+    draft: Draft;
     selected: SelectedGame;
     selection: Selection;
     problems: readonly Problem[];
@@ -489,7 +492,16 @@ interface GameColumnProps {
 }
 
 /** The middle column: settings, defaults and rounds of the current game. */
-function GameColumn({ editor, selected, selection, problems, fields, title, onSelect }: GameColumnProps) {
+function GameColumn({
+    editor,
+    draft,
+    selected,
+    selection,
+    problems,
+    fields,
+    title,
+    onSelect,
+}: GameColumnProps) {
     const t = useTexts();
     const { key: gameKey, logic, game, roundKeys } = selected.entry;
     const rounds = logic.getRounds(game);
@@ -512,6 +524,7 @@ function GameColumn({ editor, selected, selection, problems, fields, title, onSe
                 >
                     <Icon name={page === 'settings' ? 'settings' : 'copy'} />
                     <span className={styles.tabName}>{t(`creator.${page}`)}</span>
+                    <ProblemBadge problems={problems.filter((p) => placeOf(p, draft).page === page)} />
                 </button>
             ))}
             <hr className={styles.divider} />
@@ -593,7 +606,7 @@ function GameColumn({ editor, selected, selection, problems, fields, title, onSe
     );
 }
 
-interface GamePageProps extends Omit<GameColumnProps, 'problems' | 'fields'> {
+interface GamePageProps extends Omit<GameColumnProps, 'draft' | 'problems' | 'fields'> {
     onDelete(deletion: Deletion): void;
 }
 

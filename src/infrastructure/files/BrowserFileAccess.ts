@@ -27,13 +27,16 @@ function extensionsFor(kind: FileKind): string[] {
             return ['.bpg'];
         case 'skin':
             return ['.css'];
+        case 'any':
+            return [];
         default:
             return extensionsOf(kind).map((extension) => `.${extension}`);
     }
 }
 
 function pickerOptions(kind: FileKind): PickerOptions {
-    const mimeTypes: Record<Exclude<FileKind, 'media'>, string> = {
+    if (kind === 'any') return { id: 'battlemaster-any' };
+    const mimeTypes: Record<Exclude<FileKind, 'media' | 'any'>, string> = {
         battle: 'application/x-battlemaster-battle',
         progress: 'application/x-battlemaster-progress',
         skin: 'text/css',

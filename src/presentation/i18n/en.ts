@@ -46,6 +46,7 @@ export const en = {
         playingAs: 'Playing as {{name}}',
         changeName: 'Change name',
         checkBrowser: 'Check browser',
+        version: 'v{{version}}',
     },
     create: {
         title: 'Create a battle',
@@ -335,13 +336,36 @@ export const en = {
             constant: '1 for every game',
             linear: '1 for the first, 2 for the second, 3 for the third…',
         },
+        rules: 'Rules (optional)',
+        rulesHint:
+            'One rule per line. They replace the lines about the answers that are shown before the first round. How the game is won and what it is worth is always added.',
         logo: 'Logo',
         background: 'Background image',
         skin: 'Skin',
-        skinHint: 'A skin.css file that changes the look of the battle.',
-        skinNone: 'The default look is used.',
-        skinSet: 'This battle has its own skin.',
+        gameBackground: 'Background image of this game',
+        skinHints: {
+            battle: 'A skin.css file that changes the look of the battle.',
+            game: 'A skin.css file that changes the look while this game is played, on top of the skin of the battle.',
+        },
+        skinNone: {
+            battle: 'The default look is used.',
+            game: 'The look of the battle is used.',
+        },
+        skinSet: {
+            battle: 'This battle has its own skin.',
+            game: 'This game has its own skin.',
+        },
         importSkin: 'Import skin.css',
+        skinFiles: 'Files used by the skin',
+        skinFileThere: 'available',
+        skinFileMissing: 'missing',
+        addSkinFiles: 'Add files',
+        addSkinFilesHint: 'Fonts and pictures used by the skin. You can also drop them here.',
+        skinFileResults: {
+            unused: 'Not added, because the skin does not use a file with this name.',
+            usedElsewhere:
+                'Not added, because a file with this name is already used outside of the skin. Rename it, also in the skin.css.',
+        },
     },
     media: {
         image: 'Picture',
@@ -417,6 +441,7 @@ export const en = {
         gameTitle: 'Game {{number}}: {{name}}',
         gameNumber: 'Game {{number}}',
         round: 'Round {{round}} / {{count}}',
+        questionTimer: 'Time since the question was opened',
         startRound: 'Start round {{number}}',
         nextRound: 'Next round',
         tiebreaker: 'Tiebreaker {{number}}',

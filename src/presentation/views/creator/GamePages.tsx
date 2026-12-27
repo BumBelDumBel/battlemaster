@@ -4,12 +4,15 @@ import type { BattleEditor } from '@/application/editing/BattleEditor.ts';
 import type { AppTexts } from '../../i18n/en.ts';
 import { useTexts, type Translate } from '../../i18n/texts.ts';
 import { useGameModule } from '../../state/services.ts';
+import { useAutomaticRules } from '../../state/useGameRules.ts';
 import { Button } from '../../widgets/Button.tsx';
-import { Checkbox, TextField } from '../../widgets/Fields.tsx';
+import { Checkbox, TextArea, TextField } from '../../widgets/Fields.tsx';
+import { MediaField } from '../../widgets/MediaField.tsx';
 import { ProblemArea } from '../../widgets/ProblemArea.tsx';
 import { createMediaImporter } from './createMediaImporter.ts';
 import styles from './Creator.module.css';
 import type { SelectedGame } from './selection.ts';
+import { SkinEditor } from './SkinEditor.tsx';
 import { WinConditionEditor } from './WinConditionEditor.tsx';
 
 interface GamePageProps {
@@ -52,6 +55,15 @@ export function GameSettings({ editor, selected, onDuplicate, onDelete }: GameSe
     const { entry, index, isTiebreaker } = selected;
     const { game, key, logic } = entry;
     const SettingsEditor = useGameModule(logic.type)?.ui.SettingsEditor;
+    const automaticRules = useAutomaticRules(entry);
+    const media = useGameMedia(editor, key);
+    const setBackground = (background: string | undefined) => {
+        // The game might have been changed while the picture was imported.
+        const current = editor.store.getState().draft.games.find((other) => other.key === key);
+        if (!current) return;
+        const { assets: _old, ...others } = current.game;
+        editor.updateGame(key, background === undefined ? others : { ...others, assets: { background } });
+    };
     return (
         <Page
             title={
@@ -81,10 +93,36 @@ export function GameSettings({ editor, selected, onDuplicate, onDelete }: GameSe
                 value={game.winCondition}
                 onChange={(winCondition) => editor.updateGame(key, { ...game, winCondition })}
             />
+            <TextArea
+                label={t('creator.rules')}
+                hint={t('creator.rulesHint')}
+                value={game.rules ?? ''}
+                placeholder={automaticRules.join('\n')}
+                onChange={(rules) => {
+                    const { rules: _old, ...others } = game;
+                    editor.updateGame(key, rules === '' ? others : { ...others, rules });
+                }}
+            />
             <ProblemArea name="rounds" />
             {SettingsEditor && (
                 <SettingsEditor game={game} onChange={(changed) => editor.updateGame(key, changed)} />
             )}
+            <MediaField
+                kind="image"
+                accepts="image"
+                label={t('creator.gameBackground')}
+                path={game.assets?.background}
+                media={media}
+                onChange={({ path }) => setBackground(path)}
+                onRemove={() => setBackground(undefined)}
+            />
+            <SkinEditor
+                key={key}
+                editor={editor}
+                target={{ type: 'game', key }}
+                skinCss={entry.skinCss}
+                assets={entry.assets}
+            />
             <hr className={styles.divider} />
             <div>
                 <Checkbox

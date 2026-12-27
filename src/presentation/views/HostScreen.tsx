@@ -59,6 +59,7 @@ export function HostScreen({ session, onLeave }: HostScreenProps) {
                 battle={session.battle}
                 marks={round ? round.module.ui.marksForHost(round.state) : {}}
                 host={host}
+                roundTime={state.roundTime}
                 renderAbove={
                     round?.module.ui.HostBubble &&
                     ((player) => <HostBubble session={session} view={view} round={round} player={player} />)

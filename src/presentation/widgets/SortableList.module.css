@@ -11,6 +11,13 @@
     border-radius: var(--bm-radius-s);
     color: var(--bm-color-text-muted);
     font-size: 0.9rem;
+    overflow: hidden;
+}
+
+/* A surrounding list whose width is animated can fix the width of the text, so that it does not wrap again. */
+.emptyText {
+    display: block;
+    width: var(--list-text-width, auto);
 }
 
 .empty[data-target] {

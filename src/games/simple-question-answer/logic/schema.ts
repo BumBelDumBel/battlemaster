@@ -10,7 +10,13 @@ const questionPartSchema = z.discriminatedUnion('type', [
 ]);
 
 const answerTypeSchema = z.discriminatedUnion('type', [
-    z.object({ type: z.literal('buzzer'), openAgain: z.boolean(), bannedAfterWrong: z.boolean() }),
+    z.object({
+        type: z.literal('buzzer'),
+        openAgain: z.boolean(),
+        bannedAfterWrong: z.boolean(),
+        /** The timer starts with every buzz. Off if it is missing. */
+        autoStartTimer: z.boolean().optional(),
+    }),
     z.object({ type: z.literal('input') }),
     z
         .object({

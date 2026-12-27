@@ -41,7 +41,7 @@ The host can **end the round** at any time until the solution is revealed. This 
 There are no time limits. The host decides when to move on.
 
 ### Timer
-The host can start a timer of 5 seconds while someone is answering after buzzing, or while answering is open for `input` and `estimation`. Everyone sees it as 5 ticks that light up one after another, and the glow of whoever is answering pulsates with it. Both turn red at the end. The host can restart it at any time. Nothing happens when it runs out. It disappears when the answer is judged, answering is closed, or the round ends.
+The host can start a timer of 5 seconds while someone is answering after buzzing, or while answering is open for `input` and `estimation`. Everyone sees it as 5 ticks that light up one after another, and the glow of whoever is answering pulsates with it. Both turn red at the end. The host can restart it at any time. For `buzzer`, it can also start by itself with every buzz, see [autoStartTimer](#buzzer). Nothing happens when it runs out. It disappears when the answer is judged, answering is closed, or the round ends.
 
 If the browser of the host closes, the interrupted round is played again from the start of step 1.
 
@@ -63,6 +63,7 @@ If the browser of the host closes, the interrupted round is played again from th
 | `openAgain: true`, `bannedAfterWrong: false` | Buzzers open again right away for everyone. |
 
 - `bannedAfterWrong` has no effect if `openAgain` is false. The Creator hides it in this case.
+- With `autoStartTimer: true`, the [timer](#timer) starts as soon as the host has registered a buzz, also after the buzzers have been opened again. It is off by default.
 - A video or audio stopped by a buzz stays stopped until the host starts it again.
 - The host can ban any player from buzzing until the end of the round, or allow it again. Everyone can see who is banned. Whoever is answering at that moment can still finish.
 - If nobody knows the answer or all players are banned, the host ends the round and nobody gets the point.
@@ -149,7 +150,7 @@ The Creator shows these fields for a round, in this order:
 
 Having only one text is a limitation of the Creator, not of the file format. Files that contain a question with several texts can be played, but the Creator refuses to open them.
 
-The **defaults** of the game contain a text for the question, the answer, the answer hint, and the answer type including its options (`openAgain`, `bannedAfterWrong`, `unitType`, `unit`). In a new game, the default is `buzzer` with `openAgain` and `bannedAfterWrong` switched on, and the rest is empty.
+The **defaults** of the game contain a text for the question, the answer, the answer hint, and the answer type including its options (`openAgain`, `bannedAfterWrong`, `autoStartTimer`, `unitType`, `unit`). In a new game, the default is `buzzer` with `openAgain` and `bannedAfterWrong` switched on and `autoStartTimer` switched off, and the rest is empty.
 
 ### Rounds from media
 The defaults have a button for creating one round for each of the chosen media files. A popup shows the short name and all defaults, which can be changed for these rounds.

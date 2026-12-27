@@ -136,6 +136,7 @@ export const en = {
         answerType: 'Answer type',
         openAgain: 'Open the buzzers again after a wrong answer',
         bannedAfterWrong: 'Whoever answered wrongly may not buzz again',
+        autoStartTimer: 'Start the timer automatically when someone buzzes',
         unitType: 'What is estimated',
         unit: 'Unit of the answer',
         customUnit: 'Label of the unit',

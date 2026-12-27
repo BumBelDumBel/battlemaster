@@ -1,7 +1,7 @@
 {
     "name": "battlemaster",
     "private": true,
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "module",
     "description": "A quiz app: one host, many players, one battle.",
     "engines": {
@@ -18,6 +18,7 @@
         "test": "vitest run",
         "test:watch": "vitest",
         "test:e2e": "playwright test",
+        "raise-version": "npm version patch --no-git-tag-version",
         "peerserver": "node scripts/peer-server.mjs",
         "example": "node scripts/build-example.mjs",
         "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run test:e2e"

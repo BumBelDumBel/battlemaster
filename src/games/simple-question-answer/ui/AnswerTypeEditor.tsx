@@ -23,6 +23,7 @@ export function AnswerTypeEditor({ values, onChange }: AnswerTypeEditorProps) {
     const estimations = values.filter((value) => value.type === 'estimation');
     const openAgain = common(buzzers, (value) => value.openAgain);
     const bannedAfterWrong = common(buzzers, (value) => value.bannedAfterWrong);
+    const autoStartTimer = common(buzzers, (value) => value.autoStartTimer ?? false);
     return (
         <div className={styles.options}>
             <Dropdown
@@ -59,6 +60,16 @@ export function AnswerTypeEditor({ values, onChange }: AnswerTypeEditorProps) {
                             }
                         />
                     )}
+                    <Checkbox
+                        label={t('editor.autoStartTimer')}
+                        checked={autoStartTimer.value}
+                        isMixed={autoStartTimer.isMixed}
+                        onChange={(checked) =>
+                            onChange((value) =>
+                                value.type === 'buzzer' ? { ...value, autoStartTimer: checked } : value,
+                            )
+                        }
+                    />
                 </>
             )}
             {!isMixed && type === 'estimation' && (

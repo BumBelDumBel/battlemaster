@@ -14,6 +14,7 @@ import type { GameModule } from '../gameModules/gameUi.ts';
 
 /** Everything the views can do. Put together in `src/app`, so that the views do not know how it works. */
 export interface Services {
+    appVersion: string;
     games: readonly GameModule[];
     files: FileAccess;
     preferences: Preferences;
