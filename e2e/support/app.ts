@@ -142,6 +142,11 @@ export async function startFirstRound(host: Page): Promise<void> {
     await host.getByRole('button', { name: /^Start round/ }).click({ timeout: 20_000 });
 }
 
+export async function endRound(host: Page): Promise<void> {
+    await button(host, 'End round').click();
+    await button(host, 'End without points').click();
+}
+
 /** Buzzes, and lets the host decide. */
 export async function buzz(host: Page, player: Page, verdict: 'Correct' | 'Wrong'): Promise<void> {
     await button(player, 'Buzz').click();

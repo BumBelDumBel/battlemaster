@@ -68,27 +68,50 @@
     padding-bottom: var(--bm-edge-depth);
 }
 
-.form input,
-.form select {
+.form :global(.bm-input) {
     min-height: 3.2rem;
     font-size: 1.25rem;
 }
 
 .estimation {
     display: grid;
-    grid-auto-columns: minmax(0, 6.5rem);
-    grid-auto-flow: column;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
 }
 
-.customUnit {
-    /* On the same height as the text in the field next to it. */
-    align-self: end;
-    padding: 0 0 0.8rem var(--bm-space-m);
-    font-size: 1.15rem;
-    font-weight: 700;
-    overflow-wrap: anywhere;
+/* Number and unit look like a single field, with only one line between them. */
+.estimation[data-unit] {
+    grid-template-columns: minmax(0, 1fr) 6.5rem;
+}
+
+/* An own unit can be longer than the short form of the others. */
+.estimation[data-unit='fixed'] {
+    grid-template-columns: minmax(0, 1fr) fit-content(50%);
+}
+
+.estimation[data-unit] > :first-child :global(.bm-input) {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.estimation[data-unit] > :last-child {
+    min-width: 6.5rem;
+    margin-left: calc(-1 * var(--bm-border-width));
+}
+
+.estimation[data-unit] > :last-child :global(.bm-input) {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    font-weight: 600;
+}
+
+/* The shared line belongs to the field that is being used. */
+.estimation > :is(:hover, :focus-within) {
+    z-index: 1;
+}
+
+.estimation > :focus-within {
+    z-index: 2;
 }
 
 .ownAnswer {

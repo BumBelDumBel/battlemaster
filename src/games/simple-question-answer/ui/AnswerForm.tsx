@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { isMeasured, preselectedUnit, unitsOf, unitSymbol } from '@/domain/numbers/units.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
-import { Dropdown, TextField } from '@/presentation/widgets/Fields.tsx';
+import { Dropdown, FixedField, TextField } from '@/presentation/widgets/Fields.tsx';
 import { NumberField } from '@/presentation/widgets/NumberField.tsx';
 import { MAX_ANSWER_LENGTH, type GivenAnswer } from '../logic/round.ts';
 import type { AnswerType, EstimationType } from '../logic/schema.ts';
@@ -53,9 +53,14 @@ function EstimationForm({ type, draft, onDraft, onLogIn }: FormProps & { type: E
     useDraft(answer, draft, onDraft);
     return (
         <Form answer={answer} onLogIn={onLogIn}>
-            <div className={styles.estimation}>
+            <div
+                className={styles.estimation}
+                data-unit={
+                    type.unitType === 'number' ? undefined : type.unitType === 'custom' ? 'fixed' : 'choice'
+                }
+            >
                 <NumberField label={t('play.yourAnswer')} value={value} onChange={setValue} />
-                {type.unitType === 'custom' && <span className={styles.customUnit}>{type.unit}</span>}
+                {type.unitType === 'custom' && <FixedField label={t('play.unit')} text={type.unit ?? ''} />}
                 {isMeasured(type.unitType) && unit !== undefined && (
                     <Dropdown
                         label={t('play.unit')}

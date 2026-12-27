@@ -36,7 +36,7 @@ stateDiagram
 3. **Finished**: the solution is shown to everyone, and the points are given. For `input` and `estimation`, the answers of all players are shown as well.
 4. The host moves on to the next round. If the win condition is met or there are no rounds left, the button finishes the game instead, or starts a [tiebreaker round](../../SPEC.md#ties).
 
-The host can **end the round** at any time until the solution is revealed. This reveals everything, and nobody gets a point.
+The host can **end the round** at any time until the solution is revealed. This has to be confirmed, with a warning if players have already logged in answers. It reveals everything, and nobody gets a point.
 
 There are no time limits. The host decides when to move on.
 
@@ -97,7 +97,7 @@ If the browser of the host closes, the interrupted round is played again from th
 | `volume` | milliliter, **liter**, cubicMeter |
 | `speed` | **meterPerSecond**, kilometerPerHour, milePerHour |
 
-- For `number` and `custom`, there is no dropdown. The custom label is shown behind the input field.
+- For `number` and `custom`, there is no dropdown. The custom label is shown behind the input field, and looks like a dropdown without a choice.
 - For all others, players choose from all units of the type in a dropdown. The dropdown shows the short form of the chosen unit, and the full names in its list. The base unit is preselected, for temperature it is celsius. The unit of the solution is not hinted at.
 - The Creator chooses the unit of the solution from the same list.
 - Factors that are not obvious: 1 year = 365.25 days, 1 lightyear = 9 460 730 472 580 800 m, 1 mph = 0.44704 m/s.
@@ -116,7 +116,7 @@ Only the host controls video and audio, always for everyone at once: play, stop 
 - **Play** starts from the current position, **stop** halts and keeps the position, **restart** plays from the beginning.
 - While a video is not playing, players see a black screen instead of a frame of the video. This applies before the first start, after stopping, and after the video has ended.
 - The host sees which part of the clip is reached, and a preview of the video even if it is stopped.
-- Everyone can enlarge a picture or video with a click, only for themselves. Another click or Escape makes it small again, and so does the solution. For players, the buzzer or answer field stays visible below it, for the host the right side.
+- Everyone can enlarge a picture or video with a click, only for themselves. Another click or Escape makes it small again, and so does the solution. For players, the buzzer or answer field stays visible below it, for the host the right side. Everything behind it is darkened, but not for the host.
 - An audio is shown as bars that move with the sound, and a progress bar. The bars do not depend on the volume of the user.
 - Only one clip can play at a time. Starting another one stops the current one.
 - When the solution is revealed, a running clip continues. It stops when the host moves on to the next round.

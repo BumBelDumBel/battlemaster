@@ -29,7 +29,7 @@
     color: var(--bm-color-text);
 }
 
-.input:hover:not(:disabled) {
+.input:hover:not(:disabled, .fixed) {
     border-color: var(--bm-color-text-muted);
 }
 
@@ -75,6 +75,17 @@ select.input[data-short] option {
     font-size: 1.25rem;
     font-weight: 600;
     pointer-events: none;
+}
+
+.fixed {
+    display: grid;
+    align-items: center;
+}
+
+.fixed span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .selectBox {

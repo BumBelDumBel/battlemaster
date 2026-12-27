@@ -13,7 +13,7 @@
     inset: 0 var(--enlarged-right, 0) 0 0;
     z-index: 3;
     padding: var(--bm-space-xl) var(--bm-space-xl) var(--enlarged-bottom, var(--bm-space-xl));
-    background: var(--bm-color-overlay);
+    background: var(--enlarged-veil, var(--bm-color-overlay));
     cursor: zoom-out;
 }
 
@@ -44,6 +44,11 @@
 
 .frame[data-kind='image'] {
     background: none;
+}
+
+/* Nothing shines through, even if the picture or the surface of a skin is translucent. */
+.space[data-enlarged] .frame {
+    background: linear-gradient(var(--bm-color-surface), var(--bm-color-surface)), var(--bm-color-background);
 }
 
 .screen {

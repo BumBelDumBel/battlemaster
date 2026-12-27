@@ -71,8 +71,9 @@
 }
 
 /* The host needs the whole right side, so the players are only below the question. */
-/* For the host, an enlarged picture never covers the right side. */
+/* For the host, an enlarged picture never covers the right side. So nothing is darkened, as this would end there. */
 .stage[data-round='host'] {
+    --enlarged-veil: transparent;
     --enlarged-right: calc(max(24rem, 26vw) + var(--bm-space-xl) + var(--bm-space-s));
     grid-template:
         'main host' auto

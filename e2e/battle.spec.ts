@@ -5,6 +5,7 @@ import {
     buzz,
     chooseFile,
     expect,
+    endRound,
     expectPoints,
     getReady,
     join,
@@ -170,7 +171,7 @@ test('a tie for the win is only decided when the host finishes the battle', asyn
     await startFirstRound(host);
     await expect(button(ben, 'Buzz')).toBeEnabled();
     await expectEveryone();
-    await button(host, 'End round').click();
+    await endRound(host);
     await button(host, 'Finish game').click();
     await expect(host.getByRole('dialog', { name: 'Tie in this game' })).toBeVisible();
     await button(host, 'All of them win').click();
@@ -221,7 +222,7 @@ test('the host can correct points and ban players during a round', async ({ open
     await button(host, 'Done').click();
 
     // A ban ends with the round.
-    await button(host, 'End round').click();
+    await endRound(host);
     await expect(ben.getByText('Nobody gets the point.')).toBeVisible();
     await button(host, 'Next round').click();
     await buzz(host, ben, 'Correct');
@@ -430,7 +431,7 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     await screenshot('3-buzzed');
     await expect(host.locator('.bm-player-tile[data-buzzed]')).toHaveCount(1);
     await button(host, 'Wrong').click();
-    await button(host, 'End round').click();
+    await endRound(host);
     await button(host, 'Next round').click();
 
     // Round 2: a picture.
@@ -506,6 +507,10 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
 
     // Everyone enlarges the video on their own, and can still do everything else.
     await button(host, 'Enlarge').click();
+    // Nothing is darkened for the host, as this would end in front of the right side.
+    const veilOf = (page: Page) =>
+        page.locator('[data-enlarged]').evaluate((element) => getComputedStyle(element).backgroundColor);
+    expect(await veilOf(host)).toBe('rgba(0, 0, 0, 0)');
     await button(ada, 'Enlarge').click();
     await expect(button(cleo, 'Enlarge')).toBeVisible();
     await ada.getByLabel('Your answer').fill('Newton');
@@ -566,7 +571,7 @@ test('tiebreaker rounds decide a tie, unless the host does', async ({ openApp })
 
     await startFirstRound(host);
     await expect(ben.getByText('Round 1 / 1')).toBeVisible();
-    await button(host, 'End round').click();
+    await endRound(host);
     await button(host, 'Start tiebreaker').click();
     await expect(ben.getByText('Tiebreaker 1', { exact: true })).toBeVisible();
     await expect(ben.getByText('Tiebreaker A')).toBeVisible();
@@ -576,7 +581,7 @@ test('tiebreaker rounds decide a tie, unless the host does', async ({ openApp })
 
     await button(host, 'Start next game').click();
     await startFirstRound(host);
-    await button(host, 'End round').click();
+    await endRound(host);
     await button(host, 'Decide directly').click();
     await button(host, 'Back').last().click();
     await expect(button(host, 'Start tiebreaker')).toBeVisible();
@@ -596,7 +601,7 @@ test('a tiebreaker game decides a tied battle, unless the host does', async ({ o
     }
     await button(host, 'Start battle').click();
     await startFirstRound(host);
-    await button(host, 'End round').click();
+    await endRound(host);
     await button(host, 'Finish game').click();
     await button(host, 'All of them win').click();
 
@@ -611,4 +616,57 @@ test('a tiebreaker game decides a tied battle, unless the host does', async ({ o
     await buzz(host, cleo, 'Correct');
     await button(host, 'Finish game').click();
     await expect(ben.getByText('Cleo wins the battle!')).toBeVisible();
+});
+
+test('number and unit look like one field, and ending a round has to be confirmed', async ({ openApp }) => {
+    const goals = { type: 'estimation', unitType: 'custom', unit: 'Goals' };
+    const file = await battleFile('test.battle', [
+        [
+            { question: 'How high?', answer: 100, answerType: METERS },
+            { question: 'How many?', answer: 3, answerType: goals },
+        ],
+    ]);
+    const [host, ben] = await Promise.all([openApp('Host'), openApp('Ben')]);
+    await join(ben, await openLobby(host, file), file);
+    await getReady(ben);
+    await button(host, 'Start battle').click();
+    await startFirstRound(host);
+
+    const expectOneField = async (name: string) => {
+        const number = await ben.getByLabel('Your answer').boundingBox();
+        const unit = await ben.locator('.bm-center .bm-input').last().boundingBox();
+        if (!number || !unit) throw new Error('A field is missing');
+        // The borders lie on top of each other.
+        const overlap = number.x + number.width - unit.x;
+        expect(overlap).toBeGreaterThan(1);
+        expect(overlap).toBeLessThan(5);
+        expect(unit.y).toBeCloseTo(number.y, 0);
+        expect(unit.height).toBeCloseTo(number.height, 0);
+        await ben.locator('.bm-center').screenshot({ path: `test-results/${name}.png` });
+    };
+    await expect(ben.getByText('How high?')).toBeVisible();
+    await expectOneField('unit-dropdown');
+
+    // Nobody has answered yet.
+    const dialog = host.getByRole('dialog', { name: 'End this round?' });
+    await button(host, 'End round').click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('alert')).toBeHidden();
+    await button(host, 'Cancel').click();
+    await expect(dialog).toBeHidden();
+    await expect(host.locator('.bm-solution')).toBeHidden();
+
+    await ben.getByLabel('Your answer').pressSequentially('5');
+    await button(ben, 'Log in answer').click();
+    await button(host, 'End round').click();
+    await expect(dialog.getByRole('alert')).toContainText('Ben has already logged in an answer');
+    await host.screenshot({ path: 'test-results/end-round.png' });
+    await button(host, 'End without points').click();
+    await expect(dialog).toBeHidden();
+    await expectPoints(ben, 'Ben', 0);
+    await button(host, 'Next round').click();
+
+    await expect(ben.getByText('How many?')).toBeVisible();
+    await expect(ben.locator('.bm-center')).toContainText('Goals');
+    await expectOneField('unit-custom');
 });
