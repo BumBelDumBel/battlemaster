@@ -107,22 +107,23 @@ export function GameSettings({ editor, selected, onDuplicate, onDelete }: GameSe
             {SettingsEditor && (
                 <SettingsEditor game={game} onChange={(changed) => editor.updateGame(key, changed)} />
             )}
-            <MediaField
-                kind="image"
-                accepts="image"
-                label={t('creator.gameBackground')}
-                path={game.assets?.background}
-                media={media}
-                onChange={({ path }) => setBackground(path)}
-                onRemove={() => setBackground(undefined)}
-            />
             <SkinEditor
                 key={key}
                 editor={editor}
                 target={{ type: 'game', key }}
                 skinCss={entry.skinCss}
                 assets={entry.assets}
-            />
+            >
+                <MediaField
+                    kind="image"
+                    accepts="image"
+                    label={t('creator.gameBackground')}
+                    path={game.assets?.background}
+                    media={media}
+                    onChange={({ path }) => setBackground(path)}
+                    onRemove={() => setBackground(undefined)}
+                />
+            </SkinEditor>
             <hr className={styles.divider} />
             <div>
                 <Checkbox

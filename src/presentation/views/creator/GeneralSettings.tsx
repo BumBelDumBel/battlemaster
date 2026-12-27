@@ -76,21 +76,22 @@ export function GeneralSettings({ editor, state }: { editor: BattleEditor; state
                     }))}
                     onChange={(pointAllocation) => editor.updateBattle({ pointAllocation })}
                 />
-                <div className={styles.pair}>
-                    {(['logo', 'background'] as const).map((name) => (
-                        <MediaField
-                            key={name}
-                            kind="image"
-                            accepts="image"
-                            label={t(`creator.${name}`)}
-                            path={battle.assets[name]}
-                            media={media}
-                            onChange={({ path }) => setAsset(name, path)}
-                            onRemove={() => setAsset(name, undefined)}
-                        />
-                    ))}
-                </div>
-                <SkinEditor editor={editor} target={BATTLE} skinCss={skinCss} assets={state.draft.assets} />
+                <SkinEditor editor={editor} target={BATTLE} skinCss={skinCss} assets={state.draft.assets}>
+                    <div className={styles.pair}>
+                        {(['logo', 'background'] as const).map((name) => (
+                            <MediaField
+                                key={name}
+                                kind="image"
+                                accepts="image"
+                                label={t(`creator.${name}`)}
+                                path={battle.assets[name]}
+                                media={media}
+                                onChange={({ path }) => setAsset(name, path)}
+                                onRemove={() => setAsset(name, undefined)}
+                            />
+                        ))}
+                    </div>
+                </SkinEditor>
             </section>
         </>
     );

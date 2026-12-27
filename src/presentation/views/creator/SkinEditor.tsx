@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { BattleEditor, ImportTarget, SkinFileResult } from '@/application/editing/BattleEditor.ts';
 import type { Assets } from '@/application/editing/draft.ts';
 import type { NamedFile } from '@/application/ports/files.ts';
@@ -17,10 +17,12 @@ interface SkinEditorProps {
     skinCss: string | null;
     /** The files that can be used by the skin. */
     assets: Assets;
+    /** The pictures that belong to the look. Shown above the skin.css. */
+    children: ReactNode;
 }
 
-/** Imports the skin of the battle or of a game, together with the files it uses. */
-export function SkinEditor({ editor, target, skinCss, assets }: SkinEditorProps) {
+/** Everything about the look of the battle or of a game: pictures, and a skin.css with the files it uses. */
+export function SkinEditor({ editor, target, skinCss, assets, children }: SkinEditorProps) {
     const t = useTexts();
     const [results, setResults] = useState<readonly SkinFileResult[]>([]);
     const paths = listSkinAssets(skinCss ?? '');
@@ -40,8 +42,9 @@ export function SkinEditor({ editor, target, skinCss, assets }: SkinEditorProps)
 
     return (
         <div className={styles.skinArea} role="group" aria-label={t('creator.skin')} {...dropArea}>
+            <h3>{t('creator.skin')}</h3>
+            {children}
             <ProblemArea name="skin" className={styles.skin}>
-                <h3>{t('creator.skin')}</h3>
                 <p className={styles.hint}>{t(`creator.skinHints.${of}`)}</p>
                 <div className={styles.buttons}>
                     <Button icon="file" onClick={() => replace(() => void editor.importSkin(target))}>

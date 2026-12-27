@@ -287,6 +287,10 @@
     gap: var(--bm-space-s);
 }
 
+.skinArea {
+    gap: var(--bm-space-m);
+}
+
 .skinArea[data-drop] {
     outline: var(--bm-border-width) dashed var(--bm-color-accent);
     outline-offset: var(--bm-space-s);
