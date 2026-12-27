@@ -168,7 +168,7 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 
 | Field | Explanation |
 | --- | --- |
-| `defaults` | Values copied into new rounds by the Creator. Not used when playing. |
+| `defaults` | Values copied into new rounds by the Creator. Not used when playing. Contains `answerType`, and optionally `question` (only a text), `answer` and `answerHint`. |
 | `shortName` | Optional. Only used in the Creator. |
 | `question` | At least one part. `type` is `text`, `image`, `video` or `audio`. `value` is the text, or the file name of the asset. Text is plain text, line breaks are kept. |
 | `answerType` | See [Answer types](simple-question-answer.md#answer-types) for the options. |
@@ -178,7 +178,7 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 
 ### Validation
 - The structure of every file is checked when loading. A broken file never crashes the app, but leads to an understandable message that names the file and the field.
-- The Creator can open and save unfinished battles, e.g. with empty questions or answers.
+- The Creator can open and save unfinished battles, e.g. with empty questions or answers. It refuses battles that it cannot show completely, see [the editor of the game](simple-question-answer.md#editor).
 - A battle is playable if it has a name and at least one game, every game has a name and at least one regular round, all rounds are complete, and all referenced assets exist.
 
 ### Skins

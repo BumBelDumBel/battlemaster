@@ -7,6 +7,7 @@ import { loadBattle } from '../battle/loadBattle.ts';
 import type { AnyGameLogic } from '../gameModules/gameLogic.ts';
 import type { FileAccess, WritableFile } from '../ports/files.ts';
 import { BattleEditor } from './BattleEditor.ts';
+import { checkEditable } from './checkEditable.ts';
 import { draftFrom, emptyDraft } from './draft.ts';
 
 const catalog = { find: (type: string) => (type === logic.type ? (logic as AnyGameLogic) : undefined) };
@@ -17,6 +18,7 @@ function createEditor(isNew = true) {
     const files: FileAccess = {
         canWrite: false,
         open: () => Promise.resolve(null),
+        openMany: () => Promise.resolve([]),
         chooseTarget: () => Promise.resolve(null),
         download: (_name, content) => downloads.push(content),
     };
@@ -45,7 +47,12 @@ describe('BattleEditor', () => {
         editor.updateGame(first, { ...(draft().games[0]?.game as Game), name: 'First' });
         const round = editor.addRound(first);
         const imported = await editor.addMedia('image', { type: 'game', key: first }, image('picture'));
-        expect(imported).toEqual({ type: 'imported', path: 'image.png', isLarge: false });
+        expect(imported).toEqual({
+            type: 'imported',
+            kind: 'image',
+            path: 'image.png',
+            isLarge: false,
+        });
         editor.updateRound(first, round, {
             question: [{ type: 'image', value: 'image.png' }],
             answerType: { type: 'input' },
@@ -75,6 +82,9 @@ describe('BattleEditor', () => {
         expect(await add('two')).toBe('image-2.png');
         expect(await add('three', 'IMAGE.PNG')).toBe('IMAGE-3.PNG');
         expect(await add('text', 'file.txt')).toBe('unsupportedFormat');
+
+        const both = await Promise.all([add('four', 'same.png'), add('five', 'same.png')]);
+        expect(both).toEqual(['same.png', 'same-2.png']);
 
         editor.updateBattle({ assets: { ...draft().battle.assets, logo: 'image-2.png' } });
         const loaded = await save();
@@ -124,6 +134,31 @@ describe('BattleEditor', () => {
         const { problems } = editor.store.getState();
         expect(problems.map(({ message }) => message.code)).toContain('noRounds');
         expect(problems.at(-1)).toMatchObject({ roundIndex: 3, tiebreakerIndex: 3 });
+    });
+
+    it('recognizes the kind of a file', async () => {
+        const { editor } = createEditor();
+        const add = (accepts: 'media' | 'image', name: string) =>
+            editor.addMedia(accepts, { type: 'battle' }, image('content', name));
+        expect(await add('media', 'clip.MP4')).toMatchObject({ type: 'imported', kind: 'video' });
+        expect(await add('media', 'sound.ogg')).toMatchObject({ type: 'imported', kind: 'audio' });
+        expect(await add('image', 'clip.mp4')).toEqual({ type: 'unsupportedFormat' });
+        expect(await add('media', 'text.txt')).toEqual({ type: 'unsupportedFormat' });
+    });
+
+    it('refuses rounds that it could not show', async () => {
+        const { editor, save } = createEditor();
+        const game = editor.addGame(logic);
+        editor.addRound(game);
+        const round = editor.addRound(game);
+        expect(() => checkEditable({ games: [] })).not.toThrow();
+        checkEditable(await save());
+        const text = { type: 'text', value: 'Text' };
+        editor.updateRound(game, round, { question: [text, text], answerType: { type: 'input' } });
+        const loaded = await save();
+        expect(() => checkEditable(loaded)).toThrow(
+            expect.objectContaining({ code: 'severalTexts', gameIndex: 0, roundIndex: 1 }) as Error,
+        );
     });
 
     it('knows about unsaved changes', async () => {
@@ -231,6 +266,18 @@ describe('undo and redo', () => {
         expect(editor.store.getState()).toMatchObject({ canUndo: false, hasUnsavedChanges: false });
     });
 
+    it('adds several rounds as one step', () => {
+        const { editor, draft } = createEditor();
+        const game = editor.addGame(logic);
+        const round = { question: [], answerType: { type: 'input' } };
+        editor.moveRound(game, editor.addRound(game), true);
+        editor.addRounds(game, [round, round]);
+        expect(draft().games[0]?.roundKeys).toHaveLength(3);
+        expect(draft().games[0]?.game.tiebreakerCount).toBe(1);
+        editor.undo();
+        expect(draft().games[0]?.roundKeys).toHaveLength(1);
+    });
+
     it('recognizes the saved state', async () => {
         const { editor, save } = createEditor();
         editor.updateBattle({ name: 'Saved' });
@@ -249,6 +296,7 @@ describe('saving into a file', () => {
             files: {
                 canWrite: true,
                 open: () => Promise.resolve(null),
+                openMany: () => Promise.resolve([]),
                 chooseTarget: () => {
                     steps.push('choose location');
                     return Promise.resolve(newLocation);

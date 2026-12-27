@@ -157,13 +157,14 @@ The creator view is quite simple: on the left is a column containing general set
   - **Errors**: all errors and warnings of the battle, each with a button that leads to the affected field.
 - **Add game**: asks for the type of the game. Only one type exists for now.
 - **Settings** of a game: name and win condition.
-- **Defaults** of a game: values that are copied into every newly added round, e.g. the answer type and the buzzer options. Changing the defaults later does not change existing rounds.
+- **Defaults** of a game: values that are copied into every newly added round, e.g. the question and the answer type. Changing the defaults later does not change existing rounds. Several rounds can also be created at once from media files here.
 - **Rounds** are listed with their number and short name. If there is no short name, the start of the question text is shown.
 - Games and rounds can be reordered by dragging, duplicated and deleted. Deleting asks for confirmation, which can be switched off separately for games and rounds until the Creator is left.
 - Every change can be **undone and redone** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, and buttons in the top bar). Continuous typing in a field is one step.
 - **Tiebreaker rounds** are listed in a section of their own below the other rounds. Rounds get there by dragging, or with a checkbox at the bottom of the round.
 - A **randomize order** button shuffles all rounds of the current game once, except for the tiebreaker rounds. The new order is visible right away and is saved like any other change.
 - There is a **save** button (also Ctrl+S) and an indicator for unsaved changes. Leaving with unsaved changes asks: save, discard or cancel. Closing the browser tab with unsaved changes triggers the browser's warning.
+- Media files can be dropped wherever they can be chosen. Dropping them anywhere else has no effect.
 - Unfinished battles can be saved. Problems that prevent hosting (e.g. a round without an answer) are marked at the affected game and round, and shown directly at the affected field. In something new, an empty field is only marked after leaving it or coming back to the page. A `firstToReach` value that cannot be reached with the existing rounds or games, or a `bestOf` value higher than their number, only gives a warning.
 
 ### Lobby

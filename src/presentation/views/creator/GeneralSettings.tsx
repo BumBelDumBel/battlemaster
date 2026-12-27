@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import type { BattleEditor, EditorState } from '@/application/editing/BattleEditor.ts';
 import type { PointAllocation } from '@/domain/battle/pointAllocation.ts';
-import type { MediaImporter } from '../../gameModules/gameUi.ts';
 import { useTexts } from '../../i18n/texts.ts';
 import { Button } from '../../widgets/Button.tsx';
 import { Dropdown, TextArea, TextField } from '../../widgets/Fields.tsx';
 import { MediaField } from '../../widgets/MediaField.tsx';
 import { IntegerField } from '../../widgets/NumberField.tsx';
 import { ProblemArea } from '../../widgets/ProblemArea.tsx';
+import { createMediaImporter } from './createMediaImporter.ts';
 import styles from './Creator.module.css';
 import { WinConditionEditor } from './WinConditionEditor.tsx';
 
@@ -17,16 +17,7 @@ export function GeneralSettings({ editor, state }: { editor: BattleEditor; state
     const t = useTexts();
     const { battle, skinCss } = state.draft;
 
-    const media: MediaImporter = useMemo(
-        () => ({
-            importFile: (kind) => editor.importMedia(kind, { type: 'battle' }),
-            load: (path) => {
-                const asset = editor.store.getState().draft.assets.get(path);
-                return asset ? Promise.resolve(asset) : Promise.reject(new Error(`${path} is missing`));
-            },
-        }),
-        [editor],
-    );
+    const media = useMemo(() => createMediaImporter(editor, { type: 'battle' }), [editor]);
     const setAsset = (name: 'logo' | 'background', path: string | undefined) => {
         // The other picture might have been changed while this one was imported.
         const { [name]: _old, ...others } = editor.store.getState().draft.battle.assets;
@@ -90,10 +81,11 @@ export function GeneralSettings({ editor, state }: { editor: BattleEditor; state
                         <MediaField
                             key={name}
                             kind="image"
+                            accepts="image"
                             label={t(`creator.${name}`)}
                             path={battle.assets[name]}
                             media={media}
-                            onChange={(path) => setAsset(name, path)}
+                            onChange={({ path }) => setAsset(name, path)}
                             onRemove={() => setAsset(name, undefined)}
                         />
                     ))}

@@ -140,11 +140,19 @@ The `answerHint` is never shown to players.
 - the buttons for ending the round and for editing (points, bans, freeing answers).
 
 ## Editor
-The Creator shows these fields for a round:
-- **Short name** (optional): only used in the list of rounds in the Creator.
-- **Question**: a list of parts that can be added, reordered and removed. Each part is a text, image, video or audio. At least one is needed. Media files are chosen from disk, copied into the battle, and can be previewed.
-- **Answer type**: `buzzer`, `input` or `estimation`, with the options of that type.
-- **Answer**: a text, or a number with unit for `estimation`. When switching the answer type, the answer is kept if it is valid for the new type.
+The Creator shows these fields for a round, in this order:
+- **Short name** (optional): next to the number of the round in the title. Only used in the list of rounds in the Creator.
+- **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Their type is recognized by the file ending.
+- **Answer**: a text, or a number for `estimation`. When switching the answer type, the answer is kept if it is valid for the new type.
 - **Answer hint** (optional): only shown to the host.
+- **Answer type**: `buzzer`, `input` or `estimation`, with the options of that type.
 
-The **defaults** of the game contain the answer type including its options (`openAgain`, `bannedAfterWrong`, `unitType`, `unit`). In a new game, the default is `buzzer` with `openAgain` and `bannedAfterWrong` switched on.
+Having only one text is a limitation of the Creator, not of the file format. Files that contain a question with several texts can be played, but the Creator refuses to open them.
+
+The **defaults** of the game contain a text for the question, the answer, the answer hint, and the answer type including its options (`openAgain`, `bannedAfterWrong`, `unitType`, `unit`). In a new game, the default is `buzzer` with `openAgain` and `bannedAfterWrong` switched on, and the rest is empty.
+
+### Rounds from media
+The defaults have a button for creating one round for each of the chosen media files. A popup shows the short name and all defaults, which can be changed for these rounds.
+- `%title%` is replaced with the name of the file without its ending, in all text fields. The short name is prefilled with it.
+- For `estimation`, the answer is converted to a number. If this is not possible, the round is created without an answer.
+- The rounds are sorted by file name and added behind the regular rounds. Files that cannot be used are skipped and listed afterwards.

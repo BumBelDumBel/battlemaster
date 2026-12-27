@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { battleFile, INPUT } from './support/battles.ts';
 import { button, chooseFile, expect, putFile, readFile, test } from './support/app.ts';
 
 const PICTURE = {
@@ -33,7 +34,7 @@ test('a battle can be created, saved and opened again', async ({ openApp }) => {
     await page.getByLabel('Name', { exact: true }).fill('Heights');
 
     await button(page, 'Add round').click();
-    const text = page.getByLabel('Text', { exact: true });
+    const text = page.getByRole('textbox', { name: 'Question', exact: true });
     const answer = page.getByLabel('Answer', { exact: true });
     await text.fill('How high is Mount Everest?');
     await page.getByLabel('Answer type').selectOption({ label: 'Estimation' });
@@ -42,9 +43,8 @@ test('a battle can be created, saved and opened again', async ({ openApp }) => {
     await answer.pressSequentially('8848.86');
     await expect(answer).toHaveValue('8 848.86');
 
-    await button(page, 'Picture').click();
     await putFile(page, PICTURE);
-    await chooseFile(page, 'Choose file', PICTURE.name);
+    await chooseFile(page, 'Add media', PICTURE.name);
     await expectPictureLoaded(page);
 
     await page.keyboard.press('Control+s');
@@ -76,7 +76,7 @@ test('rounds and games can be reordered, duplicated and deleted', async ({ openA
     await button(page, 'Simple question-answer').click();
     for (const question of ['First', 'Second', 'Third']) {
         await button(page, 'Add round').click();
-        await page.getByLabel('Text', { exact: true }).fill(question);
+        await page.getByRole('textbox', { name: 'Question', exact: true }).fill(question);
     }
     const rounds = page.getByRole('list', { name: 'Rounds' }).getByRole('listitem');
     await expect(rounds).toHaveText([/First/, /Second/, /Third/]);
@@ -127,7 +127,7 @@ test('problems are shown at their fields and in the list of errors', async ({ op
     await expect(nameMissing).toBeHidden();
 
     await button(page, 'Add round').click();
-    await page.getByLabel('Text', { exact: true }).fill('Who?');
+    await page.getByRole('textbox', { name: 'Question', exact: true }).fill('Who?');
     await expect(page.getByText('There is no answer.')).toBeHidden();
 
     await button(page, 'General settings').click();
@@ -148,7 +148,7 @@ test('changes can be undone, also after deleting without a warning', async ({ op
     await createBattle(page, 'Undo');
     await button(page, 'Add game').click();
     await button(page, 'Simple question-answer').click();
-    const text = page.getByLabel('Text', { exact: true });
+    const text = page.getByRole('textbox', { name: 'Question', exact: true });
     for (const question of ['First', 'Second', 'Third']) {
         await button(page, 'Add round').click();
         await text.fill(question);
@@ -191,7 +191,7 @@ test('rounds can be turned into tiebreakers', async ({ openApp }) => {
     await button(page, 'Simple question-answer').click();
     for (const question of ['First', 'Second', 'Third']) {
         await button(page, 'Add round').click();
-        await page.getByLabel('Text', { exact: true }).fill(question);
+        await page.getByRole('textbox', { name: 'Question', exact: true }).fill(question);
     }
     const itemsOf = (name: string) => page.getByRole('list', { name, exact: true }).getByRole('listitem');
     const rounds = itemsOf('Rounds');
@@ -220,4 +220,77 @@ test('rounds can be turned into tiebreakers', async ({ openApp }) => {
     await button(page, 'General settings').click();
     await button(page, 'Overview').click();
     await expect(page.getByRole('cell', { name: '1 + 2 tiebreakers' })).toBeVisible();
+});
+
+test('several rounds can be created from files', async ({ openApp }) => {
+    const page = await openApp('Ada');
+    await createBattle(page, 'Pictures');
+    await button(page, 'Add game').click();
+    await button(page, 'Simple question-answer').click();
+    await button(page, 'Defaults').click();
+    const question = page.getByRole('textbox', { name: 'Question', exact: true });
+    const answer = page.getByLabel('Answer', { exact: true });
+    await question.fill('Which year?');
+    await page.getByLabel('Answer type').selectOption({ label: 'Estimation' });
+
+    const chooser = page.waitForEvent('filechooser');
+    await button(page, 'Create multiple rounds from media').click();
+    const named = (name: string) => ({ ...PICTURE, name });
+    await (
+        await chooser
+    ).setFiles([named('1990.png'), named('800.png'), named('Unknown.png'), named('a.txt')]);
+    const dialog = page.getByRole('dialog', { name: 'Create 4 rounds' });
+    await expect(dialog.getByLabel('Question', { exact: true })).toHaveValue('Which year?');
+    await dialog.getByLabel('Answer', { exact: true }).fill('%title%');
+    await button(page, 'Create 4 rounds').click();
+    await expect(page.getByText('3 rounds were created from 4 files.')).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('a.txt')).toBeVisible();
+    await button(page, 'Close').click();
+
+    const rounds = page.getByRole('list', { name: 'Rounds' }).getByRole('listitem');
+    await expect(rounds).toHaveText([/800/, /1990/, /Unknown/]);
+    await button(page, 'Round 2: 1990').click();
+    await expect(question).toHaveValue('Which year?');
+    await expect(answer).toHaveValue('1 990');
+    await expect(page.getByLabel('Short name (optional)')).toHaveValue('1990');
+    await expectPictureLoaded(page);
+    await button(page, 'Round 3: Unknown').click();
+    await expect(answer).toHaveValue('');
+
+    await page.keyboard.press('Control+z');
+    await expect(rounds).toHaveCount(0);
+});
+
+test('files can be dropped on a question, and nowhere else', async ({ openApp }) => {
+    const page = await openApp('Ada');
+    await createBattle(page, 'Drop');
+    await button(page, 'Add game').click();
+    await button(page, 'Simple question-answer').click();
+    await button(page, 'Add round').click();
+    const files = await page.evaluateHandle((content) => {
+        const transfer = new DataTransfer();
+        const bytes = Uint8Array.from(atob(content), (character) => character.charCodeAt(0));
+        transfer.items.add(new File([bytes], 'dot.png'));
+        return transfer;
+    }, PICTURE.buffer.toString('base64'));
+    const area = page.getByRole('region', { name: 'Question' });
+    await area.dispatchEvent('dragover', { dataTransfer: files });
+    await expect(area).toHaveAttribute('data-drop', 'true');
+    await area.dispatchEvent('drop', { dataTransfer: files });
+    await expectPictureLoaded(page);
+
+    const isIgnored = await page.evaluate((dataTransfer) => {
+        const event = new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true });
+        document.querySelector('nav')?.dispatchEvent(event);
+        return event.defaultPrevented;
+    }, files);
+    expect(isIgnored).toBe(true);
+});
+
+test('a question with several texts cannot be edited', async ({ openApp }) => {
+    const page = await openApp('Ada');
+    const round = { question: 'One', secondText: 'Two', answer: 'Yes', answerType: INPUT };
+    await button(page, /^Create/).click();
+    await chooseFile(page, 'Open .battle file', await battleFile('two.battle', [[round]]));
+    await expect(page.getByText(/Game 1, round 1: The question has several texts/)).toBeVisible();
 });

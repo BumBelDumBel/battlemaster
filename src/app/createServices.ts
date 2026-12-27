@@ -1,6 +1,7 @@
 import { loadBattle } from '@/application/battle/loadBattle.ts';
 import { openForHosting, readFittingProgress } from '@/application/battle/openBattle.ts';
 import { BattleEditor, type EditorDependencies } from '@/application/editing/BattleEditor.ts';
+import { checkEditable } from '@/application/editing/checkEditable.ts';
 import { draftFrom, emptyDraft } from '@/application/editing/draft.ts';
 import type { GameCatalog } from '@/application/gameModules/gameLogic.ts';
 import { HostSession } from '@/application/hosting/HostSession.ts';
@@ -65,6 +66,7 @@ export function createServices(): Services {
         createBattle: (name) => new BattleEditor(emptyDraft(system.uuid(), name), null, true, editing),
         async editBattle({ content, name, writable }) {
             const loaded = await loadBattle(content, name, archiveFormat, catalog);
+            checkEditable(loaded);
             const draft = await draftFrom(loaded, () => system.uuid());
             return new BattleEditor(draft, writable, false, editing);
         },

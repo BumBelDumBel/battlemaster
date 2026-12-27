@@ -1,5 +1,6 @@
 import type { GameProblem } from '@/application/gameModules/gameLogic.ts';
-import type { AnswerType, Game, Round } from './schema.ts';
+import { parseNumber } from '@/domain/numbers/numberFormat.ts';
+import type { Answering, AnswerType, Game, MediaPart, QuestionPart, Round } from './schema.ts';
 
 export const DEFAULT_ANSWER_TYPES: { [T in AnswerType['type']]: Extract<AnswerType, { type: T }> } = {
     buzzer: { type: 'buzzer', openAgain: true, bannedAfterWrong: true },
@@ -17,8 +18,55 @@ export function createGame(name: string): Game {
     };
 }
 
-export function createRound(game: Game): Round {
-    return { question: [{ type: 'text', value: '' }], answerType: game.defaults.answerType };
+export function createRound({ defaults: { question = '', ...answering } }: Game): Round {
+    return { question: createQuestion(question, []), ...answering };
+}
+
+/** The Creator only supports one text, which comes first. An empty one is left out. */
+export function createQuestion(text: string, media: readonly MediaPart[]): QuestionPart[] {
+    return [...(text === '' ? [] : [{ type: 'text', value: text } as const]), ...media];
+}
+
+export function textOf(question: readonly QuestionPart[]): string {
+    return question.find(({ type }) => type === 'text')?.value ?? '';
+}
+
+export function mediaOf(question: readonly QuestionPart[]): MediaPart[] {
+    return question.filter((part) => part.type !== 'text');
+}
+
+export function whyNotEditable({ question }: Round): string | null {
+    return question.filter(({ type }) => type === 'text').length > 1 ? 'severalTexts' : null;
+}
+
+/** Replaced by the name of the file. */
+export const TITLE_PLACEHOLDER = '%title%';
+
+/** What rounds that are created from media files have in common. All texts can contain the placeholder. */
+export interface RoundTemplate {
+    shortName: string;
+    question: string;
+    /** Also a text for estimations. If it is not a number in the end, the answer is left out. */
+    answer: string;
+    answerHint: string;
+    answerType: AnswerType;
+}
+
+export function createRoundFromMedia(template: RoundTemplate, fileName: string, part: MediaPart): Round {
+    const title = fileName.replace(/(?<=.)\.[^.]*$/, '');
+    const fill = (text: string) => text.replaceAll(TITLE_PLACEHOLDER, () => title);
+    const { answerType } = template;
+    const shortName = fill(template.shortName);
+    const answerText = fill(template.answer);
+    const answer = answerType.type === 'estimation' ? parseNumber(answerText) : answerText;
+    const answerHint = fill(template.answerHint);
+    return {
+        ...(shortName && { shortName }),
+        question: createQuestion(fill(template.question), [part]),
+        answerType,
+        ...(answer !== null && answer !== '' && { answer }),
+        ...(answerHint && { answerHint }),
+    };
 }
 
 /** The short name, or else the start of the question. */
@@ -29,10 +77,11 @@ export function roundLabel({ shortName, question }: Round): string {
 }
 
 /** Keeps the answer if it is also valid for the new answer type. */
-export function changeAnswerType(round: Round, answerType: AnswerType): Round {
-    const { answer, ...rest } = round;
+export function changeAnswerType(answering: Answering, answerType: AnswerType): Answering {
+    const { answer, ...rest } = answering;
     const needsNumber = answerType.type === 'estimation';
-    if (answer === undefined || (typeof answer === 'number') === needsNumber) return { ...round, answerType };
+    if (answer === undefined || (typeof answer === 'number') === needsNumber)
+        return { ...answering, answerType };
     if (!needsNumber) return { ...rest, answerType, answer: String(answer) };
 
     const compact = String(answer).replace(/\s/g, '');
@@ -45,16 +94,13 @@ export function changeAnswerType(round: Round, answerType: AnswerType): Round {
 /** Each problem with the name of its field in the editor. */
 const FIELDS = {
     questionMissing: 'question',
-    textMissing: 'text',
     answerMissing: 'answer',
     unitMissing: 'unit',
 } as const;
 
 function problemsOfRound({ question, answer, answerType }: Round): (keyof typeof FIELDS)[] {
     const problems: (keyof typeof FIELDS)[] = [];
-    if (question.length === 0) problems.push('questionMissing');
-    else if (question.some((part) => part.type === 'text' && !part.value.trim()))
-        problems.push('textMissing');
+    if (!question.some(({ value }) => value.trim())) problems.push('questionMissing');
     if (answer === undefined || (typeof answer === 'string' && !answer.trim()))
         problems.push('answerMissing');
     if (answerType.type === 'estimation' && answerType.unitType === 'custom' && !answerType.unit?.trim()) {

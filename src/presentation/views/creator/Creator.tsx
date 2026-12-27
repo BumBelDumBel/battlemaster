@@ -93,6 +93,7 @@ export function Creator({ editor, onLeave }: CreatorProps) {
     const redo = () => showChange(editor.redo());
     useShortcuts({ save: () => void save(), undo, redo });
     useCloseWarning(hasUnsavedChanges);
+    useIgnoredDrops();
 
     const showProblem = (problem: Problem) => {
         const place = placeOf(problem, draft);
@@ -357,9 +358,9 @@ function useShortcuts({ save, undo, redo }: Record<'save' | 'undo' | 'redo', () 
             event.preventDefault();
             if (!event.repeat) save();
         } else if (key === 'z' || key === 'y') {
+            if (document.querySelector('dialog[open], :popover-open')) return;
             // Otherwise, the browser would undo typing on its own.
             event.preventDefault();
-            if (document.querySelector('dialog[open], :popover-open')) return;
             if (key === 'y' || event.shiftKey) redo();
             else undo();
         }
@@ -368,6 +369,23 @@ function useShortcuts({ save, undo, redo }: Record<'save' | 'undo' | 'redo', () 
         const listener = (event: KeyboardEvent) => onKeyDown(event);
         window.addEventListener('keydown', listener);
         return () => window.removeEventListener('keydown', listener);
+    }, []);
+}
+
+/** Without this, the browser would open a file that is dropped anywhere else, and leave the Creator. */
+function useIgnoredDrops() {
+    useEffect(() => {
+        const ignore = (event: DragEvent) => {
+            if (event.defaultPrevented || !event.dataTransfer?.types.includes('Files')) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'none';
+        };
+        window.addEventListener('dragover', ignore);
+        window.addEventListener('drop', ignore);
+        return () => {
+            window.removeEventListener('dragover', ignore);
+            window.removeEventListener('drop', ignore);
+        };
     }, []);
 }
 

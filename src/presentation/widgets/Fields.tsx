@@ -7,6 +7,8 @@ import { ProblemMessages } from './ProblemArea.tsx';
 
 interface FieldProps {
     label: string;
+    /** Only screen readers get the label. */
+    hidesLabel?: boolean | undefined;
     hint?: string | undefined;
     error?: string | null | undefined;
     /** In an editor, the field shows the problems with this name. */
@@ -15,7 +17,7 @@ interface FieldProps {
 }
 
 /** Label, hint and error of any kind of input. */
-export function Field({ label, hint, error, name, children }: FieldProps) {
+export function Field({ label, hidesLabel, hint, error, name, children }: FieldProps) {
     const id = useId();
     const messageId = `${id}-message`;
     const { problem, attributes } = useFieldProblem(name);
@@ -25,7 +27,10 @@ export function Field({ label, hint, error, name, children }: FieldProps) {
     const hasMessage = Boolean(message) || problem !== null;
     return (
         <div className={`${styles.field} bm-field`} {...attributes} data-invalid={severity}>
-            <label className={`${styles.label} bm-field-label`} htmlFor={id}>
+            <label
+                className={classNames(styles.label, 'bm-field-label', hidesLabel && styles.hidden)}
+                htmlFor={id}
+            >
                 {label}
             </label>
             {children({
@@ -47,16 +52,26 @@ export function Field({ label, hint, error, name, children }: FieldProps) {
     );
 }
 
-type Extra = Pick<FieldProps, 'label' | 'hint' | 'error' | 'name'>;
+type Extra = Pick<FieldProps, 'label' | 'hidesLabel' | 'hint' | 'error' | 'name'>;
 
 interface TextFieldProps extends Extra, Omit<ComponentProps<'input'>, 'onChange' | 'value' | 'name'> {
     value: string;
     onChange(value: string): void;
 }
 
-export function TextField({ label, hint, error, name, value, onChange, className, ...rest }: TextFieldProps) {
+export function TextField({
+    label,
+    hidesLabel,
+    hint,
+    error,
+    name,
+    value,
+    onChange,
+    className,
+    ...rest
+}: TextFieldProps) {
     return (
-        <Field label={label} hint={hint} error={error} name={name}>
+        <Field label={label} hidesLabel={hidesLabel} hint={hint} error={error} name={name}>
             {({ id, describedBy, invalid }) => (
                 <input
                     id={id}

@@ -1,10 +1,11 @@
 import type { FileAccess, FileKind, PickedFile, WritableFile } from '@/application/ports/files.ts';
-import { extensionsOf } from '@/domain/media/mediaFormats.ts';
+import { extensionsOf, MEDIA_KINDS } from '@/domain/media/mediaFormats.ts';
 
 /** File System Access API, which only exists in Chromium browsers and is missing in the types. */
 interface PickerOptions {
     id?: string;
     suggestedName?: string;
+    multiple?: boolean;
     excludeAcceptAllOption?: boolean;
     types?: { description: string; accept: Record<string, string[]> }[];
 }
@@ -32,7 +33,7 @@ function extensionsFor(kind: FileKind): string[] {
 }
 
 function pickerOptions(kind: FileKind): PickerOptions {
-    const mimeTypes: Record<FileKind, string> = {
+    const mimeTypes: Record<Exclude<FileKind, 'media'>, string> = {
         battle: 'application/x-battlemaster-battle',
         progress: 'application/x-battlemaster-progress',
         skin: 'text/css',
@@ -45,7 +46,12 @@ function pickerOptions(kind: FileKind): PickerOptions {
         types: [
             {
                 description: extensionsFor(kind).join(', '),
-                accept: { [mimeTypes[kind]]: extensionsFor(kind) },
+                accept: Object.fromEntries(
+                    (kind === 'media' ? MEDIA_KINDS : [kind]).map((one) => [
+                        mimeTypes[one],
+                        extensionsFor(one),
+                    ]),
+                ),
             },
         ],
     };
@@ -85,25 +91,43 @@ class HandleFile implements WritableFile {
 }
 
 /** For browsers without the File System Access API. */
-function openWithInput(kind: FileKind): Promise<PickedFile | null> {
+function openWithInput(kind: FileKind, multiple: boolean): Promise<PickedFile[]> {
     return new Promise((resolve) => {
         const input = document.createElement('input');
         input.type = 'file';
+        input.multiple = multiple;
         input.accept = extensionsFor(kind).join(',');
         // As a part of the page, it cannot be cleaned up by the browser while the dialog is open.
         input.hidden = true;
         document.body.append(input);
-        const finish = (picked: PickedFile | null) => {
+        const finish = (picked: PickedFile[]) => {
             input.remove();
             resolve(picked);
         };
         input.addEventListener('change', () => {
-            const file = input.files?.[0];
-            finish(file ? { name: file.name, content: file, writable: null } : null);
+            const files = [...(input.files ?? [])];
+            finish(files.map((file) => ({ name: file.name, content: file, writable: null })));
         });
-        input.addEventListener('cancel', () => finish(null));
+        input.addEventListener('cancel', () => finish([]));
         input.click();
     });
+}
+
+async function pick(kind: FileKind, multiple: boolean): Promise<PickedFile[]> {
+    if (!pickers().showOpenFilePicker) return openWithInput(kind, multiple);
+    try {
+        const handles = (await pickers().showOpenFilePicker?.({ ...pickerOptions(kind), multiple })) ?? [];
+        return await Promise.all(
+            handles.map(async (handle) => ({
+                name: handle.name,
+                content: await handle.getFile(),
+                writable: new HandleFile(handle),
+            })),
+        );
+    } catch (error) {
+        if (isCancelled(error)) return [];
+        throw error;
+    }
 }
 
 export const browserFileAccess: FileAccess = {
@@ -111,17 +135,8 @@ export const browserFileAccess: FileAccess = {
         return typeof pickers().showSaveFilePicker === 'function';
     },
 
-    async open(kind) {
-        if (!pickers().showOpenFilePicker) return openWithInput(kind);
-        try {
-            const [handle] = (await pickers().showOpenFilePicker?.(pickerOptions(kind))) ?? [];
-            if (!handle) return null;
-            return { name: handle.name, content: await handle.getFile(), writable: new HandleFile(handle) };
-        } catch (error) {
-            if (isCancelled(error)) return null;
-            throw error;
-        }
-    },
+    open: async (kind) => (await pick(kind, false))[0] ?? null,
+    openMany: (kind) => pick(kind, true),
 
     async chooseTarget(kind, suggestedName) {
         try {

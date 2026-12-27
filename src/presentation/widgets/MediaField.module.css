@@ -3,6 +3,10 @@
     gap: var(--bm-space-s);
 }
 
+.box[data-drop] .preview {
+    border-color: var(--bm-color-accent);
+}
+
 .preview {
     display: grid;
     place-items: center;

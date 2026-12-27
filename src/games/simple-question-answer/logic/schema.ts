@@ -23,28 +23,39 @@ const answerTypeSchema = z.discriminatedUnion('type', [
         }),
 ]);
 
+/** Everything about the answer, for rounds as well as for the defaults. */
+const answeringShape = {
+    answerType: answerTypeSchema,
+    /** Missing as long as the round is unfinished. */
+    answer: z.union([z.string(), z.number()]).optional(),
+    answerHint: z.string().optional(),
+};
+export type Answering = z.infer<z.ZodObject<typeof answeringShape>>;
+
+function hasFittingAnswer({ answer, answerType }: Answering): boolean {
+    return answer === undefined || (typeof answer === 'number') === (answerType.type === 'estimation');
+}
+
 const roundSchema = z
     .object({
         shortName: z.string().optional(),
         question: z.array(questionPartSchema),
-        answerType: answerTypeSchema,
-        /** Missing as long as the round is unfinished. */
-        answer: z.union([z.string(), z.number()]).optional(),
-        answerHint: z.string().optional(),
+        ...answeringShape,
     })
-    .refine(
-        ({ answer, answerType }) =>
-            answer === undefined || (typeof answer === 'number') === (answerType.type === 'estimation'),
-        { path: ['answer'] },
-    );
+    .refine(hasFittingAnswer, { path: ['answer'] });
+
+const defaultsSchema = z
+    .object({ question: z.string().optional(), ...answeringShape })
+    .refine(hasFittingAnswer, { path: ['answer'] });
 
 export const gameSchema = z.object({
     ...baseGameShape,
-    defaults: z.object({ answerType: answerTypeSchema }),
+    defaults: defaultsSchema,
     rounds: z.array(roundSchema),
 });
 
 export type QuestionPart = z.infer<typeof questionPartSchema>;
+export type MediaPart = Exclude<QuestionPart, { type: 'text' }>;
 export type AnswerType = z.infer<typeof answerTypeSchema>;
 export type EstimationType = Extract<AnswerType, { type: 'estimation' }>;
 export type Round = z.infer<typeof roundSchema>;

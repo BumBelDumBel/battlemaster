@@ -12,6 +12,8 @@ export interface TestFile {
 
 interface TestRound {
     question: string;
+    /** Can be played, but not edited. */
+    secondText?: string;
     answer: string | number;
     answerType: Record<string, unknown>;
 }
@@ -48,8 +50,8 @@ export async function battleFile(
             winCondition: { type: 'playAll' },
             tiebreakerCount,
             defaults: { answerType: BUZZER },
-            rounds: rounds.map(({ question, ...round }) => ({
-                question: [{ type: 'text', value: question }],
+            rounds: rounds.map(({ question, secondText, ...round }) => ({
+                question: [question, secondText ?? []].flat().map((value) => ({ type: 'text', value })),
                 ...round,
             })),
         });

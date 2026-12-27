@@ -159,6 +159,16 @@
     overflow-wrap: anywhere;
 }
 
+.header:has(.titleField) h2 {
+    flex: none;
+    min-width: 0;
+}
+
+.titleField {
+    flex: 1;
+    min-width: 12rem;
+}
+
 .section {
     display: grid;
     gap: var(--bm-space-l);

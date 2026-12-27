@@ -1,144 +1,110 @@
 import type { GameEditorProps, RoundEditorProps } from '@/presentation/gameModules/gameUi.ts';
-import { Button, IconButton } from '@/presentation/widgets/Button.tsx';
 import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
-import { MediaField } from '@/presentation/widgets/MediaField.tsx';
 import { NumberField } from '@/presentation/widgets/NumberField.tsx';
-import { ProblemArea } from '@/presentation/widgets/ProblemArea.tsx';
 import { changeAnswerType } from '../logic/editing.ts';
-import type { Game, QuestionPart, Round } from '../logic/schema.ts';
+import type { Answering, Game, Round } from '../logic/schema.ts';
 import { AnswerTypeEditor } from './AnswerTypeEditor.tsx';
 import styles from './Editor.module.css';
+import { QuestionEditor } from './QuestionEditor.tsx';
 import { useGameTexts } from './texts.ts';
-import { useQuestionParts } from './useQuestionParts.ts';
 
 export function DefaultsEditor({ game, onChange }: GameEditorProps<Game>) {
+    const t = useGameTexts();
+    const { question, ...answering } = game.defaults;
+    const change = (text: string | undefined, changed: Answering) => {
+        const defaults = text ? { ...changed, question: text } : changed;
+        onChange({ ...game, defaults });
+    };
     return (
-        <AnswerTypeEditor
-            value={game.defaults.answerType}
-            onChange={(answerType) => onChange({ ...game, defaults: { answerType } })}
-        />
+        <div className={styles.editor}>
+            <TextArea
+                label={t('editor.question')}
+                value={question ?? ''}
+                onChange={(text) => change(text, answering)}
+            />
+            <AnswerEditor value={answering} onChange={(changed) => change(question, changed)} />
+        </div>
     );
 }
 
 export function RoundEditor({ round, onChange, media }: RoundEditorProps<Round>) {
-    const t = useGameTexts();
-    const { answer, answerType } = round;
+    const { shortName, question, ...answering } = round;
+    const rest = { question, ...(shortName !== undefined && { shortName }) };
+    return (
+        <div className={styles.editor}>
+            <QuestionEditor
+                question={question}
+                onChange={(changed) => onChange({ ...round, question: changed })}
+                media={media}
+            />
+            <AnswerEditor value={answering} onChange={(changed) => onChange({ ...rest, ...changed })} />
+        </div>
+    );
+}
 
-    /** Leaves out optional fields that are empty. */
-    const changeText = (field: 'shortName' | 'answerHint' | 'answer', text: string) => {
-        const { [field]: _old, ...rest } = round;
-        onChange(text === '' ? rest : { ...rest, [field]: text });
+/** Part of the title of the page. */
+export function RoundNameEditor({ round, onChange }: Omit<RoundEditorProps<Round>, 'media'>) {
+    const t = useGameTexts();
+    const { shortName, ...rest } = round;
+    return (
+        <TextField
+            label={t('editor.shortName')}
+            hidesLabel
+            placeholder={t('editor.shortName')}
+            title={t('editor.shortNameHint')}
+            value={shortName ?? ''}
+            onChange={(text) => onChange(text === '' ? rest : { ...rest, shortName: text })}
+        />
+    );
+}
+
+interface AnswerEditorProps {
+    value: Answering;
+    onChange(value: Answering): void;
+}
+
+/** Answer, hint and answer type. Optional fields are left out if they are empty. */
+function AnswerEditor({ value, onChange }: AnswerEditorProps) {
+    const t = useGameTexts();
+    const { answer, answerHint, answerType } = value;
+
+    const changeAnswer = (changed: string | number | null) => {
+        const { answer: _old, ...rest } = value;
+        onChange(changed === null || changed === '' ? rest : { ...rest, answer: changed });
     };
-    const changeNumber = (number: number | null) => {
-        const { answer: _old, ...rest } = round;
-        onChange(number === null ? rest : { ...rest, answer: number });
+    const changeHint = (text: string) => {
+        const { answerHint: _old, ...rest } = value;
+        onChange(text === '' ? rest : { ...rest, answerHint: text });
     };
 
     return (
-        <div className={styles.editor}>
-            <TextField
-                label={t('editor.shortName')}
-                hint={t('editor.shortNameHint')}
-                value={round.shortName ?? ''}
-                onChange={(text) => changeText('shortName', text)}
-            />
-            <QuestionEditor
-                question={round.question}
-                onChange={(question) => onChange({ ...round, question })}
-                media={media}
-            />
-            <AnswerTypeEditor
-                value={answerType}
-                onChange={(type) => onChange(changeAnswerType(round, type))}
-            />
+        <>
             {answerType.type === 'estimation' ? (
                 <NumberField
                     name="answer"
                     label={t('editor.answer')}
                     value={typeof answer === 'number' ? answer : null}
-                    onChange={changeNumber}
+                    onChange={changeAnswer}
                 />
             ) : (
                 <TextField
                     name="answer"
                     label={t('editor.answer')}
                     value={String(answer ?? '')}
-                    onChange={(text) => changeText('answer', text)}
+                    onChange={changeAnswer}
                 />
             )}
             <TextArea
                 label={t('editor.answerHint')}
                 hint={t('editor.answerHintHint')}
-                value={round.answerHint ?? ''}
-                onChange={(text) => changeText('answerHint', text)}
+                value={answerHint ?? ''}
+                onChange={changeHint}
             />
-        </div>
-    );
-}
-
-interface QuestionEditorProps {
-    question: readonly QuestionPart[];
-    onChange(question: QuestionPart[]): void;
-    media: RoundEditorProps<Round>['media'];
-}
-
-const PART_TYPES = [
-    { type: 'text', icon: 'text', add: 'editor.addText' },
-    { type: 'image', icon: 'image', add: 'editor.addImage' },
-    { type: 'video', icon: 'video', add: 'editor.addVideo' },
-    { type: 'audio', icon: 'audio', add: 'editor.addAudio' },
-] as const;
-
-function QuestionEditor({ question, onChange, media }: QuestionEditorProps) {
-    const t = useGameTexts();
-    const { entries, add, change, move, remove } = useQuestionParts(question, onChange);
-    return (
-        <ProblemArea name="question" className={styles.parts}>
-            <h3 className={styles.legend}>{t('editor.question')}</h3>
-            {entries.map(({ key, type, value }, index) => (
-                <div key={key} className={styles.part}>
-                    {type === 'text' ? (
-                        <TextArea
-                            // Only the empty texts are marked.
-                            name={value?.trim() ? undefined : 'text'}
-                            label={t('editor.text')}
-                            value={value ?? ''}
-                            onChange={(text) => change(index, text)}
-                        />
-                    ) : (
-                        <MediaField
-                            kind={type}
-                            label={t(`editor.${type}`)}
-                            path={value ?? undefined}
-                            media={media}
-                            onChange={(path) => change(index, path)}
-                        />
-                    )}
-                    <div className={styles.partActions}>
-                        <IconButton
-                            icon="up"
-                            label={t('editor.moveUp')}
-                            disabled={index === 0}
-                            onClick={() => move(index, index - 1)}
-                        />
-                        <IconButton
-                            icon="down"
-                            label={t('editor.moveDown')}
-                            disabled={index === entries.length - 1}
-                            onClick={() => move(index, index + 1)}
-                        />
-                        <IconButton icon="delete" label={t('editor.remove')} onClick={() => remove(index)} />
-                    </div>
-                </div>
-            ))}
-            <div className={styles.add}>
-                <span>{t('editor.add')}</span>
-                {PART_TYPES.map(({ type, icon, add: label }) => (
-                    <Button key={type} icon={icon} onClick={() => add(type)}>
-                        {t(label)}
-                    </Button>
-                ))}
-            </div>
-        </ProblemArea>
+            <hr className={styles.divider} />
+            <AnswerTypeEditor
+                value={answerType}
+                onChange={(type) => onChange(changeAnswerType(value, type))}
+            />
+        </>
     );
 }

@@ -206,6 +206,7 @@ export const en = {
         battleChanged:
             'The .battle file was edited after this progress was saved, so the battle cannot be resumed. Use the original .battle file.',
         alreadyFinished: 'The battle in {{file}} is already finished.',
+        notEditable: 'The Creator cannot open this battle. {{place}}: {{reason}}',
         unexpected: 'The file could not be opened. Try again.',
     },
     problems: {

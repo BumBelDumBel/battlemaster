@@ -1,16 +1,17 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { BaseGame } from '@/domain/files/battleFile.ts';
 import {
-    isSupportedMedia,
     LARGE_FILE_BYTES,
+    mediaKindOf,
     mimeTypeOf,
+    type AcceptedMedia,
     type MediaKind,
 } from '@/domain/media/mediaFormats.ts';
 import { findProblems, type Problem } from '../battle/findProblems.ts';
 import { regularRoundCount } from '../battle/loadBattle.ts';
 import type { AnyGameLogic } from '../gameModules/gameLogic.ts';
 import type { ArchiveFormat } from '../ports/archive.ts';
-import type { FileAccess, MediaProbe, PickedFile, WritableFile } from '../ports/files.ts';
+import type { FileAccess, MediaProbe, NamedFile, WritableFile } from '../ports/files.ts';
 import type { Logger, System } from '../ports/system.ts';
 import { findAssetName } from './addAsset.ts';
 import { checkable, filesOf, type Draft, type DraftBattle, type DraftGame } from './draft.ts';
@@ -40,10 +41,9 @@ export interface EditorDependencies {
 export type SaveOutcome = 'saved' | 'cancelled' | 'failed';
 
 export type ImportOutcome =
-    | { type: 'imported'; path: string; isLarge: boolean }
+    | { type: 'imported'; kind: MediaKind; path: string; isLarge: boolean }
     | { type: 'unsupportedFormat' }
-    | { type: 'notPlayable' }
-    | { type: 'cancelled' };
+    | { type: 'notPlayable' };
 
 /** Where an imported file is added to: the battle itself, or the game with the given key. */
 export type ImportTarget = { type: 'battle' } | { type: 'game'; key: string };
@@ -76,6 +76,7 @@ export class BattleEditor {
     #isStepOpen = false;
     /** The next change uses a file that was just imported, and has nothing to do with any typing. */
     #isImporting = false;
+    #lastImport: Promise<unknown> = Promise.resolve();
 
     /** @param file The opened .battle file, or null for a new battle. */
     constructor(draft: Draft, file: WritableFile | null, isNew: boolean, dependencies: EditorDependencies) {
@@ -240,6 +241,14 @@ export class BattleEditor {
         return key;
     }
 
+    /** Adds finished rounds behind the regular ones, as a single step. */
+    addRounds(gameKey: string, added: readonly unknown[]): void {
+        this.#changeRounds(gameKey, (rounds) => [
+            ...rounds,
+            ...added.map((round) => ({ key: this.#createKey(), round, isTiebreaker: false })),
+        ]);
+    }
+
     updateRound(gameKey: string, roundKey: string, round: unknown): void {
         this.#changeRounds(
             gameKey,
@@ -296,18 +305,29 @@ export class BattleEditor {
 
     // ---- Files ----
 
-    /** Lets the user choose a media file and copies it into the battle. */
-    async importMedia(kind: MediaKind, target: ImportTarget): Promise<ImportOutcome> {
-        const picked = await this.#dependencies.files.open(kind);
-        return picked ? this.addMedia(kind, target, picked) : { type: 'cancelled' };
+    /** Lets the user choose media files. Returns nothing if the user cancels. */
+    async chooseMedia(accepts: AcceptedMedia, many: boolean): Promise<NamedFile[]> {
+        const { files } = this.#dependencies;
+        if (many) return files.openMany(accepts);
+        const file = await files.open(accepts);
+        return file ? [file] : [];
     }
 
-    async addMedia(
-        kind: MediaKind,
+    /** Copies a file into the battle. It is only saved if it is also used somewhere. */
+    addMedia(accepts: AcceptedMedia, target: ImportTarget, file: NamedFile): Promise<ImportOutcome> {
+        // Two files at the same time could get the same name.
+        const outcome = this.#lastImport.then(() => this.#addMedia(accepts, target, file));
+        this.#lastImport = outcome.catch(() => undefined);
+        return outcome;
+    }
+
+    async #addMedia(
+        accepts: AcceptedMedia,
         target: ImportTarget,
-        { name, content }: Pick<PickedFile, 'name' | 'content'>,
+        { name, content }: NamedFile,
     ): Promise<ImportOutcome> {
-        if (!isSupportedMedia(kind, name)) return { type: 'unsupportedFormat' };
+        const kind = mediaKindOf(name);
+        if (!kind || (accepts !== 'media' && accepts !== kind)) return { type: 'unsupportedFormat' };
         // A copy in memory, as the original file might be changed or deleted before saving.
         const copy = new Blob([await content.arrayBuffer()], { type: mimeTypeOf(name) });
         if (!(await this.#dependencies.probe.canPlay(kind, copy))) return { type: 'notPlayable' };
@@ -329,7 +349,7 @@ export class BattleEditor {
                       ),
                   },
         );
-        return { type: 'imported', path, isLarge: copy.size > LARGE_FILE_BYTES };
+        return { type: 'imported', kind, path, isLarge: copy.size > LARGE_FILE_BYTES };
     }
 
     /**
