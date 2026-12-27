@@ -40,6 +40,7 @@ export function WinConditionEditor({ of, value, onChange }: WinConditionEditorPr
             {value.type !== 'playAll' && (
                 <IntegerField
                     label={valueLabel()}
+                    name="winValue"
                     min={1}
                     value={value.value}
                     onChange={(changed) => onChange({ ...value, value: changed })}

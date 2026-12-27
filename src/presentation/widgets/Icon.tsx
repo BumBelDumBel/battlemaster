@@ -12,6 +12,8 @@ const PATHS = {
     play: 'M8 5.500v13l10.500-6.500z',
     stop: 'M7 7h10v10H7z',
     restart: 'M5 12a7 7 0 1 0 2.300-5.200M5 4v4h4',
+    undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+    redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
     copy: 'M9 9h10v11H9zM15 9V4H5v11h4',
     duplicate: 'M9 9h10v11H9zM15 9V4H5v11h4M14 12v5M11.500 14.500h5',
     delete: 'M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13M10.500 11v5.500M13.500 11v5.500',

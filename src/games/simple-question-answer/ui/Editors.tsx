@@ -3,6 +3,7 @@ import { Button, IconButton } from '@/presentation/widgets/Button.tsx';
 import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
 import { MediaField } from '@/presentation/widgets/MediaField.tsx';
 import { NumberField } from '@/presentation/widgets/NumberField.tsx';
+import { ProblemArea } from '@/presentation/widgets/ProblemArea.tsx';
 import { changeAnswerType } from '../logic/editing.ts';
 import type { Game, QuestionPart, Round } from '../logic/schema.ts';
 import { AnswerTypeEditor } from './AnswerTypeEditor.tsx';
@@ -52,12 +53,14 @@ export function RoundEditor({ round, onChange, media }: RoundEditorProps<Round>)
             />
             {answerType.type === 'estimation' ? (
                 <NumberField
+                    name="answer"
                     label={t('editor.answer')}
                     value={typeof answer === 'number' ? answer : null}
                     onChange={changeNumber}
                 />
             ) : (
                 <TextField
+                    name="answer"
                     label={t('editor.answer')}
                     value={String(answer ?? '')}
                     onChange={(text) => changeText('answer', text)}
@@ -90,12 +93,14 @@ function QuestionEditor({ question, onChange, media }: QuestionEditorProps) {
     const t = useGameTexts();
     const { entries, add, change, move, remove } = useQuestionParts(question, onChange);
     return (
-        <section className={styles.parts}>
+        <ProblemArea name="question" className={styles.parts}>
             <h3 className={styles.legend}>{t('editor.question')}</h3>
             {entries.map(({ key, type, value }, index) => (
                 <div key={key} className={styles.part}>
                     {type === 'text' ? (
                         <TextArea
+                            // Only the empty texts are marked.
+                            name={value?.trim() ? undefined : 'text'}
                             label={t('editor.text')}
                             value={value ?? ''}
                             onChange={(text) => change(index, text)}
@@ -134,6 +139,6 @@ function QuestionEditor({ question, onChange, media }: QuestionEditorProps) {
                     </Button>
                 ))}
             </div>
-        </section>
+        </ProblemArea>
     );
 }

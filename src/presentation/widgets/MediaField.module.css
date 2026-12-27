@@ -14,6 +14,10 @@
     color: var(--bm-color-text-muted);
 }
 
+.box[data-invalid] .preview {
+    border-color: var(--bm-color-wrong);
+}
+
 .preview img,
 .preview video {
     max-width: 100%;

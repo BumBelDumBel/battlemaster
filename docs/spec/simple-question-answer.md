@@ -110,7 +110,7 @@ This applies to players and to the Creator.
 - Numbers are displayed the same way everywhere in the app.
 
 ## Video and audio
-Only the host controls video and audio, always for everyone at once: play, stop and restart. Players have no controls. Everyone can change their own volume directly at the video or audio, which is the same value as in the top bar.
+Only the host controls video and audio, always for everyone at once: play, stop and restart. Players have no controls. Everyone can change their own volume directly at the video or audio, which is the same value as in the settings.
 
 - **Play** starts from the current position, **stop** halts and keeps the position, **restart** plays from the beginning.
 - While a video is not playing, players see a black screen instead of a frame of the video. This applies before the first start, after stopping, and after the video has ended.

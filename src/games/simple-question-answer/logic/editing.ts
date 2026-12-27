@@ -41,8 +41,16 @@ export function changeAnswerType(round: Round, answerType: AnswerType): Round {
         : { ...rest, answerType };
 }
 
-function problemsOfRound({ question, answer, answerType }: Round): string[] {
-    const problems: string[] = [];
+/** Each problem with the name of its field in the editor. */
+const FIELDS = {
+    questionMissing: 'question',
+    textMissing: 'text',
+    answerMissing: 'answer',
+    unitMissing: 'unit',
+} as const;
+
+function problemsOfRound({ question, answer, answerType }: Round): (keyof typeof FIELDS)[] {
+    const problems: (keyof typeof FIELDS)[] = [];
     if (question.length === 0) problems.push('questionMissing');
     else if (question.some((part) => part.type === 'text' && !part.value.trim()))
         problems.push('textMissing');
@@ -56,7 +64,7 @@ function problemsOfRound({ question, answer, answerType }: Round): string[] {
 
 export function findProblems(game: Game): GameProblem[] {
     return game.rounds.flatMap((round, roundIndex) =>
-        problemsOfRound(round).map((code) => ({ code, roundIndex })),
+        problemsOfRound(round).map((code) => ({ code, roundIndex, field: FIELDS[code], unfilled: true })),
     );
 }
 

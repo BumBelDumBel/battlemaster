@@ -1,27 +1,40 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useFieldProblem } from '../state/fieldProblems.ts';
 import { classNames } from './classNames.ts';
 import styles from './Fields.module.css';
 import { Icon } from './Icon.tsx';
+import { ProblemMessages } from './ProblemArea.tsx';
 
 interface FieldProps {
     label: string;
     hint?: string | undefined;
     error?: string | null | undefined;
-    children(ids: { id: string; describedBy: string | undefined }): ReactNode;
+    /** In an editor, the field shows the problems with this name. */
+    name?: string | undefined;
+    children(ids: { id: string; describedBy: string | undefined; invalid: true | undefined }): ReactNode;
 }
 
 /** Label, hint and error of any kind of input. */
-export function Field({ label, hint, error, children }: FieldProps) {
+export function Field({ label, hint, error, name, children }: FieldProps) {
     const id = useId();
     const messageId = `${id}-message`;
+    const { problem, attributes } = useFieldProblem(name);
     const message = error ?? hint;
+    const severity = error ? 'error' : problem?.severity;
+    const showsProblem = problem !== null && !error;
+    const hasMessage = Boolean(message) || problem !== null;
     return (
-        <div className={`${styles.field} bm-field`}>
+        <div className={`${styles.field} bm-field`} {...attributes} data-invalid={severity}>
             <label className={`${styles.label} bm-field-label`} htmlFor={id}>
                 {label}
             </label>
-            {children({ id, describedBy: message ? messageId : undefined })}
-            {message && (
+            {children({
+                id,
+                describedBy: hasMessage ? messageId : undefined,
+                invalid: severity === 'error' || undefined,
+            })}
+            {showsProblem && <ProblemMessages id={messageId} problem={problem} />}
+            {message && !showsProblem && (
                 <p
                     id={messageId}
                     className={error ? styles.error : styles.hint}
@@ -34,17 +47,17 @@ export function Field({ label, hint, error, children }: FieldProps) {
     );
 }
 
-type Extra = Pick<FieldProps, 'label' | 'hint' | 'error'>;
+type Extra = Pick<FieldProps, 'label' | 'hint' | 'error' | 'name'>;
 
-interface TextFieldProps extends Extra, Omit<ComponentProps<'input'>, 'onChange' | 'value'> {
+interface TextFieldProps extends Extra, Omit<ComponentProps<'input'>, 'onChange' | 'value' | 'name'> {
     value: string;
     onChange(value: string): void;
 }
 
-export function TextField({ label, hint, error, value, onChange, className, ...rest }: TextFieldProps) {
+export function TextField({ label, hint, error, name, value, onChange, className, ...rest }: TextFieldProps) {
     return (
-        <Field label={label} hint={hint} error={error}>
-            {({ id, describedBy }) => (
+        <Field label={label} hint={hint} error={error} name={name}>
+            {({ id, describedBy, invalid }) => (
                 <input
                     id={id}
                     className={classNames(styles.input, 'bm-input', className)}
@@ -52,7 +65,7 @@ export function TextField({ label, hint, error, value, onChange, className, ...r
                     autoComplete="off"
                     value={value}
                     aria-describedby={describedBy}
-                    aria-invalid={error ? true : undefined}
+                    aria-invalid={invalid}
                     onChange={(event) => onChange(event.target.value)}
                     {...rest}
                 />
@@ -61,20 +74,21 @@ export function TextField({ label, hint, error, value, onChange, className, ...r
     );
 }
 
-interface TextAreaProps extends Extra, Omit<ComponentProps<'textarea'>, 'onChange' | 'value'> {
+interface TextAreaProps extends Extra, Omit<ComponentProps<'textarea'>, 'onChange' | 'value' | 'name'> {
     value: string;
     onChange(value: string): void;
 }
 
-export function TextArea({ label, hint, error, value, onChange, ...rest }: TextAreaProps) {
+export function TextArea({ label, hint, error, name, value, onChange, ...rest }: TextAreaProps) {
     return (
-        <Field label={label} hint={hint} error={error}>
-            {({ id, describedBy }) => (
+        <Field label={label} hint={hint} error={error} name={name}>
+            {({ id, describedBy, invalid }) => (
                 <textarea
                     id={id}
                     className={`${styles.input} bm-input`}
                     value={value}
                     aria-describedby={describedBy}
+                    aria-invalid={invalid}
                     onChange={(event) => onChange(event.target.value)}
                     {...rest}
                 />
@@ -96,6 +110,7 @@ export function Dropdown<Value extends string>({
     label,
     hint,
     error,
+    name,
     value,
     options,
     shortText,
@@ -103,8 +118,8 @@ export function Dropdown<Value extends string>({
     disabled,
 }: DropdownProps<Value>) {
     return (
-        <Field label={label} hint={hint} error={error}>
-            {({ id, describedBy }) => (
+        <Field label={label} hint={hint} error={error} name={name}>
+            {({ id, describedBy, invalid }) => (
                 <div className={styles.selectBox}>
                     <select
                         id={id}
@@ -113,6 +128,7 @@ export function Dropdown<Value extends string>({
                         value={value}
                         disabled={disabled}
                         aria-describedby={describedBy}
+                        aria-invalid={invalid}
                         onChange={(event) => onChange(event.target.value as Value)}
                     >
                         {options.map((option) => (

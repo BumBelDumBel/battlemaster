@@ -71,6 +71,7 @@ function UnitEditor({ value, onChange }: { value: EstimationType; onChange(type:
             )}
             {value.unitType === 'custom' && (
                 <TextField
+                    name="unit"
                     label={t('editor.customUnit')}
                     hint={t('editor.customUnitHint')}
                     value={value.unit ?? ''}

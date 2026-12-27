@@ -385,10 +385,10 @@ describe('editing', () => {
             ],
         });
         expect(problems).toEqual([
-            { code: 'textMissing', roundIndex: 0 },
-            { code: 'answerMissing', roundIndex: 0 },
-            { code: 'questionMissing', roundIndex: 1 },
-            { code: 'unitMissing', roundIndex: 1 },
+            { code: 'textMissing', roundIndex: 0, field: 'text', unfilled: true },
+            { code: 'answerMissing', roundIndex: 0, field: 'answer', unfilled: true },
+            { code: 'questionMissing', roundIndex: 1, field: 'question', unfilled: true },
+            { code: 'unitMissing', roundIndex: 1, field: 'unit', unfilled: true },
         ]);
     });
 

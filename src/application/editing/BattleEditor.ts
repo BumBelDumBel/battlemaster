@@ -13,12 +13,18 @@ import type { FileAccess, MediaProbe, PickedFile, WritableFile } from '../ports/
 import type { Logger, System } from '../ports/system.ts';
 import { findAssetName } from './addAsset.ts';
 import { checkable, filesOf, type Draft, type DraftBattle, type DraftGame } from './draft.ts';
+import { findChangedPlace, type ChangedPlace } from './findChangedPlace.ts';
+
+/** How many steps can be undone. */
+const MAX_STEPS = 200;
 
 export interface EditorState {
     draft: Draft;
     hasUnsavedChanges: boolean;
     isSaving: boolean;
     problems: Problem[];
+    canUndo: boolean;
+    canRedo: boolean;
 }
 
 export interface EditorDependencies {
@@ -57,6 +63,12 @@ export class BattleEditor {
     readonly #dependencies: EditorDependencies;
     #saved: Draft | null;
     #file: WritableFile | null;
+    #past: Draft[] = [];
+    #future: Draft[] = [];
+    /** Whether further typing belongs to the last step. */
+    #isStepOpen = false;
+    /** The next change uses a file that was just imported, and has nothing to do with any typing. */
+    #isImporting = false;
 
     /** @param file The opened .battle file, or null for a new battle. */
     constructor(draft: Draft, file: WritableFile | null, isNew: boolean, dependencies: EditorDependencies) {
@@ -68,6 +80,8 @@ export class BattleEditor {
             hasUnsavedChanges: isNew,
             isSaving: false,
             problems: findProblems(checkable(draft)),
+            canUndo: false,
+            canRedo: false,
         }));
     }
 
@@ -75,19 +89,58 @@ export class BattleEditor {
         return this.store.getState().draft;
     }
 
-    #change(changes: Partial<Draft>): void {
-        const draft = { ...this.#draft, ...changes };
+    #show(draft: Draft): void {
         this.store.setState({
             draft,
-            hasUnsavedChanges: true,
+            hasUnsavedChanges: draft !== this.#saved,
             problems: findProblems(checkable(draft)),
+            canUndo: this.#past.length > 0,
+            canRedo: this.#future.length > 0,
         });
+    }
+
+    /** @param isEdit Edits of values are combined into one step until `endStep` is called. */
+    #change(changes: Partial<Draft>, isEdit = false): void {
+        const canCombine = isEdit && !this.#isImporting;
+        if (!canCombine || !this.#isStepOpen) {
+            this.#past = [...this.#past.slice(1 - MAX_STEPS), this.#draft];
+        }
+        this.#future = [];
+        this.#isStepOpen = canCombine;
+        this.#isImporting = false;
+        this.#show({ ...this.#draft, ...changes });
+    }
+
+    // ---- Undo and redo ----
+
+    /** The next edit is a step of its own. Called e.g. when a field is left. */
+    endStep(): void {
+        this.#isStepOpen = false;
+    }
+
+    /** Returns what was changed by this, or null if there is nothing to undo. */
+    undo(): ChangedPlace | null {
+        return this.#travel(this.#past, this.#future);
+    }
+
+    redo(): ChangedPlace | null {
+        return this.#travel(this.#future, this.#past);
+    }
+
+    #travel(from: Draft[], to: Draft[]): ChangedPlace | null {
+        const draft = from.pop();
+        if (!draft) return null;
+        const current = this.#draft;
+        to.push(current);
+        this.endStep();
+        this.#show(draft);
+        return findChangedPlace(current, draft);
     }
 
     // ---- Battle ----
 
     updateBattle(changes: Partial<DraftBattle>): void {
-        this.#change({ battle: { ...this.#draft.battle, ...changes } });
+        this.#change({ battle: { ...this.#draft.battle, ...changes } }, true);
     }
 
     setSkin(skinCss: string | null): void {
@@ -98,8 +151,9 @@ export class BattleEditor {
 
     #createKey = () => this.#dependencies.system.uuid();
 
-    #changeGame(key: string, change: (game: DraftGame) => DraftGame): void {
-        this.#change({ games: this.#draft.games.map((game) => (game.key === key ? change(game) : game)) });
+    #changeGame(key: string, change: (game: DraftGame) => DraftGame, isEdit = false): void {
+        const games = this.#draft.games.map((game) => (game.key === key ? change(game) : game));
+        this.#change({ games }, isEdit);
     }
 
     /** Returns the key of the new game. */
@@ -112,7 +166,7 @@ export class BattleEditor {
 
     /** For everything but the rounds. */
     updateGame(key: string, game: BaseGame): void {
-        this.#changeGame(key, (entry) => ({ ...entry, game }));
+        this.#changeGame(key, (entry) => ({ ...entry, game }), true);
     }
 
     duplicateGame(key: string): string {
@@ -144,8 +198,9 @@ export class BattleEditor {
             rounds: { key: string; round: unknown }[],
             entry: DraftGame,
         ) => { key: string; round: unknown }[],
+        isEdit = false,
     ): void {
-        this.#changeGame(gameKey, (entry) => {
+        const changeEntry = (entry: DraftGame): DraftGame => {
             const { logic, game, roundKeys } = entry;
             const rounds = logic.getRounds(game).map((round, i) => ({ key: roundKeys[i] ?? '', round }));
             const changed = change(rounds, entry);
@@ -157,7 +212,8 @@ export class BattleEditor {
                 ),
                 roundKeys: changed.map(({ key }) => key),
             };
-        });
+        };
+        this.#changeGame(gameKey, changeEntry, isEdit);
     }
 
     /** Returns the key of the new round. */
@@ -171,8 +227,10 @@ export class BattleEditor {
     }
 
     updateRound(gameKey: string, roundKey: string, round: unknown): void {
-        this.#changeRounds(gameKey, (rounds) =>
-            rounds.map((entry) => (entry.key === roundKey ? { ...entry, round } : entry)),
+        this.#changeRounds(
+            gameKey,
+            (rounds) => rounds.map((entry) => (entry.key === roundKey ? { ...entry, round } : entry)),
+            true,
         );
     }
 
@@ -232,9 +290,27 @@ export class BattleEditor {
                   new Map<string, Blob>());
         const path = await findAssetName(assetsOf(), name, copy);
         const assets = new Map(assetsOf()).set(path, copy);
-        if (target.type === 'battle') this.#change({ assets });
-        else this.#changeGame(target.key, (entry) => ({ ...entry, assets }));
+        this.#addUnused(
+            target.type === 'battle'
+                ? { ...this.#draft, assets }
+                : {
+                      ...this.#draft,
+                      games: this.#draft.games.map((game) =>
+                          game.key === target.key ? { ...game, assets } : game,
+                      ),
+                  },
+        );
         return { type: 'imported', path, isLarge: copy.size > LARGE_FILE_BYTES };
+    }
+
+    /**
+     * A new file changes nothing as long as nobody uses it, as it would not even be saved. So this is not
+     * a step, but part of the change that uses the file.
+     */
+    #addUnused(draft: Draft): void {
+        if (this.#saved === this.#draft) this.#saved = draft;
+        this.#isImporting = true;
+        this.#show(draft);
     }
 
     /** Lets the user choose a skin.css. Returns false if nothing was chosen. */
@@ -261,6 +337,7 @@ export class BattleEditor {
         const { files, archiveFormat, system, logger, appVersion } = this.#dependencies;
         if (this.store.getState().isSaving) return 'cancelled';
         this.store.setState({ isSaving: true });
+        this.endStep();
         const draft = this.#draft;
         const fileName = `${draft.battle.name.replace(/[\\/:*?"<>|]/g, '').trim() || 'battle'}.battle`;
         try {

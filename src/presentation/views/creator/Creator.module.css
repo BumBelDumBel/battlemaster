@@ -34,6 +34,7 @@
 }
 
 .tab {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--bm-space-s);
@@ -63,6 +64,10 @@
 .tab[aria-current] {
     border-color: var(--bm-color-accent);
     background: var(--bm-color-surface-raised);
+}
+
+.tabName {
+    flex: 1;
 }
 
 .gameNumber {
@@ -172,6 +177,41 @@
     align-items: center;
     gap: var(--bm-space-m);
     padding-bottom: var(--bm-edge-depth);
+}
+.table {
+    border-collapse: collapse;
+}
+
+.table th {
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+.table th,
+.table td {
+    padding: var(--bm-space-s) var(--bm-space-m) var(--bm-space-s) 0;
+    border-bottom: var(--bm-border-width) solid var(--bm-color-border);
+    overflow-wrap: anywhere;
+}
+
+.table td:last-child {
+    padding-right: 0;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.severity {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--bm-space-s);
+    color: var(--bm-color-accent);
+    white-space: nowrap;
+}
+
+.severity[data-severity='error'] {
+    color: var(--bm-color-wrong);
 }
 
 .hint {

@@ -244,9 +244,12 @@ test('the top bar hides during the battle', async ({ openApp }) => {
         await page.mouse.move(800, 1);
         await expect(bar(page)).toBeInViewport({ ratio: 1 });
         // It also stays while using it.
-        await page.getByLabel('Volume').click();
-        await page.mouse.move(800, 30);
+        await bar(page).getByRole('button', { name: 'Settings' }).click();
+        await page.getByLabel('Game Question Sounds').click();
         await expect(bar(page)).toBeInViewport({ ratio: 1 });
+        await page.mouse.move(800, 450);
+        await page.keyboard.press('Escape');
+        await expect(page.getByLabel('Game Question Sounds')).toBeHidden();
         await page.mouse.move(800, 450);
         await expect(bar(page)).not.toBeInViewport();
 

@@ -1,13 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { assetField } from '@/application/battle/findProblems.ts';
 import type { ImportOutcome } from '@/application/editing/BattleEditor.ts';
 import { extensionsOf, type MediaKind } from '@/domain/media/mediaFormats.ts';
 import type { MediaImporter } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useAssetUrl } from '../state/useAssetUrl.ts';
+import { useFieldProblem } from '../state/fieldProblems.ts';
 import { applyVolume, useVolume } from '../state/volume.ts';
 import { Button } from './Button.tsx';
 import styles from './MediaField.module.css';
 import { Notice } from './Notice.tsx';
+import { ProblemMessages } from './ProblemArea.tsx';
 import { AssetError } from './Question.tsx';
 
 interface MediaFieldProps {
@@ -22,6 +25,7 @@ interface MediaFieldProps {
 /** Chooses a media file in the Creator and shows a preview. */
 export function MediaField({ kind, label, path, media, onChange, onRemove }: MediaFieldProps) {
     const t = useTexts();
+    const { problem, attributes } = useFieldProblem(path === undefined ? undefined : assetField(path));
     const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
 
     // Importing takes a while. Until then, the user might have changed something else, or removed this field.
@@ -41,10 +45,16 @@ export function MediaField({ kind, label, path, media, onChange, onRemove }: Med
     };
 
     return (
-        <div className={`${styles.box} bm-media-field`} role="group" aria-label={label}>
+        <div className={`${styles.box} bm-media-field`} role="group" aria-label={label} {...attributes}>
             <span className={styles.label}>{label}</span>
             <div className={styles.preview}>
-                {path === undefined ? t('media.none') : <Preview kind={kind} path={path} media={media} />}
+                {path === undefined ? (
+                    t('media.none')
+                ) : problem ? (
+                    <ProblemMessages problem={problem} />
+                ) : (
+                    <Preview kind={kind} path={path} media={media} />
+                )}
             </div>
             <div className={styles.actions}>
                 <Button icon="file" onClick={() => void choose()}>

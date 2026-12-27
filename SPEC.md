@@ -124,11 +124,10 @@ This chapter contains general layout ideas. Do not copy the sketches one-to-one,
 The default look (without a skin) is a new, dark, game-show-like design. It does not follow the old Flutter app.
 
 ### Top bar
-In a lot of views, you will see a top bar. This bar contains from left to right: a back button (if applicable), the name of the current view, a volume slider, and a settings button.
+In a lot of views, you will see a top bar. This bar contains from left to right: a back button (if applicable), the name of the current view, and a settings button.
 
-- The volume slider controls the volume of video and audio in questions, only for the local user. The same slider is also part of every video and audio. The value is remembered in the browser.
-- The settings button currently does nothing.
-- After the lobby, the bar is hidden for host and players. It appears when the mouse is moved to the upper edge of the screen, like a hidden taskbar.
+- The settings button opens a small popup with volume sliders for sound effects, typing sounds, and the sounds of questions. They only apply to the local user and are remembered in the browser. The last one controls video and audio in questions, and is also part of every video and audio. The other two have no function yet.
+- After the lobby, the bar is hidden for host and players. It appears when the mouse is moved to the upper edge of the screen, like a hidden taskbar, and stays as long as the settings are open.
 - From the lobby on, the ping the player has to the host is shown in the upper right corner of the screen, small and independent of the bar (for the host nothing is shown).
 
 ### Popups
@@ -146,15 +145,19 @@ In a lot of views, you will see a top bar. This bar contains from left to right:
 
 The creator view is quite simple: on the left is a column containing general settings, all games, and a button to add another game, and to the right of that is a column containing all settings and rounds for the current game. The rest of the screen is used for the specific settings available for the selected round / defaults / general settings for the game.
 
-- **General settings** (gear at the top left): name, description, minimum and maximum number of players, win condition, point allocation, logo, background image, and skin (import of a `skin.css` file).
+- **General settings** (gear at the top left) consist of three pages:
+  - **General**: name, description, minimum and maximum number of players, win condition, point allocation, logo, background image, and skin (import of a `skin.css` file).
+  - **Overview**: all games with title, type and number of rounds, and a button to open each of them.
+  - **Errors**: all errors and warnings of the battle, each with a button that leads to the affected field.
 - **Add game**: asks for the type of the game. Only one type exists for now.
 - **Settings** of a game: name and win condition.
 - **Defaults** of a game: values that are copied into every newly added round, e.g. the answer type and the buzzer options. Changing the defaults later does not change existing rounds.
 - **Rounds** are listed with their number and short name. If there is no short name, the start of the question text is shown.
-- Games and rounds can be reordered by dragging, duplicated and deleted. Deleting asks for confirmation.
+- Games and rounds can be reordered by dragging, duplicated and deleted. Deleting asks for confirmation, which can be switched off separately for games and rounds until the Creator is left.
+- Every change can be **undone and redone** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, and buttons in the top bar). Continuous typing in a field is one step.
 - A **randomize order** button shuffles all rounds of the current game once. The new order is visible right away and is saved like any other change.
 - There is a **save** button (also Ctrl+S) and an indicator for unsaved changes. Leaving with unsaved changes asks: save, discard or cancel. Closing the browser tab with unsaved changes triggers the browser's warning.
-- Unfinished battles can be saved. Problems that prevent hosting (e.g. a round without an answer) are marked at the affected game and round. A `firstToReach` value that cannot be reached with the existing rounds or games only gives a warning.
+- Unfinished battles can be saved. Problems that prevent hosting (e.g. a round without an answer) are marked at the affected game and round, and shown directly at the affected field. In something new, an empty field is only marked after leaving it or coming back to the page. A `firstToReach` value that cannot be reached with the existing rounds or games, or a `bestOf` value higher than their number, only gives a warning.
 
 ### Lobby
 ![](docs/lobby.png)
@@ -236,7 +239,7 @@ These things will be implemented at a later date, but it might be helpful to kee
 - Support for mobile devices (expect the players to be on computer)
 - Music and sound effects of the app itself. Video and audio that are part of a question do play with sound.
 - Time limits for answering that end by themselves (there is a timer, but the host decides what happens)
-- Function of the settings button
+- Sound effects and typing sounds (their volume can already be set)
 - An editor for skins in the Creator
 - Sending the .battle file from the host to the players. As every player has the file, it is technically possible for them to look up the answers. This is accepted.
 

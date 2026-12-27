@@ -1,42 +1,33 @@
 import { useMemo, type ReactNode } from 'react';
-import type { BattleEditor, EditorState } from '@/application/editing/BattleEditor.ts';
-import type { Problem } from '@/application/battle/findProblems.ts';
+import type { BattleEditor } from '@/application/editing/BattleEditor.ts';
 import type { MediaImporter } from '../../gameModules/gameUi.ts';
 import { useTexts } from '../../i18n/texts.ts';
 import { useGameModule } from '../../state/services.ts';
 import { Button } from '../../widgets/Button.tsx';
 import { TextField } from '../../widgets/Fields.tsx';
-import { Notice } from '../../widgets/Notice.tsx';
-import { ProblemList } from '../ProblemList.tsx';
+import { ProblemArea } from '../../widgets/ProblemArea.tsx';
 import styles from './Creator.module.css';
 import type { SelectedGame } from './selection.ts';
 import { WinConditionEditor } from './WinConditionEditor.tsx';
 
 interface GamePageProps {
     editor: BattleEditor;
-    state: EditorState;
     selected: SelectedGame;
 }
 
 interface PageProps {
     title: string;
-    problems?: readonly Problem[];
     actions?: ReactNode;
     children: ReactNode;
 }
 
-function Page({ title, problems = [], actions, children }: PageProps) {
+function Page({ title, actions, children }: PageProps) {
     return (
         <>
             <header className={styles.header}>
                 <h2>{title}</h2>
                 <div className={styles.buttons}>{actions}</div>
             </header>
-            {problems.length > 0 && (
-                <Notice tone={problems.some(({ severity }) => severity === 'error') ? 'error' : 'warning'}>
-                    <ProblemList problems={problems} />
-                </Notice>
-            )}
             <section className={styles.section}>{children}</section>
         </>
     );
@@ -47,22 +38,20 @@ interface GameSettingsProps extends GamePageProps {
     onDelete(): void;
 }
 
-export function GameSettings({ editor, state, selected, onDuplicate, onDelete }: GameSettingsProps) {
+export function GameSettings({ editor, selected, onDuplicate, onDelete }: GameSettingsProps) {
     const t = useTexts();
     const { entry, index } = selected;
     const { game, key, logic } = entry;
     const SettingsEditor = useGameModule(logic.type)?.ui.SettingsEditor;
-    const problems = state.problems.filter((p) => p.gameIndex === index && p.roundIndex === null);
     return (
         <Page
             title={t('creator.gameUnnamed', { number: index + 1 })}
-            problems={problems}
             actions={
                 <>
                     <Button icon="duplicate" onClick={onDuplicate}>
                         {t('creator.duplicateGame')}
                     </Button>
-                    <Button icon="delete" onClick={onDelete}>
+                    <Button icon="delete" look="wrong" onClick={onDelete}>
                         {t('creator.deleteGame')}
                     </Button>
                 </>
@@ -70,6 +59,7 @@ export function GameSettings({ editor, state, selected, onDuplicate, onDelete }:
         >
             <TextField
                 label={t('creator.name')}
+                name="name"
                 value={game.name}
                 onChange={(name) => editor.updateGame(key, { ...game, name })}
             />
@@ -78,6 +68,7 @@ export function GameSettings({ editor, state, selected, onDuplicate, onDelete }:
                 value={game.winCondition}
                 onChange={(winCondition) => editor.updateGame(key, { ...game, winCondition })}
             />
+            <ProblemArea name="rounds" />
             {SettingsEditor && (
                 <SettingsEditor game={game} onChange={(changed) => editor.updateGame(key, changed)} />
             )}
@@ -105,10 +96,9 @@ interface RoundPageProps extends GamePageProps {
     onDelete(): void;
 }
 
-export function RoundPage({ editor, state, selected, roundKey, onDuplicate, onDelete }: RoundPageProps) {
+export function RoundPage({ editor, selected, roundKey, onDuplicate, onDelete }: RoundPageProps) {
     const t = useTexts();
-    const { entry, index } = selected;
-    const { key: gameKey, logic, game, roundKeys } = entry;
+    const { key: gameKey, logic, game, roundKeys } = selected.entry;
     const RoundEditor = useGameModule(logic.type)?.ui.RoundEditor;
     const roundIndex = roundKeys.indexOf(roundKey);
 
@@ -127,13 +117,12 @@ export function RoundPage({ editor, state, selected, roundKey, onDuplicate, onDe
     return (
         <Page
             title={t('creator.round', { number: roundIndex + 1 })}
-            problems={state.problems.filter((p) => p.gameIndex === index && p.roundIndex === roundIndex)}
             actions={
                 <>
                     <Button icon="duplicate" onClick={onDuplicate}>
                         {t('creator.duplicateRound')}
                     </Button>
-                    <Button icon="delete" onClick={onDelete}>
+                    <Button icon="delete" look="wrong" onClick={onDelete}>
                         {t('creator.deleteRound')}
                     </Button>
                 </>

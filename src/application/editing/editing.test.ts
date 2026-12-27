@@ -130,6 +130,87 @@ describe('BattleEditor', () => {
             ['warning', 'gameUnreachable'],
             ['error', 'assetMissing'],
         ]);
+        expect(editor.store.getState().problems[1]).toMatchObject({
+            roundIndex: 0,
+            field: 'asset:missing.png',
+        });
+
+        editor.updateBattle({ winCondition: { type: 'bestOf', value: 3 } });
+        expect(editor.store.getState().problems[0]).toMatchObject({
+            severity: 'warning',
+            message: { code: 'battleBestOfTooHigh', detail: '3', count: 1 },
+        });
+    });
+});
+
+describe('undo and redo', () => {
+    it('brings back a deleted game with its rounds and files', async () => {
+        const { editor, draft } = createEditor();
+        const game = editor.addGame(logic);
+        editor.addRound(game);
+        await editor.addMedia('image', { type: 'game', key: game }, image('picture'));
+        const before = draft();
+        editor.deleteGame(game);
+        expect(editor.undo()).toEqual({ page: 'settings', gameKey: game });
+        expect(draft()).toBe(before);
+        expect(draft().games[0]?.assets.size).toBe(1);
+        expect(editor.redo()).toEqual({ page: 'games' });
+        expect(draft().games).toEqual([]);
+        expect(editor.redo()).toBeNull();
+    });
+
+    it('combines typing until the field is left', () => {
+        const { editor, draft } = createEditor();
+        editor.updateBattle({ name: 'A' });
+        editor.updateBattle({ name: 'AB' });
+        editor.endStep();
+        editor.updateBattle({ name: 'ABC' });
+        expect(editor.undo()).toEqual({ page: 'general' });
+        expect(draft().battle.name).toBe('AB');
+        editor.undo();
+        expect(draft().battle.name).toBe('Battle');
+        expect(editor.store.getState()).toMatchObject({ canUndo: false, canRedo: true });
+        editor.updateBattle({ name: 'Other' });
+        expect(editor.store.getState().canRedo).toBe(false);
+    });
+
+    it('knows where something was changed', () => {
+        const { editor, draft } = createEditor();
+        const gameKey = editor.addGame(logic);
+        const [first, second] = [editor.addRound(gameKey), editor.addRound(gameKey)];
+        const game = () => draft().games[0]?.game as Game;
+
+        editor.updateRound(gameKey, first, { ...game().rounds[0], shortName: 'New' });
+        expect(editor.undo()).toEqual({ page: 'round', gameKey, roundKey: first });
+        editor.deleteRound(gameKey, second);
+        expect(editor.undo()).toEqual({ page: 'round', gameKey, roundKey: second });
+        editor.moveRound(gameKey, 0, 1);
+        expect(editor.undo()).toEqual({ page: 'rounds', gameKey });
+        editor.updateGame(gameKey, { ...game(), name: 'New' });
+        expect(editor.undo()).toEqual({ page: 'settings', gameKey });
+        editor.updateGame(gameKey, { ...game(), defaults: { answerType: { type: 'input' } } } as Game);
+        expect(editor.undo()).toEqual({ page: 'defaults', gameKey });
+    });
+
+    it('treats importing and using a file as one step', async () => {
+        const { editor, draft } = createEditor(false);
+        editor.updateBattle({ name: 'Typed' });
+        await editor.addMedia('image', { type: 'battle' }, image('picture'));
+        editor.updateBattle({ assets: { logo: 'image.png' } });
+        editor.undo();
+        expect(draft().battle).toMatchObject({ name: 'Typed', assets: {} });
+        editor.undo();
+        expect(editor.store.getState()).toMatchObject({ canUndo: false, hasUnsavedChanges: false });
+    });
+
+    it('recognizes the saved state', async () => {
+        const { editor, save } = createEditor();
+        editor.updateBattle({ name: 'Saved' });
+        await save();
+        editor.updateBattle({ name: 'Changed' });
+        expect(editor.store.getState().hasUnsavedChanges).toBe(true);
+        editor.undo();
+        expect(editor.store.getState().hasUnsavedChanges).toBe(false);
     });
 });
 

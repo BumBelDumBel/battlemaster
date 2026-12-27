@@ -1,0 +1,24 @@
+.settings {
+    inset: 3.6rem var(--bm-space-l) auto auto;
+    width: min(26rem, calc(100vw - 2rem));
+    margin: 0;
+    padding: var(--bm-space-l);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface);
+    box-shadow: var(--bm-shadow-popup);
+    color: var(--bm-color-text);
+}
+
+.title {
+    margin-bottom: var(--bm-space-m);
+    font-size: 1.5rem;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--bm-space-m);
+    min-height: 2.4rem;
+}

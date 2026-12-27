@@ -108,3 +108,78 @@ test('unsaved changes are not lost by accident', async ({ openApp }) => {
     await button(page, 'Save').click();
     expect((await download).suggestedFilename()).toBe('Draft.battle');
 });
+
+test('problems are shown at their fields and in the list of errors', async ({ openApp }) => {
+    const page = await openApp('Ada');
+    await createBattle(page, 'Problems');
+    await button(page, 'Overview').click();
+    await expect(page.getByText('The battle has no games.')).toBeVisible();
+
+    await button(page, 'Add game').click();
+    await button(page, 'Simple question-answer').click();
+    const name = page.getByLabel('Name', { exact: true });
+    const nameMissing = page.getByText('The game has no name.');
+    await expect(nameMissing).toBeHidden();
+    await name.focus();
+    await name.blur();
+    await expect(nameMissing).toBeVisible();
+    await name.fill('Named');
+    await expect(nameMissing).toBeHidden();
+
+    await button(page, 'Add round').click();
+    await page.getByLabel('Text', { exact: true }).fill('Who?');
+    await expect(page.getByText('There is no answer.')).toBeHidden();
+
+    await button(page, 'General settings').click();
+    await page.getByLabel('Win condition').selectOption({ label: 'Best of' });
+    await expect(page.getByText('Best of 3 is set, but there is only 1 game.')).toBeVisible();
+
+    await button(page, 'Errors').click();
+    await expect(page.getByRole('row')).toHaveCount(3);
+    await button(page, 'Show Game 1, round 1: There is no answer.').click();
+    const answer = page.getByLabel('Answer', { exact: true });
+    await expect(answer).toBeFocused();
+    await expect(answer).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByText('There is no answer.')).toBeVisible();
+});
+
+test('changes can be undone, also after deleting without a warning', async ({ openApp }) => {
+    const page = await openApp('Ada');
+    await createBattle(page, 'Undo');
+    await button(page, 'Add game').click();
+    await button(page, 'Simple question-answer').click();
+    const text = page.getByLabel('Text', { exact: true });
+    for (const question of ['First', 'Second', 'Third']) {
+        await button(page, 'Add round').click();
+        await text.fill(question);
+    }
+    const rounds = page.getByRole('list', { name: 'Rounds' }).getByRole('listitem');
+
+    await button(page, 'Delete round').click();
+    await page.getByLabel('Do not warn me anymore this session').check();
+    await button(page, 'Delete').click();
+    await expect(rounds).toHaveText([/First/, /Second/]);
+    await button(page, 'Delete round').click();
+    await expect(rounds).toHaveText([/First/]);
+    await page.keyboard.press('Control+z');
+    await page.keyboard.press('Control+z');
+    await expect(rounds).toHaveText([/First/, /Second/, /Third/]);
+    await expect(text).toHaveValue('Third');
+
+    // Typing is a single step, and the field can be used right away afterwards.
+    await text.press('End');
+    await text.pressSequentially(' question');
+    await page.keyboard.press('Control+z');
+    await expect(text).toHaveValue('Third');
+    await expect(text).toBeFocused();
+    await page.keyboard.press('Control+Shift+z');
+    await expect(text).toHaveValue('Third question');
+
+    // Games still ask.
+    await page.getByRole('navigation').getByRole('button', { name: 'Settings', exact: true }).click();
+    await button(page, 'Delete game').click();
+    await button(page, 'Delete').click();
+    await expect(button(page, 'Game 1')).toBeHidden();
+    await button(page, 'Undo (Ctrl+Z)').click();
+    await expect(rounds).toHaveCount(3);
+});

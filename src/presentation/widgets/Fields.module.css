@@ -97,6 +97,41 @@ select.input[data-short] option {
     font-size: 0.9rem;
 }
 
+.problem {
+    display: grid;
+    gap: var(--bm-space-xs);
+    color: var(--bm-color-accent);
+    font-size: 0.9rem;
+}
+
+.problem[data-severity='error'] {
+    color: var(--bm-color-wrong);
+}
+
+.field[data-invalid='error'] .input {
+    border-color: var(--bm-color-wrong);
+}
+
+.field[data-invalid='warning'] .input {
+    border-color: var(--bm-color-accent);
+}
+
+/* Something that is more than one input, and has its own borders. */
+.area {
+    display: grid;
+    gap: var(--bm-space-m);
+    outline: 0;
+}
+
+.area[data-invalid] {
+    padding-left: var(--bm-space-m);
+    border-left: 0.3rem solid var(--bm-color-accent);
+}
+
+.area[data-invalid='error'] {
+    border-color: var(--bm-color-wrong);
+}
+
 .checkbox {
     display: flex;
     align-items: center;

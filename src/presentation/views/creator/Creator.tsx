@@ -1,47 +1,109 @@
-import { useCallback, useEffect, useEffectEvent, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import type { BattleEditor, SaveOutcome } from '@/application/editing/BattleEditor.ts';
 import type { Problem } from '@/application/battle/findProblems.ts';
 import { useGameText, useTexts } from '../../i18n/texts.ts';
+import type { ChangedPlace } from '@/application/editing/findChangedPlace.ts';
+import { FieldProblemsContext, type FieldProblems } from '../../state/fieldProblems.ts';
 import { useServices } from '../../state/services.ts';
-import { Button } from '../../widgets/Button.tsx';
+import { Button, IconButton } from '../../widgets/Button.tsx';
 import { Icon } from '../../widgets/Icon.tsx';
 import { Notice } from '../../widgets/Notice.tsx';
-import { ConfirmDialog, Popup } from '../../widgets/Popup.tsx';
+import { Popup } from '../../widgets/Popup.tsx';
+import { ProblemMessages } from '../../widgets/ProblemArea.tsx';
 import { SortableList } from '../../widgets/SortableList.tsx';
 import { TopBar } from '../../widgets/TopBar.tsx';
+import { Errors, Overview } from './BattlePages.tsx';
 import styles from './Creator.module.css';
+import { DeleteDialog } from './DeleteDialog.tsx';
 import { GameDefaults, GameSettings, RoundPage } from './GamePages.tsx';
 import { GeneralSettings } from './GeneralSettings.tsx';
+import { focusField, pageId, placeOf } from './problemPlaces.ts';
 import { findSelectedGame, type SelectedGame, type Selection } from './selection.ts';
+import { useFieldProblemsOf } from './useFieldProblemsOf.ts';
+
+const BATTLE_PAGES = [
+    { page: 'general', icon: 'settings' },
+    { page: 'overview', icon: 'text' },
+    { page: 'errors', icon: 'warning' },
+] as const;
 
 interface CreatorProps {
     editor: BattleEditor;
     onLeave(): void;
 }
 
-type Dialog =
-    { type: 'leave' } | { type: 'addGame' } | { type: 'delete'; text: string; title: string; run(): void };
+interface Deletion {
+    of: 'game' | 'round';
+    title: string;
+    text: string;
+    run(): void;
+}
+
+type Dialog = { type: 'leave' } | { type: 'addGame' } | ({ type: 'delete' } & Deletion);
 
 export function Creator({ editor, onLeave }: CreatorProps) {
     const t = useTexts();
     const gameText = useGameText();
     const { games: modules } = useServices();
     const state = useStore(editor.store);
-    const { draft, hasUnsavedChanges, isSaving, problems } = state;
+    const { draft, hasUnsavedChanges, isSaving, problems, canUndo, canRedo } = state;
 
-    const [selection, setSelection] = useState<Selection>({ page: 'general' });
+    const [chosen, setChosen] = useState<Selection>({ page: 'general' });
+    // The chosen game might have disappeared, e.g. by undoing that it was added.
+    const selected = findSelectedGame(draft, chosen);
+    const selection: Selection = 'gameKey' in chosen && !selected ? { page: 'general' } : chosen;
+
+    // A new battle has no saved state yet.
+    const [isNew] = useState(hasUnsavedChanges);
+    const { fieldsOf, rememberPage } = useFieldProblemsOf(draft, problems, isNew);
+    const setSelection = (next: Selection) => {
+        if (pageId(next) !== pageId(selection)) rememberPage(selection);
+        setChosen(next);
+    };
+
+    const main = useRef<HTMLElement>(null);
+    /** An object, so that the same field can be focused again. */
+    const [fieldToFocus, setFieldToFocus] = useState<{ name: string } | null>(null);
+    useEffect(() => {
+        if (main.current && fieldToFocus) focusField(main.current, fieldToFocus.name);
+    }, [fieldToFocus]);
+
+    const [silenced, setSilenced] = useState<readonly Deletion['of'][]>([]);
     const [dialog, setDialog] = useState<Dialog | null>(null);
     const [lastSave, setLastSave] = useState<SaveOutcome | null>(null);
-    const selected = findSelectedGame(draft, selection);
 
     const save = useCallback(async () => {
         const outcome = await editor.save();
         setLastSave(outcome);
         return outcome;
     }, [editor]);
-    useSaveShortcut(() => void save());
+    /** Editors remember what is being typed, so they have to start again after undoing something. */
+    const [revision, setRevision] = useState(0);
+    const showChange = (place: ChangedPlace | null) => {
+        if (!place) return;
+        const next = pageOf(place, selection);
+        const focused = document.activeElement?.closest<HTMLElement>('[data-field]')?.dataset.field;
+        if (focused !== undefined && pageId(next) === pageId(selection)) setFieldToFocus({ name: focused });
+        setSelection(next);
+        setRevision((current) => current + 1);
+    };
+    const undo = () => showChange(editor.undo());
+    const redo = () => showChange(editor.redo());
+    useShortcuts({ save: () => void save(), undo, redo });
     useCloseWarning(hasUnsavedChanges);
+
+    const showProblem = (problem: Problem) => {
+        const place = placeOf(problem, draft);
+        rememberPage(place);
+        setSelection(place);
+        setFieldToFocus({ name: problem.field });
+    };
+
+    const requestDeletion = (deletion: Deletion) => {
+        if (silenced.includes(deletion.of)) deletion.run();
+        else setDialog({ type: 'delete', ...deletion });
+    };
 
     const nameOfGame = (index: number) => {
         const name = draft.games[index]?.game.name.trim();
@@ -71,6 +133,8 @@ export function Creator({ editor, onLeave }: CreatorProps) {
                           ? t('creator.unsaved')
                           : t('creator.saved')}
                 </span>
+                <IconButton icon="undo" label={t('creator.undo')} disabled={!canUndo} onClick={undo} />
+                <IconButton icon="redo" label={t('creator.redo')} disabled={!canRedo} onClick={redo} />
                 <Button
                     look="primary"
                     title={t('creator.saveShortcut')}
@@ -86,12 +150,13 @@ export function Creator({ editor, onLeave }: CreatorProps) {
                     <button
                         type="button"
                         className={styles.tab}
-                        aria-label={t('creator.general')}
+                        aria-label={t('creator.generalSettings')}
                         aria-current={!selected || undefined}
-                        title={t('creator.general')}
+                        title={t('creator.generalSettings')}
                         onClick={() => setSelection({ page: 'general' })}
                     >
                         <Icon name="settings" />
+                        <ProblemBadge problems={problems.filter((p) => !('gameKey' in placeOf(p, draft)))} />
                     </button>
                     <hr className={styles.divider} />
                     <SortableList
@@ -126,28 +191,69 @@ export function Creator({ editor, onLeave }: CreatorProps) {
                         selected={selected}
                         selection={selection}
                         problems={problems.filter((p) => p.gameIndex === selected.index)}
+                        fields={fieldsOf({ page: 'settings', gameKey: selected.entry.key })}
                         title={nameOfGame(selected.index)}
                         onSelect={setSelection}
                     />
                 ) : (
-                    <div className={styles.rounds} />
+                    <nav className={styles.rounds} aria-label={t('creator.generalSettings')}>
+                        <h2 className={styles.gameTitle}>{t('creator.generalSettings')}</h2>
+                        {BATTLE_PAGES.map(({ page, icon }) => (
+                            <button
+                                key={page}
+                                type="button"
+                                className={styles.tab}
+                                aria-current={selection.page === page || undefined}
+                                onClick={() => setSelection({ page })}
+                            >
+                                <Icon name={icon} />
+                                <span className={styles.tabName}>{t(`creator.${page}`)}</span>
+                                <ProblemBadge
+                                    problems={
+                                        page === 'errors'
+                                            ? problems
+                                            : problems.filter((p) => placeOf(p, draft).page === page)
+                                    }
+                                />
+                            </button>
+                        ))}
+                    </nav>
                 )}
 
-                <main className={styles.editor}>
+                {/* Leaving a field, choosing something or clicking a button ends what counts as one step. */}
+                <main
+                    ref={main}
+                    className={styles.editor}
+                    onBlur={() => editor.endStep()}
+                    onClick={() => editor.endStep()}
+                    onChange={({ target }) => {
+                        if (isChoice(target)) editor.endStep();
+                    }}
+                >
                     {lastSave === 'failed' && <Notice tone="error">{t('creator.saveFailed')}</Notice>}
-                    {selected ? (
-                        <GamePage
-                            editor={editor}
-                            state={state}
-                            selected={selected}
-                            selection={selection}
-                            title={nameOfGame(selected.index)}
-                            onSelect={setSelection}
-                            onDelete={(title, text, run) => setDialog({ type: 'delete', title, text, run })}
-                        />
-                    ) : (
-                        <GeneralSettings editor={editor} state={state} />
-                    )}
+                    <FieldProblemsContext value={fieldsOf(selection)}>
+                        {selected ? (
+                            <GamePage
+                                key={revision}
+                                editor={editor}
+                                selected={selected}
+                                selection={selection}
+                                title={nameOfGame(selected.index)}
+                                onSelect={setSelection}
+                                onDelete={requestDeletion}
+                            />
+                        ) : selection.page === 'overview' ? (
+                            <Overview
+                                state={state}
+                                nameOfGame={nameOfGame}
+                                onOpen={(gameKey) => setSelection({ page: 'settings', gameKey })}
+                            />
+                        ) : selection.page === 'errors' ? (
+                            <Errors problems={problems} onOpen={showProblem} />
+                        ) : (
+                            <GeneralSettings key={revision} editor={editor} state={state} />
+                        )}
+                    </FieldProblemsContext>
                 </main>
             </div>
 
@@ -174,11 +280,11 @@ export function Creator({ editor, onLeave }: CreatorProps) {
                 </Popup>
             )}
             {dialog?.type === 'delete' && (
-                <ConfirmDialog
+                <DeleteDialog
                     title={dialog.title}
                     text={dialog.text}
-                    confirmLabel={t('common.delete')}
-                    onConfirm={() => {
+                    onConfirm={(askAgain) => {
+                        if (!askAgain) setSilenced([...silenced, dialog.of]);
                         dialog.run();
                         setDialog(null);
                     }}
@@ -215,11 +321,47 @@ export function Creator({ editor, onLeave }: CreatorProps) {
     );
 }
 
-function useSaveShortcut(save: () => void) {
+/** Fields that are changed as a whole, and not by typing. */
+function isChoice(target: EventTarget): boolean {
+    return (
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLInputElement && target.type === 'checkbox')
+    );
+}
+
+/** What to show after something was changed there. Stays on the current page if the change is visible. */
+function pageOf(place: ChangedPlace, current: Selection): Selection {
+    switch (place.page) {
+        case 'games':
+            return current;
+        case 'rounds':
+            return 'gameKey' in current && current.gameKey === place.gameKey
+                ? current
+                : { page: 'settings', gameKey: place.gameKey };
+        case 'general':
+            return { page: 'general' };
+        case 'settings':
+        case 'defaults':
+            return { page: place.page, gameKey: place.gameKey };
+        case 'round':
+            return { page: 'round', gameKey: place.gameKey, roundKey: place.roundKey };
+    }
+}
+
+function useShortcuts({ save, undo, redo }: Record<'save' | 'undo' | 'redo', () => void>) {
     const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-        if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return;
-        event.preventDefault();
-        if (!event.repeat) save();
+        if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+        const key = event.key.toLowerCase();
+        if (key === 's') {
+            event.preventDefault();
+            if (!event.repeat) save();
+        } else if (key === 'z' || key === 'y') {
+            // Otherwise, the browser would undo typing on its own.
+            event.preventDefault();
+            if (document.querySelector('dialog[open], :popover-open')) return;
+            if (key === 'y' || event.shiftKey) redo();
+            else undo();
+        }
     });
     useEffect(() => {
         const listener = (event: KeyboardEvent) => onKeyDown(event);
@@ -254,15 +396,18 @@ interface GameColumnProps {
     selected: SelectedGame;
     selection: Selection;
     problems: readonly Problem[];
+    /** The problems of the settings page, as those of the list of rounds are part of it. */
+    fields: FieldProblems;
     title: string;
     onSelect(selection: Selection): void;
 }
 
 /** The middle column: settings, defaults and rounds of the current game. */
-function GameColumn({ editor, selected, selection, problems, title, onSelect }: GameColumnProps) {
+function GameColumn({ editor, selected, selection, problems, fields, title, onSelect }: GameColumnProps) {
     const t = useTexts();
     const { key: gameKey, logic, game, roundKeys } = selected.entry;
     const rounds = logic.getRounds(game);
+    const roundsProblem = fields.find('rounds');
     const labelOf = (index: number) => logic.roundLabel(rounds[index]);
     return (
         <nav className={styles.rounds} aria-label={title}>
@@ -309,6 +454,7 @@ function GameColumn({ editor, selected, selection, problems, title, onSelect }: 
                 >
                     {t('creator.addRound')}
                 </Button>
+                {roundsProblem && <ProblemMessages problem={roundsProblem} />}
                 <Button
                     icon="shuffle"
                     disabled={rounds.length < 2}
@@ -321,16 +467,15 @@ function GameColumn({ editor, selected, selection, problems, title, onSelect }: 
     );
 }
 
-interface GamePageProps extends Omit<GameColumnProps, 'problems'> {
-    state: ReturnType<BattleEditor['store']['getState']>;
-    onDelete(title: string, text: string, run: () => void): void;
+interface GamePageProps extends Omit<GameColumnProps, 'problems' | 'fields'> {
+    onDelete(deletion: Deletion): void;
 }
 
 /** The right side for everything that belongs to a game. */
-function GamePage({ editor, state, selected, selection, title, onSelect, onDelete }: GamePageProps) {
+function GamePage({ editor, selected, selection, title, onSelect, onDelete }: GamePageProps) {
     const t = useTexts();
     const { key: gameKey, roundKeys, logic, game } = selected.entry;
-    const common = { editor, state, selected };
+    const common = { editor, selected };
 
     if (selection.page === 'defaults') return <GameDefaults {...common} />;
 
@@ -346,12 +491,13 @@ function GamePage({ editor, state, selected, selection, title, onSelect, onDelet
                     onSelect({ page: 'round', gameKey, roundKey: editor.duplicateRound(gameKey, roundKey) })
                 }
                 onDelete={() =>
-                    onDelete(
-                        t('creator.deleteRoundQuestion'),
-                        t('creator.deleteRoundText', {
+                    onDelete({
+                        of: 'round',
+                        title: t('creator.deleteRoundQuestion'),
+                        text: t('creator.deleteRoundText', {
                             name: label || t('creator.round', { number: index + 1 }),
                         }),
-                        () => {
+                        run: () => {
                             const neighbor = roundKeys[index + 1] ?? roundKeys[index - 1];
                             onSelect(
                                 neighbor === undefined
@@ -360,7 +506,7 @@ function GamePage({ editor, state, selected, selection, title, onSelect, onDelet
                             );
                             editor.deleteRound(gameKey, roundKey);
                         },
-                    )
+                    })
                 }
             />
         );
@@ -371,14 +517,15 @@ function GamePage({ editor, state, selected, selection, title, onSelect, onDelet
             {...common}
             onDuplicate={() => onSelect({ page: 'settings', gameKey: editor.duplicateGame(gameKey) })}
             onDelete={() =>
-                onDelete(
-                    t('creator.deleteGameQuestion'),
-                    t('creator.deleteGameText', { name: title }),
-                    () => {
+                onDelete({
+                    of: 'game',
+                    title: t('creator.deleteGameQuestion'),
+                    text: t('creator.deleteGameText', { name: title }),
+                    run: () => {
                         editor.deleteGame(gameKey);
                         onSelect({ page: 'general' });
                     },
-                )
+                })
             }
         />
     );

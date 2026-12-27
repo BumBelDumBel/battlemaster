@@ -60,7 +60,10 @@ interface ConfirmDialogProps {
     title: string;
     text: string;
     confirmLabel: string;
+    confirmLook?: 'primary' | 'wrong';
     cancelLabel?: string;
+    /** Shown below the text. */
+    children?: ReactNode;
     onConfirm(): void;
     onCancel(): void;
 }
@@ -69,7 +72,9 @@ export function ConfirmDialog({
     title,
     text,
     confirmLabel,
+    confirmLook = 'primary',
     cancelLabel,
+    children,
     onConfirm,
     onCancel,
 }: ConfirmDialogProps) {
@@ -82,13 +87,14 @@ export function ConfirmDialog({
             actions={
                 <>
                     <Button onClick={onCancel}>{cancelLabel ?? t('common.cancel')}</Button>
-                    <Button type="submit" look="primary">
+                    <Button type="submit" look={confirmLook}>
                         {confirmLabel}
                     </Button>
                 </>
             }
         >
             <p>{text}</p>
+            {children}
         </Popup>
     );
 }

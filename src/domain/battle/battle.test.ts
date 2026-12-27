@@ -14,7 +14,7 @@ import {
     type BattleRules,
 } from './battle.ts';
 import { createJoinCode, readJoinCode } from './joinCode.ts';
-import { isDecided, isUnreachable, type WinCondition } from './winCondition.ts';
+import { isDecided, isMoreThanExists, isUnreachable, type WinCondition } from './winCondition.ts';
 
 const playAll: WinCondition = { type: 'playAll' };
 const ones = (count: number) => Array.from({ length: count }, () => 1);
@@ -83,6 +83,8 @@ describe('win conditions', () => {
         expect(isUnreachable({ type: 'firstToReach', value: 4 }, ones(3))).toBe(true);
         expect(isUnreachable({ type: 'firstToReach', value: 6 }, [1, 2, 3])).toBe(false);
         expect(isUnreachable({ type: 'bestOf', value: 4 }, ones(3))).toBe(false);
+        expect(isMoreThanExists({ type: 'bestOf', value: 4 }, 3)).toBe(true);
+        expect(isMoreThanExists({ type: 'bestOf', value: 3 }, 3)).toBe(false);
     });
 });
 

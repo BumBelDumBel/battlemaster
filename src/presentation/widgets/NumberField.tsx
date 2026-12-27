@@ -15,11 +15,15 @@ import styles from './Fields.module.css';
 interface NumberFieldProps {
     label: string;
     hint?: string;
+    /** In an editor, the field shows the problems with this name. */
+    name?: string | undefined;
     /** Null if there is no finished number in the field. */
     value: number | null;
     onChange(value: number | null): void;
     /** Numbers that are refused are not passed on, and are replaced when leaving the field. */
     accepts?(value: number | null): boolean;
+    /** Shown while a refused number is in the field. */
+    refusedText?: string;
     disabled?: boolean;
     placeholder?: string;
 }
@@ -28,9 +32,11 @@ interface NumberFieldProps {
 export function NumberField({
     label,
     hint,
+    name,
     value,
     onChange,
     accepts = () => true,
+    refusedText,
     disabled,
     placeholder,
 }: NumberFieldProps) {
@@ -105,8 +111,13 @@ export function NumberField({
     };
 
     return (
-        <Field label={label} hint={showCommaHint ? t('numberField.useDot') : hint}>
-            {({ id, describedBy }) => (
+        <Field
+            label={label}
+            hint={hint}
+            error={showCommaHint ? t('numberField.useDot') : accepts(parseNumber(text)) ? null : refusedText}
+            name={name}
+        >
+            {({ id, describedBy, invalid }) => (
                 <input
                     ref={input}
                     id={id}
@@ -118,6 +129,7 @@ export function NumberField({
                     disabled={disabled}
                     placeholder={placeholder}
                     aria-describedby={describedBy}
+                    aria-invalid={invalid}
                     onChange={change}
                     onPaste={paste}
                     onKeyDown={skipSpaces}
@@ -130,16 +142,20 @@ export function NumberField({
 
 interface IntegerFieldProps {
     label: string;
+    name?: string;
     value: number;
     min: number;
     onChange(value: number): void;
 }
 
 /** For whole numbers that must always have a value. */
-export function IntegerField({ label, value, min, onChange }: IntegerFieldProps) {
+export function IntegerField({ label, name, value, min, onChange }: IntegerFieldProps) {
+    const t = useTexts();
     return (
         <NumberField
             label={label}
+            name={name}
+            refusedText={t('numberField.wholeNumber', { min: formatNumber(min) })}
             value={value}
             accepts={(number) => number !== null && Number.isInteger(number) && number >= min}
             onChange={(number) => {
