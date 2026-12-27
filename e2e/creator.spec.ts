@@ -183,3 +183,41 @@ test('changes can be undone, also after deleting without a warning', async ({ op
     await button(page, 'Undo (Ctrl+Z)').click();
     await expect(rounds).toHaveCount(3);
 });
+
+test('rounds can be turned into tiebreakers', async ({ openApp }) => {
+    const page = await openApp('Ada');
+    await createBattle(page, 'Ties');
+    await button(page, 'Add game').click();
+    await button(page, 'Simple question-answer').click();
+    for (const question of ['First', 'Second', 'Third']) {
+        await button(page, 'Add round').click();
+        await page.getByLabel('Text', { exact: true }).fill(question);
+    }
+    const itemsOf = (name: string) => page.getByRole('list', { name, exact: true }).getByRole('listitem');
+    const rounds = itemsOf('Rounds');
+    const tiebreakers = itemsOf('Tiebreakers');
+
+    await page.getByRole('checkbox', { name: 'Tiebreaker' }).check();
+    await expect(tiebreakers).toHaveText([/T1.*Third/]);
+    await expect(page.getByRole('heading', { name: 'Tiebreaker 1', exact: true })).toBeVisible();
+    await page.keyboard.press('Control+z');
+    await expect(tiebreakers).toHaveCount(0);
+
+    // Into the empty section, and then in front of what is already there.
+    await rounds.nth(0).dragTo(page.getByText('Drag rounds here that are only played if there is a tie.'));
+    await expect(tiebreakers).toHaveText([/First/]);
+    await rounds.nth(1).dragTo(tiebreakers.nth(0), { targetPosition: { x: 20, y: 3 } });
+    await expect(tiebreakers).toHaveText([/Third/, /First/]);
+    await expect(rounds).toHaveText([/Second/]);
+
+    const third = page.getByRole('button', { name: /: Third$/ });
+    await third.press('Alt+ArrowUp');
+    await expect(rounds).toHaveText([/Second/, /Third/]);
+    await expect(third).toBeFocused();
+    await page.keyboard.press('Alt+ArrowDown');
+    await expect(tiebreakers).toHaveText([/Third/, /First/]);
+
+    await button(page, 'General settings').click();
+    await button(page, 'Overview').click();
+    await expect(page.getByRole('cell', { name: '1 + 2 tiebreakers' })).toBeVisible();
+});

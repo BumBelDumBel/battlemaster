@@ -1,4 +1,4 @@
-import { moveOn, type Battle, type BattleRules } from '@/domain/battle/battle.ts';
+import { moveOn, nextStep, type Battle, type BattleRules } from '@/domain/battle/battle.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
 import { PROGRESS_FORMAT_VERSION, type Progress } from '@/domain/files/progressFile.ts';
 
@@ -117,6 +117,8 @@ export function fromProgress(progress: Progress, rules: BattleRules): Battle {
         roundFinished: currentGame.moveOnPending ?? false,
         roundPoints: withAllPlayers(currentGame.roundPoints),
     };
+    // The host still has the choice whether to play it.
+    if (nextStep(running, rules) === 'startTiebreaker') return running;
     const continued = moveOn(running, rules);
     // Coming back into a round starts with the announcement of the game, like the battle loop itself.
     return continued.phase === 'round' && !continued.roundFinished

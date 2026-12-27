@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import type { BattleEditor, SaveOutcome } from '@/application/editing/BattleEditor.ts';
+import { regularRoundCount } from '@/application/battle/loadBattle.ts';
 import type { Problem } from '@/application/battle/findProblems.ts';
 import { useGameText, useTexts } from '../../i18n/texts.ts';
 import type { ChangedPlace } from '@/application/editing/findChangedPlace.ts';
@@ -11,12 +12,12 @@ import { Icon } from '../../widgets/Icon.tsx';
 import { Notice } from '../../widgets/Notice.tsx';
 import { Popup } from '../../widgets/Popup.tsx';
 import { ProblemMessages } from '../../widgets/ProblemArea.tsx';
-import { SortableList } from '../../widgets/SortableList.tsx';
+import { SortableList, SortableSections, type Position } from '../../widgets/SortableList.tsx';
 import { TopBar } from '../../widgets/TopBar.tsx';
 import { Errors, Overview } from './BattlePages.tsx';
 import styles from './Creator.module.css';
 import { DeleteDialog } from './DeleteDialog.tsx';
-import { GameDefaults, GameSettings, RoundPage } from './GamePages.tsx';
+import { GameDefaults, GameSettings, RoundPage, roundTitle } from './GamePages.tsx';
 import { GeneralSettings } from './GeneralSettings.tsx';
 import { focusField, pageId, placeOf } from './problemPlaces.ts';
 import { findSelectedGame, type SelectedGame, type Selection } from './selection.ts';
@@ -408,7 +409,10 @@ function GameColumn({ editor, selected, selection, problems, fields, title, onSe
     const { key: gameKey, logic, game, roundKeys } = selected.entry;
     const rounds = logic.getRounds(game);
     const roundsProblem = fields.find('rounds');
-    const labelOf = (index: number) => logic.roundLabel(rounds[index]);
+    const regularCount = regularRoundCount(selected.entry);
+    const isTiebreaker = ({ section }: Position) => section === 1;
+    const indexOf = (position: Position) => position.index + (isTiebreaker(position) ? regularCount : 0);
+    const labelOf = (position: Position) => logic.roundLabel(rounds[indexOf(position)]);
     return (
         <nav className={styles.rounds} aria-label={title}>
             <h2 className={styles.gameTitle}>{title}</h2>
@@ -425,44 +429,81 @@ function GameColumn({ editor, selected, selection, problems, fields, title, onSe
                 </button>
             ))}
             <hr className={styles.divider} />
-            <SortableList
-                label={t('creator.rounds')}
-                items={roundKeys}
+            <SortableSections
+                sections={[
+                    {
+                        label: t('creator.rounds'),
+                        items: roundKeys.slice(0, regularCount),
+                        emptyHint: game.tiebreakerCount > 0 ? t('creator.roundsEmpty') : undefined,
+                        footer: (
+                            <div className={styles.listActions}>
+                                <Button
+                                    icon="plus"
+                                    onClick={() =>
+                                        onSelect({
+                                            page: 'round',
+                                            gameKey,
+                                            roundKey: editor.addRound(gameKey),
+                                        })
+                                    }
+                                >
+                                    {t('creator.addRound')}
+                                </Button>
+                                {roundsProblem && <ProblemMessages problem={roundsProblem} />}
+                                <Button
+                                    icon="shuffle"
+                                    disabled={regularCount < 2}
+                                    onClick={() => editor.shuffleRounds(gameKey)}
+                                >
+                                    {t('creator.shuffle')}
+                                </Button>
+                            </div>
+                        ),
+                    },
+                    {
+                        label: t('creator.tiebreakers'),
+                        items: roundKeys.slice(regularCount),
+                        header: (
+                            <>
+                                <hr className={styles.divider} />
+                                <h3 className={styles.listTitle}>{t('creator.tiebreakers')}</h3>
+                            </>
+                        ),
+                        emptyHint: t('creator.tiebreakersEmpty'),
+                    },
+                ]}
                 keyOf={(key) => key}
                 selectedKey={selection.page === 'round' ? selection.roundKey : null}
                 hint={t('creator.dragHint')}
-                nameOf={(_, index) =>
-                    `${t('creator.round', { number: index + 1 })}: ${labelOf(index) || t('creator.emptyRound')}`
-                }
+                nameOf={(_, position) => {
+                    const values = { number: position.index + 1 };
+                    const number = isTiebreaker(position)
+                        ? t('creator.tiebreaker', values)
+                        : t('creator.round', values);
+                    return `${number}: ${labelOf(position) || t('creator.emptyRound')}`;
+                }}
                 onSelect={(roundKey) => onSelect({ page: 'round', gameKey, roundKey })}
-                onMove={(from, to) => editor.moveRound(gameKey, from, to)}
+                onMove={(from, to) => {
+                    const roundKey = roundKeys[indexOf(from)];
+                    if (roundKey !== undefined) {
+                        editor.moveRound(gameKey, roundKey, isTiebreaker(to), to.index);
+                    }
+                }}
             >
-                {(_, index) => (
+                {(_, position) => (
                     <>
-                        <span className={styles.roundNumber}>{index + 1}</span>
-                        <span className={styles.roundName} data-empty={!labelOf(index) || undefined}>
-                            {labelOf(index) || t('creator.emptyRound')}
+                        <span className={styles.roundNumber}>
+                            {isTiebreaker(position)
+                                ? t('creator.tiebreakerShort', { number: position.index + 1 })
+                                : position.index + 1}
                         </span>
-                        <ProblemBadge problems={problems.filter((p) => p.roundIndex === index)} />
+                        <span className={styles.roundName} data-empty={!labelOf(position) || undefined}>
+                            {labelOf(position) || t('creator.emptyRound')}
+                        </span>
+                        <ProblemBadge problems={problems.filter((p) => p.roundIndex === indexOf(position))} />
                     </>
                 )}
-            </SortableList>
-            <div className={styles.listActions}>
-                <Button
-                    icon="plus"
-                    onClick={() => onSelect({ page: 'round', gameKey, roundKey: editor.addRound(gameKey) })}
-                >
-                    {t('creator.addRound')}
-                </Button>
-                {roundsProblem && <ProblemMessages problem={roundsProblem} />}
-                <Button
-                    icon="shuffle"
-                    disabled={rounds.length < 2}
-                    onClick={() => editor.shuffleRounds(gameKey)}
-                >
-                    {t('creator.shuffle')}
-                </Button>
-            </div>
+            </SortableSections>
         </nav>
     );
 }
@@ -495,7 +536,7 @@ function GamePage({ editor, selected, selection, title, onSelect, onDelete }: Ga
                         of: 'round',
                         title: t('creator.deleteRoundQuestion'),
                         text: t('creator.deleteRoundText', {
-                            name: label || t('creator.round', { number: index + 1 }),
+                            name: label || roundTitle(t, selected.entry, index),
                         }),
                         run: () => {
                             const neighbor = roundKeys[index + 1] ?? roundKeys[index - 1];

@@ -42,7 +42,7 @@ beforeEach(() => {
     backups = new MemoryBackups();
 });
 
-async function battleFile(games: Round[][], id = 'battle-id'): Promise<Blob> {
+async function battleFile(games: Round[][], id = 'battle-id', tiebreakerCount = 0): Promise<Blob> {
     const draft = emptyDraft(id, 'Test battle');
     return jsonArchiveFormat.pack(
         filesOf(
@@ -50,7 +50,7 @@ async function battleFile(games: Round[][], id = 'battle-id'): Promise<Blob> {
                 ...draft,
                 battle: { ...draft.battle, playersMax: 3 },
                 games: games.map((rounds, index) => {
-                    const game: Game = { ...logic.createGame(`Game ${index + 1}`), rounds };
+                    const game: Game = { ...logic.createGame(`Game ${index + 1}`), rounds, tiebreakerCount };
                     return { key: '', logic: logic, game, roundKeys: [], assets: new Map() };
                 }),
             },
@@ -103,8 +103,8 @@ async function startRound(host: HostSession): Promise<void> {
 }
 
 /** A running battle in its first round. */
-async function startedBattle(games: Round[][], names = ['Alice', 'Bob']) {
-    const file = await battleFile(games);
+async function startedBattle(games: Round[][], names = ['Alice', 'Bob'], tiebreakerCount = 0) {
+    const file = await battleFile(games, undefined, tiebreakerCount);
     const host = await hostBattle(file);
     const players: PlayerSession[] = [];
     for (const name of names) {
@@ -452,6 +452,32 @@ describe('resuming', () => {
         await getReady(await join(resumed, 'Bob'), file);
         resumed.startBattle();
         expect(view(resumed)).toMatchObject({ phase: 'gameResults', finishedGames: [{ winners: ['p2'] }] });
+    });
+
+    it('continues with an interrupted tiebreaker, and keeps the choice before it', async () => {
+        const { file, host } = await startedBattle([[buzzerRound, inputRound]], undefined, 1);
+        await doHost(host, { type: 'endRound' });
+        expect(host.store.getState().nextStep).toBe('startTiebreaker');
+        host.close();
+        await settle();
+
+        const before = await resumeLatest(file, host.battle);
+        await getReady(await join(before, 'Bob'), file);
+        before.startBattle();
+        expect(view(before)).toMatchObject({ phase: 'round', roundFinished: true });
+        expect(before.store.getState().nextStep).toBe('startTiebreaker');
+        before.moveOn();
+        await settle();
+        expect(view(before)).toMatchObject({ game: { roundIndex: 1, roundCount: 1, tiebreakerIndex: 0 } });
+        before.close();
+        await settle();
+
+        const during = await resumeLatest(file, host.battle);
+        const bob = await join(during, 'Bob');
+        await getReady(bob, file);
+        during.startBattle();
+        await startRound(during);
+        expect(view(bob)).toMatchObject({ phase: 'round', game: { tiebreakerIndex: 0 } });
     });
 
     it('goes back to the results between two games', async () => {

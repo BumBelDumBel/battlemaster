@@ -11,6 +11,7 @@ export function createGame(name: string): Game {
     return {
         name,
         winCondition: { type: 'playAll' },
+        tiebreakerCount: 0,
         defaults: { answerType: DEFAULT_ANSWER_TYPES.buzzer },
         rounds: [],
     };

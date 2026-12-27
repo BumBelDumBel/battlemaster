@@ -34,7 +34,7 @@ stateDiagram
 1. **Answering**: the whole question is shown to everyone at once: all texts at the top, and all images, videos and audios below, each group in the order it is defined. Buzzers and answer fields are open right away. Videos and audios do not start by themselves (see [Video and audio](#video-and-audio)).
 2. **Buzzed**, or **Closed** and **Solution**, depending on the answer type, see below.
 3. **Finished**: the solution is shown to everyone, and the points are given. For `input` and `estimation`, the answers of all players are shown as well.
-4. The host moves on to the next round. If the win condition is met or there are no rounds left, the button finishes the game instead.
+4. The host moves on to the next round. If the win condition is met or there are no rounds left, the button finishes the game instead, or starts a [tiebreaker round](../../SPEC.md#ties).
 
 The host can **end the round** at any time until the solution is revealed. This reveals everything, and nobody gets a point.
 

@@ -39,6 +39,7 @@ What was added, interpreted or done differently while implementing the first ver
     - After resuming, all connected players have to get ready again. A resumed round starts with the announcement and the intro of the game, so nobody is thrown right back into a question.
 - Results
     - After the last game, the battle goes directly to the BattleResults, unless it is tied. Then the results of the game stay until the host finishes the battle.
+    - If a battle is resumed after a tie, but before its tiebreaker round, the host still has the choice between playing it and deciding directly.
     - The dialog for a tie can be closed, so that the host can correct points first.
     - With a single player, `bestOf` does not end early.
 - Rounds

@@ -9,7 +9,9 @@ import {
     nextStep,
     resolveTie,
     roundCount,
+    skipTiebreakers,
     startBattle,
+    tiebreakerIndex,
     type Battle,
     type BattleRules,
 } from './battle.ts';
@@ -23,7 +25,11 @@ function rules(games: number, rounds: number, changes: Partial<BattleRules> = {}
     return {
         winCondition: playAll,
         pointAllocation: 'constant',
-        games: Array.from({ length: games }, () => ({ winCondition: playAll, maxRoundPoints: ones(rounds) })),
+        games: Array.from({ length: games }, () => ({
+            winCondition: playAll,
+            maxRoundPoints: ones(rounds),
+            tiebreakerCount: 0,
+        })),
         ...changes,
     };
 }
@@ -162,6 +168,62 @@ describe('course of a battle', () => {
         expect(resolveTie(battle, oneRound, ['a', 'b'])).toMatchObject({
             phase: 'battleResults',
             winners: ['a', 'b'],
+        });
+    });
+
+    describe('with tiebreaker rounds', () => {
+        const withTiebreakers = (
+            regular: number,
+            tiebreakerCount: number,
+            winCondition: WinCondition = { type: 'playAll' },
+        ) =>
+            rules(2, regular, {
+                games: [1, 2].map(() => ({ winCondition, maxRoundPoints: ones(regular), tiebreakerCount })),
+            });
+        const finish = (battle: Battle, ...winners: string[]) =>
+            finishRound(battle, Object.fromEntries(winners.map((id) => [id, 1])));
+        const start = (battleRules: BattleRules, ...ids: string[]) =>
+            moveOn(finishAnnouncement(startBattle(ids)), battleRules);
+
+        it('plays them until someone is alone in first place', () => {
+            const two = withTiebreakers(1, 2);
+            let battle = finish(start(two, 'a', 'b', 'c'), 'a', 'b');
+            expect(nextStep(battle, two)).toBe('startTiebreaker');
+            battle = moveOn(battle, two);
+            expect(battle).toMatchObject({ phase: 'round', roundIndex: 1, roundFinished: false, tie: null });
+            expect(tiebreakerIndex(battle, two)).toBe(0);
+            expect(roundCount(battle, two)).toBe(1);
+            // Someone who was not tied can catch up, and even win.
+            battle = moveOn(finish(battle, 'c'), two);
+            expect(tiebreakerIndex(battle, two)).toBe(1);
+            battle = finish(battle, 'c');
+            expect(nextStep(battle, two)).toBe('finishGame');
+            expect(moveOn(battle, two)).toMatchObject({ finishedGames: [{ winners: ['c'] }] });
+        });
+
+        it('skips them without a tie, and asks the host if none is left', () => {
+            const one = withTiebreakers(1, 1);
+            expect(nextStep(finish(start(one, 'a', 'b'), 'a'), one)).toBe('finishGame');
+            let battle = moveOn(finish(start(one, 'a', 'b')), one);
+            battle = moveOn(finish(battle), one);
+            expect(battle.tie).toEqual({ scope: 'game', candidates: ['a', 'b'] });
+        });
+
+        it('leaves out regular rounds that are not needed anymore', () => {
+            const firstToOne = withTiebreakers(5, 1, { type: 'firstToReach', value: 1 });
+            const battle = moveOn(finish(start(firstToOne, 'a', 'b'), 'a', 'b'), firstToOne);
+            expect(battle.roundIndex).toBe(5);
+        });
+
+        it('lets the host decide directly, or correct the points', () => {
+            const one = withTiebreakers(1, 1);
+            const tied = finish(start(one, 'a', 'b'));
+            const asked = skipTiebreakers(tied, one);
+            expect(asked.tie).toEqual({ scope: 'game', candidates: ['a', 'b'] });
+            expect(nextStep(cancelTie(asked), one)).toBe('startTiebreaker');
+            const corrected = correctPoints(tied, 'roundPoints', 'a', 1);
+            expect(nextStep(corrected, one)).toBe('finishGame');
+            expect(skipTiebreakers(corrected, one)).toBe(corrected);
         });
     });
 

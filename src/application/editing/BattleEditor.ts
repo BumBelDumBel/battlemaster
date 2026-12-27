@@ -7,6 +7,7 @@ import {
     type MediaKind,
 } from '@/domain/media/mediaFormats.ts';
 import { findProblems, type Problem } from '../battle/findProblems.ts';
+import { regularRoundCount } from '../battle/loadBattle.ts';
 import type { AnyGameLogic } from '../gameModules/gameLogic.ts';
 import type { ArchiveFormat } from '../ports/archive.ts';
 import type { FileAccess, MediaProbe, PickedFile, WritableFile } from '../ports/files.ts';
@@ -46,6 +47,12 @@ export type ImportOutcome =
 
 /** Where an imported file is added to: the battle itself, or the game with the given key. */
 export type ImportTarget = { type: 'battle' } | { type: 'game'; key: string };
+
+interface DraftRound {
+    key: string;
+    round: unknown;
+    isTiebreaker: boolean;
+}
 
 function move<T>(list: readonly T[], from: number, to: number): T[] {
     const result = [...list];
@@ -194,34 +201,41 @@ export class BattleEditor {
 
     #changeRounds(
         gameKey: string,
-        change: (
-            rounds: { key: string; round: unknown }[],
-            entry: DraftGame,
-        ) => { key: string; round: unknown }[],
+        change: (rounds: DraftRound[], entry: DraftGame) => DraftRound[],
         isEdit = false,
     ): void {
         const changeEntry = (entry: DraftGame): DraftGame => {
             const { logic, game, roundKeys } = entry;
-            const rounds = logic.getRounds(game).map((round, i) => ({ key: roundKeys[i] ?? '', round }));
+            const regularCount = regularRoundCount(entry);
+            const rounds = logic.getRounds(game).map((round, index) => ({
+                key: roundKeys[index] ?? '',
+                round,
+                isTiebreaker: index >= regularCount,
+            }));
             const changed = change(rounds, entry);
+            const tiebreakers = changed.filter(({ isTiebreaker }) => isTiebreaker);
+            const sorted = [...changed.filter(({ isTiebreaker }) => !isTiebreaker), ...tiebreakers];
             return {
                 ...entry,
-                game: logic.withRounds(
-                    game,
-                    changed.map(({ round }) => round),
-                ),
-                roundKeys: changed.map(({ key }) => key),
+                game: {
+                    ...logic.withRounds(
+                        game,
+                        sorted.map(({ round }) => round),
+                    ),
+                    tiebreakerCount: tiebreakers.length,
+                },
+                roundKeys: sorted.map(({ key }) => key),
             };
         };
         this.#changeGame(gameKey, changeEntry, isEdit);
     }
 
-    /** Returns the key of the new round. */
+    /** Adds a regular round, and returns its key. */
     addRound(gameKey: string): string {
         const key = this.#createKey();
         this.#changeRounds(gameKey, (rounds, { logic, game }) => [
             ...rounds,
-            { key, round: logic.createRound(game) },
+            { key, round: logic.createRound(game), isTiebreaker: false },
         ]);
         return key;
     }
@@ -248,20 +262,35 @@ export class BattleEditor {
         this.#changeRounds(gameKey, (rounds) => rounds.filter(({ key }) => key !== roundKey));
     }
 
-    moveRound(gameKey: string, from: number, to: number): void {
-        if (from !== to) this.#changeRounds(gameKey, (rounds) => move(rounds, from, to));
+    /** @param index The position within the regular or tiebreaker rounds afterwards. By default, the end. */
+    moveRound(gameKey: string, roundKey: string, isTiebreaker: boolean, index = Infinity): void {
+        const entry = this.#draft.games.find(({ key }) => key === gameKey);
+        if (!entry) return;
+        const position = entry.roundKeys.indexOf(roundKey);
+        const regularCount = regularRoundCount(entry);
+        const wasTiebreaker = position >= regularCount;
+        const oldIndex = wasTiebreaker ? position - regularCount : position;
+        if (position < 0 || (wasTiebreaker === isTiebreaker && oldIndex === index)) return;
+
+        this.#changeRounds(gameKey, (rounds) => {
+            const moved = rounds.filter(({ key }) => key === roundKey);
+            const others = rounds.filter(({ key }) => key !== roundKey);
+            const section = others.filter((round) => round.isTiebreaker === isTiebreaker);
+            section.splice(index, 0, ...moved.map((round) => ({ ...round, isTiebreaker })));
+            return [...others.filter((round) => round.isTiebreaker !== isTiebreaker), ...section];
+        });
     }
 
-    /** Shuffles all rounds of a game once. */
+    /** Shuffles the regular rounds of a game once. Tiebreaker rounds keep their order. */
     shuffleRounds(gameKey: string): void {
         this.#changeRounds(gameKey, (rounds) => {
-            const shuffled = [...rounds];
+            const shuffled = rounds.filter(({ isTiebreaker }) => !isTiebreaker);
             for (let last = shuffled.length - 1; last > 0; last--) {
                 const other = this.#dependencies.system.random(last + 1);
                 const [a, b] = [shuffled[last], shuffled[other]];
                 if (a && b) [shuffled[last], shuffled[other]] = [b, a];
             }
-            return shuffled;
+            return [...shuffled, ...rounds.filter(({ isTiebreaker }) => isTiebreaker)];
         });
     }
 

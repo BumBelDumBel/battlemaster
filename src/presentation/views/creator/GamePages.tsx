@@ -1,10 +1,12 @@
 import { useMemo, type ReactNode } from 'react';
+import { regularRoundCount, type LoadedGame } from '@/application/battle/loadBattle.ts';
 import type { BattleEditor } from '@/application/editing/BattleEditor.ts';
 import type { MediaImporter } from '../../gameModules/gameUi.ts';
-import { useTexts } from '../../i18n/texts.ts';
+import type { AppTexts } from '../../i18n/en.ts';
+import { useTexts, type Translate } from '../../i18n/texts.ts';
 import { useGameModule } from '../../state/services.ts';
 import { Button } from '../../widgets/Button.tsx';
-import { TextField } from '../../widgets/Fields.tsx';
+import { Checkbox, TextField } from '../../widgets/Fields.tsx';
 import { ProblemArea } from '../../widgets/ProblemArea.tsx';
 import styles from './Creator.module.css';
 import type { SelectedGame } from './selection.ts';
@@ -90,6 +92,14 @@ export function GameDefaults({ editor, selected }: GamePageProps) {
     );
 }
 
+/** "Round 3" or "Tiebreaker 1". */
+export function roundTitle(t: Translate<AppTexts>, entry: LoadedGame, index: number): string {
+    const tiebreakerIndex = index - regularRoundCount(entry);
+    return tiebreakerIndex >= 0
+        ? t('creator.tiebreaker', { number: tiebreakerIndex + 1 })
+        : t('creator.round', { number: index + 1 });
+}
+
 interface RoundPageProps extends GamePageProps {
     roundKey: string;
     onDuplicate(): void;
@@ -116,7 +126,7 @@ export function RoundPage({ editor, selected, roundKey, onDuplicate, onDelete }:
 
     return (
         <Page
-            title={t('creator.round', { number: roundIndex + 1 })}
+            title={roundTitle(t, selected.entry, roundIndex)}
             actions={
                 <>
                     <Button icon="duplicate" onClick={onDuplicate}>
@@ -136,6 +146,14 @@ export function RoundPage({ editor, selected, roundKey, onDuplicate, onDelete }:
                     media={media}
                 />
             )}
+            <div>
+                <Checkbox
+                    label={t('creator.isTiebreaker')}
+                    checked={roundIndex >= regularRoundCount(selected.entry)}
+                    onChange={(isTiebreaker) => editor.moveRound(gameKey, roundKey, isTiebreaker)}
+                />
+                <p className={styles.hint}>{t('creator.isTiebreakerHint')}</p>
+            </div>
         </Page>
     );
 }

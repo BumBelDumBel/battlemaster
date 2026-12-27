@@ -86,7 +86,7 @@ describe('BattleEditor', () => {
         const { editor, draft } = createEditor();
         const game = editor.addGame(logic);
         const keys = [editor.addRound(game), editor.addRound(game), editor.addRound(game)];
-        editor.moveRound(game, 2, 0);
+        editor.moveRound(game, keys[2]!, false, 0);
         expect(draft().games[0]?.roundKeys).toEqual([keys[2], keys[0], keys[1]]);
         const copy = editor.duplicateRound(game, keys[0]!);
         expect(draft().games[0]?.roundKeys).toEqual([keys[2], keys[0], copy, keys[1]]);
@@ -98,6 +98,32 @@ describe('BattleEditor', () => {
         expect(draft().games.map(({ key }) => key)).toEqual([game, gameCopy]);
         editor.deleteGame(game);
         expect(draft().games.map(({ key }) => key)).toEqual([gameCopy]);
+    });
+
+    it('keeps tiebreaker rounds behind the others', async () => {
+        const { editor, draft, save } = createEditor();
+        const game = editor.addGame(logic);
+        const [a, b, c] = [editor.addRound(game), editor.addRound(game), editor.addRound(game)];
+        const order = () => [draft().games[0]?.roundKeys, draft().games[0]?.game.tiebreakerCount];
+        editor.moveRound(game, a, true);
+        expect(order()).toEqual([[b, c, a], 1]);
+        const added = editor.addRound(game);
+        expect(order()).toEqual([[b, c, added, a], 1]);
+        const copy = editor.duplicateRound(game, a);
+        expect(order()).toEqual([[b, c, added, a, copy], 2]);
+        editor.moveRound(game, b, true, 0);
+        expect(order()).toEqual([[c, added, b, a, copy], 3]);
+        editor.shuffleRounds(game);
+        expect(draft().games[0]?.roundKeys.slice(2)).toEqual([b, a, copy]);
+        editor.moveRound(game, a, false, 0);
+        editor.deleteRound(game, b);
+        expect(order()[1]).toBe(1);
+        expect((await save()).games[0]?.game.tiebreakerCount).toBe(1);
+
+        for (const key of draft().games[0]!.roundKeys) editor.moveRound(game, key, true);
+        const { problems } = editor.store.getState();
+        expect(problems.map(({ message }) => message.code)).toContain('noRounds');
+        expect(problems.at(-1)).toMatchObject({ roundIndex: 3, tiebreakerIndex: 3 });
     });
 
     it('knows about unsaved changes', async () => {
@@ -184,7 +210,9 @@ describe('undo and redo', () => {
         expect(editor.undo()).toEqual({ page: 'round', gameKey, roundKey: first });
         editor.deleteRound(gameKey, second);
         expect(editor.undo()).toEqual({ page: 'round', gameKey, roundKey: second });
-        editor.moveRound(gameKey, 0, 1);
+        editor.moveRound(gameKey, first, false, 1);
+        expect(editor.undo()).toEqual({ page: 'rounds', gameKey });
+        editor.moveRound(gameKey, second, true);
         expect(editor.undo()).toEqual({ page: 'rounds', gameKey });
         editor.updateGame(gameKey, { ...game(), name: 'New' });
         expect(editor.undo()).toEqual({ page: 'settings', gameKey });

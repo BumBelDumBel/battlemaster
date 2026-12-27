@@ -16,7 +16,10 @@ function findInGame(from: DraftGame, to: DraftGame): ChangedPlace {
     );
     if (changed !== undefined) return { page: 'round', gameKey, roundKey: changed };
     // The rounds themselves are the same, but some are gone or in another place.
-    if (to.roundKeys.join() !== from.roundKeys.join()) return { page: 'rounds', gameKey };
+    const isSameList =
+        to.roundKeys.join() === from.roundKeys.join() &&
+        to.game.tiebreakerCount === from.game.tiebreakerCount;
+    if (!isSameList) return { page: 'rounds', gameKey };
     const hasSameSettings =
         from.game.name === to.game.name && from.game.winCondition === to.game.winCondition;
     return { page: hasSameSettings ? 'defaults' : 'settings', gameKey };

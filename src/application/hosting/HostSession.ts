@@ -9,7 +9,9 @@ import {
     nextStep,
     resolveTie,
     roundCount,
+    skipTiebreakers,
     startBattle,
+    tiebreakerIndex,
     type Battle,
     type BattleRules,
     type NextStep,
@@ -253,6 +255,11 @@ export class HostSession {
 
     resolveTie(winners: readonly string[]): void {
         if (this.#progress) this.#changeBattle(resolveTie(this.#progress, this.#rules, winners));
+    }
+
+    /** Decides a tie right away, although there are tiebreaker rounds left. */
+    skipTiebreakers(): void {
+        if (this.#progress) this.#changeBattle(skipTiebreakers(this.#progress, this.#rules));
     }
 
     cancelTie(): void {
@@ -579,6 +586,7 @@ export class HostSession {
                           name: game.game.name,
                           roundIndex: battle.roundIndex,
                           roundCount: roundCount(battle, this.#rules),
+                          tiebreakerIndex: tiebreakerIndex(battle, this.#rules),
                           gamesLeft: gamesLeft(battle, this.#rules),
                       }
                     : null,

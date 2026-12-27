@@ -1,4 +1,5 @@
 import type { EditorState } from '@/application/editing/BattleEditor.ts';
+import { regularRoundCount } from '@/application/battle/loadBattle.ts';
 import type { Problem } from '@/application/battle/findProblems.ts';
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import { useGameText, useTexts } from '../../i18n/texts.ts';
@@ -40,22 +41,29 @@ export function Overview({ state, nameOfGame, onOpen }: OverviewProps) {
                         </tr>
                     </thead>
                     <tbody>
-                        {games.map(({ key, logic, game }, index) => (
-                            <tr key={key}>
-                                <td>{formatNumber(index + 1)}</td>
-                                <td>{game.name.trim() || t('creator.unnamed')}</td>
-                                <td>{gameText(logic.type, 'name')}</td>
-                                <td>{formatNumber(logic.getRounds(game).length)}</td>
-                                <td>
-                                    <Button
-                                        aria-label={t('creator.openGame', { name: nameOfGame(index) })}
-                                        onClick={() => onOpen(key)}
-                                    >
-                                        {t('creator.open')}
-                                    </Button>
-                                </td>
-                            </tr>
-                        ))}
+                        {games.map((entry, index) => {
+                            const { key, logic, game } = entry;
+                            return (
+                                <tr key={key}>
+                                    <td>{formatNumber(index + 1)}</td>
+                                    <td>{game.name.trim() || t('creator.unnamed')}</td>
+                                    <td>{gameText(logic.type, 'name')}</td>
+                                    <td>
+                                        {formatNumber(regularRoundCount(entry))}
+                                        {game.tiebreakerCount > 0 &&
+                                            ` + ${t('creator.tiebreakerCount', { count: game.tiebreakerCount })}`}
+                                    </td>
+                                    <td>
+                                        <Button
+                                            aria-label={t('creator.openGame', { name: nameOfGame(index) })}
+                                            onClick={() => onOpen(key)}
+                                        >
+                                            {t('creator.open')}
+                                        </Button>
+                                    </td>
+                                </tr>
+                            );
+                        })}
                     </tbody>
                 </table>
             )}

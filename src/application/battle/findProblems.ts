@@ -2,7 +2,7 @@ import { battlePointsFor } from '@/domain/battle/pointAllocation.ts';
 import { isMoreThanExists, isUnreachable, type WinCondition } from '@/domain/battle/winCondition.ts';
 import type { BattleJson } from '@/domain/files/battleFile.ts';
 import { listSkinAssets } from '@/domain/files/skin.ts';
-import { maxRoundPointsOf, type AssetScope, type LoadedGame } from './loadBattle.ts';
+import { maxRoundPointsOf, regularRoundCount, type AssetScope, type LoadedGame } from './loadBattle.ts';
 
 export type BattleProblemCode =
     | 'battleNameMissing'
@@ -23,6 +23,8 @@ export interface Problem {
     severity: 'error' | 'warning';
     gameIndex: number | null;
     roundIndex: number | null;
+    /** The position among the tiebreaker rounds, if the round is one of them. */
+    tiebreakerIndex?: number;
     /** Name of the field in the Creator where the problem is shown. */
     field: string;
     /** Something was not filled in yet, in contrast to a wrong value. */
@@ -120,7 +122,7 @@ function findProblemsOfGame(checked: CheckableBattle, entry: LoadedGame, index: 
     const problems: Problem[] = [];
 
     if (!game.name.trim()) problems.push(battleProblem('gameNameMissing', index));
-    if (logic.getRounds(game).length === 0) {
+    if (regularRoundCount(entry) === 0) {
         problems.push(battleProblem('noRounds', index));
     } else {
         problems.push(...winConditionProblem(game.winCondition, maxRoundPointsOf(entry), index));
@@ -135,7 +137,10 @@ function findProblemsOfGame(checked: CheckableBattle, entry: LoadedGame, index: 
         const message = { source: 'game', gameType: logic.type, code } as const;
         problems.push({ severity: 'error', gameIndex: index, ...place, message });
     }
-    return [...problems, ...findMissingAssets(checked, entry, index)];
+    return [...problems, ...findMissingAssets(checked, entry, index)].map((problem) => {
+        const tiebreakerIndex = (problem.roundIndex ?? -1) - regularRoundCount(entry);
+        return tiebreakerIndex >= 0 ? { ...problem, tiebreakerIndex } : problem;
+    });
 }
 
 /** Finds everything that is unfinished or questionable in a battle. */

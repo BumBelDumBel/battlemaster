@@ -85,6 +85,11 @@
     overflow-wrap: anywhere;
 }
 
+.listTitle {
+    padding: 0 var(--bm-space-s);
+    font-size: 1.15rem;
+}
+
 .roundNumber {
     min-width: 1.6rem;
     color: var(--bm-color-text-muted);

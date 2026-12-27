@@ -545,3 +545,42 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     );
     await screenshot('12-battle-results');
 });
+
+test('tiebreaker rounds decide a tie, unless the host does', async ({ openApp }) => {
+    const question = (text: string) => ({ question: text, answer: 'Yes', answerType: BUZZER });
+    const file = await battleFile(
+        'test.battle',
+        [
+            [question('Regular A'), question('Tiebreaker A')],
+            [question('Regular B'), question('Tiebreaker B')],
+        ],
+        1,
+    );
+    const [host, ben, cleo] = await Promise.all([openApp('Host'), openApp('Ben'), openApp('Cleo')]);
+    const code = await openLobby(host, file);
+    for (const page of [ben, cleo]) {
+        await join(page, code, file);
+        await getReady(page);
+    }
+    await button(host, 'Start battle').click();
+
+    await startFirstRound(host);
+    await expect(ben.getByText('Round 1 / 1')).toBeVisible();
+    await button(host, 'End round').click();
+    await button(host, 'Start tiebreaker').click();
+    await expect(ben.getByText('Tiebreaker 1', { exact: true })).toBeVisible();
+    await expect(ben.getByText('Tiebreaker A')).toBeVisible();
+    await buzz(host, cleo, 'Correct');
+    await button(host, 'Finish game').click();
+    await expect(ben.getByText('Cleo wins Game A')).toBeVisible();
+
+    await button(host, 'Start next game').click();
+    await startFirstRound(host);
+    await button(host, 'End round').click();
+    await button(host, 'Decide directly').click();
+    await button(host, 'Back').last().click();
+    await expect(button(host, 'Start tiebreaker')).toBeVisible();
+    await button(host, 'Decide directly').click();
+    await button(host, 'Ben wins').click();
+    await expect(cleo.getByText('Ben wins the battle!')).toBeVisible();
+});

@@ -15,8 +15,10 @@ export interface BattleRules {
 
 export interface GameRules {
     winCondition: WinCondition;
-    /** For every round, how many points a single player can get at most. */
+    /** For every regular round, how many points a single player can get at most. */
     maxRoundPoints: readonly number[];
+    /** Additional rounds that are only played if there is a tie. Their index continues after the regular ones. */
+    tiebreakerCount: number;
 }
 
 export interface FinishedGame {
@@ -47,7 +49,8 @@ export interface Battle {
     winners: readonly string[];
 }
 
-export type NextStep = 'startRound' | 'nextRound' | 'finishGame' | 'nextGame' | 'finishBattle';
+export type NextStep =
+    'startRound' | 'nextRound' | 'startTiebreaker' | 'finishGame' | 'nextGame' | 'finishBattle';
 
 function zeroPoints(playerIds: readonly string[]): Points {
     return Object.fromEntries(playerIds.map((id) => [id, 0]));
@@ -88,6 +91,20 @@ export function finishRound(battle: Battle, points: Points): Battle {
     return { ...battle, roundFinished: true, roundPoints: addPoints(battle.roundPoints, points) };
 }
 
+/** The position among the tiebreaker rounds, or null in a regular round. */
+export function tiebreakerIndex(battle: Battle, rules: BattleRules): number | null {
+    const index = battle.roundIndex - rulesOfGame(battle, rules).maxRoundPoints.length;
+    return index >= 0 ? index : null;
+}
+
+/** Null if there is no tie, or no tiebreaker round left. */
+function nextTiebreaker(battle: Battle, rules: BattleRules): number | null {
+    const { maxRoundPoints, tiebreakerCount } = rulesOfGame(battle, rules);
+    const next = Math.max(battle.roundIndex + 1, maxRoundPoints.length);
+    const isTied = findLeaders(battle.roundPoints).length > 1;
+    return isTied && next < maxRoundPoints.length + tiebreakerCount ? next : null;
+}
+
 function isGameDecided(battle: Battle, rules: BattleRules): boolean {
     const { winCondition, maxRoundPoints } = rulesOfGame(battle, rules);
     return isDecided(winCondition, battle.roundPoints, maxRoundPoints, battle.roundIndex + 1);
@@ -102,7 +119,9 @@ function isBattleDecided(battle: Battle, rules: BattleRules): boolean {
 export function nextStep(battle: Battle, rules: BattleRules): NextStep | null {
     if (battle.phase === 'intro') return 'startRound';
     if (battle.phase === 'round' && battle.roundFinished) {
-        return isGameDecided(battle, rules) ? 'finishGame' : 'nextRound';
+        const isOver = tiebreakerIndex(battle, rules) !== null || isGameDecided(battle, rules);
+        if (!isOver) return 'nextRound';
+        return nextTiebreaker(battle, rules) === null ? 'finishGame' : 'startTiebreaker';
     }
     if (battle.phase === 'gameResults') {
         return isBattleDecided(battle, rules) ? 'finishBattle' : 'nextGame';
@@ -117,6 +136,12 @@ export function moveOn(battle: Battle, rules: BattleRules): Battle {
             return { ...battle, phase: 'round' };
         case 'nextRound':
             return { ...battle, roundIndex: battle.roundIndex + 1, roundFinished: false };
+        case 'startTiebreaker':
+            return {
+                ...battle,
+                roundIndex: nextTiebreaker(battle, rules) ?? battle.roundIndex,
+                roundFinished: false,
+            };
         case 'finishGame': {
             const leaders = findLeaders(battle.roundPoints);
             return leaders.length === 1
@@ -163,6 +188,12 @@ function finishBattle(battle: Battle): Battle {
         : { ...battle, tie: { scope: 'battle', candidates: leaders } };
 }
 
+/** The host wants to decide a tie without playing the tiebreaker rounds that are left. */
+export function skipTiebreakers(battle: Battle, rules: BattleRules): Battle {
+    if (battle.tie || nextStep(battle, rules) !== 'startTiebreaker') return battle;
+    return { ...battle, tie: { scope: 'game', candidates: findLeaders(battle.roundPoints) } };
+}
+
 /** The host has decided a tie, in favor of one or of all tied players. */
 export function resolveTie(battle: Battle, rules: BattleRules, winners: readonly string[]): Battle {
     const { tie } = battle;
@@ -191,6 +222,7 @@ export function gamesLeft(battle: Battle, rules: BattleRules): number {
     return Math.max(0, maxPlayable(rules.winCondition, rules.games.length) - battle.finishedGames.length);
 }
 
+/** Without the tiebreaker rounds. */
 export function roundCount(battle: Battle, rules: BattleRules): number {
     const { winCondition, maxRoundPoints } = rulesOfGame(battle, rules);
     return maxPlayable(winCondition, maxRoundPoints.length);

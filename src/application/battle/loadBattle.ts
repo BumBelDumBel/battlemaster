@@ -59,7 +59,11 @@ export async function loadBattle(
             if (!logic) throw new FileFormatError('unknownGameType', BATTLE_JSON, gameType);
             const path = `${gameFolder(index)}${GAME_JSON}`;
             const text = await readRequired(archive, path);
-            return { logic, game: readGameJson(text, path, formatVersion, logic.gameSchema) };
+            const game = readGameJson(text, path, formatVersion, logic.gameSchema);
+            if (game.tiebreakerCount > logic.getRounds(game).length) {
+                throw new FileFormatError('invalidField', path, 'tiebreakerCount');
+            }
+            return { logic, game };
         }),
     );
 
@@ -73,8 +77,15 @@ export async function loadBattle(
     };
 }
 
-export function maxRoundPointsOf({ logic, game }: LoadedGame): number[] {
-    return logic.getRounds(game).map((_, index) => logic.maxRoundPoints(game, index));
+/** How many rounds a game has without the tiebreaker rounds, which come after them. */
+export function regularRoundCount({ logic, game }: LoadedGame): number {
+    return logic.getRounds(game).length - game.tiebreakerCount;
+}
+
+/** Only for the regular rounds. */
+export function maxRoundPointsOf(entry: LoadedGame): number[] {
+    const { logic, game } = entry;
+    return Array.from({ length: regularRoundCount(entry) }, (_, index) => logic.maxRoundPoints(game, index));
 }
 
 export function rulesOf({ battle, games }: Pick<LoadedBattle, 'battle' | 'games'>): BattleRules {
@@ -84,6 +95,7 @@ export function rulesOf({ battle, games }: Pick<LoadedBattle, 'battle' | 'games'
         games: games.map((entry) => ({
             winCondition: entry.game.winCondition,
             maxRoundPoints: maxRoundPointsOf(entry),
+            tiebreakerCount: entry.game.tiebreakerCount,
         })),
     };
 }

@@ -55,6 +55,8 @@ export type BattleJson = z.infer<typeof battleJsonSchema>;
 export const baseGameShape = {
     name: z.string(),
     winCondition: winConditionSchema,
+    /** The last rounds of the game are only played if there is a tie. This is how many of them there are. */
+    tiebreakerCount: z.int().min(0).default(0),
 };
 
 export type BaseGame = z.infer<z.ZodObject<typeof baseGameShape>>;

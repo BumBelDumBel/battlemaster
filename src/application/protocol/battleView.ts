@@ -35,7 +35,10 @@ export const battleViewSchema = z.object({
             index: z.number(),
             name: z.string(),
             roundIndex: z.number(),
+            /** Without the tiebreaker rounds. */
             roundCount: z.number(),
+            /** The position among the tiebreaker rounds, or null in a regular round. */
+            tiebreakerIndex: z.number().nullable(),
             gamesLeft: z.number(),
         })
         .nullable(),

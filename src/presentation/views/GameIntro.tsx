@@ -25,7 +25,7 @@ export function GameIntro({ view, battle, children }: GameIntroProps) {
     if (!view.game || !loaded || !module) return null;
 
     const { winCondition } = loaded.game;
-    const { roundIndex, roundCount } = view.game;
+    const { roundIndex, roundCount, tiebreakerIndex } = view.game;
     const goal =
         winCondition.type === 'firstToReach'
             ? t('intro.firstToReach', { count: winCondition.value })
@@ -38,7 +38,11 @@ export function GameIntro({ view, battle, children }: GameIntroProps) {
                 <h2 className={`${styles.name} bm-intro-name`}>{view.game.name}</h2>
                 {/* Only after resuming a battle. */}
                 {roundIndex > 0 && (
-                    <p className={styles.resumed}>{t('intro.continues', roundNumbers(view.game))}</p>
+                    <p className={styles.resumed}>
+                        {tiebreakerIndex === null
+                            ? t('intro.continues', roundNumbers(view.game))
+                            : t('intro.continuesTiebreaker', { number: tiebreakerIndex + 1 })}
+                    </p>
                 )}
             </div>
             <ul className={`${styles.rules} bm-intro-rules`}>

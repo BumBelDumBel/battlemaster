@@ -14,8 +14,11 @@ export function useProblemText(): (problem: Problem) => string {
 /** Null for the battle itself. */
 export function useProblemPlace(): (problem: Problem) => string | null {
     const t = useTexts();
-    return ({ gameIndex, roundIndex }) => {
+    return ({ gameIndex, roundIndex, tiebreakerIndex }) => {
         if (gameIndex === null) return null;
+        if (tiebreakerIndex !== undefined) {
+            return t('problems.inTiebreaker', { game: gameIndex + 1, round: tiebreakerIndex + 1 });
+        }
         return roundIndex === null
             ? t('problems.inGame', { game: gameIndex + 1 })
             : t('problems.inRound', { game: gameIndex + 1, round: roundIndex + 1 });

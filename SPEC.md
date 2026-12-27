@@ -18,6 +18,7 @@ Everyone is expected to be in an external voice chat (e.g. Discord) or in the sa
 - A **battle** consists of at least one game, and is the thing that players play. Winning games gives battle points, and whoever has the most battle points in the end wins the battle.
 - A **game** is a singular "discipline" players compete in when playing a battle. E.g. "Memory", "Guess the character" or "Simon says".
 - A game can consist of multiple **rounds**. Rounds are repeated plays of the same game and give round points towards it.
+- A **tiebreaker round** is an additional round that is only played if there is a tie for first place at the end of a game.
 - A **turn** is the turn of a player, internally within the round of a game. A game may have turns, but does not require them (e.g. in cases where players play at the same time).
 - **Round points** are the points within a game. They decide who wins the game and are gone afterwards.
 - **Battle points** are the points for won games. They decide who wins the battle.
@@ -38,7 +39,12 @@ Games and battles use the same three win conditions. For a game, X counts round 
 - "Nobody can catch up" for `bestOf` means that the leader's lead is bigger than the number of points that are still available to a single player. In a battle with linear point allocation, later games count with their higher value.
 
 ### Ties
-If several players are tied for first place when a game or the battle ends, the host is asked to decide:
+A game of any type can have tiebreaker rounds. They do not count as rounds for the win condition. If several players are tied for first place when the game ends, they are played in their fixed order:
+- All players take part, not only the tied ones, and points count as usual. So someone else can also catch up and win.
+- As soon as one player is alone in first place, the game is over and the remaining tiebreaker rounds are skipped.
+- Before each of them, the host can also decide directly instead.
+
+If several players are still tied for first place when a game or the battle ends, the host is asked to decide:
 - pick one of the tied players as winner (e.g. after a spoken tie-break question), or
 - let all tied players win. For a game, each of them gets the full battle points. For the battle, they are all shown as winners.
 
@@ -147,7 +153,7 @@ The creator view is quite simple: on the left is a column containing general set
 
 - **General settings** (gear at the top left) consist of three pages:
   - **General**: name, description, minimum and maximum number of players, win condition, point allocation, logo, background image, and skin (import of a `skin.css` file).
-  - **Overview**: all games with title, type and number of rounds, and a button to open each of them.
+  - **Overview**: all games with title, type and number of rounds and tiebreaker rounds, and a button to open each of them.
   - **Errors**: all errors and warnings of the battle, each with a button that leads to the affected field.
 - **Add game**: asks for the type of the game. Only one type exists for now.
 - **Settings** of a game: name and win condition.
@@ -155,7 +161,8 @@ The creator view is quite simple: on the left is a column containing general set
 - **Rounds** are listed with their number and short name. If there is no short name, the start of the question text is shown.
 - Games and rounds can be reordered by dragging, duplicated and deleted. Deleting asks for confirmation, which can be switched off separately for games and rounds until the Creator is left.
 - Every change can be **undone and redone** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, and buttons in the top bar). Continuous typing in a field is one step.
-- A **randomize order** button shuffles all rounds of the current game once. The new order is visible right away and is saved like any other change.
+- **Tiebreaker rounds** are listed in a section of their own below the other rounds. Rounds get there by dragging, or with a checkbox at the bottom of the round.
+- A **randomize order** button shuffles all rounds of the current game once, except for the tiebreaker rounds. The new order is visible right away and is saved like any other change.
 - There is a **save** button (also Ctrl+S) and an indicator for unsaved changes. Leaving with unsaved changes asks: save, discard or cancel. Closing the browser tab with unsaved changes triggers the browser's warning.
 - Unfinished battles can be saved. Problems that prevent hosting (e.g. a round without an answer) are marked at the affected game and round, and shown directly at the affected field. In something new, an empty field is only marked after leaving it or coming back to the page. A `firstToReach` value that cannot be reached with the existing rounds or games, or a `bestOf` value higher than their number, only gives a warning.
 
@@ -184,7 +191,7 @@ There is a lot missing in this image. Everything specific to the question-answer
 - Every player has a tile with avatar, name and round points. The points are a number, or dots in games that are won with a small, fixed number of points. Battle points are only shown on the results screens. The own tile is recognizable.
 - During a round, whatever a player has to do (e.g. the buzzer) is in the middle of the screen between the players. With an odd number of players, the additional one is on the left. The host has everything on the right side instead.
 - Most battles have 2 to 4 players, and the layout is made for them. The tiles of up to 8 players still fit into one row on a 16:9 screen. With more players, they shrink and wrap.
-- The number of the current round is shown, and the total number of rounds.
+- The number of the current round is shown, and the total number of rounds. Tiebreaker rounds have their own numbers, and show the points as numbers instead of dots.
 - Disconnected players are marked as such for everyone.
 - The host also sees the ping of each player connected to them, and has a menu for editing points and whatever else the game allows to correct.
 - **Back** asks for confirmation.
