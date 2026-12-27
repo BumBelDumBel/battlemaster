@@ -2,22 +2,22 @@ import { useMemo } from 'react';
 import type { BattleEditor, EditorState } from '@/application/editing/BattleEditor.ts';
 import type { PointAllocation } from '@/domain/battle/pointAllocation.ts';
 import { useTexts } from '../../i18n/texts.ts';
-import { Button } from '../../widgets/Button.tsx';
 import { Dropdown, TextArea, TextField } from '../../widgets/Fields.tsx';
 import { MediaField } from '../../widgets/MediaField.tsx';
 import { IntegerField } from '../../widgets/NumberField.tsx';
-import { ProblemArea } from '../../widgets/ProblemArea.tsx';
 import { createMediaImporter } from './createMediaImporter.ts';
 import styles from './Creator.module.css';
+import { SkinEditor } from './SkinEditor.tsx';
 import { WinConditionEditor } from './WinConditionEditor.tsx';
 
+const BATTLE = { type: 'battle' } as const;
 const POINT_ALLOCATIONS: readonly PointAllocation[] = ['constant', 'linear'];
 
 export function GeneralSettings({ editor, state }: { editor: BattleEditor; state: EditorState }) {
     const t = useTexts();
     const { battle, skinCss } = state.draft;
 
-    const media = useMemo(() => createMediaImporter(editor, { type: 'battle' }), [editor]);
+    const media = useMemo(() => createMediaImporter(editor, BATTLE), [editor]);
     const setAsset = (name: 'logo' | 'background', path: string | undefined) => {
         // The other picture might have been changed while this one was imported.
         const { [name]: _old, ...others } = editor.store.getState().draft.battle.assets;
@@ -76,35 +76,22 @@ export function GeneralSettings({ editor, state }: { editor: BattleEditor; state
                     }))}
                     onChange={(pointAllocation) => editor.updateBattle({ pointAllocation })}
                 />
-                <div className={styles.pair}>
-                    {(['logo', 'background'] as const).map((name) => (
-                        <MediaField
-                            key={name}
-                            kind="image"
-                            accepts="image"
-                            label={t(`creator.${name}`)}
-                            path={battle.assets[name]}
-                            media={media}
-                            onChange={({ path }) => setAsset(name, path)}
-                            onRemove={() => setAsset(name, undefined)}
-                        />
-                    ))}
-                </div>
-                <ProblemArea name="skin" className={styles.skin}>
-                    <h3>{t('creator.skin')}</h3>
-                    <p className={styles.hint}>{t('creator.skinHint')}</p>
-                    <div className={styles.buttons}>
-                        <Button icon="file" onClick={() => void editor.importSkin()}>
-                            {t('creator.importSkin')}
-                        </Button>
-                        {skinCss !== null && (
-                            <Button icon="delete" onClick={() => editor.setSkin(null)}>
-                                {t('common.remove')}
-                            </Button>
-                        )}
-                        <span>{skinCss === null ? t('creator.skinNone') : t('creator.skinSet')}</span>
+                <SkinEditor editor={editor} target={BATTLE} skinCss={skinCss} assets={state.draft.assets}>
+                    <div className={styles.pair}>
+                        {(['logo', 'background'] as const).map((name) => (
+                            <MediaField
+                                key={name}
+                                kind="image"
+                                accepts="image"
+                                label={t(`creator.${name}`)}
+                                path={battle.assets[name]}
+                                media={media}
+                                onChange={({ path }) => setAsset(name, path)}
+                                onRemove={() => setAsset(name, undefined)}
+                            />
+                        ))}
                     </div>
-                </ProblemArea>
+                </SkinEditor>
             </section>
         </>
     );

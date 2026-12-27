@@ -76,6 +76,13 @@ interface Claim {
     seat: Seat;
 }
 
+/** How long a round has been going on. Times of the host in milliseconds. */
+export interface RoundTime {
+    since: number;
+    /** Null as long as the round is not finished. */
+    until: number | null;
+}
+
 export interface HostState {
     /** Null until the battle can be found by players for the first time. */
     joinCode: string | null;
@@ -86,6 +93,8 @@ export interface HostState {
     view: BattleView;
     /** State of the current round, as defined by the module of the game. */
     round: unknown;
+    /** Null outside of a round. */
+    roundTime: RoundTime | null;
     canStart: boolean;
     nextStep: NextStep | null;
     tie: Tie | null;
@@ -135,6 +144,7 @@ export class HostSession {
 
     #progress: Battle | null = null;
     #round: unknown = null;
+    #roundTime: RoundTime | null = null;
     #moduleState: unknown = null;
 
     #cancelAnnouncement: (() => void) | null = null;
@@ -498,7 +508,12 @@ export class HostSession {
         if (next === previous) return;
         this.#progress = next;
 
-        if (next.phase !== 'round') this.#round = null;
+        if (next.phase !== 'round') {
+            this.#round = null;
+            this.#roundTime = null;
+        } else if (next.roundFinished && this.#roundTime?.until === null) {
+            this.#roundTime = { ...this.#roundTime, until: this.#system.now() };
+        }
         if (next.phase === 'announcement' && previous?.phase !== 'announcement') {
             if (next.roundIndex === 0) this.#moduleState = null;
             this.#cancelAnnouncement = this.#system.after(ANNOUNCEMENT_MS, () => {
@@ -511,6 +526,7 @@ export class HostSession {
             (previous?.phase !== 'round' || previous.roundIndex !== next.roundIndex);
         const game = this.#currentGame();
         if (isNewRound && game) {
+            this.#roundTime = { since: this.#system.now(), until: null };
             this.#round = game.logic.startRound(this.#roundContext(game, next.roundIndex));
         }
 
@@ -605,10 +621,14 @@ export class HostSession {
         };
     }
 
-    #describe(): Pick<HostState, 'view' | 'round' | 'canStart' | 'nextStep' | 'tie' | 'claims'> {
+    #describe(): Pick<
+        HostState,
+        'view' | 'round' | 'roundTime' | 'canStart' | 'nextStep' | 'tie' | 'claims'
+    > {
         return {
             view: this.#view(null, null),
             round: this.#round,
+            roundTime: this.#roundTime,
             canStart: this.#canStart(),
             nextStep: this.#progress && nextStep(this.#progress, this.#rules),
             tie: this.#progress?.tie ?? null,

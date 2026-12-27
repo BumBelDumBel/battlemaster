@@ -60,7 +60,19 @@ export const baseGameShape = {
     winCondition: winConditionSchema,
     /** The last rounds of the game are only played if there is a tie. This is how many of them there are. */
     tiebreakerCount: z.int().min(0).default(0),
+    /** Replaces what the game type says about itself in the intro. One rule per line. */
+    rules: z.string().optional(),
+    /** Replaces the background image of the battle during this game. */
+    assets: z.object({ background: assetPathSchema.optional() }).optional(),
 };
+
+/** The own rules of a game, or nothing if there are none. */
+export function customRulesOf({ rules = '' }: Pick<BaseGame, 'rules'>): string[] {
+    return rules
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line !== '');
+}
 
 export type BaseGame = z.infer<z.ZodObject<typeof baseGameShape>>;
 

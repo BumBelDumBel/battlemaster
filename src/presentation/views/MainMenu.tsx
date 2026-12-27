@@ -1,4 +1,5 @@
 import { useTexts } from '../i18n/texts.ts';
+import { useServices } from '../state/services.ts';
 import { Button } from '../widgets/Button.tsx';
 import styles from './MainMenu.module.css';
 
@@ -20,6 +21,7 @@ export function MainMenu({
     onCheckBrowser,
 }: MainMenuProps) {
     const t = useTexts();
+    const { appVersion } = useServices();
     const choices = [
         { key: 'create', action: onCreate, isMain: false },
         { key: 'host', action: onHost, isMain: false },
@@ -54,6 +56,7 @@ export function MainMenu({
                     <Button onClick={onCheckBrowser}>{t('menu.checkBrowser')}</Button>
                 </footer>
             )}
+            <p className={styles.version}>{t('menu.version', { version: appVersion })}</p>
         </main>
     );
 }

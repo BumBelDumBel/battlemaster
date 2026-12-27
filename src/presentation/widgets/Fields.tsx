@@ -184,6 +184,18 @@ export function Dropdown<Value extends string>({
     );
 }
 
+/** Looks like the other fields, but the text cannot be changed. */
+export function FixedField({ label, text }: { label: string; text: string }) {
+    return (
+        <div className={`${styles.field} bm-field`}>
+            <span className={`${styles.label} bm-field-label`}>{label}</span>
+            <span className={`${styles.input} ${styles.fixed} bm-input`} title={text}>
+                <span>{text}</span>
+            </span>
+        </div>
+    );
+}
+
 interface CheckboxProps extends Mixed {
     label: string;
     checked: boolean;

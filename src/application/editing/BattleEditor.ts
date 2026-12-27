@@ -1,5 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { BaseGame } from '@/domain/files/battleFile.ts';
+import { findSkinAssets } from '@/domain/files/skin.ts';
 import {
     LARGE_FILE_BYTES,
     mediaKindOf,
@@ -8,13 +9,13 @@ import {
     type MediaKind,
 } from '@/domain/media/mediaFormats.ts';
 import { findProblems, type Problem } from '../battle/findProblems.ts';
-import { regularRoundCount } from '../battle/loadBattle.ts';
+import { gameAssetsOf, regularRoundCount } from '../battle/loadBattle.ts';
 import type { AnyGameLogic } from '../gameModules/gameLogic.ts';
 import type { ArchiveFormat } from '../ports/archive.ts';
 import type { FileAccess, MediaProbe, NamedFile, WritableFile } from '../ports/files.ts';
 import type { Logger, System } from '../ports/system.ts';
 import { findAssetName } from './addAsset.ts';
-import { checkable, filesOf, type Draft, type DraftBattle, type DraftGame } from './draft.ts';
+import { checkable, filesOf, type Assets, type Draft, type DraftBattle, type DraftGame } from './draft.ts';
 import { findChangedPlace, type ChangedPlace } from './findChangedPlace.ts';
 
 /** How many steps can be undone. */
@@ -44,6 +45,17 @@ export type ImportOutcome =
     | { type: 'imported'; kind: MediaKind; path: string; isLarge: boolean }
     | { type: 'unsupportedFormat' }
     | { type: 'notPlayable' };
+
+/** What happened to a file that was added for a skin. */
+export interface SkinFileResult {
+    name: string;
+    outcome:
+        | 'added'
+        /** The skin does not use a file with this name. */
+        | 'unused'
+        /** Something else uses the file with this name, and would change as well. */
+        | 'usedElsewhere';
+}
 
 /** Where an imported file is added to: the battle itself, or the game with the given key. */
 export type ImportTarget = { type: 'battle' } | { type: 'game'; key: string };
@@ -141,8 +153,10 @@ export class BattleEditor {
         this.#change({ battle: { ...this.#draft.battle, ...changes } }, true);
     }
 
-    setSkin(skinCss: string | null): void {
-        this.#change({ skinCss });
+    /** Of the battle, or of a single game. */
+    setSkin(target: ImportTarget, skinCss: string | null): void {
+        if (target.type === 'battle') this.#change({ skinCss });
+        else this.#changeGame(target.key, (entry) => ({ ...entry, skinCss }));
     }
 
     // ---- Games ----
@@ -172,7 +186,14 @@ export class BattleEditor {
     /** Adds a regular game, and returns its key. */
     addGame(logic: AnyGameLogic): string {
         const key = this.#createKey();
-        const game: DraftGame = { key, logic, game: logic.createGame(''), roundKeys: [], assets: new Map() };
+        const game: DraftGame = {
+            key,
+            logic,
+            game: logic.createGame(''),
+            skinCss: null,
+            roundKeys: [],
+            assets: new Map(),
+        };
         const { regular, tiebreakers } = this.#splitGames();
         this.#setGames([...regular, game], tiebreakers);
         return key;
@@ -396,11 +417,7 @@ export class BattleEditor {
         const copy = new Blob([await content.arrayBuffer()], { type: mimeTypeOf(name) });
         if (!(await this.#dependencies.probe.canPlay(kind, copy))) return { type: 'notPlayable' };
 
-        const assetsOf = () =>
-            target.type === 'battle'
-                ? this.#draft.assets
-                : (this.#draft.games.find(({ key }) => key === target.key)?.assets ??
-                  new Map<string, Blob>());
+        const assetsOf = () => this.#ownerOf(target)?.assets ?? new Map<string, Blob>();
         const path = await findAssetName(assetsOf(), name, copy);
         const assets = new Map(assetsOf()).set(path, copy);
         this.#addUnused(
@@ -426,12 +443,57 @@ export class BattleEditor {
         this.#show(draft);
     }
 
+    #ownerOf(target: ImportTarget): Draft | DraftGame | undefined {
+        return target.type === 'battle'
+            ? this.#draft
+            : this.#draft.games.find(({ key }) => key === target.key);
+    }
+
     /** Lets the user choose a skin.css. Returns false if nothing was chosen. */
-    async importSkin(): Promise<boolean> {
+    async importSkin(target: ImportTarget): Promise<boolean> {
         const picked = await this.#dependencies.files.open('skin');
         if (!picked) return false;
-        this.setSkin(await picked.content.text());
+        this.setSkin(target, await picked.content.text());
         return true;
+    }
+
+    /** Lets the user choose files for a skin. Returns nothing if the user cancels. */
+    chooseSkinFiles(): Promise<NamedFile[]> {
+        return this.#dependencies.files.openMany('any');
+    }
+
+    /** Adds files that are used by a skin, or replaces them. All of them together are a single step. */
+    addSkinFiles(target: ImportTarget, files: readonly NamedFile[]): Promise<SkinFileResult[]> {
+        const results = this.#lastImport.then(() => this.#addSkinFiles(target, files));
+        this.#lastImport = results.catch(() => undefined);
+        return results;
+    }
+
+    async #addSkinFiles(target: ImportTarget, files: readonly NamedFile[]): Promise<SkinFileResult[]> {
+        // Copies in memory, as the original files might be changed or deleted before saving.
+        const copies = await Promise.all(
+            files.map(async ({ name, content }) => ({
+                name,
+                content: new Blob([await content.arrayBuffer()], { type: mimeTypeOf(name) }),
+            })),
+        );
+        const owner = this.#ownerOf(target);
+        if (!owner) return [];
+        const others = 'logic' in owner ? gameAssetsOf(owner) : Object.values(owner.battle.assets);
+        const added = new Map<string, Blob>();
+        const results = copies.map(({ name, content }): SkinFileResult => {
+            const paths = findSkinAssets(owner.skinCss ?? '', name);
+            if (paths.length === 0) return { name, outcome: 'unused' };
+            if (paths.some((path) => others.includes(path))) return { name, outcome: 'usedElsewhere' };
+            for (const path of paths) added.set(path, content);
+            return { name, outcome: 'added' };
+        });
+        if (added.size > 0) {
+            const assets: Assets = new Map([...owner.assets, ...added]);
+            if (target.type === 'battle') this.#change({ assets });
+            else this.#changeGame(target.key, (entry) => ({ ...entry, assets }));
+        }
+        return results;
     }
 
     /** If the file cannot be used anymore, the next attempt to save asks for a new location. */

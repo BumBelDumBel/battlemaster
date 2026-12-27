@@ -36,12 +36,12 @@ stateDiagram
 3. **Finished**: the solution is shown to everyone, and the points are given. For `input` and `estimation`, the answers of all players are shown as well.
 4. The host moves on to the next round. If the win condition is met or there are no rounds left, the button finishes the game instead, or starts a [tiebreaker round](../../SPEC.md#ties).
 
-The host can **end the round** at any time until the solution is revealed. This reveals everything, and nobody gets a point.
+The host can **end the round** at any time until the solution is revealed. This has to be confirmed, with a warning if players have already logged in answers. It reveals everything, and nobody gets a point.
 
 There are no time limits. The host decides when to move on.
 
 ### Timer
-The host can start a timer of 5 seconds while someone is answering after buzzing, or while answering is open for `input` and `estimation`. Everyone sees it as 5 ticks that light up one after another, and the glow of whoever is answering pulsates with it. Both turn red at the end. The host can restart it at any time. Nothing happens when it runs out. It disappears when the answer is judged, answering is closed, or the round ends.
+The host can start a timer of 5 seconds while someone is answering after buzzing, or while answering is open for `input` and `estimation`. Everyone sees it as 5 ticks that light up one after another, and the glow of whoever is answering pulsates with it. Both turn red at the end. The host can restart it at any time. For `buzzer`, it can also start by itself with every buzz, see [autoStartTimer](#buzzer). Nothing happens when it runs out. It disappears when the answer is judged, answering is closed, or the round ends.
 
 If the browser of the host closes, the interrupted round is played again from the start of step 1.
 
@@ -63,6 +63,7 @@ If the browser of the host closes, the interrupted round is played again from th
 | `openAgain: true`, `bannedAfterWrong: false` | Buzzers open again right away for everyone. |
 
 - `bannedAfterWrong` has no effect if `openAgain` is false. The Creator hides it in this case.
+- With `autoStartTimer: true`, the [timer](#timer) starts as soon as the host has registered a buzz, also after the buzzers have been opened again. It is off by default.
 - A video or audio stopped by a buzz stays stopped until the host starts it again.
 - The host can ban any player from buzzing until the end of the round, or allow it again. Everyone can see who is banned. Whoever is answering at that moment can still finish.
 - If nobody knows the answer or all players are banned, the host ends the round and nobody gets the point.
@@ -96,7 +97,7 @@ If the browser of the host closes, the interrupted round is played again from th
 | `volume` | milliliter, **liter**, cubicMeter |
 | `speed` | **meterPerSecond**, kilometerPerHour, milePerHour |
 
-- For `number` and `custom`, there is no dropdown. The custom label is shown behind the input field.
+- For `number` and `custom`, there is no dropdown. The custom label is shown behind the input field, and looks like a dropdown without a choice.
 - For all others, players choose from all units of the type in a dropdown. The dropdown shows the short form of the chosen unit, and the full names in its list. The base unit is preselected, for temperature it is celsius. The unit of the solution is not hinted at.
 - The Creator chooses the unit of the solution from the same list.
 - Factors that are not obvious: 1 year = 365.25 days, 1 lightyear = 9 460 730 472 580 800 m, 1 mph = 0.44704 m/s.
@@ -115,7 +116,7 @@ Only the host controls video and audio, always for everyone at once: play, stop 
 - **Play** starts from the current position, **stop** halts and keeps the position, **restart** plays from the beginning.
 - While a video is not playing, players see a black screen instead of a frame of the video. This applies before the first start, after stopping, and after the video has ended.
 - The host sees which part of the clip is reached, and a preview of the video even if it is stopped.
-- Everyone can enlarge a picture or video with a click, only for themselves. Another click or Escape makes it small again, and so does the solution. For players, the buzzer or answer field stays visible below it, for the host the right side.
+- Everyone can enlarge a picture or video with a click, only for themselves. Another click or Escape makes it small again, and so does the solution. For players, the buzzer or answer field stays visible below it, for the host the right side. Everything behind it is darkened, but not for the host.
 - An audio is shown as bars that move with the sound, and a progress bar. The bars do not depend on the volume of the user.
 - Only one clip can play at a time. Starting another one stops the current one.
 - When the solution is revealed, a running clip continues. It stops when the host moves on to the next round.
@@ -149,7 +150,7 @@ The Creator shows these fields for a round, in this order:
 
 Having only one text is a limitation of the Creator, not of the file format. Files that contain a question with several texts can be played, but the Creator refuses to open them.
 
-The **defaults** of the game contain a text for the question, the answer, the answer hint, and the answer type including its options (`openAgain`, `bannedAfterWrong`, `unitType`, `unit`). In a new game, the default is `buzzer` with `openAgain` and `bannedAfterWrong` switched on, and the rest is empty.
+The **defaults** of the game contain a text for the question, the answer, the answer hint, and the answer type including its options (`openAgain`, `bannedAfterWrong`, `autoStartTimer`, `unitType`, `unit`). In a new game, the default is `buzzer` with `openAgain` and `bannedAfterWrong` switched on and `autoStartTimer` switched off, and the rest is empty.
 
 ### Rounds from media
 The defaults have a button for creating one round for each of the chosen media files. A popup shows the short name and all defaults, which can be changed for these rounds.

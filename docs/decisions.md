@@ -6,7 +6,7 @@ What was added, interpreted or done differently while implementing the first ver
 
 - **A game consists of two parts.** The logic (`GameLogic`) belongs to the application layer, the interface (`GameUi`) to the presentation layer. With one object for both, the host logic would depend on React.
 - **Texts of a game are in the folder of the game**, and all others in one file. Otherwise, adding a game would mean changing a common file.
-- **Styles of the app are in a cascade layer.** Skins are not, so they always win without `!important`.
+- **Styles of the app are in a cascade layer.** Skins of a battle are in a stronger one, and skins of a game in none. So the skin always wins over the app, and the game over the battle, without `!important`.
 - **The layer rule is enforced by the linter.**
 - **TypeScript 6 instead of 7**, because the type-aware linter does not support 7 yet.
 - **Everything is sent as JSON text** and validated with Zod on arrival, on both sides.
@@ -47,6 +47,7 @@ What was added, interpreted or done differently while implementing the first ver
     - The ticks of the timer turn red when it has run out.
     - The host cannot end a round anymore once the solution is revealed. Confirming without selecting anyone has the same effect.
     - Allowing a player to buzz again also removes the mark for the wrong answer.
+- The question timer is measured by the session of the host, and neither saved nor sent to players.
 - In the intro, a game only explains what occurs in it, e.g. nothing about buzzers if there is no round with a buzzer.
 - In browsers that cannot update the progress file, the button to download it is part of the hidden top bar.
 - Numbers have at most 15 significant digits. More cannot be represented exactly.

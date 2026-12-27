@@ -92,6 +92,69 @@ describe('BattleEditor', () => {
         expect(loaded.hasAsset('battle', 'image.png')).toBe(false);
     });
 
+    it('saves the skin, background and rules of a game with their files', async () => {
+        const { editor, save, draft, system } = createEditor();
+        editor.addGame(logic);
+        const key = editor.addGame(logic);
+        const target = { type: 'game', key } as const;
+        editor.setSkin(target, `.bm-app { src: url(assets/fonts/Runes.woff2), url('assets/gem.svg') }`);
+        const problems = () => editor.store.getState().problems.filter(({ field }) => field === 'skin');
+        expect(problems()).toMatchObject([
+            { severity: 'warning', gameIndex: 1 },
+            { severity: 'warning', gameIndex: 1 },
+        ]);
+
+        await editor.addMedia('image', target, image('sky', 'sky.png'));
+        const game = draft().games[1]!.game;
+        editor.updateGame(key, { ...game, rules: 'One\n\nTwo', assets: { background: 'sky.png' } });
+        const results = await editor.addSkinFiles(target, [
+            image('font', 'runes.WOFF2'),
+            image('gem', 'gem.svg'),
+            image('other', 'other.svg'),
+        ]);
+        expect(results.map(({ outcome }) => outcome)).toEqual(['added', 'added', 'unused']);
+        expect(problems()).toEqual([]);
+
+        // All files are one step, and belong to the settings of the game.
+        expect(editor.undo()).toEqual({ page: 'settings', gameKey: key });
+        expect(problems()).toHaveLength(2);
+        editor.redo();
+
+        const loaded = await save();
+        expect(loaded.skinCss).toBeNull();
+        expect(loaded.games.map(({ skinCss }) => skinCss === null)).toEqual([true, false]);
+        expect(loaded.games[1]?.game).toMatchObject({ assets: { background: 'sky.png' } });
+        expect(await (await loaded.loadAsset(1, 'fonts/Runes.woff2')).text()).toBe('font');
+        expect(await (await loaded.loadAsset(1, 'sky.png')).text()).toBe('sky');
+        expect(loaded.hasAsset(1, 'other.svg')).toBe(false);
+
+        const reopened = await draftFrom(loaded, () => system.uuid());
+        expect([...reopened.games[1]!.assets.keys()].toSorted()).toEqual([
+            'fonts/Runes.woff2',
+            'gem.svg',
+            'sky.png',
+        ]);
+    });
+
+    it('replaces files of a skin, but none that are used by something else', async () => {
+        const { editor, draft } = createEditor();
+        const target = { type: 'battle' } as const;
+        editor.setSkin(target, 'a { b: url(assets/image.png) url(assets/logo.png) url(assets/../x.png) }');
+        await editor.addMedia('image', target, image('logo', 'logo.png'));
+        editor.updateBattle({ assets: { logo: 'logo.png' } });
+        await editor.addSkinFiles(target, [image('old')]);
+        const results = await editor.addSkinFiles(target, [
+            image('new'),
+            image('changed', 'logo.png'),
+            image('outside', 'x.png'),
+        ]);
+        expect(results.map(({ outcome }) => outcome)).toEqual(['added', 'usedElsewhere', 'unused']);
+        expect(await draft().assets.get('image.png')?.text()).toBe('new');
+        expect(await draft().assets.get('logo.png')?.text()).toBe('logo');
+        expect(editor.undo()).toEqual({ page: 'general' });
+        expect(await draft().assets.get('image.png')?.text()).toBe('old');
+    });
+
     it('edits lists of games and rounds', () => {
         const { editor, draft } = createEditor();
         const game = editor.addGame(logic);

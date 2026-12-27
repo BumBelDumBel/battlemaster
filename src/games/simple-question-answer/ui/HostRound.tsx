@@ -1,10 +1,12 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { HostRoundProps } from '@/presentation/gameModules/gameUi.ts';
 import { useNames } from '@/presentation/state/useNames.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
 import { Countdown } from '@/presentation/widgets/Countdown.tsx';
 import { GameStage } from '@/presentation/widgets/GameStage.tsx';
+import { Notice } from '@/presentation/widgets/Notice.tsx';
+import { ConfirmDialog } from '@/presentation/widgets/Popup.tsx';
 import type { HostAction, RoundState } from '../logic/round.ts';
 import type { Game, Round } from '../logic/schema.ts';
 import { formatSolution } from './formatAnswer.ts';
@@ -40,11 +42,7 @@ export function HostRound(props: Props) {
                     {isSolved && <SolutionBanner answer={round.answer} answerType={round.answerType} />}
                 </>
             }
-            hostButtons={
-                <Button disabled={isSolved} onClick={() => act({ type: 'endRound' })}>
-                    {t('host.endRound')}
-                </Button>
-            }
+            hostButtons={<EndRound {...props} isDisabled={isSolved} />}
             side={
                 <>
                     <SolutionCard round={round} />
@@ -81,6 +79,40 @@ export function HostRound(props: Props) {
                 )
             }
         />
+    );
+}
+
+/** Asks first, as a single wrong click would ruin the round. */
+function EndRound({ state, players, act, isDisabled }: Props & { isDisabled: boolean }) {
+    const t = useGameTexts();
+    const names = useNames(players);
+    const [isAsking, setIsAsking] = useState(false);
+    const answered = players.map(({ id }) => id).filter((id) => state.answers[id]);
+    return (
+        <>
+            <Button disabled={isDisabled} onClick={() => setIsAsking(true)}>
+                {t('host.endRound')}
+            </Button>
+            {isAsking && (
+                <ConfirmDialog
+                    title={t('host.endRoundQuestion')}
+                    text={t('host.endRoundText')}
+                    confirmLabel={t('host.endRoundConfirm')}
+                    confirmLook="wrong"
+                    onConfirm={() => {
+                        act({ type: 'endRound' });
+                        setIsAsking(false);
+                    }}
+                    onCancel={() => setIsAsking(false)}
+                >
+                    {answered.length > 0 && (
+                        <Notice tone="warning">
+                            {t('host.endRoundAnswers', { names: names(answered), count: answered.length })}
+                        </Notice>
+                    )}
+                </ConfirmDialog>
+            )}
+        </>
     );
 }
 

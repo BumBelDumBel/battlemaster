@@ -21,6 +21,8 @@ export type AssetScope = 'battle' | number;
 export interface LoadedGame {
     logic: AnyGameLogic;
     game: BaseGame;
+    /** Applied on top of the skin of the battle while the game is played. */
+    skinCss: string | null;
 }
 
 /** A .battle file that has been read and whose structure is correct. It may still be unfinished. */
@@ -63,7 +65,9 @@ export async function loadBattle(
             if (game.tiebreakerCount > logic.getRounds(game).length) {
                 throw new FileFormatError('invalidField', path, 'tiebreakerCount');
             }
-            return { logic, game };
+            const skinPath = `${gameFolder(index)}${SKIN_CSS}`;
+            const skinCss = archive.has(skinPath) ? await archive.readText(skinPath) : null;
+            return { logic, game, skinCss };
         }),
     );
 
@@ -77,8 +81,14 @@ export async function loadBattle(
     };
 }
 
+/** All files of a game, except for those of its skin. */
+export function gameAssetsOf({ logic, game }: Pick<LoadedGame, 'logic' | 'game'>): string[] {
+    const background = game.assets?.background;
+    return [...(background === undefined ? [] : [background]), ...logic.listAssets(game)];
+}
+
 /** How many rounds a game has without the tiebreaker rounds, which come after them. */
-export function regularRoundCount({ logic, game }: LoadedGame): number {
+export function regularRoundCount({ logic, game }: Pick<LoadedGame, 'logic' | 'game'>): number {
     return logic.getRounds(game).length - game.tiebreakerCount;
 }
 

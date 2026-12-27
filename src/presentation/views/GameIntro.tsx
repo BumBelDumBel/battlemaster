@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import type { LoadedBattle } from '@/application/battle/loadBattle.ts';
+import type { LoadedBattle, LoadedGame } from '@/application/battle/loadBattle.ts';
 import type { BattleView } from '@/application/protocol/battleView.ts';
 import { battlePointsFor } from '@/domain/battle/pointAllocation.ts';
-import { useGameText, useTexts } from '../i18n/texts.ts';
-import { useGameModule } from '../state/services.ts';
+import { customRulesOf } from '@/domain/files/battleFile.ts';
+import { useTexts } from '../i18n/texts.ts';
+import { useAutomaticRules } from '../state/useGameRules.ts';
 import { Stage } from '../widgets/Stage.tsx';
 import styles from './GameIntro.module.css';
 import { roundNumbers } from './RoundScreen.tsx';
@@ -18,11 +19,9 @@ interface GameIntroProps {
 /** Gives the host time to explain the rules before the first round. Works the same for all games. */
 export function GameIntro({ view, battle, children }: GameIntroProps) {
     const t = useTexts();
-    const gameText = useGameText();
     const index = view.game?.index ?? 0;
     const loaded = battle.games[index];
-    const module = useGameModule(loaded?.logic.type);
-    if (!view.game || !loaded || !module) return null;
+    if (!view.game || !loaded) return null;
 
     const { winCondition } = loaded.game;
     const { roundIndex, roundCount, tiebreakerIndex } = view.game;
@@ -50,12 +49,17 @@ export function GameIntro({ view, battle, children }: GameIntroProps) {
                 )}
             </div>
             <ul className={`${styles.rules} bm-intro-rules`}>
-                {module.ui.rules(loaded.game).map((rule) => (
-                    <li key={rule}>{gameText(loaded.logic.type, `rules.${rule}`)}</li>
-                ))}
+                <Rules entry={loaded} />
                 <li>{goal}</li>
                 <li>{t('intro.worth', { count: worth })}</li>
             </ul>
         </Stage>
     );
+}
+
+/** Those of the game itself, or else the automatic ones. */
+function Rules({ entry }: { entry: LoadedGame }) {
+    const automatic = useAutomaticRules(entry);
+    const custom = customRulesOf(entry.game);
+    return (custom.length > 0 ? custom : automatic).map((rule, index) => <li key={index}>{rule}</li>);
 }

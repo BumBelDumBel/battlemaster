@@ -114,7 +114,7 @@ stateDiagram
 
 Here is a brief overview of what all states do:
 - **InitialPopup** makes people choose a username. The name is remembered in the browser, so the popup only appears on first use or when the user changes the name from the main menu.
-- **MainMenu** consists of three stylized buttons (Create, Host, Join) to move on to the proper menus.
+- **MainMenu** consists of three stylized buttons (Create, Host, Join) to move on to the proper menus. The version of the app is shown faintly at the bottom right.
 - **CreatePopup** asks for a battle file to edit, or creates a new battle file.
 - **Creator** is a view to create a battle by defining games and their rounds to be played.
 - **HostPopup** asks for the .battle file to be played, and optionally a .bpg file to resume a battle. Then starts the hosting of the battle and moves the host into the lobby.
@@ -122,7 +122,7 @@ Here is a brief overview of what all states do:
 - **Lobby** is where players assemble until the host starts the battle. Players load the .battle file locally themselves.
 - **BattleLoop** is the battle continually moving through the games that are to be played.
 - **GameAnnouncement** is a transitional state, in which an animation is played showing the number and name of the game. It covers the whole screen, but host and players can still be seen behind it. It then automatically moves on to the intro of the game.
-- **GameIntro** gives the host time to explain the rules before anyone sees the first question. It shows the rules of the game, how it is won, and the battle points it gives. It is the same for all games, and only moves on when the host starts the round.
+- **GameIntro** gives the host time to explain the rules before anyone sees the first question. It shows the rules of the game, how it is won, and the battle points it gives. The rules depend on the game type, unless the game has its own. It is the same for all games, and only moves on when the host starts the round.
 - **GameInternalLogic** is the logic and the related views of the game itself. As these are different depending on the game being played, this is just a placeholder.
 - **GameResults** is a results screen being shown in between games. It shows current standings, and the amount of games left to play. It is also used as a break when players request it, because it only moves on once the host decides to go to the next game.
 - **BattleResults** shows a summary of all games played, and the final winner of the battle.
@@ -137,7 +137,7 @@ In a lot of views, you will see a top bar. This bar contains from left to right:
 
 - The settings button opens a small popup with volume sliders for sound effects, typing sounds, and the sounds of questions. They only apply to the local user and are remembered in the browser. The last one controls video and audio in questions, and is also part of every video and audio. The other two have no function yet.
 - After the lobby, the bar is hidden for host and players. It appears when the mouse is moved to the upper edge of the screen, like a hidden taskbar, and stays as long as the settings are open.
-- From the lobby on, the ping the player has to the host is shown in the upper right corner of the screen, small and independent of the bar (for the host nothing is shown).
+- From the lobby on, the ping the player has to the host is shown in the upper right corner of the screen, small and independent of the bar (for the host, the [question timer](#in-game) is there instead).
 
 ### Popups
 - **InitialPopup**: a username has 1 to 20 characters, surrounding spaces are removed.
@@ -159,7 +159,8 @@ The creator view is quite simple: on the left is a column containing general set
   - **Overview**: all games with title, type and number of rounds and tiebreaker rounds, and a button to open each of them.
   - **Errors**: all errors and warnings of the battle, each with a button that leads to the affected field.
 - **Add game**: asks for the type of the game. Only one type exists for now.
-- **Settings** of a game: name and win condition.
+- **Settings** of a game: name, win condition, rules (optional, one per line, replacing the automatic ones of the game type), background image, and skin. The last two are only used while the game is played. The tab is marked if something on this page is wrong.
+- **Files of a skin**, e.g. fonts and pictures, can be added below an imported skin, both for the battle and for games. The Creator lists which files the skin uses, and which of them are missing. Files are assigned by their name, and those that the skin does not use are not added.
 - **Defaults** of a game: values that are copied into every newly added round, e.g. the question and the answer type. Changing the defaults later does not change existing rounds. Several rounds can also be created at once from media files here.
 - **Rounds** are listed with their number and short name. If there is no short name, the start of the question text is shown.
 - Games and rounds can be reordered by dragging, duplicated and deleted. Deleting asks for confirmation, which can be switched off separately for games and rounds until the Creator is left.
@@ -200,6 +201,7 @@ There is a lot missing in this image. Everything specific to the question-answer
 - Most battles have 2 to 4 players, and the layout is made for them. The tiles of up to 8 players still fit into one row on a 16:9 screen. With more players, they shrink and wrap.
 - The number of the current round is shown, and the total number of rounds. Tiebreaker rounds have their own numbers, and show the points as numbers instead of dots.
 - Disconnected players are marked as such for everyone.
+- Only the host sees a small **question timer** in the upper right corner, with the time since the round has started. It stops when the round is finished, and stays visible until the host moves on.
 - The host also sees the ping of each player connected to them, and has a menu for editing points and whatever else the game allows to correct.
 - **Back** asks for confirmation.
   - For a player, it counts as a disconnect: they can come back with the same code.

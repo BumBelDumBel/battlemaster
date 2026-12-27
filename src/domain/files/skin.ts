@@ -1,4 +1,4 @@
-import { ASSETS_FOLDER } from './battleFile.ts';
+import { ASSETS_FOLDER, isSafeAssetPath } from './battleFile.ts';
 
 const COMMENT = /\/\*[\s\S]*?(?:\*\/|$)/g;
 const IMPORT = /@import\b[^;]*(?:;|$)/gi;
@@ -21,6 +21,14 @@ export function listSkinAssets(css: string): string[] {
         assetPathOf(match[1] ?? match[2] ?? match[3] ?? ''),
     );
     return [...new Set(paths.filter((path) => path !== null))];
+}
+
+/** Those files of a skin that a file on the computer of the user is meant for, judging by its name. */
+export function findSkinAssets(css: string, fileName: string): string[] {
+    const normalize = (name: string) => name.normalize('NFC').toLowerCase();
+    return listSkinAssets(css).filter(
+        (path) => isSafeAssetPath(path) && normalize(path.split('/').at(-1) ?? '') === normalize(fileName),
+    );
 }
 
 /**

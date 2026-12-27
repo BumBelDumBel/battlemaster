@@ -56,7 +56,7 @@ async function battleFile(
                 battle: { ...draft.battle, playersMax: 3, tiebreakerCount: tiebreakerGames },
                 games: games.map((rounds, index) => {
                     const game: Game = { ...logic.createGame(`Game ${index + 1}`), rounds, tiebreakerCount };
-                    return { key: '', logic: logic, game, roundKeys: [], assets: new Map() };
+                    return { key: '', logic: logic, game, skinCss: null, roundKeys: [], assets: new Map() };
                 }),
             },
             '0.1.0',
@@ -297,6 +297,24 @@ describe('battle', () => {
         host.close();
         await settle();
         expect(view(alice).phase).toBe('battleResults');
+    });
+
+    it('measures how long each round takes until it is finished', async () => {
+        const { host } = await startedBattle([[buzzerRound, inputRound]]);
+        const time = () => host.store.getState().roundTime;
+        const start = system.now();
+        expect(time()).toEqual({ since: start, until: null });
+        await system.advance(3000);
+        host.gameAction({ type: 'endRound' } satisfies HostAction);
+        expect(time()).toEqual({ since: start, until: start + 3000 });
+        await system.advance(3000);
+        host.correctPoints('roundPoints', 'p1', 1);
+        expect(time()).toEqual({ since: start, until: start + 3000 });
+        host.moveOn();
+        expect(time()).toEqual({ since: start + 6000, until: null });
+        host.gameAction({ type: 'endRound' } satisfies HostAction);
+        host.moveOn();
+        expect(time()).toBeNull();
     });
 
     it('never tells secrets to players', async () => {

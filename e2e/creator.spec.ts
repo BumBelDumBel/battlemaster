@@ -126,7 +126,13 @@ test('problems are shown at their fields and in the list of errors', async ({ op
     await name.fill('Named');
     await expect(nameMissing).toBeHidden();
 
+    // Missing rounds are also a problem of the settings, and those of a round are not.
+    const settings = page.getByRole('navigation', { name: 'Game 1: Named' }).getByRole('button', {
+        name: 'Settings',
+    });
+    await expect(settings.getByTestId('problem-error')).toBeVisible();
     await button(page, 'Add round').click();
+    await expect(settings.getByTestId('problem-error')).toBeHidden();
     await page.getByRole('textbox', { name: 'Question', exact: true }).fill('Who?');
     await expect(page.getByText('There is no answer.')).toBeHidden();
 
@@ -460,6 +466,59 @@ test('the names of the games are shown while the mouse is over them', async ({ o
     await button(page, 'Game 1: Capitals').click();
     await expect(gameName).toBeHidden();
     await expect(roundName).toBeVisible();
+});
+
+test('nothing jumps while games and rounds swap their widths', async ({ openApp }) => {
+    const page = await openApp('Ada');
+    await createBattle(page, 'Animation');
+    const expectNoJumps = async (rounds: string) => {
+        await page.getByRole('main').hover();
+        await page.waitForTimeout(300);
+        /** Top and height of everything in both columns, in every frame until the animation is over. */
+        const jumps = page.evaluate(async () => {
+            const measure = () =>
+                [...document.querySelectorAll('nav :is(h2, h3, hr, p, ol, li, button)')].map((element) => {
+                    const { top, height } = element.getBoundingClientRect();
+                    const name = `${element.tagName} ${element.textContent.slice(0, 20)}`;
+                    return `${name}: ${top.toFixed(1)} + ${height.toFixed(1)}`;
+                });
+            const before = measure();
+            const changed = new Set<string>();
+            const end = performance.now() + 900;
+            while (performance.now() < end) {
+                await new Promise(requestAnimationFrame);
+                measure().forEach((place, index) => {
+                    if (place !== before[index]) changed.add(`${before[index]} -> ${place}`);
+                });
+            }
+            return [...changed];
+        });
+        await page.waitForTimeout(100);
+        await page.getByRole('navigation', { name: 'Creator' }).hover({ position: { x: 30, y: 300 } });
+        await page.waitForTimeout(300);
+        await page.getByRole('main').hover();
+        expect(await jumps, rounds).toEqual([]);
+    };
+    await expectNoJumps('general settings');
+
+    await button(page, 'Add game').click();
+    await button(page, 'Simple question-answer').click();
+    await page.getByLabel('Name', { exact: true }).fill('A long name that needs several lines');
+    await page.getByLabel('Name', { exact: true }).blur();
+    await expectNoJumps('no rounds');
+
+    await button(page, 'Add round').click();
+    await button(page, 'Add round').click();
+    await page.getByLabel('Tiebreaker', { exact: true }).check();
+    await expectNoJumps('tiebreaker round');
+
+    // Enough for a scrollbar.
+    for (let count = 0; count < 12; count++) await button(page, 'Add round').click();
+    await button(page, 'Add game').click();
+    await button(page, 'Simple question-answer').click();
+    await page.getByLabel('Tiebreaker', { exact: true }).check();
+    await button(page, /^Game 1/).click();
+    await expectNoJumps('tiebreaker game and many rounds');
 });
 
 test('a game can be the tiebreaker of the battle', async ({ openApp }) => {

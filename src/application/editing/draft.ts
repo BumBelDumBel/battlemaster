@@ -10,7 +10,7 @@ import {
 } from '@/domain/files/battleFile.ts';
 import { listSkinAssets } from '@/domain/files/skin.ts';
 import type { CheckableBattle } from '../battle/findProblems.ts';
-import type { AssetScope, LoadedBattle } from '../battle/loadBattle.ts';
+import { gameAssetsOf, type AssetScope, type LoadedBattle, type LoadedGame } from '../battle/loadBattle.ts';
 import type { AnyGameLogic } from '../gameModules/gameLogic.ts';
 import type { ArchiveEntry } from '../ports/archive.ts';
 
@@ -24,6 +24,7 @@ export interface DraftGame {
     readonly key: string;
     readonly logic: AnyGameLogic;
     readonly game: BaseGame;
+    readonly skinCss: string | null;
     /** Identifies each round, in the same order as the rounds of the game. */
     readonly roundKeys: readonly string[];
     readonly assets: Assets;
@@ -76,12 +77,13 @@ export async function draftFrom(loaded: LoadedBattle, createKey: () => string): 
     return {
         battle,
         games: await Promise.all(
-            loaded.games.map(async ({ logic, game }, index) => ({
+            loaded.games.map(async ({ logic, game, skinCss }, index) => ({
                 key: createKey(),
                 logic,
                 game,
+                skinCss,
                 roundKeys: logic.getRounds(game).map(createKey),
-                assets: await copyAssets(loaded, index, logic.listAssets(game)),
+                assets: await copyAssets(loaded, index, usedGameAssets({ logic, game, skinCss })),
             })),
         ),
         skinCss: loaded.skinCss,
@@ -91,6 +93,10 @@ export async function draftFrom(loaded: LoadedBattle, createKey: () => string): 
 
 function usedBattleAssets(battle: DraftBattle, skinCss: string | null): string[] {
     return [...Object.values(battle.assets), ...listSkinAssets(skinCss ?? '')];
+}
+
+function usedGameAssets(entry: LoadedGame): string[] {
+    return [...gameAssetsOf(entry), ...listSkinAssets(entry.skinCss ?? '')];
 }
 
 export function checkable(draft: Draft): CheckableBattle {
@@ -124,9 +130,12 @@ export function filesOf(draft: Draft, appVersion: string, now: Date): ArchiveEnt
         { path: BATTLE_JSON, content: toJson(battleJson) },
         ...(draft.skinCss === null ? [] : [{ path: SKIN_CSS, content: draft.skinCss }]),
         ...assetEntries('', draft.assets, usedBattleAssets(draft.battle, draft.skinCss)),
-        ...draft.games.flatMap(({ logic, game, assets }, index) => [
-            { path: `${gameFolder(index)}${GAME_JSON}`, content: toJson(game) },
-            ...assetEntries(gameFolder(index), assets, logic.listAssets(game)),
+        ...draft.games.flatMap((entry, index) => [
+            { path: `${gameFolder(index)}${GAME_JSON}`, content: toJson(entry.game) },
+            ...(entry.skinCss === null
+                ? []
+                : [{ path: `${gameFolder(index)}${SKIN_CSS}`, content: entry.skinCss }]),
+            ...assetEntries(gameFolder(index), entry.assets, usedGameAssets(entry)),
         ]),
     ];
 }

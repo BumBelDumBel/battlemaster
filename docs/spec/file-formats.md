@@ -12,6 +12,7 @@ Part of the [Battlemaster spec](../../SPEC.md).
         background.png
     0/
         game.json
+        skin.css
         assets/
             image.png
             video.mp4
@@ -26,12 +27,13 @@ The *[name].battle* file is essentially a renamed (and compressed) zip file cont
 - an */assets* folder at the root, containing the background image and/or logo, and other files used by the skin.
 - folders that are enumerated: */0*, */1*, */2*, */3* ... (coding style starting from 0 for simplicity) for the specific games. The number is the position in the battle. They contain:
   - a *game.json*, which defines a game: name, win condition, and all rounds played (for a quiz that might be the questions and answers, and any images or videos that are embedded).
-  - an */assets* folder containing all assets that are needed for the game to run (audio, video, images, other files).
+  - a *skin.css* (optional), the skin for this game, see [Skins](#skins).
+  - an */assets* folder containing all assets that are needed for the game to run (audio, video, images, other files), including those of its skin.
 
 General rules:
 - All JSON files are UTF-8 encoded.
 - Paths to assets are always relative to the *assets* folder next to the JSON file. They must not leave that folder.
-- When saving, the Creator renumbers the game folders to match the order, and removes assets that are not used anymore. For this, it treats everything in the root *assets* folder that is referenced in *skin.css* as used.
+- When saving, the Creator renumbers the game folders to match the order, and removes assets that are not used anymore. For this, it treats everything that is referenced in a *skin.css* as used.
 - If two imported files have the same name but different content, the Creator renames the second one.
 - Files that already are compressed (images, video, audio) are stored in the zip without compressing them again.
 
@@ -85,7 +87,7 @@ The Creator checks when importing whether the browser can play the file. Not eve
 | `tiebreakerCount` | 1 if the last game is the [tiebreaker game](../../SPEC.md#ties), otherwise 0. 0 if it is missing. |
 
 ### The game.json
-Every *game.json* has the fields `name`, `winCondition` (same structure as in *battle.json*) and `tiebreakerCount`. The latter says how many rounds at the end of the list are [tiebreaker rounds](../../SPEC.md#ties), and is 0 if it is missing. Everything else is defined by the game type.
+Every *game.json* has the fields `name`, `winCondition` (same structure as in *battle.json*) and `tiebreakerCount`. The latter says how many rounds at the end of the list are [tiebreaker rounds](../../SPEC.md#ties), and is 0 if it is missing. Two more are optional: `rules` is a text with one rule per line, which replaces the rules of the game type in the intro. `assets.background` is the background image during this game. Everything else is defined by the game type.
 
 #### game.json for simple-question-answer
 ```json
@@ -173,7 +175,7 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 | `defaults` | Values copied into new rounds by the Creator. Not used when playing. Contains `answerType`, and optionally `question` (only a text), `answer` and `answerHint`. |
 | `shortName` | Optional. Only used in the Creator. |
 | `question` | At least one part. `type` is `text`, `image`, `video` or `audio`. `value` is the text, or the file name of the asset. Text is plain text, line breaks are kept. |
-| `answerType` | See [Answer types](simple-question-answer.md#answer-types) for the options. |
+| `answerType` | See [Answer types](simple-question-answer.md#answer-types) for the options. `autoStartTimer` is optional, and off if it is missing. |
 | `answerType.unitType`, `answerType.unit` | Only for `estimation`. See [Units](simple-question-answer.md#units) for all values. `unit` is left out for `number`, and is the label for `custom`. |
 | `answer` | A text for `buzzer` and `input`, a number for `estimation`. |
 | `answerHint` | Optional. Only shown to the host, contains more info about the answer if it is a bit more complicated. |
@@ -187,11 +189,12 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 A skin can change the look of all components on screen, the background, as well as the announcement animation, e.g. for themed battles (Marvel Superheroes, Ancient History, etc.).
 
 - The skin is active for everyone from the Lobby up to and including the BattleResults, and is removed afterwards.
+- A game can have a skin and a background image of its own. They are active from its announcement up to and including its GameResults, on top of those of the battle. From weakest to strongest: styles of the app, background and skin of the battle, background of the game, skin of the game.
 - It is loaded after the styles of the app and takes precedence over them.
 - All colors, fonts, spacings, borders and shadows of the app are CSS variables with the prefix `--bm-`. Simple skins only change these.
 - Components have stable class names with the prefix `bm-` (e.g. `bm-player-tile`, `bm-buzzer`, `bm-question`), and states are data attributes (e.g. `data-buzzed`). Internal class names are not part of this and can change at any time.
 - The announcement animation is made purely with CSS, so a skin can replace it. The app moves on after a fixed time of 5 seconds, independent of the animation.
-- `url(assets/...)` in the skin refers to files in the root *assets* folder, e.g. fonts or images. The Creator can not add such files in the first version, they have to be put into the zip file by hand.
+- `url(assets/...)` in the skin refers to files in the root *assets* folder, e.g. fonts or images. In the skin of a game, it refers to the *assets* folder of this game. The files can be added in the Creator.
 - External addresses are blocked, so that opening a foreign .battle file does not contact unknown servers. `@import` is not supported.
 - The available variables, class names and data attributes are documented in `docs/skinning.md` during implementation.
 

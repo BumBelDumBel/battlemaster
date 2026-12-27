@@ -41,6 +41,7 @@ export function createServices(): Services {
     };
 
     return {
+        appVersion: __APP_VERSION__,
         games: gameModules,
         files,
         preferences: new LocalPreferences(),

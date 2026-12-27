@@ -11,7 +11,7 @@ import { AssetError } from './Question.tsx';
 import styles from './Question.module.css';
 import { ClipVolumeSlider } from './VolumeSlider.tsx';
 
-/** Smaller differences are not worth an audible jump. */
+/** Smaller differences are not worth an audible jump while a clip is playing. */
 const TOLERATED_SECONDS = 0.3;
 
 interface ClipPlayerProps {
@@ -58,12 +58,14 @@ export function ClipPlayer({
         const media = element.current;
         if (!media) return;
         const position = clipPosition(clip, hostNow());
-        if (Math.abs(media.currentTime - position) > TOLERATED_SECONDS || position === 0) {
-            media.currentTime = position;
-        }
         if (!clip.playing) {
             media.pause();
+            // Always exact, as the delays of every start would add up otherwise.
+            if (media.currentTime !== position) media.currentTime = position;
             return;
+        }
+        if (Math.abs(media.currentTime - position) > TOLERATED_SECONDS || position === 0) {
+            media.currentTime = position;
         }
         media.play().then(
             () => setWasRefused(false),

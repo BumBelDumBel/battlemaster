@@ -66,6 +66,17 @@ describe('ClipPlayer', () => {
         expect(video.currentTime).toBeCloseTo(5);
     });
 
+    it('goes exactly to the position of the host when stopped, so that delays do not add up', async () => {
+        const { video, change } = await show(playing);
+        // Not worth a jump while playing, but every start would add a bit more.
+        video.currentTime = 4.9;
+        await change({ playing: false, position: 5, since: 4000 });
+        expect(pause).toHaveBeenCalled();
+        expect(video.currentTime).toBe(5);
+        await change({ playing: true, position: 5, since: 3900 });
+        expect(video.currentTime).toBe(5);
+    });
+
     it('offers a button if the browser refuses to play sound', async () => {
         play.mockRejectedValue(new DOMException('No click yet', 'NotAllowedError'));
         await show(playing);

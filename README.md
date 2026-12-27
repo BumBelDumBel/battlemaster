@@ -13,17 +13,20 @@ npm run dev
 
 Then open the shown address. To try everything alone, host [examples/example.battle](examples/example.battle), and join from a private window or a second browser with the same file.
 
-| Command              |                                                                                                      |
-| -------------------- | ---------------------------------------------------------------------------------------------------- |
-| `npm run dev`        | Development server                                                                                   |
-| `npm run build`      | Creates the website in `dist`. It is static and can be put on any web server that uses HTTPS.        |
-| `npm test`           | Unit and component tests                                                                             |
-| `npm run test:e2e`   | Tests in real browsers, about 30 seconds. Run `npx playwright install chromium firefox` once before. |
-| `npm run check`      | Types, linter, formatting and all tests                                                              |
-| `npm run example`    | Packs `examples/example-battle` into `examples/example.battle`                                       |
-| `npm run peerserver` | Local PeerServer, see below                                                                          |
+| Command                 |                                                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `npm run dev`           | Development server                                                                                   |
+| `npm run build`         | Creates the website in `dist`. It is static and can be put on any web server that uses HTTPS.        |
+| `npm test`              | Unit and component tests                                                                             |
+| `npm run test:e2e`      | Tests in real browsers, about 30 seconds. Run `npx playwright install chromium firefox` once before. |
+| `npm run check`         | Types, linter, formatting and all tests                                                              |
+| `npm run example`       | Packs `examples/example-battle` into `examples/example.battle`                                       |
+| `npm run raise-version` | Raises the version, see below                                                                        |
+| `npm run peerserver`    | Local PeerServer, see below                                                                          |
 
 GitHub runs all checks for every pull request and for `main`, see `.github/workflows/checks.yml`.
+
+**Version:** every pull request, and every direct push to `main`, raises the last number of the version once with `npm run raise-version`, no matter how many commits it has. One of the checks fails otherwise. The number is shown in the main menu.
 
 ## Servers
 

@@ -162,7 +162,7 @@ export function SortableSections<Item>({
                                 finish();
                             }}
                         >
-                            {emptyHint}
+                            <span className={styles.emptyText}>{emptyHint}</span>
                         </p>
                     )}
                     <ol aria-label={label}>

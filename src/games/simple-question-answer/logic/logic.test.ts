@@ -71,6 +71,20 @@ describe('buzzer', () => {
         expect(logic.roundResult(state, context)).toBeNull();
     });
 
+    it('starts the timer with every buzz if wanted', () => {
+        const manual = contextFor({ answerType: buzzer(true, false) });
+        expect(play(manual, buzz('a')).timerSince).toBeNull();
+        const context = contextFor({
+            answerType: { type: 'buzzer', openAgain: true, bannedAfterWrong: false, autoStartTimer: true },
+        });
+        expect(play(context).timerSince).toBeNull();
+        expect(play(context, buzz('a')).timerSince).toBe(context.now);
+        const open = play(context, buzz('a'), wrong);
+        expect(open.timerSince).toBeNull();
+        const later = { ...context, now: context.now + 5000 };
+        expect(logic.reduce(open, buzz('b', 2), later).timerSince).toBe(later.now);
+    });
+
     it('gives the point for a correct answer', () => {
         const context = contextFor({ answerType: buzzer(true, true) });
         const state = play(context, buzz('b'), correct);

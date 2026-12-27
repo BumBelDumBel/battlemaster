@@ -2,7 +2,13 @@ import { battlePointsFor } from '@/domain/battle/pointAllocation.ts';
 import { isMoreThanExists, isUnreachable, type WinCondition } from '@/domain/battle/winCondition.ts';
 import type { BattleJson } from '@/domain/files/battleFile.ts';
 import { listSkinAssets } from '@/domain/files/skin.ts';
-import { maxRoundPointsOf, regularRoundCount, type AssetScope, type LoadedGame } from './loadBattle.ts';
+import {
+    gameAssetsOf,
+    maxRoundPointsOf,
+    regularRoundCount,
+    type AssetScope,
+    type LoadedGame,
+} from './loadBattle.ts';
 
 export type BattleProblemCode =
     | 'battleNameMissing'
@@ -115,14 +121,27 @@ function winConditionProblem(
 }
 
 function findMissingAssets(checked: CheckableBattle, { logic, game }: LoadedGame, index: number): Problem[] {
-    const missingOf = (rounds: readonly unknown[], roundIndex: number | null) =>
+    const missingOf = (round: unknown, roundIndex: number) =>
         logic
-            .listAssets(logic.withRounds(game, rounds))
+            .listAssets(logic.withRounds(game, [round]))
             .filter((path) => !checked.hasAsset(index, path))
             .map((path) => assetProblem(path, index, roundIndex));
-    const ofGame = missingOf([], null);
-    const ofRounds = logic.getRounds(game).flatMap((round, roundIndex) => missingOf([round], roundIndex));
+    const ofGame = gameAssetsOf({ logic, game: logic.withRounds(game, []) })
+        .filter((path) => !checked.hasAsset(index, path))
+        .map((path) => assetProblem(path, index, null));
+    const ofRounds = logic.getRounds(game).flatMap((round, roundIndex) => missingOf(round, roundIndex));
     return [...ofGame, ...ofRounds.filter(({ field }) => !ofGame.some((other) => other.field === field))];
+}
+
+/** The files of a skin are only decoration, so these are just warnings. */
+function findMissingSkinAssets(
+    checked: CheckableBattle,
+    skinCss: string | null,
+    gameIndex: number | null,
+): Problem[] {
+    return listSkinAssets(skinCss ?? '')
+        .filter((path) => !checked.hasAsset(gameIndex ?? 'battle', path))
+        .map((path) => battleProblem('skinAssetMissing', gameIndex, { detail: path }));
 }
 
 function findProblemsOfGame(checked: CheckableBattle, entry: LoadedGame, index: number): Problem[] {
@@ -145,6 +164,7 @@ function findProblemsOfGame(checked: CheckableBattle, entry: LoadedGame, index: 
         const message = { source: 'game', gameType: logic.type, code } as const;
         problems.push({ severity: 'error', gameIndex: index, ...place, message });
     }
+    problems.push(...findMissingSkinAssets(checked, entry.skinCss, index));
     const isTiebreakerGame = index >= checked.games.length - checked.battle.tiebreakerCount;
     return [...problems, ...findMissingAssets(checked, entry, index)].map((problem) => {
         const tiebreakerIndex = (problem.roundIndex ?? -1) - regularRoundCount(entry);
@@ -176,11 +196,6 @@ export function findProblems(checked: CheckableBattle): Problem[] {
             problems.push(assetProblem(path, null, null));
         }
     }
-    // The files of a skin are only decoration, and cannot be added in the Creator.
-    for (const path of listSkinAssets(skinCss ?? '')) {
-        if (!checked.hasAsset('battle', path)) {
-            problems.push(battleProblem('skinAssetMissing', null, { detail: path }));
-        }
-    }
+    problems.push(...findMissingSkinAssets(checked, skinCss, null));
     return [...problems, ...games.flatMap((entry, index) => findProblemsOfGame(checked, entry, index))];
 }

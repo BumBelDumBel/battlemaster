@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import type { LoadedBattle } from '@/application/battle/loadBattle.ts';
 import type { BattleView, PlayerInfo } from '@/application/protocol/battleView.ts';
+import type { RoundTime } from '@/application/hosting/HostSession.ts';
 import type { PlayerMarks } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useGameModule } from '../state/services.ts';
 import { HostTile, PlayerRow, type HostControls, type PointsLook } from '../widgets/PlayerTile.tsx';
+import { QuestionTimer } from '../widgets/QuestionTimer.tsx';
 import { TopBar } from '../widgets/TopBar.tsx';
 import styles from './BattleScreen.module.css';
 import { BattleTheme } from './BattleTheme.tsx';
@@ -35,6 +37,8 @@ interface BattleScreenProps {
     battle: LoadedBattle | null;
     /** Milliseconds to the host. Undefined for the host. */
     ping?: number | null;
+    /** For the host, how long the current round has been going on. */
+    roundTime?: RoundTime | null;
     /** What the current game says about the players. */
     marks: PlayerMarks;
     /** What only the host can see and do. */
@@ -57,6 +61,7 @@ export function BattleScreen({
     view,
     battle,
     ping,
+    roundTime,
     marks,
     host,
     renderAbove,
@@ -73,7 +78,7 @@ export function BattleScreen({
     const pointsLook = usePointsLook(view, battle);
     return (
         <div className={`${styles.screen} bm-battle`} data-phase={phase}>
-            {battle && <BattleTheme battle={battle} />}
+            {battle && <BattleTheme battle={battle} view={view} />}
             <TopBar title={title} onBack={onBack} autoHide={!isLobby}>
                 {topBarExtra}
             </TopBar>
@@ -82,6 +87,10 @@ export function BattleScreen({
                     <p className={`${styles.ping} bm-ping`} aria-label={t('ping.explained')}>
                         {ping === null ? t('ping.unknown') : t('ping.value', { ping })}
                     </p>
+                )}
+                {/* A new instance for every round, so that it starts at zero right away. */}
+                {roundTime && (
+                    <QuestionTimer key={roundTime.since} time={roundTime} className={styles.ping} />
                 )}
                 <div className={styles.notices}>{notices}</div>
                 <div className={styles.view}>
