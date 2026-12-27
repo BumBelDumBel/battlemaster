@@ -20,7 +20,13 @@ import { DeleteDialog } from './DeleteDialog.tsx';
 import { GameDefaults, GameSettings, RoundPage, roundTitle } from './GamePages.tsx';
 import { GeneralSettings } from './GeneralSettings.tsx';
 import { focusField, pageId, placeOf } from './problemPlaces.ts';
-import { findSelectedGame, type SelectedGame, type Selection } from './selection.ts';
+import {
+    existingSelection,
+    findSelectedGame,
+    selectRounds,
+    type SelectedGame,
+    type Selection,
+} from './selection.ts';
 import { useFieldProblemsOf } from './useFieldProblemsOf.ts';
 
 const BATTLE_PAGES = [
@@ -51,9 +57,8 @@ export function Creator({ editor, onLeave }: CreatorProps) {
     const { draft, hasUnsavedChanges, isSaving, problems, canUndo, canRedo } = state;
 
     const [chosen, setChosen] = useState<Selection>({ page: 'general' });
-    // The chosen game might have disappeared, e.g. by undoing that it was added.
-    const selected = findSelectedGame(draft, chosen);
-    const selection: Selection = 'gameKey' in chosen && !selected ? { page: 'general' } : chosen;
+    const selection = existingSelection(draft, chosen);
+    const selected = findSelectedGame(draft, selection);
 
     // A new battle has no saved state yet.
     const [isNew] = useState(hasUnsavedChanges);
@@ -165,7 +170,7 @@ export function Creator({ editor, onLeave }: CreatorProps) {
                         label={t('results.games')}
                         items={draft.games}
                         keyOf={({ key }) => key}
-                        selectedKey={selected?.entry.key ?? null}
+                        selectedKeys={selected ? [selected.entry.key] : []}
                         hint={t('creator.dragHint')}
                         nameOf={(_, index) => nameOfGame(index)}
                         onSelect={(gameKey) => setSelection({ page: 'settings', gameKey })}
@@ -346,7 +351,9 @@ function pageOf(place: ChangedPlace, current: Selection): Selection {
         case 'defaults':
             return { page: place.page, gameKey: place.gameKey };
         case 'round':
-            return { page: 'round', gameKey: place.gameKey, roundKey: place.roundKey };
+            return current.page === 'round' && place.roundKeys.every((key) => current.roundKeys.includes(key))
+                ? current
+                : { page: 'round', gameKey: place.gameKey, roundKeys: place.roundKeys };
     }
 }
 
@@ -428,7 +435,7 @@ function GameColumn({ editor, selected, selection, problems, fields, title, onSe
     const rounds = logic.getRounds(game);
     const roundsProblem = fields.find('rounds');
     const regularCount = regularRoundCount(selected.entry);
-    const isTiebreaker = ({ section }: Position) => section === 1;
+    const isTiebreaker = ({ section }: Pick<Position, 'section'>) => section === 1;
     const indexOf = (position: Position) => position.index + (isTiebreaker(position) ? regularCount : 0);
     const labelOf = (position: Position) => logic.roundLabel(rounds[indexOf(position)]);
     return (
@@ -461,7 +468,7 @@ function GameColumn({ editor, selected, selection, problems, fields, title, onSe
                                         onSelect({
                                             page: 'round',
                                             gameKey,
-                                            roundKey: editor.addRound(gameKey),
+                                            roundKeys: [editor.addRound(gameKey)],
                                         })
                                     }
                                 >
@@ -491,8 +498,8 @@ function GameColumn({ editor, selected, selection, problems, fields, title, onSe
                     },
                 ]}
                 keyOf={(key) => key}
-                selectedKey={selection.page === 'round' ? selection.roundKey : null}
-                hint={t('creator.dragHint')}
+                selectedKeys={selection.page === 'round' ? selection.roundKeys : []}
+                hint={t('creator.roundHint')}
                 nameOf={(_, position) => {
                     const values = { number: position.index + 1 };
                     const number = isTiebreaker(position)
@@ -500,13 +507,12 @@ function GameColumn({ editor, selected, selection, problems, fields, title, onSe
                         : t('creator.round', values);
                     return `${number}: ${labelOf(position) || t('creator.emptyRound')}`;
                 }}
-                onSelect={(roundKey) => onSelect({ page: 'round', gameKey, roundKey })}
-                onMove={(from, to) => {
-                    const roundKey = roundKeys[indexOf(from)];
-                    if (roundKey !== undefined) {
-                        editor.moveRound(gameKey, roundKey, isTiebreaker(to), to.index);
-                    }
+                onSelect={(roundKey, modifiers) => {
+                    const current = selection.page === 'round' ? selection : null;
+                    const rounds = selectRounds(roundKeys, current, roundKey, modifiers);
+                    onSelect({ page: 'round', gameKey, ...rounds });
                 }}
+                onMove={(moved, to) => editor.moveRounds(gameKey, moved, isTiebreaker(to), to.before)}
             >
                 {(_, position) => (
                     <>
@@ -533,40 +539,50 @@ interface GamePageProps extends Omit<GameColumnProps, 'problems' | 'fields'> {
 /** The right side for everything that belongs to a game. */
 function GamePage({ editor, selected, selection, title, onSelect, onDelete }: GamePageProps) {
     const t = useTexts();
-    const { key: gameKey, roundKeys, logic, game } = selected.entry;
+    const { key: gameKey, roundKeys: allKeys, logic, game } = selected.entry;
     const common = { editor, selected };
 
     if (selection.page === 'defaults') return <GameDefaults {...common} />;
 
-    if (selection.page === 'round' && roundKeys.includes(selection.roundKey)) {
-        const { roundKey } = selection;
-        const index = roundKeys.indexOf(roundKey);
+    if (selection.page === 'round') {
+        const { roundKeys } = selection;
+        const count = roundKeys.length;
+        const index = allKeys.indexOf(roundKeys[0] ?? '');
         const label = logic.roundLabel(logic.getRounds(game)[index]);
+        const run = () => {
+            const last = allKeys.findLastIndex((key) => roundKeys.includes(key));
+            const neighbor = allKeys[last + 1] ?? allKeys.findLast((key) => !roundKeys.includes(key)) ?? null;
+            onSelect(
+                neighbor === null
+                    ? { page: 'settings', gameKey }
+                    : { page: 'round', gameKey, roundKeys: [neighbor] },
+            );
+            editor.deleteRounds(gameKey, roundKeys);
+        };
+        const question =
+            count === 1
+                ? {
+                      title: t('creator.deleteRoundQuestion'),
+                      text: t('creator.deleteRoundText', {
+                          name: label || roundTitle(t, selected.entry, index),
+                      }),
+                  }
+                : {
+                      title: t('creator.deleteRoundsQuestion', { count }),
+                      text: t('creator.deleteRoundsText', { count }),
+                  };
         return (
             <RoundPage
                 {...common}
-                roundKey={roundKey}
+                roundKeys={roundKeys}
                 onDuplicate={() =>
-                    onSelect({ page: 'round', gameKey, roundKey: editor.duplicateRound(gameKey, roundKey) })
-                }
-                onDelete={() =>
-                    onDelete({
-                        of: 'round',
-                        title: t('creator.deleteRoundQuestion'),
-                        text: t('creator.deleteRoundText', {
-                            name: label || roundTitle(t, selected.entry, index),
-                        }),
-                        run: () => {
-                            const neighbor = roundKeys[index + 1] ?? roundKeys[index - 1];
-                            onSelect(
-                                neighbor === undefined
-                                    ? { page: 'settings', gameKey }
-                                    : { page: 'round', gameKey, roundKey: neighbor },
-                            );
-                            editor.deleteRound(gameKey, roundKey);
-                        },
+                    onSelect({
+                        page: 'round',
+                        gameKey,
+                        roundKeys: editor.duplicateRounds(gameKey, roundKeys),
                     })
                 }
+                onDelete={() => onDelete({ of: 'round', ...question, run })}
             />
         );
     }

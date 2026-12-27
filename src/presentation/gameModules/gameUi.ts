@@ -60,8 +60,10 @@ export interface GameEditorProps<Game> {
 }
 
 export interface RoundEditorProps<Round> {
-    round: Round;
-    onChange(round: Round): void;
+    /** More than one if several rounds are edited together. */
+    rounds: readonly Round[];
+    /** The change applies to every round. */
+    onChange(change: (round: Round) => Round): void;
     media: MediaImporter;
 }
 

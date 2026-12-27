@@ -249,44 +249,74 @@ export class BattleEditor {
         ]);
     }
 
-    updateRound(gameKey: string, roundKey: string, round: unknown): void {
+    /** Applies the same change to one or several rounds. */
+    updateRounds(gameKey: string, roundKeys: readonly string[], change: (round: unknown) => unknown): void {
         this.#changeRounds(
             gameKey,
-            (rounds) => rounds.map((entry) => (entry.key === roundKey ? { ...entry, round } : entry)),
+            (rounds) =>
+                rounds.map((entry) =>
+                    roundKeys.includes(entry.key) ? { ...entry, round: change(entry.round) } : entry,
+                ),
             true,
         );
     }
 
-    duplicateRound(gameKey: string, roundKey: string): string {
-        const key = this.#createKey();
-        this.#changeRounds(gameKey, (rounds) => {
-            const index = rounds.findIndex((entry) => entry.key === roundKey);
-            const original = rounds[index];
-            return original ? insertAfter(rounds, index, { ...original, key }) : rounds;
-        });
-        return key;
+    /**
+     * Inserts the copies behind the last of the given rounds, separately for regular and tiebreaker rounds.
+     * Returns their keys.
+     */
+    duplicateRounds(gameKey: string, roundKeys: readonly string[]): string[] {
+        const added: string[] = [];
+        this.#changeRounds(gameKey, (rounds) =>
+            [false, true].flatMap((isTiebreaker) => {
+                const section = rounds.filter((round) => round.isTiebreaker === isTiebreaker);
+                const isCopied = ({ key }: DraftRound) => roundKeys.includes(key);
+                const copies = section
+                    .filter(isCopied)
+                    .map((round) => ({ ...round, key: this.#createKey() }));
+                added.push(...copies.map(({ key }) => key));
+                const end = section.findLastIndex(isCopied) + 1;
+                return [...section.slice(0, end), ...copies, ...section.slice(end)];
+            }),
+        );
+        return added;
     }
 
-    deleteRound(gameKey: string, roundKey: string): void {
-        this.#changeRounds(gameKey, (rounds) => rounds.filter(({ key }) => key !== roundKey));
+    deleteRounds(gameKey: string, roundKeys: readonly string[]): void {
+        this.#changeRounds(gameKey, (rounds) => rounds.filter(({ key }) => !roundKeys.includes(key)));
     }
 
-    /** @param index The position within the regular or tiebreaker rounds afterwards. By default, the end. */
-    moveRound(gameKey: string, roundKey: string, isTiebreaker: boolean, index = Infinity): void {
+    /**
+     * Moves one or several rounds, which keep their order.
+     *
+     * @param before The round in front of which they are inserted. By default, they are moved to the end of
+     * the regular or tiebreaker rounds.
+     */
+    moveRounds(
+        gameKey: string,
+        roundKeys: readonly string[],
+        isTiebreaker: boolean,
+        before: string | null = null,
+    ): void {
         const entry = this.#draft.games.find(({ key }) => key === gameKey);
         if (!entry) return;
-        const position = entry.roundKeys.indexOf(roundKey);
+        const isMoved = (key: string) => roundKeys.includes(key);
         const regularCount = regularRoundCount(entry);
-        const wasTiebreaker = position >= regularCount;
-        const oldIndex = wasTiebreaker ? position - regularCount : position;
-        if (position < 0 || (wasTiebreaker === isTiebreaker && oldIndex === index)) return;
+        const sections = [entry.roundKeys.slice(0, regularCount), entry.roundKeys.slice(regularCount)];
+        const section = sections[isTiebreaker ? 1 : 0] ?? [];
+        // They cannot be inserted in front of themselves, but in front of whatever comes next.
+        const start = before === null ? section.length : section.indexOf(before);
+        const next = section.slice(start).find((key) => !isMoved(key));
+        const others = section.filter((key) => !isMoved(key));
+        const index = next === undefined ? others.length : others.indexOf(next);
+        const moved = entry.roundKeys.filter(isMoved);
+        const changed = [...others.slice(0, index), ...moved, ...others.slice(index)];
+        if (changed.join() === section.join()) return;
 
         this.#changeRounds(gameKey, (rounds) => {
-            const moved = rounds.filter(({ key }) => key === roundKey);
-            const others = rounds.filter(({ key }) => key !== roundKey);
-            const section = others.filter((round) => round.isTiebreaker === isTiebreaker);
-            section.splice(index, 0, ...moved.map((round) => ({ ...round, isTiebreaker })));
-            return [...others.filter((round) => round.isTiebreaker !== isTiebreaker), ...section];
+            const target = changed.flatMap((key) => rounds.filter((round) => round.key === key));
+            const rest = rounds.filter(({ key }) => !changed.includes(key));
+            return [...rest, ...target.map((round) => ({ ...round, isTiebreaker }))];
         });
     }
 

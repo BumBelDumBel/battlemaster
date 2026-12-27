@@ -19,6 +19,8 @@ interface NumberFieldProps {
     name?: string | undefined;
     /** Null if there is no finished number in the field. */
     value: number | null;
+    /** Shows that there are multiple values, instead of `value`. */
+    isMixed?: boolean;
     onChange(value: number | null): void;
     /** Numbers that are refused are not passed on, and are replaced when leaving the field. */
     accepts?(value: number | null): boolean;
@@ -33,7 +35,8 @@ export function NumberField({
     label,
     hint,
     name,
-    value,
+    value: commonValue,
+    isMixed = false,
     onChange,
     accepts = () => true,
     refusedText,
@@ -41,6 +44,7 @@ export function NumberField({
     placeholder,
 }: NumberFieldProps) {
     const t = useTexts();
+    const value = isMixed ? null : commonValue;
     const input = useRef<HTMLInputElement>(null);
     const [text, setText] = useState(() => (value === null ? '' : formatNumber(value)));
     const [knownValue, setKnownValue] = useState(value);
@@ -127,7 +131,7 @@ export function NumberField({
                     autoComplete="off"
                     value={text}
                     disabled={disabled}
-                    placeholder={placeholder}
+                    placeholder={isMixed ? t('common.multiple') : placeholder}
                     aria-describedby={describedBy}
                     aria-invalid={invalid}
                     onChange={change}

@@ -149,7 +149,10 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
                 onChange={(answerHint) => change({ answerHint })}
             />
             <hr className={styles.divider} />
-            <AnswerTypeEditor value={template.answerType} onChange={(answerType) => change({ answerType })} />
+            <AnswerTypeEditor
+                values={[template.answerType]}
+                onChange={(changeType) => change({ answerType: changeType(template.answerType) })}
+            />
         </Popup>
     );
 }

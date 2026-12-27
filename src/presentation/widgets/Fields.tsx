@@ -1,4 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useTexts } from '../i18n/texts.ts';
 import { useFieldProblem } from '../state/fieldProblems.ts';
 import { classNames } from './classNames.ts';
 import styles from './Fields.module.css';
@@ -54,7 +55,13 @@ export function Field({ label, hidesLabel, hint, error, name, children }: FieldP
 
 type Extra = Pick<FieldProps, 'label' | 'hidesLabel' | 'hint' | 'error' | 'name'>;
 
-interface TextFieldProps extends Extra, Omit<ComponentProps<'input'>, 'onChange' | 'value' | 'name'> {
+/** For values that are edited together, but are different. */
+interface Mixed {
+    /** Shows that there are multiple values, instead of `value`. */
+    isMixed?: boolean | undefined;
+}
+
+interface TextFieldProps extends Extra, Mixed, Omit<ComponentProps<'input'>, 'onChange' | 'value' | 'name'> {
     value: string;
     onChange(value: string): void;
 }
@@ -66,10 +73,12 @@ export function TextField({
     error,
     name,
     value,
+    isMixed,
     onChange,
     className,
     ...rest
 }: TextFieldProps) {
+    const t = useTexts();
     return (
         <Field label={label} hidesLabel={hidesLabel} hint={hint} error={error} name={name}>
             {({ id, describedBy, invalid }) => (
@@ -78,41 +87,45 @@ export function TextField({
                     className={classNames(styles.input, 'bm-input', className)}
                     type="text"
                     autoComplete="off"
-                    value={value}
+                    value={isMixed ? '' : value}
                     aria-describedby={describedBy}
                     aria-invalid={invalid}
                     onChange={(event) => onChange(event.target.value)}
                     {...rest}
+                    {...(isMixed && { placeholder: t('common.multiple') })}
                 />
             )}
         </Field>
     );
 }
 
-interface TextAreaProps extends Extra, Omit<ComponentProps<'textarea'>, 'onChange' | 'value' | 'name'> {
+interface TextAreaProps
+    extends Extra, Mixed, Omit<ComponentProps<'textarea'>, 'onChange' | 'value' | 'name'> {
     value: string;
     onChange(value: string): void;
 }
 
-export function TextArea({ label, hint, error, name, value, onChange, ...rest }: TextAreaProps) {
+export function TextArea({ label, hint, error, name, value, isMixed, onChange, ...rest }: TextAreaProps) {
+    const t = useTexts();
     return (
         <Field label={label} hint={hint} error={error} name={name}>
             {({ id, describedBy, invalid }) => (
                 <textarea
                     id={id}
                     className={`${styles.input} bm-input`}
-                    value={value}
+                    value={isMixed ? '' : value}
                     aria-describedby={describedBy}
                     aria-invalid={invalid}
                     onChange={(event) => onChange(event.target.value)}
                     {...rest}
+                    {...(isMixed && { placeholder: t('common.multiple') })}
                 />
             )}
         </Field>
     );
 }
 
-interface DropdownProps<Value extends string> extends Extra {
+interface DropdownProps<Value extends string> extends Extra, Mixed {
     value: Value;
     options: readonly { value: Value; label: string }[];
     /** Replaces the label of the chosen option as long as the list is closed. */
@@ -129,9 +142,11 @@ export function Dropdown<Value extends string>({
     value,
     options,
     shortText,
+    isMixed,
     onChange,
     disabled,
 }: DropdownProps<Value>) {
+    const t = useTexts();
     return (
         <Field label={label} hint={hint} error={error} name={name}>
             {({ id, describedBy, invalid }) => (
@@ -140,12 +155,17 @@ export function Dropdown<Value extends string>({
                         id={id}
                         className={`${styles.input} bm-input bm-dropdown`}
                         data-short={shortText !== undefined || undefined}
-                        value={value}
+                        value={isMixed ? '' : value}
                         disabled={disabled}
                         aria-describedby={describedBy}
                         aria-invalid={invalid}
                         onChange={(event) => onChange(event.target.value as Value)}
                     >
+                        {isMixed && (
+                            <option value="" disabled hidden>
+                                {t('common.multiple')}
+                            </option>
+                        )}
                         {options.map((option) => (
                             <option key={option.value} value={option.value}>
                                 {option.label}
@@ -164,16 +184,23 @@ export function Dropdown<Value extends string>({
     );
 }
 
-interface CheckboxProps {
+interface CheckboxProps extends Mixed {
     label: string;
     checked: boolean;
     onChange(checked: boolean): void;
 }
 
-export function Checkbox({ label, checked, onChange }: CheckboxProps) {
+export function Checkbox({ label, checked, isMixed = false, onChange }: CheckboxProps) {
     return (
         <label className={`${styles.checkbox} bm-checkbox`}>
-            <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+            <input
+                ref={(element) => {
+                    if (element) element.indeterminate = isMixed;
+                }}
+                type="checkbox"
+                checked={checked && !isMixed}
+                onChange={(event) => onChange(event.target.checked)}
+            />
             {label}
         </label>
     );

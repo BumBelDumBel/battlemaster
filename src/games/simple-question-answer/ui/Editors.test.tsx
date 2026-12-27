@@ -28,11 +28,12 @@ const imported = { type: 'video', value: 'b.mp4' } as const;
 
 function Editor() {
     const [current, setCurrent] = useState<Round>({ question: [existing], answerType: { type: 'input' } });
-    const change = (changed: Round) => {
-        round = changed;
-        setCurrent(changed);
-    };
-    return <RoundEditor round={current} onChange={change} media={media} />;
+    const change = (changeRound: (round: Round) => Round) =>
+        setCurrent((latest) => {
+            round = changeRound(latest);
+            return round;
+        });
+    return <RoundEditor rounds={[current]} onChange={change} media={media} />;
 }
 
 beforeEach(() => {

@@ -5,16 +5,16 @@ export type ChangedPlace =
     | { page: 'general' }
     | { page: 'games' }
     | { page: 'settings' | 'defaults' | 'rounds'; gameKey: string }
-    | { page: 'round'; gameKey: string; roundKey: string };
+    | { page: 'round'; gameKey: string; roundKeys: string[] };
 
 function findInGame(from: DraftGame, to: DraftGame): ChangedPlace {
     const gameKey = to.key;
     const oldRounds = from.logic.getRounds(from.game);
     const newRounds = to.logic.getRounds(to.game);
-    const changed = to.roundKeys.find(
+    const changed = to.roundKeys.filter(
         (key, index) => newRounds[index] !== oldRounds[from.roundKeys.indexOf(key)],
     );
-    if (changed !== undefined) return { page: 'round', gameKey, roundKey: changed };
+    if (changed.length > 0) return { page: 'round', gameKey, roundKeys: changed };
     // The rounds themselves are the same, but some are gone or in another place.
     const isSameList =
         to.roundKeys.join() === from.roundKeys.join() &&
@@ -25,7 +25,7 @@ function findInGame(from: DraftGame, to: DraftGame): ChangedPlace {
     return { page: hasSameSettings ? 'defaults' : 'settings', gameKey };
 }
 
-/** Finds the first difference that can be seen in the new draft. */
+/** Finds the first difference (or all changed rounds of a game) that can be seen in the new draft. */
 export function findChangedPlace(from: Draft, to: Draft): ChangedPlace {
     for (const game of to.games) {
         const old = from.games.find(({ key }) => key === game.key);

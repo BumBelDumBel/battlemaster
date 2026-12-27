@@ -156,3 +156,8 @@ The defaults have a button for creating one round for each of the chosen media f
 - `%title%` is replaced with the name of the file without its ending, in all text fields. The short name is prefilled with it.
 - For `estimation`, the answer is converted to a number. If this is not possible, the round is created without an answer.
 - The rounds are sorted by file name and added behind the regular rounds. Files that cannot be used are skipped and listed afterwards.
+
+### Editing several rounds
+If several rounds are selected, the same fields are shown for all of them (see [SPEC.md](../../SPEC.md)).
+- If the answer types are different, their options are hidden until a type is chosen for all rounds. If only some of them are estimations, the answer cannot be edited until then either.
+- Media files that are the same in all rounds can be replaced, reordered and removed for all of them. Otherwise, they stay as they are, and files can only be added.

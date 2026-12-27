@@ -127,6 +127,9 @@ export const en = {
         addMedia: 'Add media',
         dropHint: 'Pictures, videos and audios. You can also drop files anywhere on the question.',
         importing: 'Loading…',
+        differentMedia: 'multiple',
+        differentMediaHint:
+            'The rounds have different files, which stay as they are. New files are added to all of them.',
         moveUp: 'Move up',
         moveDown: 'Move down',
         remove: 'Remove from the question',
@@ -138,6 +141,7 @@ export const en = {
         customUnit: 'Label of the unit',
         customUnitHint: 'E.g. "Goals", "Jumps" or "People".',
         answer: 'Answer',
+        answerNeedsType: 'Choose an answer type for all rounds first.',
         answerHint: 'Answer hint (optional)',
         answerHintHint: 'Only shown to the host, e.g. what else counts as correct.',
     },

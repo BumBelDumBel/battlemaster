@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zipArchiveFormat } from '@/infrastructure/files/ZipArchiveFormat.ts';
 import { logic } from '@/games/simple-question-answer/logic/index.ts';
-import type { Game } from '@/games/simple-question-answer/logic/schema.ts';
+import type { Game, Round } from '@/games/simple-question-answer/logic/schema.ts';
 import { FakeSystem, silentLogger } from '@/testing/fakes.ts';
 import { loadBattle } from '../battle/loadBattle.ts';
 import type { AnyGameLogic } from '../gameModules/gameLogic.ts';
@@ -53,11 +53,11 @@ describe('BattleEditor', () => {
             path: 'image.png',
             isLarge: false,
         });
-        editor.updateRound(first, round, {
+        editor.updateRounds(first, [round], () => ({
             question: [{ type: 'image', value: 'image.png' }],
             answerType: { type: 'input' },
             answer: 'Yes',
-        });
+        }));
         editor.addGame(logic);
         editor.moveGame(0, 1);
 
@@ -96,11 +96,11 @@ describe('BattleEditor', () => {
         const { editor, draft } = createEditor();
         const game = editor.addGame(logic);
         const keys = [editor.addRound(game), editor.addRound(game), editor.addRound(game)];
-        editor.moveRound(game, keys[2]!, false, 0);
+        editor.moveRounds(game, [keys[2]!], false, keys[0]);
         expect(draft().games[0]?.roundKeys).toEqual([keys[2], keys[0], keys[1]]);
-        const copy = editor.duplicateRound(game, keys[0]!);
+        const [copy] = editor.duplicateRounds(game, [keys[0]!]);
         expect(draft().games[0]?.roundKeys).toEqual([keys[2], keys[0], copy, keys[1]]);
-        editor.deleteRound(game, keys[2]!);
+        editor.deleteRounds(game, [keys[2]!]);
         editor.shuffleRounds(game);
         expect([...(draft().games[0]?.roundKeys ?? [])].sort()).toEqual([keys[0], copy, keys[1]].sort());
 
@@ -115,25 +115,62 @@ describe('BattleEditor', () => {
         const game = editor.addGame(logic);
         const [a, b, c] = [editor.addRound(game), editor.addRound(game), editor.addRound(game)];
         const order = () => [draft().games[0]?.roundKeys, draft().games[0]?.game.tiebreakerCount];
-        editor.moveRound(game, a, true);
+        editor.moveRounds(game, [a], true);
         expect(order()).toEqual([[b, c, a], 1]);
         const added = editor.addRound(game);
         expect(order()).toEqual([[b, c, added, a], 1]);
-        const copy = editor.duplicateRound(game, a);
+        const [copy] = editor.duplicateRounds(game, [a]);
         expect(order()).toEqual([[b, c, added, a, copy], 2]);
-        editor.moveRound(game, b, true, 0);
+        editor.moveRounds(game, [b], true, a);
         expect(order()).toEqual([[c, added, b, a, copy], 3]);
         editor.shuffleRounds(game);
         expect(draft().games[0]?.roundKeys.slice(2)).toEqual([b, a, copy]);
-        editor.moveRound(game, a, false, 0);
-        editor.deleteRound(game, b);
+        editor.moveRounds(game, [a], false, draft().games[0]!.roundKeys[0]);
+        editor.deleteRounds(game, [b]);
         expect(order()[1]).toBe(1);
         expect((await save()).games[0]?.game.tiebreakerCount).toBe(1);
 
-        for (const key of draft().games[0]!.roundKeys) editor.moveRound(game, key, true);
+        for (const key of draft().games[0]!.roundKeys) editor.moveRounds(game, [key], true);
         const { problems } = editor.store.getState();
         expect(problems.map(({ message }) => message.code)).toContain('noRounds');
         expect(problems.at(-1)).toMatchObject({ roundIndex: 3, tiebreakerIndex: 3 });
+    });
+
+    it('moves, duplicates and changes several rounds together', () => {
+        const { editor, draft } = createEditor();
+        const game = editor.addGame(logic);
+        const [a, b, c, d, e] = Array.from({ length: 5 }, () => editor.addRound(game)) as [
+            string,
+            string,
+            string,
+            string,
+            string,
+        ];
+        const order = () => [draft().games[0]?.roundKeys, draft().games[0]?.game.tiebreakerCount];
+        const steps = () => {
+            let count = 0;
+            while (editor.undo()) count++;
+            for (let i = 0; i < count; i++) editor.redo();
+            return count;
+        };
+        editor.moveRounds(game, [d, a], false, c);
+        expect(order()).toEqual([[b, a, d, c, e], 0]);
+        const before = steps();
+        // In front of themselves is where they already are.
+        editor.moveRounds(game, [a, d], false, a);
+        expect(steps()).toBe(before);
+        editor.moveRounds(game, [b, e], true);
+        expect(order()).toEqual([[a, d, c, b, e], 2]);
+
+        const copies = editor.duplicateRounds(game, [a, d, b]);
+        expect(order()).toEqual([[a, d, copies[0], copies[1], c, b, copies[2], e], 3]);
+        editor.updateRounds(game, copies, (round) => ({ ...(round as Round), shortName: 'Copy' }));
+        const names = (draft().games[0]!.game as Game).rounds.map(({ shortName }) => shortName);
+        expect(names.filter((name) => name === 'Copy')).toHaveLength(3);
+        editor.deleteRounds(game, copies);
+        expect(order()).toEqual([[a, d, c, b, e], 2]);
+        expect(editor.undo()).toEqual({ page: 'round', gameKey: game, roundKeys: copies });
+        expect(draft().games[0]?.roundKeys).toHaveLength(8);
     });
 
     it('recognizes the kind of a file', async () => {
@@ -154,7 +191,7 @@ describe('BattleEditor', () => {
         expect(() => checkEditable({ games: [] })).not.toThrow();
         checkEditable(await save());
         const text = { type: 'text', value: 'Text' };
-        editor.updateRound(game, round, { question: [text, text], answerType: { type: 'input' } });
+        editor.updateRounds(game, [round], () => ({ question: [text, text], answerType: { type: 'input' } }));
         const loaded = await save();
         expect(() => checkEditable(loaded)).toThrow(
             expect.objectContaining({ code: 'severalTexts', gameIndex: 0, roundIndex: 1 }) as Error,
@@ -177,11 +214,11 @@ describe('BattleEditor', () => {
         expect(codes()).toEqual([['error', 'noGames']]);
         const game = editor.addGame(logic);
         const round = editor.addRound(game);
-        editor.updateRound(game, round, {
+        editor.updateRounds(game, [round], () => ({
             question: [{ type: 'image', value: 'missing.png' }],
             answerType: { type: 'input' },
             answer: 'Yes',
-        });
+        }));
         editor.updateGame(game, {
             ...draft().games[0]!.game,
             name: 'Game',
@@ -241,13 +278,13 @@ describe('undo and redo', () => {
         const [first, second] = [editor.addRound(gameKey), editor.addRound(gameKey)];
         const game = () => draft().games[0]?.game as Game;
 
-        editor.updateRound(gameKey, first, { ...game().rounds[0], shortName: 'New' });
-        expect(editor.undo()).toEqual({ page: 'round', gameKey, roundKey: first });
-        editor.deleteRound(gameKey, second);
-        expect(editor.undo()).toEqual({ page: 'round', gameKey, roundKey: second });
-        editor.moveRound(gameKey, first, false, 1);
+        editor.updateRounds(gameKey, [first], () => ({ ...game().rounds[0], shortName: 'New' }));
+        expect(editor.undo()).toEqual({ page: 'round', gameKey, roundKeys: [first] });
+        editor.deleteRounds(gameKey, [second]);
+        expect(editor.undo()).toEqual({ page: 'round', gameKey, roundKeys: [second] });
+        editor.moveRounds(gameKey, [first], false);
         expect(editor.undo()).toEqual({ page: 'rounds', gameKey });
-        editor.moveRound(gameKey, second, true);
+        editor.moveRounds(gameKey, [second], true);
         expect(editor.undo()).toEqual({ page: 'rounds', gameKey });
         editor.updateGame(gameKey, { ...game(), name: 'New' });
         expect(editor.undo()).toEqual({ page: 'settings', gameKey });
@@ -270,7 +307,7 @@ describe('undo and redo', () => {
         const { editor, draft } = createEditor();
         const game = editor.addGame(logic);
         const round = { question: [], answerType: { type: 'input' } };
-        editor.moveRound(game, editor.addRound(game), true);
+        editor.moveRounds(game, [editor.addRound(game)], true);
         editor.addRounds(game, [round, round]);
         expect(draft().games[0]?.roundKeys).toHaveLength(3);
         expect(draft().games[0]?.game.tiebreakerCount).toBe(1);

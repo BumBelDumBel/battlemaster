@@ -65,6 +65,8 @@
     background: none;
     text-align: left;
     cursor: pointer;
+    /* Clicking with Shift would select text. */
+    user-select: none;
 }
 
 .button:hover {

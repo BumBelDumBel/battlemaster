@@ -27,6 +27,15 @@
     font-size: 0.9rem;
 }
 
+.mixed {
+    display: grid;
+    gap: var(--bm-space-xs);
+    padding: var(--bm-space-m);
+    border: var(--bm-border-width) dashed var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    color: var(--bm-color-text-muted);
+}
+
 .part {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

@@ -9,6 +9,21 @@ export interface Position {
     index: number;
 }
 
+/** The keys that are held while clicking. */
+interface ClickModifiers {
+    /** Ctrl, or Cmd on a Mac. */
+    add: boolean;
+    /** Shift. */
+    range: boolean;
+}
+
+/** Where items are inserted. */
+export interface Destination {
+    section: number;
+    /** Null for the end of the section. */
+    before: string | null;
+}
+
 interface Section<Item> {
     label: string;
     items: readonly Item[];
@@ -23,14 +38,14 @@ interface Section<Item> {
 interface SortableSectionsProps<Item> {
     sections: readonly Section<Item>[];
     keyOf(item: Item): string;
-    selectedKey: string | null;
+    selectedKeys: readonly string[];
     hint: string;
     /** For screen readers, and as a tooltip. */
     nameOf(item: Item, position: Position): string;
     children(item: Item, position: Position): ReactNode;
-    onSelect(key: string): void;
-    /** @param to Where the item is afterwards. */
-    onMove(from: Position, to: Position): void;
+    onSelect(key: string, modifiers: ClickModifiers): void;
+    /** Several items are moved together if they are selected. They might also be from another section. */
+    onMove(keys: string[], to: Destination): void;
 }
 
 interface Target extends Position {
@@ -44,7 +59,7 @@ interface Target extends Position {
 export function SortableSections<Item>({
     sections,
     keyOf,
-    selectedKey,
+    selectedKeys,
     hint,
     nameOf,
     children,
@@ -64,6 +79,18 @@ export function SortableSections<Item>({
         keyToFocus.current = null;
     });
 
+    const keysOf = (section: number) => sections[section]?.items.map(keyOf) ?? [];
+
+    /** All selected items, if the given one is part of them. */
+    const movedWith = (key: string): string[] => {
+        if (!selectedKeys.includes(key)) return [key];
+        return sections
+            .flatMap((_, section) => keysOf(section))
+            .filter((other) => selectedKeys.includes(other));
+    };
+    const draggedKey = dragged && keysOf(dragged.section)[dragged.index];
+    const draggedKeys = draggedKey ? movedWith(draggedKey) : [];
+
     const finish = () => {
         setDragged(null);
         setTarget(null);
@@ -81,10 +108,12 @@ export function SortableSections<Item>({
     const drop = (event: DragEvent<HTMLElement>, position: Position) => {
         event.preventDefault();
         const place = targetAt(event, position);
-        if (dragged && place) {
-            const isOtherSection = dragged.section !== place.section;
-            const index = place.index + (isOtherSection && place.side === 'after' ? 1 : 0);
-            onMove(dragged, { section: place.section, index });
+        const keys = keysOf(position.section);
+        // Dropping something on itself changes nothing.
+        const isOnItself = draggedKeys.includes(keys[position.index] ?? '');
+        if (dragged && place && !isOnItself) {
+            const index = place.index + (place.side === 'after' ? 1 : 0);
+            onMove(draggedKeys, { section: place.section, before: keys[index] ?? null });
         }
         finish();
     };
@@ -98,17 +127,19 @@ export function SortableSections<Item>({
         onDrop: (event: DragEvent<HTMLElement>) => drop(event, position),
     });
 
-    const moveByKey = (key: string, from: Position, step: number) => {
-        const index = from.index + step;
-        const length = sections[from.section]?.items.length ?? 0;
-        if (index >= 0 && index < length) {
-            onMove(from, { section: from.section, index });
-            return;
-        }
-        const other = sections[from.section + step];
-        if (!other) return;
+    /** One place up or down, or into the next section. */
+    const moveByKey = (key: string, section: number, step: number) => {
+        const moved = movedWith(key);
+        const keys = keysOf(section);
+        const isMoved = (other: string) => moved.includes(other);
+        const edge = step > 0 ? keys.findLastIndex(isMoved) : keys.findIndex(isMoved);
         keyToFocus.current = key;
-        onMove(from, { section: from.section + step, index: step > 0 ? 0 : other.items.length });
+        if (keys[edge + step] !== undefined) {
+            onMove(moved, { section, before: keys[step > 0 ? edge + 2 : edge - 1] ?? null });
+        } else if (sections[section + step]) {
+            const before = step > 0 ? (keysOf(section + step)[0] ?? null) : null;
+            onMove(moved, { section: section + step, before });
+        }
     };
 
     const isAt = (place: Position | null, { section, index }: Position) =>
@@ -127,7 +158,7 @@ export function SortableSections<Item>({
                             // There is nothing to be dropped before or after.
                             onDrop={(event) => {
                                 event.preventDefault();
-                                if (dragged) onMove(dragged, { section, index: 0 });
+                                if (dragged) onMove(draggedKeys, { section, before: null });
                                 finish();
                             }}
                         >
@@ -139,14 +170,15 @@ export function SortableSections<Item>({
                             const key = keyOf(item);
                             const position = { section, index };
                             const name = nameOf(item, position);
-                            const isDragged = isAt(dragged, position);
+                            const isSelected = selectedKeys.includes(key);
+                            const isDragged = draggedKeys.includes(key);
                             const isTarget = dragged !== null && !isDragged && isAt(target, position);
                             return (
                                 <li
                                     key={key}
                                     className={styles.item}
                                     draggable
-                                    data-selected={key === selectedKey || undefined}
+                                    data-selected={isSelected || undefined}
                                     data-dragged={isDragged || undefined}
                                     data-target={isTarget ? target?.side : undefined}
                                     onDragStart={(event) => {
@@ -162,15 +194,17 @@ export function SortableSections<Item>({
                                         type="button"
                                         className={styles.button}
                                         data-key={key}
-                                        aria-current={key === selectedKey || undefined}
+                                        aria-current={isSelected || undefined}
                                         aria-label={name}
                                         title={`${name}\n${hint}`}
-                                        onClick={() => onSelect(key)}
+                                        onClick={({ ctrlKey, metaKey, shiftKey }) =>
+                                            onSelect(key, { add: ctrlKey || metaKey, range: shiftKey })
+                                        }
                                         onKeyDown={(event) => {
                                             const step = STEPS[event.key];
                                             if (!event.altKey || step === undefined) return;
                                             event.preventDefault();
-                                            moveByKey(key, position, step);
+                                            moveByKey(key, section, step);
                                         }}
                                     >
                                         {children(item, position)}
@@ -194,10 +228,11 @@ interface SortableListProps<Item> extends Omit<
     items: readonly Item[];
     nameOf(item: Item, index: number): string;
     children(item: Item, index: number): ReactNode;
+    /** @param to Where the item is afterwards. */
     onMove(from: number, to: number): void;
 }
 
-/** The same with only one section. */
+/** The same with only one section, and without moving several items together. */
 export function SortableList<Item>({
     label,
     items,
@@ -206,12 +241,19 @@ export function SortableList<Item>({
     onMove,
     ...rest
 }: SortableListProps<Item>) {
+    const move = ([key]: string[], { before }: Destination) => {
+        const keys = items.map(rest.keyOf);
+        const from = keys.findIndex((other) => other === key);
+        const others = keys.filter((other) => other !== key);
+        const next = keys.slice(before === null ? keys.length : keys.indexOf(before)).find((k) => k !== key);
+        onMove(from, next === undefined ? others.length : others.indexOf(next));
+    };
     return (
         <SortableSections
             {...rest}
             sections={[{ label, items }]}
             nameOf={(item, { index }) => nameOf(item, index)}
-            onMove={(from, to) => onMove(from.index, to.index)}
+            onMove={move}
         >
             {(item, { index }) => children(item, index)}
         </SortableSections>

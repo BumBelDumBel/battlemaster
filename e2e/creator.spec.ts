@@ -294,3 +294,135 @@ test('a question with several texts cannot be edited', async ({ openApp }) => {
     await chooseFile(page, 'Open .battle file', await battleFile('two.battle', [[round]]));
     await expect(page.getByText(/Game 1, round 1: The question has several texts/)).toBeVisible();
 });
+
+test('several rounds can be edited at once', async ({ openApp }) => {
+    const page = await openApp('Ada');
+    await createBattle(page, 'Several');
+    await button(page, 'Add game').click();
+    await button(page, 'Simple question-answer').click();
+    const question = page.getByRole('textbox', { name: 'Question', exact: true });
+    const answer = page.getByLabel('Answer', { exact: true });
+    const type = page.getByLabel('Answer type');
+    for (const text of ['One', 'Two', 'Three', 'Four']) {
+        await button(page, 'Add round').click();
+        await question.fill(text);
+        await answer.fill('Same');
+    }
+    const itemsOf = (name: string) => page.getByRole('list', { name, exact: true }).getByRole('listitem');
+    const rounds = itemsOf('Rounds');
+    const titled = (name: string) => page.getByRole('heading', { name, exact: true });
+
+    await rounds.nth(0).click();
+    await rounds.nth(2).click({ modifiers: ['Shift'] });
+    await rounds.nth(1).click({ modifiers: ['ControlOrMeta'] });
+    await expect(titled('2 rounds')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Game 1' }).locator('li[data-selected]')).toHaveText([
+        /One/,
+        /Three/,
+    ]);
+
+    // Different values stay as they are until something is entered.
+    await expect(answer).toHaveValue('Same');
+    await expect(question).toHaveValue('');
+    await expect(question).toHaveAttribute('placeholder', 'multiple');
+    await question.focus();
+    await question.blur();
+    await expect(rounds).toHaveText([/One/, /Two/, /Three/, /Four/]);
+    await question.fill('Both');
+    await expect(rounds).toHaveText([/Both/, /Two/, /Both/, /Four/]);
+    await page.keyboard.press('Control+z');
+    await expect(rounds).toHaveText([/One/, /Two/, /Three/, /Four/]);
+    await expect(titled('2 rounds')).toBeVisible();
+
+    // Problems say how many rounds are affected.
+    await answer.fill('');
+    await answer.blur();
+    await expect(page.getByText('There is no answer. (2 rounds)')).toBeVisible();
+    await button(page, 'Add round').click();
+    await rounds.nth(0).click({ modifiers: ['ControlOrMeta'] });
+    await expect(page.getByText('There is no answer. (2 rounds)')).toBeVisible();
+    await page.keyboard.press('Control+z');
+    await expect(rounds).toHaveCount(4);
+    await page.keyboard.press('Control+z');
+
+    // A number and a text cannot be edited together.
+    await rounds.nth(0).click();
+    await type.selectOption({ label: 'Estimation' });
+    await answer.fill('5');
+    await rounds.nth(1).click({ modifiers: ['ControlOrMeta'] });
+    await expect(answer).toBeDisabled();
+    await expect(type).toHaveValue('');
+    await type.selectOption({ label: 'Estimation' });
+    await expect(answer).toBeEnabled();
+    await expect(answer).toHaveAttribute('placeholder', 'multiple');
+    await answer.focus();
+    await answer.blur();
+    await rounds.nth(0).click();
+    await expect(answer).toHaveValue('5');
+
+    // New files are added to all, even if the others are different.
+    await chooseFile(page, 'Add media', PICTURE);
+    await expectPictureLoaded(page);
+    await rounds.nth(1).click({ modifiers: ['Shift'] });
+    await expect(page.getByText('The rounds have different files')).toBeVisible();
+    // A new change means that there is nothing to redo anymore, which shows when the file has been added.
+    await question.fill('Changed');
+    await page.keyboard.press('Control+z');
+    const redo = button(page, 'Redo (Ctrl+Y)');
+    await expect(redo).toBeEnabled();
+    await chooseFile(page, 'Add media', PICTURE);
+    await expect(redo).toBeDisabled();
+    await rounds.nth(1).click();
+    await expect(page.getByRole('group', { name: 'Picture' })).toHaveCount(1);
+    await rounds.nth(0).click();
+    await expect(page.getByRole('group', { name: 'Picture' })).toHaveCount(2);
+});
+
+test('several rounds can be moved, duplicated and deleted at once', async ({ openApp }) => {
+    const page = await openApp('Ada');
+    await createBattle(page, 'Group');
+    await button(page, 'Add game').click();
+    await button(page, 'Simple question-answer').click();
+    for (const text of ['One', 'Two', 'Three', 'Four']) {
+        await button(page, 'Add round').click();
+        await page.getByRole('textbox', { name: 'Question', exact: true }).fill(text);
+    }
+    const itemsOf = (name: string) => page.getByRole('list', { name, exact: true }).getByRole('listitem');
+    const rounds = itemsOf('Rounds');
+    const tiebreakers = itemsOf('Tiebreakers');
+    const selected = page.getByRole('navigation', { name: 'Game 1' }).locator('li[data-selected]');
+
+    await rounds.nth(0).click();
+    await rounds.nth(2).click({ modifiers: ['ControlOrMeta'] });
+    // Dropped on one of the selected rounds, nothing happens.
+    await rounds.nth(0).dragTo(rounds.nth(2));
+    await expect(rounds).toHaveText([/One/, /Two/, /Three/, /Four/]);
+    await rounds.nth(0).dragTo(rounds.nth(3));
+    await expect(rounds).toHaveText([/Two/, /Four/, /One/, /Three/]);
+    // A round that is not selected moves alone.
+    await rounds.nth(0).dragTo(rounds.nth(1));
+    await expect(rounds).toHaveText([/Four/, /Two/, /One/, /Three/]);
+    await expect(selected).toHaveText([/One/, /Three/]);
+
+    await button(page, 'Duplicate 2 rounds').click();
+    await expect(rounds).toHaveText([/Four/, /Two/, /One/, /Three/, /One/, /Three/]);
+    await expect(rounds.nth(4)).toHaveAttribute('data-selected');
+    await expect(selected).toHaveCount(2);
+
+    const checkbox = page.getByRole('checkbox', { name: 'Tiebreaker' });
+    await checkbox.check();
+    await expect(tiebreakers).toHaveText([/One/, /Three/]);
+    await rounds.nth(0).click({ modifiers: ['ControlOrMeta'] });
+    await expect(checkbox).toBeChecked({ indeterminate: true });
+    await checkbox.click();
+    await expect(tiebreakers).toHaveText([/One/, /Three/, /Four/]);
+
+    await button(page, 'Delete 3 rounds').click();
+    await expect(page.getByRole('dialog', { name: 'Delete 3 rounds?' })).toBeVisible();
+    await button(page, 'Delete').click();
+    await expect(tiebreakers).toHaveCount(0);
+    await expect(rounds).toHaveText([/Two/, /One/, /Three/]);
+    await page.keyboard.press('Control+z');
+    await expect(tiebreakers).toHaveCount(3);
+    await expect(selected).toHaveCount(3);
+});

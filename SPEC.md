@@ -160,6 +160,7 @@ The creator view is quite simple: on the left is a column containing general set
 - **Defaults** of a game: values that are copied into every newly added round, e.g. the question and the answer type. Changing the defaults later does not change existing rounds. Several rounds can also be created at once from media files here.
 - **Rounds** are listed with their number and short name. If there is no short name, the start of the question text is shown.
 - Games and rounds can be reordered by dragging, duplicated and deleted. Deleting asks for confirmation, which can be switched off separately for games and rounds until the Creator is left.
+- **Several rounds** of a game can be selected like files, with Ctrl and Shift. They are then edited as one: fields with different values show "multiple", and whatever is entered applies to all selected rounds. New media files are added to each of them. Dragging, duplicating and deleting also apply to the whole selection.
 - Every change can be **undone and redone** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, and buttons in the top bar). Continuous typing in a field is one step.
 - **Tiebreaker rounds** are listed in a section of their own below the other rounds. Rounds get there by dragging, or with a checkbox at the bottom of the round.
 - A **randomize order** button shuffles all rounds of the current game once, except for the tiebreaker rounds. The new order is visible right away and is saved like any other change.

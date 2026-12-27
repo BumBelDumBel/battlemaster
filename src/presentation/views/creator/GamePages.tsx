@@ -116,42 +116,61 @@ export function roundTitle(t: Translate<AppTexts>, entry: LoadedGame, index: num
 }
 
 interface RoundPageProps extends GamePageProps {
-    roundKey: string;
+    /** Several rounds are edited together. */
+    roundKeys: readonly string[];
     onDuplicate(): void;
     onDelete(): void;
 }
 
-export function RoundPage({ editor, selected, roundKey, onDuplicate, onDelete }: RoundPageProps) {
+export function RoundPage({ editor, selected, roundKeys, onDuplicate, onDelete }: RoundPageProps) {
     const t = useTexts();
-    const { key: gameKey, logic, game, roundKeys } = selected.entry;
+    const { key: gameKey, logic, game, roundKeys: allKeys } = selected.entry;
     const { RoundEditor, RoundNameEditor } = useGameModule(logic.type)?.ui ?? {};
-    const roundIndex = roundKeys.indexOf(roundKey);
-
     const media = useGameMedia(editor, gameKey);
-    const round = logic.getRounds(game)[roundIndex];
-    const changeRound = (changed: unknown) => editor.updateRound(gameKey, roundKey, changed);
+
+    const indices = roundKeys.map((key) => allKeys.indexOf(key));
+    const allRounds = logic.getRounds(game);
+    const rounds = indices.map((index) => allRounds[index]);
+    const count = rounds.length;
+    // Moving the rounds must not restart the editor.
+    const editorKey = roundKeys.toSorted().join();
+    const regularKeys = allKeys.slice(0, regularRoundCount(selected.entry));
+    const tiebreakers = roundKeys.filter((key) => !regularKeys.includes(key));
+    const changeRounds = (change: (round: unknown) => unknown) =>
+        editor.updateRounds(gameKey, roundKeys, change);
 
     return (
         <Page
-            title={roundTitle(t, selected.entry, roundIndex)}
-            titleField={RoundNameEditor && <RoundNameEditor round={round} onChange={changeRound} />}
+            title={
+                count === 1
+                    ? roundTitle(t, selected.entry, indices[0] ?? 0)
+                    : t('creator.selectedRounds', { count })
+            }
+            titleField={RoundNameEditor && <RoundNameEditor rounds={rounds} onChange={changeRounds} />}
             actions={
                 <>
                     <Button icon="duplicate" onClick={onDuplicate}>
-                        {t('creator.duplicateRound')}
+                        {t('creator.duplicateRound', { count })}
                     </Button>
                     <Button icon="delete" look="wrong" onClick={onDelete}>
-                        {t('creator.deleteRound')}
+                        {t('creator.deleteRound', { count })}
                     </Button>
                 </>
             }
         >
-            {RoundEditor && <RoundEditor key={roundKey} round={round} onChange={changeRound} media={media} />}
+            {RoundEditor && (
+                <RoundEditor key={editorKey} rounds={rounds} onChange={changeRounds} media={media} />
+            )}
             <div>
                 <Checkbox
                     label={t('creator.isTiebreaker')}
-                    checked={roundIndex >= regularRoundCount(selected.entry)}
-                    onChange={(isTiebreaker) => editor.moveRound(gameKey, roundKey, isTiebreaker)}
+                    checked={tiebreakers.length > 0}
+                    isMixed={tiebreakers.length > 0 && tiebreakers.length < count}
+                    onChange={(isTiebreaker) => {
+                        // The others are already in the right section, and keep their place.
+                        const moved = roundKeys.filter((key) => tiebreakers.includes(key) !== isTiebreaker);
+                        editor.moveRounds(gameKey, moved, isTiebreaker);
+                    }}
                 />
                 <p className={styles.hint}>{t('creator.isTiebreakerHint')}</p>
             </div>
