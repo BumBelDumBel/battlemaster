@@ -34,7 +34,7 @@ stateDiagram
 1. **Answering**: the whole question is shown to everyone at once: all texts at the top, and all images, videos and audios below, each group in the order it is defined. Buzzers and answer fields are open right away. Videos and audios do not start by themselves (see [Video and audio](#video-and-audio)).
 2. **Buzzed**, or **Closed** and **Solution**, depending on the answer type, see below.
 3. **Finished**: the solution is shown to everyone, and the points are given. For `input` and `estimation`, the answers of all players are shown as well.
-4. The host moves on to the next round. If the win condition is met or there are no rounds left, the button finishes the game instead.
+4. The host moves on to the next round. If the win condition is met or there are no rounds left, the button finishes the game instead, or starts a [tiebreaker round](../../SPEC.md#ties).
 
 The host can **end the round** at any time until the solution is revealed. This reveals everything, and nobody gets a point.
 
@@ -110,7 +110,7 @@ This applies to players and to the Creator.
 - Numbers are displayed the same way everywhere in the app.
 
 ## Video and audio
-Only the host controls video and audio, always for everyone at once: play, stop and restart. Players have no controls. Everyone can change their own volume directly at the video or audio, which is the same value as in the top bar.
+Only the host controls video and audio, always for everyone at once: play, stop and restart. Players have no controls. Everyone can change their own volume directly at the video or audio, which is the same value as in the settings.
 
 - **Play** starts from the current position, **stop** halts and keeps the position, **restart** plays from the beginning.
 - While a video is not playing, players see a black screen instead of a frame of the video. This applies before the first start, after stopping, and after the video has ended.
@@ -140,11 +140,24 @@ The `answerHint` is never shown to players.
 - the buttons for ending the round and for editing (points, bans, freeing answers).
 
 ## Editor
-The Creator shows these fields for a round:
-- **Short name** (optional): only used in the list of rounds in the Creator.
-- **Question**: a list of parts that can be added, reordered and removed. Each part is a text, image, video or audio. At least one is needed. Media files are chosen from disk, copied into the battle, and can be previewed.
+The Creator shows these fields for a round, in this order:
+- **Short name** (optional): next to the number of the round in the title. Only used in the list of rounds in the Creator.
+- **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Their type is recognized by the file ending.
+- **Answer**: a text, or a number for `estimation`. When switching the answer type, the answer is kept if it is valid for the new type.
 - **Answer type**: `buzzer`, `input` or `estimation`, with the options of that type.
-- **Answer**: a text, or a number with unit for `estimation`. When switching the answer type, the answer is kept if it is valid for the new type.
 - **Answer hint** (optional): only shown to the host.
 
-The **defaults** of the game contain the answer type including its options (`openAgain`, `bannedAfterWrong`, `unitType`, `unit`). In a new game, the default is `buzzer` with `openAgain` and `bannedAfterWrong` switched on.
+Having only one text is a limitation of the Creator, not of the file format. Files that contain a question with several texts can be played, but the Creator refuses to open them.
+
+The **defaults** of the game contain a text for the question, the answer, the answer hint, and the answer type including its options (`openAgain`, `bannedAfterWrong`, `unitType`, `unit`). In a new game, the default is `buzzer` with `openAgain` and `bannedAfterWrong` switched on, and the rest is empty.
+
+### Rounds from media
+The defaults have a button for creating one round for each of the chosen media files. A popup shows the short name and all defaults, which can be changed for these rounds.
+- `%title%` is replaced with the name of the file without its ending, in all text fields. The short name is prefilled with it.
+- For `estimation`, the answer is converted to a number. If this is not possible, the round is created without an answer.
+- The rounds are sorted by file name and added behind the regular rounds. Files that cannot be used are skipped and listed afterwards.
+
+### Editing several rounds
+If several rounds are selected, the same fields are shown for all of them (see [SPEC.md](../../SPEC.md)).
+- If the answer types are different, their options are hidden until a type is chosen for all rounds. If only some of them are estimations, the answer cannot be edited until then either.
+- Media files that are the same in all rounds can be replaced, reordered and removed for all of them. Otherwise, they stay as they are, and files can only be added.

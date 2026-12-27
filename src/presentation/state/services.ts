@@ -29,7 +29,7 @@ export interface Services {
     host(options: HostOptions): HostSession;
     join(options: PlayerOptions): PlayerSession;
     createBattle(name: string): BattleEditor;
-    /** Fails with a FileFormatError if the file cannot be used. */
+    /** Fails with a FileFormatError if the file cannot be used, or a NotEditableError. */
     editBattle(file: PickedFile): Promise<BattleEditor>;
 }
 

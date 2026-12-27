@@ -1,4 +1,4 @@
-import { moveOn, type Battle, type BattleRules } from '@/domain/battle/battle.ts';
+import { moveOn, nextStep, type Battle, type BattleRules } from '@/domain/battle/battle.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
 import { PROGRESS_FORMAT_VERSION, type Progress } from '@/domain/files/progressFile.ts';
 
@@ -56,7 +56,8 @@ export function toProgress(
             name,
             battlePoints: battle.battlePoints[id] ?? 0,
         })),
-        finishedGames: battle.finishedGames.map((game) => ({
+        finishedGames: battle.finishedGames.map((game, position) => ({
+            ...(game.gameIndex !== position && { index: game.gameIndex }),
             winners: renameAll(game.winners, secretIds),
             battlePoints: game.battlePoints,
             roundPoints: renameKeys(game.roundPoints, secretIds),
@@ -89,7 +90,8 @@ export function fromProgress(progress: Progress, rules: BattleRules): Battle {
 
     const base = {
         battlePoints: withAllPlayers(Object.fromEntries(players.map((p) => [p.id, p.battlePoints]))),
-        finishedGames: finishedGames.map((game) => ({
+        finishedGames: finishedGames.map((game, position) => ({
+            gameIndex: game.index ?? position,
             winners: renameAll(game.winners, publicIds),
             battlePoints: game.battlePoints,
             roundPoints: withAllPlayers(game.roundPoints),
@@ -102,7 +104,7 @@ export function fromProgress(progress: Progress, rules: BattleRules): Battle {
         return {
             ...base,
             phase: 'gameResults',
-            gameIndex: finishedGames.length - 1,
+            gameIndex: base.finishedGames.at(-1)?.gameIndex ?? 0,
             roundIndex: 0,
             roundFinished: true,
             roundPoints: base.finishedGames.at(-1)?.roundPoints ?? withAllPlayers({}),
@@ -117,6 +119,8 @@ export function fromProgress(progress: Progress, rules: BattleRules): Battle {
         roundFinished: currentGame.moveOnPending ?? false,
         roundPoints: withAllPlayers(currentGame.roundPoints),
     };
+    // The host still has the choice whether to play it.
+    if (nextStep(running, rules) === 'startTiebreaker') return running;
     const continued = moveOn(running, rules);
     // Coming back into a round starts with the announcement of the game, like the battle loop itself.
     return continued.phase === 'round' && !continued.roundFinished

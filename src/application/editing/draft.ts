@@ -48,6 +48,7 @@ export function emptyDraft(id: string, name: string): Draft {
             winCondition: { type: 'playAll' },
             pointAllocation: 'constant',
             assets: {},
+            tiebreakerCount: 0,
         },
         games: [],
         skinCss: null,

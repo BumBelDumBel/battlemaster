@@ -1,9 +1,10 @@
 import type { ComponentType } from 'react';
 import type { ImportOutcome } from '@/application/editing/BattleEditor.ts';
+import type { NamedFile } from '@/application/ports/files.ts';
 import type { AnyGameLogic, GameLogic } from '@/application/gameModules/gameLogic.ts';
 import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { BaseGame } from '@/domain/files/battleFile.ts';
-import type { MediaKind } from '@/domain/media/mediaFormats.ts';
+import type { AcceptedMedia } from '@/domain/media/mediaFormats.ts';
 import type { Language, TextTree } from '../i18n/texts.ts';
 
 /** Loads the files that belong to a game or battle. */
@@ -13,7 +14,9 @@ export interface AssetSource {
 
 /** Adds files to a game or battle in the Creator. */
 export interface MediaImporter extends AssetSource {
-    importFile(kind: MediaKind): Promise<ImportOutcome>;
+    /** Lets the user choose files. Returns nothing if the user cancels. */
+    choose(accepts: AcceptedMedia, many: boolean): Promise<NamedFile[]>;
+    add(accepts: AcceptedMedia, file: NamedFile): Promise<ImportOutcome>;
 }
 
 /** What is special about a player in the current round. Shown on the tile of the player. */
@@ -57,9 +60,17 @@ export interface GameEditorProps<Game> {
 }
 
 export interface RoundEditorProps<Round> {
-    round: Round;
-    onChange(round: Round): void;
+    /** More than one if several rounds are edited together. */
+    rounds: readonly Round[];
+    /** The change applies to every round. */
+    onChange(change: (round: Round) => Round): void;
     media: MediaImporter;
+}
+
+export interface RoundsFromMediaProps<Game, Round> {
+    game: Game;
+    media: MediaImporter;
+    onCreate(rounds: Round[]): void;
 }
 
 /** The part of a game module that belongs to the user interface. */
@@ -85,6 +96,10 @@ export interface GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView
     SettingsEditor?: ComponentType<GameEditorProps<Game>>;
     DefaultsEditor: ComponentType<GameEditorProps<Game>>;
     RoundEditor: ComponentType<RoundEditorProps<Round>>;
+    /** Shown in the title of the page, next to the number of the round. */
+    RoundNameEditor?: ComponentType<Omit<RoundEditorProps<Round>, 'media'>>;
+    /** Shown below the defaults. */
+    RoundsFromMedia?: ComponentType<RoundsFromMediaProps<Game, Round>>;
 }
 
 export type AnyGameUi = GameUi<BaseGame, unknown, unknown, unknown, unknown, unknown>;

@@ -1,139 +1,133 @@
 import type { GameEditorProps, RoundEditorProps } from '@/presentation/gameModules/gameUi.ts';
-import { Button, IconButton } from '@/presentation/widgets/Button.tsx';
 import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
-import { MediaField } from '@/presentation/widgets/MediaField.tsx';
 import { NumberField } from '@/presentation/widgets/NumberField.tsx';
 import { changeAnswerType } from '../logic/editing.ts';
-import type { Game, QuestionPart, Round } from '../logic/schema.ts';
+import type { Answering, Game, Round } from '../logic/schema.ts';
 import { AnswerTypeEditor } from './AnswerTypeEditor.tsx';
+import { common } from './common.ts';
 import styles from './Editor.module.css';
+import { QuestionEditor } from './QuestionEditor.tsx';
 import { useGameTexts } from './texts.ts';
-import { useQuestionParts } from './useQuestionParts.ts';
 
 export function DefaultsEditor({ game, onChange }: GameEditorProps<Game>) {
-    return (
-        <AnswerTypeEditor
-            value={game.defaults.answerType}
-            onChange={(answerType) => onChange({ ...game, defaults: { answerType } })}
-        />
-    );
-}
-
-export function RoundEditor({ round, onChange, media }: RoundEditorProps<Round>) {
     const t = useGameTexts();
-    const { answer, answerType } = round;
-
-    /** Leaves out optional fields that are empty. */
-    const changeText = (field: 'shortName' | 'answerHint' | 'answer', text: string) => {
-        const { [field]: _old, ...rest } = round;
-        onChange(text === '' ? rest : { ...rest, [field]: text });
+    const { question, ...answering } = game.defaults;
+    const change = (text: string | undefined, changed: Answering) => {
+        const defaults = text ? { ...changed, question: text } : changed;
+        onChange({ ...game, defaults });
     };
-    const changeNumber = (number: number | null) => {
-        const { answer: _old, ...rest } = round;
-        onChange(number === null ? rest : { ...rest, answer: number });
-    };
-
     return (
         <div className={styles.editor}>
-            <TextField
-                label={t('editor.shortName')}
-                hint={t('editor.shortNameHint')}
-                value={round.shortName ?? ''}
-                onChange={(text) => changeText('shortName', text)}
-            />
-            <QuestionEditor
-                question={round.question}
-                onChange={(question) => onChange({ ...round, question })}
-                media={media}
-            />
-            <AnswerTypeEditor
-                value={answerType}
-                onChange={(type) => onChange(changeAnswerType(round, type))}
-            />
-            {answerType.type === 'estimation' ? (
-                <NumberField
-                    label={t('editor.answer')}
-                    value={typeof answer === 'number' ? answer : null}
-                    onChange={changeNumber}
-                />
-            ) : (
-                <TextField
-                    label={t('editor.answer')}
-                    value={String(answer ?? '')}
-                    onChange={(text) => changeText('answer', text)}
-                />
-            )}
             <TextArea
-                label={t('editor.answerHint')}
-                hint={t('editor.answerHintHint')}
-                value={round.answerHint ?? ''}
-                onChange={(text) => changeText('answerHint', text)}
+                label={t('editor.question')}
+                value={question ?? ''}
+                onChange={(text) => change(text, answering)}
+            />
+            <AnswerEditor
+                values={[answering]}
+                onChange={(changeAnswer) => change(question, changeAnswer(answering))}
             />
         </div>
     );
 }
 
-interface QuestionEditorProps {
-    question: readonly QuestionPart[];
-    onChange(question: QuestionPart[]): void;
-    media: RoundEditorProps<Round>['media'];
+export function RoundEditor({ rounds, onChange, media }: RoundEditorProps<Round>) {
+    return (
+        <div className={styles.editor}>
+            <QuestionEditor
+                questions={rounds.map(({ question }) => question)}
+                onChange={(change) => onChange((round) => ({ ...round, question: change(round.question) }))}
+                media={media}
+            />
+            <AnswerEditor
+                values={rounds}
+                onChange={(change) =>
+                    onChange(({ shortName, question, ...answering }) => ({
+                        ...(shortName !== undefined && { shortName }),
+                        question,
+                        ...change(answering),
+                    }))
+                }
+            />
+        </div>
+    );
 }
 
-const PART_TYPES = [
-    { type: 'text', icon: 'text', add: 'editor.addText' },
-    { type: 'image', icon: 'image', add: 'editor.addImage' },
-    { type: 'video', icon: 'video', add: 'editor.addVideo' },
-    { type: 'audio', icon: 'audio', add: 'editor.addAudio' },
-] as const;
-
-function QuestionEditor({ question, onChange, media }: QuestionEditorProps) {
+/** Part of the title of the page. */
+export function RoundNameEditor({ rounds, onChange }: Omit<RoundEditorProps<Round>, 'media'>) {
     const t = useGameTexts();
-    const { entries, add, change, move, remove } = useQuestionParts(question, onChange);
+    const { value, isMixed } = common(rounds, ({ shortName }) => shortName ?? '');
     return (
-        <section className={styles.parts}>
-            <h3 className={styles.legend}>{t('editor.question')}</h3>
-            {entries.map(({ key, type, value }, index) => (
-                <div key={key} className={styles.part}>
-                    {type === 'text' ? (
-                        <TextArea
-                            label={t('editor.text')}
-                            value={value ?? ''}
-                            onChange={(text) => change(index, text)}
-                        />
-                    ) : (
-                        <MediaField
-                            kind={type}
-                            label={t(`editor.${type}`)}
-                            path={value ?? undefined}
-                            media={media}
-                            onChange={(path) => change(index, path)}
-                        />
-                    )}
-                    <div className={styles.partActions}>
-                        <IconButton
-                            icon="up"
-                            label={t('editor.moveUp')}
-                            disabled={index === 0}
-                            onClick={() => move(index, index - 1)}
-                        />
-                        <IconButton
-                            icon="down"
-                            label={t('editor.moveDown')}
-                            disabled={index === entries.length - 1}
-                            onClick={() => move(index, index + 1)}
-                        />
-                        <IconButton icon="delete" label={t('editor.remove')} onClick={() => remove(index)} />
-                    </div>
-                </div>
-            ))}
-            <div className={styles.add}>
-                <span>{t('editor.add')}</span>
-                {PART_TYPES.map(({ type, icon, add: label }) => (
-                    <Button key={type} icon={icon} onClick={() => add(type)}>
-                        {t(label)}
-                    </Button>
-                ))}
-            </div>
-        </section>
+        <TextField
+            label={t('editor.shortName')}
+            hidesLabel
+            placeholder={t('editor.shortName')}
+            title={t('editor.shortNameHint')}
+            value={value}
+            isMixed={isMixed}
+            onChange={(text) =>
+                onChange(({ shortName: _old, ...rest }) =>
+                    text === '' ? rest : { ...rest, shortName: text },
+                )
+            }
+        />
+    );
+}
+
+interface AnswerEditorProps {
+    /** More than one if several rounds are edited together. */
+    values: readonly Answering[];
+    /** The change applies to every value. */
+    onChange(change: (value: Answering) => Answering): void;
+}
+
+/** Answer, hint and answer type. Optional fields are left out if they are empty. */
+function AnswerEditor({ values, onChange }: AnswerEditorProps) {
+    const t = useGameTexts();
+    const answer = common(values, (value) => value.answer ?? '');
+    const answerHint = common(values, (value) => value.answerHint ?? '');
+    const isEstimation = common(values, ({ answerType }) => answerType.type === 'estimation');
+
+    const changeAnswer = (changed: string | number | null) =>
+        onChange(({ answer: _old, ...rest }) =>
+            changed === null || changed === '' ? rest : { ...rest, answer: changed },
+        );
+    const changeHint = (text: string) =>
+        onChange(({ answerHint: _old, ...rest }) => (text === '' ? rest : { ...rest, answerHint: text }));
+
+    return (
+        <>
+            {isEstimation.value && !isEstimation.isMixed ? (
+                <NumberField
+                    name="answer"
+                    label={t('editor.answer')}
+                    value={typeof answer.value === 'number' ? answer.value : null}
+                    isMixed={answer.isMixed}
+                    onChange={changeAnswer}
+                />
+            ) : (
+                <TextField
+                    name="answer"
+                    label={t('editor.answer')}
+                    hint={isEstimation.isMixed ? t('editor.answerNeedsType') : undefined}
+                    // Some need a number, and others a text.
+                    disabled={isEstimation.isMixed}
+                    value={String(answer.value)}
+                    isMixed={answer.isMixed}
+                    onChange={changeAnswer}
+                />
+            )}
+            <AnswerTypeEditor
+                values={values.map(({ answerType }) => answerType)}
+                onChange={(change) => onChange((value) => changeAnswerType(value, change(value.answerType)))}
+            />
+            <TextArea
+                label={t('editor.answerHint')}
+                hint={t('editor.answerHintHint')}
+                value={answerHint.value}
+                isMixed={answerHint.isMixed}
+                onChange={changeHint}
+            />
+        </>
     );
 }

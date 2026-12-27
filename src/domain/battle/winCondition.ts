@@ -52,6 +52,11 @@ export function findLeaders(points: Points): string[] {
     return Object.keys(points).filter((id) => points[id] === best);
 }
 
+/** Whether a `bestOf` value is higher than the number of rounds or games that exist. */
+export function isMoreThanExists(condition: WinCondition, total: number): boolean {
+    return condition.type === 'bestOf' && condition.value > total;
+}
+
 /** Whether a `firstToReach` value is higher than what a single player can get in total. */
 export function isUnreachable(condition: WinCondition, available: readonly number[]): boolean {
     return (

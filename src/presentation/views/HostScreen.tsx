@@ -16,6 +16,7 @@ import { GameIntro } from './GameIntro.tsx';
 import { BattleResults, GameResults } from './GameResults.tsx';
 import { ClaimDialog, TieDialog } from './HostDialogs.tsx';
 import { HostLobby } from './HostLobby.tsx';
+import roundStyles from './RoundScreen.module.css';
 import { RoundScreen, useCurrentRound, type CurrentRound } from './RoundScreen.tsx';
 
 interface HostScreenProps {
@@ -147,17 +148,27 @@ function HostPhase({ session, state, round, onCorrect, onLeave }: HostPhaseProps
     const { view, nextStep } = state;
     const nextButton = nextStep !== null && (
         <Button look="primary" size="large" onClick={() => session.moveOn()}>
-            {nextStep === 'startRound'
-                ? t('battle.startRound', { number: (view.game?.roundIndex ?? 0) + 1 })
-                : t(`battle.${nextStep}`)}
+            {nextStep === 'startRound' && typeof view.game?.tiebreakerIndex === 'number'
+                ? t('battle.startTiebreaker')
+                : nextStep === 'startRound'
+                  ? t('battle.startRound', { number: (view.game?.roundIndex ?? 0) + 1 })
+                  : t(`battle.${nextStep}`)}
         </Button>
+    );
+
+    const tiebreakerChoice = (
+        <>
+            <p className={roundStyles.tied}>{t('battle.tied')}</p>
+            {nextButton}
+            <Button onClick={() => session.skipTiebreakers()}>{t('battle.skipTiebreakers')}</Button>
+        </>
     );
 
     switch (view.phase) {
         case 'lobby':
             return <HostLobby session={session} state={state} />;
         case 'announcement':
-            return <GameAnnouncement number={(view.game?.index ?? 0) + 1} name={view.game?.name ?? ''} />;
+            return <GameAnnouncement game={view.game} />;
         case 'intro':
             return (
                 <GameIntro view={view} battle={session.battle}>
@@ -167,7 +178,11 @@ function HostPhase({ session, state, round, onCorrect, onLeave }: HostPhaseProps
             );
         case 'round':
             return (
-                <RoundScreen view={view} nextButton={nextButton} onCorrect={onCorrect}>
+                <RoundScreen
+                    view={view}
+                    nextButton={nextStep === 'startTiebreaker' ? tiebreakerChoice : nextButton}
+                    onCorrect={onCorrect}
+                >
                     {round && <HostRound session={session} view={view} round={round} />}
                 </RoundScreen>
             );
@@ -178,7 +193,7 @@ function HostPhase({ session, state, round, onCorrect, onLeave }: HostPhaseProps
                     winCondition={session.battle.battle.winCondition.type}
                     onCorrect={onCorrect}
                 >
-                    {nextButton}
+                    {nextStep === 'startTiebreakerGame' ? tiebreakerChoice : nextButton}
                 </GameResults>
             );
         case 'battleResults':

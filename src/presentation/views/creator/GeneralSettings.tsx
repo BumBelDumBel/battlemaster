@@ -1,14 +1,13 @@
 import { useMemo } from 'react';
 import type { BattleEditor, EditorState } from '@/application/editing/BattleEditor.ts';
 import type { PointAllocation } from '@/domain/battle/pointAllocation.ts';
-import type { MediaImporter } from '../../gameModules/gameUi.ts';
 import { useTexts } from '../../i18n/texts.ts';
 import { Button } from '../../widgets/Button.tsx';
 import { Dropdown, TextArea, TextField } from '../../widgets/Fields.tsx';
 import { MediaField } from '../../widgets/MediaField.tsx';
-import { Notice } from '../../widgets/Notice.tsx';
 import { IntegerField } from '../../widgets/NumberField.tsx';
-import { ProblemList } from '../ProblemList.tsx';
+import { ProblemArea } from '../../widgets/ProblemArea.tsx';
+import { createMediaImporter } from './createMediaImporter.ts';
 import styles from './Creator.module.css';
 import { WinConditionEditor } from './WinConditionEditor.tsx';
 
@@ -17,19 +16,8 @@ const POINT_ALLOCATIONS: readonly PointAllocation[] = ['constant', 'linear'];
 export function GeneralSettings({ editor, state }: { editor: BattleEditor; state: EditorState }) {
     const t = useTexts();
     const { battle, skinCss } = state.draft;
-    const errors = state.problems.filter(({ severity }) => severity === 'error');
-    const warnings = state.problems.filter(({ severity }) => severity === 'warning');
 
-    const media: MediaImporter = useMemo(
-        () => ({
-            importFile: (kind) => editor.importMedia(kind, { type: 'battle' }),
-            load: (path) => {
-                const asset = editor.store.getState().draft.assets.get(path);
-                return asset ? Promise.resolve(asset) : Promise.reject(new Error(`${path} is missing`));
-            },
-        }),
-        [editor],
-    );
+    const media = useMemo(() => createMediaImporter(editor, { type: 'battle' }), [editor]);
     const setAsset = (name: 'logo' | 'background', path: string | undefined) => {
         // The other picture might have been changed while this one was imported.
         const { [name]: _old, ...others } = editor.store.getState().draft.battle.assets;
@@ -41,21 +29,10 @@ export function GeneralSettings({ editor, state }: { editor: BattleEditor; state
             <header className={styles.header}>
                 <h2>{t('creator.general')}</h2>
             </header>
-            {errors.length > 0 && (
-                <Notice tone="error">
-                    <p>{t('creator.problems')}</p>
-                    <ProblemList problems={errors} />
-                </Notice>
-            )}
-            {warnings.length > 0 && (
-                <Notice tone="warning">
-                    <p>{t('creator.warnings')}</p>
-                    <ProblemList problems={warnings} />
-                </Notice>
-            )}
             <section className={styles.section}>
                 <TextField
                     label={t('creator.name')}
+                    name="name"
                     value={battle.name}
                     onChange={(name) => editor.updateBattle({ name })}
                 />
@@ -67,6 +44,7 @@ export function GeneralSettings({ editor, state }: { editor: BattleEditor; state
                 <div className={styles.pair}>
                     <IntegerField
                         label={t('creator.playersMin')}
+                        name="playersMin"
                         min={1}
                         value={battle.playersMin}
                         onChange={(playersMin) =>
@@ -78,6 +56,7 @@ export function GeneralSettings({ editor, state }: { editor: BattleEditor; state
                     />
                     <IntegerField
                         label={t('creator.playersMax')}
+                        name="playersMax"
                         min={battle.playersMin}
                         value={battle.playersMax}
                         onChange={(playersMax) => editor.updateBattle({ playersMax })}
@@ -102,15 +81,16 @@ export function GeneralSettings({ editor, state }: { editor: BattleEditor; state
                         <MediaField
                             key={name}
                             kind="image"
+                            accepts="image"
                             label={t(`creator.${name}`)}
                             path={battle.assets[name]}
                             media={media}
-                            onChange={(path) => setAsset(name, path)}
+                            onChange={({ path }) => setAsset(name, path)}
                             onRemove={() => setAsset(name, undefined)}
                         />
                     ))}
                 </div>
-                <div className={styles.skin}>
+                <ProblemArea name="skin" className={styles.skin}>
                     <h3>{t('creator.skin')}</h3>
                     <p className={styles.hint}>{t('creator.skinHint')}</p>
                     <div className={styles.buttons}>
@@ -124,7 +104,7 @@ export function GeneralSettings({ editor, state }: { editor: BattleEditor; state
                         )}
                         <span>{skinCss === null ? t('creator.skinNone') : t('creator.skinSet')}</span>
                     </div>
-                </div>
+                </ProblemArea>
             </section>
         </>
     );

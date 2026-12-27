@@ -1,5 +1,6 @@
 import type { Problem } from '@/application/battle/findProblems.ts';
 import { useGameText, useTexts } from '../i18n/texts.ts';
+import { placeName } from '../i18n/places.ts';
 import styles from './ProblemList.module.css';
 
 export function useProblemText(): (problem: Problem) => string {
@@ -7,28 +8,27 @@ export function useProblemText(): (problem: Problem) => string {
     const gameText = useGameText();
     return ({ message }) =>
         message.source === 'battle'
-            ? t(`problems.${message.code}`, { detail: message.detail })
+            ? t(`problems.${message.code}`, { detail: message.detail, count: message.count })
             : gameText(message.gameType, `problems.${message.code}`);
+}
+
+/** Null for the battle itself. */
+export function useProblemPlace(): (problem: Problem) => string | null {
+    const t = useTexts();
+    return ({ gameIndex, ...place }) => (gameIndex === null ? null : placeName(t, { gameIndex, ...place }));
 }
 
 /** Names the problems of a battle together with the place where they are. */
 export function ProblemList({ problems }: { problems: readonly Problem[] }) {
-    const t = useTexts();
+    const problemPlace = useProblemPlace();
     const problemText = useProblemText();
     return (
         <ul className={`${styles.list} bm-problems`}>
             {problems.map((problem, index) => {
-                const { gameIndex, roundIndex } = problem;
+                const place = problemPlace(problem);
                 return (
                     <li key={index}>
-                        {gameIndex !== null && (
-                            <strong>
-                                {roundIndex === null
-                                    ? t('problems.inGame', { game: gameIndex + 1 })
-                                    : t('problems.inRound', { game: gameIndex + 1, round: roundIndex + 1 })}
-                                {': '}
-                            </strong>
-                        )}
+                        {place !== null && <strong>{place}: </strong>}
                         {problemText(problem)}
                     </li>
                 );

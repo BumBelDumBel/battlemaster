@@ -5,12 +5,20 @@ export interface Preferences {
     readonly username: string | null;
     /** Only as long as the battle is not over. */
     readonly lastJoinCode: string | null;
-    /** From 0 to 1. */
+    /** Of videos and audios, from 0 to 1 like the others. */
     readonly volume: number;
+    readonly soundEffectsVolume: number;
+    readonly typingSoundsVolume: number;
     /** By this secret id, the host recognizes a returning player. */
     readonly playerId: string;
     /** Null forgets a value. */
-    remember(changes: { username?: string; lastJoinCode?: string | null; volume?: number }): void;
+    remember(changes: {
+        username?: string;
+        lastJoinCode?: string | null;
+        volume?: number;
+        soundEffectsVolume?: number;
+        typingSoundsVolume?: number;
+    }): void;
 }
 
 /** Keeps .battle files, so that they do not have to be chosen again after a reload. */

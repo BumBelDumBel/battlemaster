@@ -46,7 +46,10 @@ export const battleJsonSchema = z
             .object({ background: assetPathSchema.optional(), logo: assetPathSchema.optional() })
             .default({}),
         games: z.array(z.object({ gameType: z.string() })),
+        /** 1 if the last game is only played if the battle is tied. */
+        tiebreakerCount: z.int().min(0).max(1).default(0),
     })
+    .refine((battle) => battle.tiebreakerCount <= battle.games.length, { path: ['tiebreakerCount'] })
     .refine((battle) => battle.playersMin <= battle.playersMax, { path: ['playersMin'] });
 
 export type BattleJson = z.infer<typeof battleJsonSchema>;
@@ -55,6 +58,8 @@ export type BattleJson = z.infer<typeof battleJsonSchema>;
 export const baseGameShape = {
     name: z.string(),
     winCondition: winConditionSchema,
+    /** The last rounds of the game are only played if there is a tie. This is how many of them there are. */
+    tiebreakerCount: z.int().min(0).default(0),
 };
 
 export type BaseGame = z.infer<z.ZodObject<typeof baseGameShape>>;

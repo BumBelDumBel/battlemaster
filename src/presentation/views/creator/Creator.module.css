@@ -6,8 +6,16 @@
 
 .columns {
     display: grid;
-    grid-template-columns: 4.6rem minmax(13rem, 19rem) minmax(0, 1fr);
+    --narrow: 4.6rem;
+    --wide: 19rem;
+    grid-template-columns: var(--narrow) var(--wide) minmax(0, 1fr);
     min-height: 0;
+    transition: grid-template-columns 150ms;
+}
+
+/* The games and the rounds swap their widths, so that the page does not move. */
+.columns[data-game-names] {
+    grid-template-columns: var(--wide) var(--narrow) minmax(0, 1fr);
 }
 
 .games,
@@ -34,6 +42,7 @@
 }
 
 .tab {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--bm-space-s);
@@ -51,8 +60,76 @@
     justify-content: center;
 }
 
+.gameName {
+    display: none;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.columns[data-game-names] .gameName {
+    display: block;
+}
+
+.columns:not([data-game-names]) .games p {
+    height: 1.6rem;
+    padding: 0;
+    font-size: 0;
+}
+
+/* The icons stay where they are. */
+.columns[data-game-names] .games > button,
+.columns[data-game-names] .games div > button {
+    justify-content: flex-start;
+    padding-left: calc((var(--narrow) - 2 * var(--bm-space-s)) / 2 - 0.7em);
+}
+
+/* Only the numbers and icons of the rounds are left. Everything else keeps its size, so that nothing jumps. */
+.columns[data-game-names] .rounds {
+    overflow-x: hidden;
+}
+
+.columns[data-game-names] :is(.gameTitle, .listTitle, .rounds p) {
+    width: calc(var(--wide) - 2 * var(--bm-space-s) - var(--bm-border-width));
+    visibility: hidden;
+}
+
+.columns[data-game-names] .rounds .tab {
+    justify-content: center;
+    gap: 0;
+    padding-inline: 0;
+}
+
+.columns[data-game-names] .tabName {
+    display: none;
+}
+
+.columns[data-game-names] .roundName {
+    visibility: hidden;
+}
+
+.columns[data-game-names] .listActions button {
+    gap: 0;
+    padding-inline: 0;
+    font-size: 0;
+}
+
+.columns[data-game-names] .listActions svg {
+    font-size: 1rem;
+}
+
+.columns[data-game-names] .rounds .badge {
+    position: absolute;
+    top: 0.1rem;
+    right: 0.1rem;
+    font-size: 0.75rem;
+}
+
 /* The column is too narrow for the usual padding. */
-.games > button {
+.games > button,
+.games div > button {
     padding-inline: 0;
 }
 
@@ -65,8 +142,18 @@
     background: var(--bm-color-surface-raised);
 }
 
+.tab svg {
+    flex: none;
+}
+
+.tabName {
+    flex: 1;
+    overflow: hidden;
+}
+
 .gameNumber {
     flex: 1;
+    min-width: 1.6rem;
     font-family: var(--bm-font-display);
     font-size: 1.7rem;
     font-weight: var(--bm-font-weight-display);
@@ -74,10 +161,20 @@
     text-align: center;
 }
 
+.columns[data-game-names] .gameNumber {
+    flex: none;
+    width: calc(var(--narrow) - 4 * var(--bm-space-s) - 3 * var(--bm-border-width));
+}
+
 .gameTitle {
     padding: var(--bm-space-xs) var(--bm-space-s);
     font-size: 1.5rem;
     overflow-wrap: anywhere;
+}
+
+.listTitle {
+    padding: 0 var(--bm-space-s);
+    font-size: 1.15rem;
 }
 
 .roundNumber {
@@ -149,6 +246,16 @@
     overflow-wrap: anywhere;
 }
 
+.header:has(.titleField) h2 {
+    flex: none;
+    min-width: 0;
+}
+
+.titleField {
+    flex: 1;
+    min-width: 12rem;
+}
+
 .section {
     display: grid;
     gap: var(--bm-space-l);
@@ -172,6 +279,41 @@
     align-items: center;
     gap: var(--bm-space-m);
     padding-bottom: var(--bm-edge-depth);
+}
+.table {
+    border-collapse: collapse;
+}
+
+.table th {
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+.table th,
+.table td {
+    padding: var(--bm-space-s) var(--bm-space-m) var(--bm-space-s) 0;
+    border-bottom: var(--bm-border-width) solid var(--bm-color-border);
+    overflow-wrap: anywhere;
+}
+
+.table td:last-child {
+    padding-right: 0;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.severity {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--bm-space-s);
+    color: var(--bm-color-accent);
+    white-space: nowrap;
+}
+
+.severity[data-severity='error'] {
+    color: var(--bm-color-wrong);
 }
 
 .hint {

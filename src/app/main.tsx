@@ -19,8 +19,9 @@ import { createServices } from './createServices.ts';
 const services = createServices();
 const i18n = createI18n(Object.fromEntries(gameModules.map(({ logic, ui }) => [logic.type, ui.texts])));
 
-useVolume.setState({ volume: services.preferences.volume });
-useVolume.subscribe(({ volume }) => services.preferences.remember({ volume }));
+const { volume, soundEffectsVolume, typingSoundsVolume } = services.preferences;
+useVolume.setState({ volume, soundEffectsVolume, typingSoundsVolume });
+useVolume.subscribe(({ setVolume: _, ...volumes }) => services.preferences.remember(volumes));
 
 const root = document.getElementById('root');
 if (!root) throw new Error('The root element is missing');

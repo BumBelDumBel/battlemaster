@@ -3,10 +3,14 @@ import { useVolume } from '../state/volume.ts';
 import { Icon } from './Icon.tsx';
 import styles from './VolumeSlider.module.css';
 
-/** The volume of all videos and audios, only for the local user. All sliders show the same value. */
-export function VolumeSlider() {
-    const t = useTexts();
-    const { volume, setVolume } = useVolume();
+interface VolumeSliderProps {
+    label: string;
+    /** From 0 to 1. */
+    volume: number;
+    onChange(volume: number): void;
+}
+
+export function VolumeSlider({ label, volume, onChange }: VolumeSliderProps) {
     return (
         <label className={`${styles.volume} bm-volume`}>
             <Icon name={volume === 0 ? 'muted' : 'volume'} />
@@ -16,9 +20,16 @@ export function VolumeSlider() {
                 max={1}
                 step={0.01}
                 value={volume}
-                aria-label={t('topBar.volume')}
-                onChange={(event) => setVolume(Number(event.target.value))}
+                aria-label={label}
+                onChange={(event) => onChange(Number(event.target.value))}
             />
         </label>
     );
+}
+
+/** The volume of all videos and audios. All of these sliders show the same value, also the one in the settings. */
+export function ClipVolumeSlider() {
+    const t = useTexts();
+    const { volume, setVolume } = useVolume();
+    return <VolumeSlider label={t('media.volume')} volume={volume} onChange={setVolume} />;
 }

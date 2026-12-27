@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { zipArchiveFormat } from '@/infrastructure/files/ZipArchiveFormat.ts';
 import { logic } from '@/games/simple-question-answer/logic/index.ts';
-import type { Game } from '@/games/simple-question-answer/logic/schema.ts';
+import type { Game, Round } from '@/games/simple-question-answer/logic/schema.ts';
 import { FakeSystem, silentLogger } from '@/testing/fakes.ts';
 import { loadBattle } from '../battle/loadBattle.ts';
 import type { AnyGameLogic } from '../gameModules/gameLogic.ts';
 import type { FileAccess, WritableFile } from '../ports/files.ts';
 import { BattleEditor } from './BattleEditor.ts';
+import { checkEditable } from './checkEditable.ts';
 import { draftFrom, emptyDraft } from './draft.ts';
 
 const catalog = { find: (type: string) => (type === logic.type ? (logic as AnyGameLogic) : undefined) };
@@ -17,6 +18,7 @@ function createEditor(isNew = true) {
     const files: FileAccess = {
         canWrite: false,
         open: () => Promise.resolve(null),
+        openMany: () => Promise.resolve([]),
         chooseTarget: () => Promise.resolve(null),
         download: (_name, content) => downloads.push(content),
     };
@@ -45,14 +47,19 @@ describe('BattleEditor', () => {
         editor.updateGame(first, { ...(draft().games[0]?.game as Game), name: 'First' });
         const round = editor.addRound(first);
         const imported = await editor.addMedia('image', { type: 'game', key: first }, image('picture'));
-        expect(imported).toEqual({ type: 'imported', path: 'image.png', isLarge: false });
-        editor.updateRound(first, round, {
+        expect(imported).toEqual({
+            type: 'imported',
+            kind: 'image',
+            path: 'image.png',
+            isLarge: false,
+        });
+        editor.updateRounds(first, [round], () => ({
             question: [{ type: 'image', value: 'image.png' }],
             answerType: { type: 'input' },
             answer: 'Yes',
-        });
+        }));
         editor.addGame(logic);
-        editor.moveGame(0, 1);
+        editor.moveGame(first, false);
 
         const loaded = await save();
         expect(loaded.games.map(({ game }) => game.name)).toEqual(['', 'First']);
@@ -76,6 +83,9 @@ describe('BattleEditor', () => {
         expect(await add('three', 'IMAGE.PNG')).toBe('IMAGE-3.PNG');
         expect(await add('text', 'file.txt')).toBe('unsupportedFormat');
 
+        const both = await Promise.all([add('four', 'same.png'), add('five', 'same.png')]);
+        expect(both).toEqual(['same.png', 'same-2.png']);
+
         editor.updateBattle({ assets: { ...draft().battle.assets, logo: 'image-2.png' } });
         const loaded = await save();
         expect(loaded.hasAsset('battle', 'image-2.png')).toBe(true);
@@ -86,11 +96,11 @@ describe('BattleEditor', () => {
         const { editor, draft } = createEditor();
         const game = editor.addGame(logic);
         const keys = [editor.addRound(game), editor.addRound(game), editor.addRound(game)];
-        editor.moveRound(game, 2, 0);
+        editor.moveRounds(game, [keys[2]!], false, keys[0]);
         expect(draft().games[0]?.roundKeys).toEqual([keys[2], keys[0], keys[1]]);
-        const copy = editor.duplicateRound(game, keys[0]!);
+        const [copy] = editor.duplicateRounds(game, [keys[0]!]);
         expect(draft().games[0]?.roundKeys).toEqual([keys[2], keys[0], copy, keys[1]]);
-        editor.deleteRound(game, keys[2]!);
+        editor.deleteRounds(game, [keys[2]!]);
         editor.shuffleRounds(game);
         expect([...(draft().games[0]?.roundKeys ?? [])].sort()).toEqual([keys[0], copy, keys[1]].sort());
 
@@ -98,6 +108,126 @@ describe('BattleEditor', () => {
         expect(draft().games.map(({ key }) => key)).toEqual([game, gameCopy]);
         editor.deleteGame(game);
         expect(draft().games.map(({ key }) => key)).toEqual([gameCopy]);
+    });
+
+    it('keeps tiebreaker rounds behind the others', async () => {
+        const { editor, draft, save } = createEditor();
+        const game = editor.addGame(logic);
+        const [a, b, c] = [editor.addRound(game), editor.addRound(game), editor.addRound(game)];
+        const order = () => [draft().games[0]?.roundKeys, draft().games[0]?.game.tiebreakerCount];
+        editor.moveRounds(game, [a], true);
+        expect(order()).toEqual([[b, c, a], 1]);
+        const added = editor.addRound(game);
+        expect(order()).toEqual([[b, c, added, a], 1]);
+        const [copy] = editor.duplicateRounds(game, [a]);
+        expect(order()).toEqual([[b, c, added, a, copy], 2]);
+        editor.moveRounds(game, [b], true, a);
+        expect(order()).toEqual([[c, added, b, a, copy], 3]);
+        editor.shuffleRounds(game);
+        expect(draft().games[0]?.roundKeys.slice(2)).toEqual([b, a, copy]);
+        editor.moveRounds(game, [a], false, draft().games[0]!.roundKeys[0]);
+        editor.deleteRounds(game, [b]);
+        expect(order()[1]).toBe(1);
+        expect((await save()).games[0]?.game.tiebreakerCount).toBe(1);
+
+        for (const key of draft().games[0]!.roundKeys) editor.moveRounds(game, [key], true);
+        const { problems } = editor.store.getState();
+        expect(problems.map(({ message }) => message.code)).toContain('noRounds');
+        expect(problems.at(-1)).toMatchObject({ roundIndex: 3, tiebreakerIndex: 3 });
+    });
+
+    it('moves, duplicates and changes several rounds together', () => {
+        const { editor, draft } = createEditor();
+        const game = editor.addGame(logic);
+        const [a, b, c, d, e] = Array.from({ length: 5 }, () => editor.addRound(game)) as [
+            string,
+            string,
+            string,
+            string,
+            string,
+        ];
+        const order = () => [draft().games[0]?.roundKeys, draft().games[0]?.game.tiebreakerCount];
+        const steps = () => {
+            let count = 0;
+            while (editor.undo()) count++;
+            for (let i = 0; i < count; i++) editor.redo();
+            return count;
+        };
+        editor.moveRounds(game, [d, a], false, c);
+        expect(order()).toEqual([[b, a, d, c, e], 0]);
+        const before = steps();
+        // In front of themselves is where they already are.
+        editor.moveRounds(game, [a, d], false, a);
+        expect(steps()).toBe(before);
+        editor.moveRounds(game, [b, e], true);
+        expect(order()).toEqual([[a, d, c, b, e], 2]);
+
+        const copies = editor.duplicateRounds(game, [a, d, b]);
+        expect(order()).toEqual([[a, d, copies[0], copies[1], c, b, copies[2], e], 3]);
+        editor.updateRounds(game, copies, (round) => ({ ...(round as Round), shortName: 'Copy' }));
+        const names = (draft().games[0]!.game as Game).rounds.map(({ shortName }) => shortName);
+        expect(names.filter((name) => name === 'Copy')).toHaveLength(3);
+        editor.deleteRounds(game, copies);
+        expect(order()).toEqual([[a, d, c, b, e], 2]);
+        expect(editor.undo()).toEqual({ page: 'round', gameKey: game, roundKeys: copies });
+        expect(draft().games[0]?.roundKeys).toHaveLength(8);
+    });
+
+    it('has at most one tiebreaker game, which always comes last', async () => {
+        const { editor, draft, save } = createEditor();
+        const [a, b, c] = [editor.addGame(logic), editor.addGame(logic), editor.addGame(logic)];
+        const order = () => [draft().games.map(({ key }) => key), draft().battle.tiebreakerCount];
+        editor.moveGame(a, true);
+        expect(order()).toEqual([[b, c, a], 1]);
+        editor.moveGame(a, true);
+        // The previous one is a regular game again.
+        editor.moveGame(b, true);
+        expect(order()).toEqual([[c, a, b], 1]);
+        expect(editor.undo()).toEqual({ page: 'games' });
+        expect(order()).toEqual([[b, c, a], 1]);
+        editor.redo();
+
+        const added = editor.addGame(logic);
+        const copy = editor.duplicateGame(b);
+        expect(order()).toEqual([[c, a, added, copy, b], 1]);
+        editor.moveGame(copy, false, c);
+        expect(order()).toEqual([[copy, c, a, added, b], 1]);
+        expect((await save()).battle.tiebreakerCount).toBe(1);
+        const { problems } = editor.store.getState();
+        expect(problems.at(-1)).toMatchObject({ gameIndex: 4, isTiebreakerGame: true });
+
+        editor.moveGame(b, false, a);
+        expect(order()).toEqual([[copy, c, b, a, added], 0]);
+        editor.moveGame(b, true);
+        editor.deleteGame(b);
+        expect(order()).toEqual([[copy, c, a, added], 0]);
+        for (const key of [copy, c, a]) editor.deleteGame(key);
+        editor.moveGame(added, true);
+        expect(editor.store.getState().problems.map(({ message }) => message.code)).toContain('noGames');
+    });
+
+    it('recognizes the kind of a file', async () => {
+        const { editor } = createEditor();
+        const add = (accepts: 'media' | 'image', name: string) =>
+            editor.addMedia(accepts, { type: 'battle' }, image('content', name));
+        expect(await add('media', 'clip.MP4')).toMatchObject({ type: 'imported', kind: 'video' });
+        expect(await add('media', 'sound.ogg')).toMatchObject({ type: 'imported', kind: 'audio' });
+        expect(await add('image', 'clip.mp4')).toEqual({ type: 'unsupportedFormat' });
+        expect(await add('media', 'text.txt')).toEqual({ type: 'unsupportedFormat' });
+    });
+
+    it('refuses rounds that it could not show', async () => {
+        const { editor, save } = createEditor();
+        const game = editor.addGame(logic);
+        editor.addRound(game);
+        const round = editor.addRound(game);
+        checkEditable(await save());
+        const text = { type: 'text', value: 'Text' };
+        editor.updateRounds(game, [round], () => ({ question: [text, text], answerType: { type: 'input' } }));
+        const loaded = await save();
+        expect(() => checkEditable(loaded)).toThrow(
+            expect.objectContaining({ code: 'severalTexts', gameIndex: 0, roundIndex: 1 }) as Error,
+        );
     });
 
     it('knows about unsaved changes', async () => {
@@ -116,11 +246,11 @@ describe('BattleEditor', () => {
         expect(codes()).toEqual([['error', 'noGames']]);
         const game = editor.addGame(logic);
         const round = editor.addRound(game);
-        editor.updateRound(game, round, {
+        editor.updateRounds(game, [round], () => ({
             question: [{ type: 'image', value: 'missing.png' }],
             answerType: { type: 'input' },
             answer: 'Yes',
-        });
+        }));
         editor.updateGame(game, {
             ...draft().games[0]!.game,
             name: 'Game',
@@ -130,6 +260,101 @@ describe('BattleEditor', () => {
             ['warning', 'gameUnreachable'],
             ['error', 'assetMissing'],
         ]);
+        expect(editor.store.getState().problems[1]).toMatchObject({
+            roundIndex: 0,
+            field: 'asset:missing.png',
+        });
+
+        editor.updateBattle({ winCondition: { type: 'bestOf', value: 3 } });
+        expect(editor.store.getState().problems[0]).toMatchObject({
+            severity: 'warning',
+            message: { code: 'battleBestOfTooHigh', detail: '3', count: 1 },
+        });
+    });
+});
+
+describe('undo and redo', () => {
+    it('brings back a deleted game with its rounds and files', async () => {
+        const { editor, draft } = createEditor();
+        const game = editor.addGame(logic);
+        editor.addRound(game);
+        await editor.addMedia('image', { type: 'game', key: game }, image('picture'));
+        const before = draft();
+        editor.deleteGame(game);
+        expect(editor.undo()).toEqual({ page: 'settings', gameKey: game });
+        expect(draft()).toBe(before);
+        expect(draft().games[0]?.assets.size).toBe(1);
+        expect(editor.redo()).toEqual({ page: 'games' });
+        expect(draft().games).toEqual([]);
+        expect(editor.redo()).toBeNull();
+    });
+
+    it('combines typing until the field is left', () => {
+        const { editor, draft } = createEditor();
+        editor.updateBattle({ name: 'A' });
+        editor.updateBattle({ name: 'AB' });
+        editor.endStep();
+        editor.updateBattle({ name: 'ABC' });
+        expect(editor.undo()).toEqual({ page: 'general' });
+        expect(draft().battle.name).toBe('AB');
+        editor.undo();
+        expect(draft().battle.name).toBe('Battle');
+        expect(editor.store.getState()).toMatchObject({ canUndo: false, canRedo: true });
+        editor.updateBattle({ name: 'Other' });
+        expect(editor.store.getState().canRedo).toBe(false);
+    });
+
+    it('knows where something was changed', () => {
+        const { editor, draft } = createEditor();
+        const gameKey = editor.addGame(logic);
+        const [first, second] = [editor.addRound(gameKey), editor.addRound(gameKey)];
+        const game = () => draft().games[0]?.game as Game;
+
+        editor.updateRounds(gameKey, [first], () => ({ ...game().rounds[0], shortName: 'New' }));
+        expect(editor.undo()).toEqual({ page: 'round', gameKey, roundKeys: [first] });
+        editor.deleteRounds(gameKey, [second]);
+        expect(editor.undo()).toEqual({ page: 'round', gameKey, roundKeys: [second] });
+        editor.moveRounds(gameKey, [first], false);
+        expect(editor.undo()).toEqual({ page: 'rounds', gameKey });
+        editor.moveRounds(gameKey, [second], true);
+        expect(editor.undo()).toEqual({ page: 'rounds', gameKey });
+        editor.updateGame(gameKey, { ...game(), name: 'New' });
+        expect(editor.undo()).toEqual({ page: 'settings', gameKey });
+        editor.updateGame(gameKey, { ...game(), defaults: { answerType: { type: 'input' } } } as Game);
+        expect(editor.undo()).toEqual({ page: 'defaults', gameKey });
+    });
+
+    it('treats importing and using a file as one step', async () => {
+        const { editor, draft } = createEditor(false);
+        editor.updateBattle({ name: 'Typed' });
+        await editor.addMedia('image', { type: 'battle' }, image('picture'));
+        editor.updateBattle({ assets: { logo: 'image.png' } });
+        editor.undo();
+        expect(draft().battle).toMatchObject({ name: 'Typed', assets: {} });
+        editor.undo();
+        expect(editor.store.getState()).toMatchObject({ canUndo: false, hasUnsavedChanges: false });
+    });
+
+    it('adds several rounds as one step', () => {
+        const { editor, draft } = createEditor();
+        const game = editor.addGame(logic);
+        const round = { question: [], answerType: { type: 'input' } };
+        editor.moveRounds(game, [editor.addRound(game)], true);
+        editor.addRounds(game, [round, round]);
+        expect(draft().games[0]?.roundKeys).toHaveLength(3);
+        expect(draft().games[0]?.game.tiebreakerCount).toBe(1);
+        editor.undo();
+        expect(draft().games[0]?.roundKeys).toHaveLength(1);
+    });
+
+    it('recognizes the saved state', async () => {
+        const { editor, save } = createEditor();
+        editor.updateBattle({ name: 'Saved' });
+        await save();
+        editor.updateBattle({ name: 'Changed' });
+        expect(editor.store.getState().hasUnsavedChanges).toBe(true);
+        editor.undo();
+        expect(editor.store.getState().hasUnsavedChanges).toBe(false);
     });
 });
 
@@ -140,6 +365,7 @@ describe('saving into a file', () => {
             files: {
                 canWrite: true,
                 open: () => Promise.resolve(null),
+                openMany: () => Promise.resolve([]),
                 chooseTarget: () => {
                     steps.push('choose location');
                     return Promise.resolve(newLocation);

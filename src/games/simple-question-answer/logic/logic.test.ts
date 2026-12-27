@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
-import { changeAnswerType, createGame, createRound, findProblems, roundLabel } from './editing.ts';
+import {
+    changeAnswerType,
+    createGame,
+    createRound,
+    findProblems,
+    roundLabel,
+    createRoundFromMedia,
+    type RoundTemplate,
+} from './editing.ts';
 import { logic } from './index.ts';
 import { rankEstimations, type HostAction, type PlayerAction, type RoundState } from './round.ts';
 import { gameSchema, type AnswerType, type Game, type Round } from './schema.ts';
@@ -357,7 +365,52 @@ describe('editing', () => {
     it('copies the defaults into new rounds', () => {
         const game = { ...createGame('Game'), defaults: { answerType: { type: 'input' } as const } };
         expect(createRound(game).answerType).toEqual({ type: 'input' });
-        expect(createRound(createGame('')).answerType).toEqual(buzzer(true, true));
+        expect(createRound(createGame(''))).toEqual({ question: [], answerType: buzzer(true, true) });
+        const filled = { answerType: { type: 'input' } as const, answer: 'Me', answerHint: 'or you' };
+        expect(createRound({ ...game, defaults: { ...filled, question: 'Who?' } })).toEqual({
+            question: [{ type: 'text', value: 'Who?' }],
+            ...filled,
+        });
+    });
+
+    describe('rounds from media', () => {
+        const part = { type: 'image', value: 'renamed.png' } as const;
+        const template: RoundTemplate = {
+            shortName: '%title%',
+            question: 'Is this %title%, or not %title%?',
+            answer: '%title%',
+            answerHint: '',
+            answerType: { type: 'input' },
+        };
+
+        it('contain the title of the file', () => {
+            expect(createRoundFromMedia(template, 'Mr. $& Smith.PNG', part)).toEqual({
+                shortName: 'Mr. $& Smith',
+                question: [{ type: 'text', value: 'Is this Mr. $& Smith, or not Mr. $& Smith?' }, part],
+                answerType: { type: 'input' },
+                answer: 'Mr. $& Smith',
+            });
+        });
+
+        it('convert it to a number for estimations', () => {
+            const estimation = {
+                ...template,
+                answerType: { type: 'estimation', unitType: 'number' } as const,
+            };
+            const answerOf = (name: string) => createRoundFromMedia(estimation, name, part).answer;
+            expect(answerOf('1990.jpg')).toBe(1990);
+            expect(answerOf('1 990.5.jpg')).toBe(1990.5);
+            expect(answerOf('Mona Lisa.jpg')).toBeUndefined();
+        });
+    });
+
+    it('accepts questions that only consist of media', () => {
+        const game = createGame('');
+        const round = { ...createRound(game), answer: 'Yes' };
+        const codes = (question: Round['question']) =>
+            findProblems({ ...game, rounds: [{ ...round, question }] }).map(({ code }) => code);
+        expect(codes([{ type: 'image', value: 'a.png' }])).toEqual([]);
+        expect(codes([{ type: 'text', value: ' ' }])).toEqual(['questionMissing']);
     });
 
     it('keeps the answer when switching the type if possible', () => {
@@ -385,10 +438,10 @@ describe('editing', () => {
             ],
         });
         expect(problems).toEqual([
-            { code: 'textMissing', roundIndex: 0 },
-            { code: 'answerMissing', roundIndex: 0 },
-            { code: 'questionMissing', roundIndex: 1 },
-            { code: 'unitMissing', roundIndex: 1 },
+            { code: 'questionMissing', roundIndex: 0, field: 'question', unfilled: true },
+            { code: 'answerMissing', roundIndex: 0, field: 'answer', unfilled: true },
+            { code: 'questionMissing', roundIndex: 1, field: 'question', unfilled: true },
+            { code: 'unitMissing', roundIndex: 1, field: 'unit', unfilled: true },
         ]);
     });
 

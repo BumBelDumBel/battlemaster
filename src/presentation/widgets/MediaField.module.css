@@ -3,6 +3,10 @@
     gap: var(--bm-space-s);
 }
 
+.box[data-drop] .preview {
+    border-color: var(--bm-color-accent);
+}
+
 .preview {
     display: grid;
     place-items: center;
@@ -12,6 +16,10 @@
     border-radius: var(--bm-radius-m);
     background: var(--bm-color-surface-sunken);
     color: var(--bm-color-text-muted);
+}
+
+.box[data-invalid] .preview {
+    border-color: var(--bm-color-wrong);
 }
 
 .preview img,

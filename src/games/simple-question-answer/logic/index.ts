@@ -1,5 +1,5 @@
 import type { GameLogic } from '@/application/gameModules/gameLogic.ts';
-import { createGame, createRound, findProblems, listAssets, roundLabel } from './editing.ts';
+import { createGame, createRound, findProblems, listAssets, roundLabel, whyNotEditable } from './editing.ts';
 import {
     playerActionSchema,
     playerViewSchema,
@@ -26,6 +26,7 @@ export const logic: GameLogic<Game, Round, RoundState, PlayerAction, HostAction,
     withRounds: (game, rounds) => ({ ...game, rounds: [...rounds] }),
     roundLabel,
     findProblems,
+    whyNotEditable,
     listAssets,
 
     startRound,

@@ -45,7 +45,11 @@ interface RoundScreenProps {
 export function RoundScreen({ view, nextButton = null, onCorrect, children }: RoundScreenProps) {
     const t = useTexts();
     const { game, players } = view;
-    const roundNumber = game ? t('battle.round', roundNumbers(game)) : '';
+    const roundNumber = !game
+        ? ''
+        : game.tiebreakerIndex === null
+          ? t('battle.round', roundNumbers(game))
+          : t('battle.tiebreaker', { number: game.tiebreakerIndex + 1 });
     const frame = useMemo(
         () => ({
             roundNumber,

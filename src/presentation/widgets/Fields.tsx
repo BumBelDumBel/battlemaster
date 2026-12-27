@@ -1,27 +1,46 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useTexts } from '../i18n/texts.ts';
+import { useFieldProblem } from '../state/fieldProblems.ts';
 import { classNames } from './classNames.ts';
 import styles from './Fields.module.css';
 import { Icon } from './Icon.tsx';
+import { ProblemMessages } from './ProblemArea.tsx';
 
 interface FieldProps {
     label: string;
+    /** Only screen readers get the label. */
+    hidesLabel?: boolean | undefined;
     hint?: string | undefined;
     error?: string | null | undefined;
-    children(ids: { id: string; describedBy: string | undefined }): ReactNode;
+    /** In an editor, the field shows the problems with this name. */
+    name?: string | undefined;
+    children(ids: { id: string; describedBy: string | undefined; invalid: true | undefined }): ReactNode;
 }
 
 /** Label, hint and error of any kind of input. */
-export function Field({ label, hint, error, children }: FieldProps) {
+export function Field({ label, hidesLabel, hint, error, name, children }: FieldProps) {
     const id = useId();
     const messageId = `${id}-message`;
+    const { problem, attributes } = useFieldProblem(name);
     const message = error ?? hint;
+    const severity = error ? 'error' : problem?.severity;
+    const showsProblem = problem !== null && !error;
+    const hasMessage = Boolean(message) || problem !== null;
     return (
-        <div className={`${styles.field} bm-field`}>
-            <label className={`${styles.label} bm-field-label`} htmlFor={id}>
+        <div className={`${styles.field} bm-field`} {...attributes} data-invalid={severity}>
+            <label
+                className={classNames(styles.label, 'bm-field-label', hidesLabel && styles.hidden)}
+                htmlFor={id}
+            >
                 {label}
             </label>
-            {children({ id, describedBy: message ? messageId : undefined })}
-            {message && (
+            {children({
+                id,
+                describedBy: hasMessage ? messageId : undefined,
+                invalid: severity === 'error' || undefined,
+            })}
+            {showsProblem && <ProblemMessages id={messageId} problem={problem} />}
+            {message && !showsProblem && (
                 <p
                     id={messageId}
                     className={error ? styles.error : styles.hint}
@@ -34,56 +53,79 @@ export function Field({ label, hint, error, children }: FieldProps) {
     );
 }
 
-type Extra = Pick<FieldProps, 'label' | 'hint' | 'error'>;
+type Extra = Pick<FieldProps, 'label' | 'hidesLabel' | 'hint' | 'error' | 'name'>;
 
-interface TextFieldProps extends Extra, Omit<ComponentProps<'input'>, 'onChange' | 'value'> {
+/** For values that are edited together, but are different. */
+interface Mixed {
+    /** Shows that there are multiple values, instead of `value`. */
+    isMixed?: boolean | undefined;
+}
+
+interface TextFieldProps extends Extra, Mixed, Omit<ComponentProps<'input'>, 'onChange' | 'value' | 'name'> {
     value: string;
     onChange(value: string): void;
 }
 
-export function TextField({ label, hint, error, value, onChange, className, ...rest }: TextFieldProps) {
+export function TextField({
+    label,
+    hidesLabel,
+    hint,
+    error,
+    name,
+    value,
+    isMixed,
+    onChange,
+    className,
+    ...rest
+}: TextFieldProps) {
+    const t = useTexts();
     return (
-        <Field label={label} hint={hint} error={error}>
-            {({ id, describedBy }) => (
+        <Field label={label} hidesLabel={hidesLabel} hint={hint} error={error} name={name}>
+            {({ id, describedBy, invalid }) => (
                 <input
                     id={id}
                     className={classNames(styles.input, 'bm-input', className)}
                     type="text"
                     autoComplete="off"
-                    value={value}
+                    value={isMixed ? '' : value}
                     aria-describedby={describedBy}
-                    aria-invalid={error ? true : undefined}
+                    aria-invalid={invalid}
                     onChange={(event) => onChange(event.target.value)}
                     {...rest}
+                    {...(isMixed && { placeholder: t('common.multiple') })}
                 />
             )}
         </Field>
     );
 }
 
-interface TextAreaProps extends Extra, Omit<ComponentProps<'textarea'>, 'onChange' | 'value'> {
+interface TextAreaProps
+    extends Extra, Mixed, Omit<ComponentProps<'textarea'>, 'onChange' | 'value' | 'name'> {
     value: string;
     onChange(value: string): void;
 }
 
-export function TextArea({ label, hint, error, value, onChange, ...rest }: TextAreaProps) {
+export function TextArea({ label, hint, error, name, value, isMixed, onChange, ...rest }: TextAreaProps) {
+    const t = useTexts();
     return (
-        <Field label={label} hint={hint} error={error}>
-            {({ id, describedBy }) => (
+        <Field label={label} hint={hint} error={error} name={name}>
+            {({ id, describedBy, invalid }) => (
                 <textarea
                     id={id}
                     className={`${styles.input} bm-input`}
-                    value={value}
+                    value={isMixed ? '' : value}
                     aria-describedby={describedBy}
+                    aria-invalid={invalid}
                     onChange={(event) => onChange(event.target.value)}
                     {...rest}
+                    {...(isMixed && { placeholder: t('common.multiple') })}
                 />
             )}
         </Field>
     );
 }
 
-interface DropdownProps<Value extends string> extends Extra {
+interface DropdownProps<Value extends string> extends Extra, Mixed {
     value: Value;
     options: readonly { value: Value; label: string }[];
     /** Replaces the label of the chosen option as long as the list is closed. */
@@ -96,25 +138,34 @@ export function Dropdown<Value extends string>({
     label,
     hint,
     error,
+    name,
     value,
     options,
     shortText,
+    isMixed,
     onChange,
     disabled,
 }: DropdownProps<Value>) {
+    const t = useTexts();
     return (
-        <Field label={label} hint={hint} error={error}>
-            {({ id, describedBy }) => (
+        <Field label={label} hint={hint} error={error} name={name}>
+            {({ id, describedBy, invalid }) => (
                 <div className={styles.selectBox}>
                     <select
                         id={id}
                         className={`${styles.input} bm-input bm-dropdown`}
                         data-short={shortText !== undefined || undefined}
-                        value={value}
+                        value={isMixed ? '' : value}
                         disabled={disabled}
                         aria-describedby={describedBy}
+                        aria-invalid={invalid}
                         onChange={(event) => onChange(event.target.value as Value)}
                     >
+                        {isMixed && (
+                            <option value="" disabled hidden>
+                                {t('common.multiple')}
+                            </option>
+                        )}
                         {options.map((option) => (
                             <option key={option.value} value={option.value}>
                                 {option.label}
@@ -133,16 +184,23 @@ export function Dropdown<Value extends string>({
     );
 }
 
-interface CheckboxProps {
+interface CheckboxProps extends Mixed {
     label: string;
     checked: boolean;
     onChange(checked: boolean): void;
 }
 
-export function Checkbox({ label, checked, onChange }: CheckboxProps) {
+export function Checkbox({ label, checked, isMixed = false, onChange }: CheckboxProps) {
     return (
         <label className={`${styles.checkbox} bm-checkbox`}>
-            <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+            <input
+                ref={(element) => {
+                    if (element) element.indeterminate = isMixed;
+                }}
+                type="checkbox"
+                checked={checked && !isMixed}
+                onChange={(event) => onChange(event.target.checked)}
+            />
             {label}
         </label>
     );

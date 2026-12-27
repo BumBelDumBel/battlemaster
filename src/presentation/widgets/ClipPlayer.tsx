@@ -9,7 +9,7 @@ import { Button, IconButton } from './Button.tsx';
 import { MediaFrame } from './MediaFrame.tsx';
 import { AssetError } from './Question.tsx';
 import styles from './Question.module.css';
-import { VolumeSlider } from './VolumeSlider.tsx';
+import { ClipVolumeSlider } from './VolumeSlider.tsx';
 
 /** Smaller differences are not worth an audible jump. */
 const TOLERATED_SECONDS = 0.3;
@@ -149,7 +149,7 @@ export function ClipPlayer({
                     </span>
                 </>
             )}
-            <VolumeSlider />
+            <ClipVolumeSlider />
         </div>
     );
     const activation = isBlocked && (

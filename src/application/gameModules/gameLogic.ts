@@ -25,6 +25,8 @@ export interface GameLogic<Game extends BaseGame, Round, State, PlayerAction, Ho
     roundLabel(round: Round): string;
     /** What is missing before the game can be played. Name, rounds and files are checked elsewhere. */
     findProblems(game: Game): GameProblem[];
+    /** Key of a text of the game below `notEditable`, if the Creator does not support the round. */
+    whyNotEditable?(round: Round): string | null;
     /** Paths of all files in the assets folder that are used by the game. */
     listAssets(game: Game): string[];
 
@@ -51,6 +53,10 @@ export interface GameProblem {
     /** Key of a text of the game, below `problems`. */
     code: string;
     roundIndex: number | null;
+    /** Name of the field in the editor where the problem is shown. */
+    field: string;
+    /** Something was not filled in yet, in contrast to a wrong value. */
+    unfilled: boolean;
 }
 
 export interface RoundContext<Game> {

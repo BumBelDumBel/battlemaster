@@ -1,54 +1,70 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ImportOutcome } from '@/application/editing/BattleEditor.ts';
-import { extensionsOf, type MediaKind } from '@/domain/media/mediaFormats.ts';
+import { useEffect, useRef } from 'react';
+import { assetField } from '@/application/battle/findProblems.ts';
+import type { AcceptedMedia, MediaKind } from '@/domain/media/mediaFormats.ts';
 import type { MediaImporter } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useAssetUrl } from '../state/useAssetUrl.ts';
+import { useFieldProblem } from '../state/fieldProblems.ts';
+import { useFileDrop } from '../state/useFileDrop.ts';
+import { useMediaImport, type ImportedFile } from '../state/useMediaImport.ts';
 import { applyVolume, useVolume } from '../state/volume.ts';
 import { Button } from './Button.tsx';
+import { ImportMessages } from './ImportMessages.tsx';
 import styles from './MediaField.module.css';
-import { Notice } from './Notice.tsx';
+import { ProblemMessages } from './ProblemArea.tsx';
 import { AssetError } from './Question.tsx';
 
 interface MediaFieldProps {
+    /** The kind of the current file. */
     kind: MediaKind;
+    /** What the file can be replaced with. */
+    accepts: AcceptedMedia;
     label: string;
     path: string | undefined;
     media: MediaImporter;
-    onChange(path: string): void;
+    onChange(file: ImportedFile): void;
     onRemove?: (() => void) | undefined;
 }
 
 /** Chooses a media file in the Creator and shows a preview. */
-export function MediaField({ kind, label, path, media, onChange, onRemove }: MediaFieldProps) {
+export function MediaField({ kind, accepts, label, path, media, onChange, onRemove }: MediaFieldProps) {
     const t = useTexts();
-    const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
-
-    // Importing takes a while. Until then, the user might have changed something else, or removed this field.
-    const latestOnChange = useRef<typeof onChange | null>(null);
-    useLayoutEffect(() => {
-        latestOnChange.current = onChange;
-        return () => {
-            latestOnChange.current = null;
-        };
-    }, [onChange]);
-
-    const choose = async () => {
-        const result = await media.importFile(kind);
-        if (result.type === 'cancelled') return;
-        setOutcome(result);
-        if (result.type === 'imported') latestOnChange.current?.(result.path);
-    };
+    const { problem, attributes } = useFieldProblem(path === undefined ? undefined : assetField(path));
+    const { results, isImporting, importFiles, choose } = useMediaImport(media, accepts, ([file]) => {
+        if (file) onChange(file);
+    });
+    const dropArea = useFileDrop((files) => {
+        // Only one file can replace another one. The surrounding editor might have a use for several.
+        if (files.length !== 1) return false;
+        void importFiles(files);
+        return true;
+    });
 
     return (
-        <div className={`${styles.box} bm-media-field`} role="group" aria-label={label}>
+        <div
+            className={`${styles.box} bm-media-field`}
+            role="group"
+            aria-label={label}
+            {...attributes}
+            {...dropArea}
+        >
             <span className={styles.label}>{label}</span>
             <div className={styles.preview}>
-                {path === undefined ? t('media.none') : <Preview kind={kind} path={path} media={media} />}
+                {path === undefined ? (
+                    t('media.none')
+                ) : problem ? (
+                    <ProblemMessages problem={problem} />
+                ) : (
+                    <Preview kind={kind} path={path} media={media} />
+                )}
             </div>
             <div className={styles.actions}>
-                <Button icon="file" onClick={() => void choose()}>
-                    {path === undefined ? t('media.choose') : t('media.replace')}
+                <Button icon="file" disabled={isImporting} onClick={() => void choose(false)}>
+                    {isImporting
+                        ? t('common.loading')
+                        : path === undefined
+                          ? t('media.choose')
+                          : t('media.replace')}
                 </Button>
                 {onRemove && path !== undefined && (
                     <Button icon="delete" onClick={onRemove}>
@@ -57,15 +73,7 @@ export function MediaField({ kind, label, path, media, onChange, onRemove }: Med
                 )}
                 <span className={styles.fileName}>{path}</span>
             </div>
-            {outcome?.type === 'unsupportedFormat' && (
-                <Notice tone="error">
-                    {t('media.unsupportedFormat', { formats: extensionsOf(kind).join(', ') })}
-                </Notice>
-            )}
-            {outcome?.type === 'notPlayable' && <Notice tone="error">{t('media.notPlayable')}</Notice>}
-            {outcome?.type === 'imported' && outcome.isLarge && (
-                <Notice tone="warning">{t('media.large')}</Notice>
-            )}
+            <ImportMessages results={results} accepts={accepts} />
         </div>
     );
 }

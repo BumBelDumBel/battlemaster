@@ -1,24 +1,32 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { BaseGame } from '@/domain/files/battleFile.ts';
 import {
-    isSupportedMedia,
     LARGE_FILE_BYTES,
+    mediaKindOf,
     mimeTypeOf,
+    type AcceptedMedia,
     type MediaKind,
 } from '@/domain/media/mediaFormats.ts';
 import { findProblems, type Problem } from '../battle/findProblems.ts';
+import { regularRoundCount } from '../battle/loadBattle.ts';
 import type { AnyGameLogic } from '../gameModules/gameLogic.ts';
 import type { ArchiveFormat } from '../ports/archive.ts';
-import type { FileAccess, MediaProbe, PickedFile, WritableFile } from '../ports/files.ts';
+import type { FileAccess, MediaProbe, NamedFile, WritableFile } from '../ports/files.ts';
 import type { Logger, System } from '../ports/system.ts';
 import { findAssetName } from './addAsset.ts';
 import { checkable, filesOf, type Draft, type DraftBattle, type DraftGame } from './draft.ts';
+import { findChangedPlace, type ChangedPlace } from './findChangedPlace.ts';
+
+/** How many steps can be undone. */
+const MAX_STEPS = 200;
 
 export interface EditorState {
     draft: Draft;
     hasUnsavedChanges: boolean;
     isSaving: boolean;
     problems: Problem[];
+    canUndo: boolean;
+    canRedo: boolean;
 }
 
 export interface EditorDependencies {
@@ -33,22 +41,17 @@ export interface EditorDependencies {
 export type SaveOutcome = 'saved' | 'cancelled' | 'failed';
 
 export type ImportOutcome =
-    | { type: 'imported'; path: string; isLarge: boolean }
+    | { type: 'imported'; kind: MediaKind; path: string; isLarge: boolean }
     | { type: 'unsupportedFormat' }
-    | { type: 'notPlayable' }
-    | { type: 'cancelled' };
+    | { type: 'notPlayable' };
 
 /** Where an imported file is added to: the battle itself, or the game with the given key. */
 export type ImportTarget = { type: 'battle' } | { type: 'game'; key: string };
 
-function move<T>(list: readonly T[], from: number, to: number): T[] {
-    const result = [...list];
-    result.splice(to, 0, ...result.splice(from, 1));
-    return result;
-}
-
-function insertAfter<T>(list: readonly T[], index: number, item: T): T[] {
-    return [...list.slice(0, index + 1), item, ...list.slice(index + 1)];
+interface DraftRound {
+    key: string;
+    round: unknown;
+    isTiebreaker: boolean;
 }
 
 /** Changes a battle in the Creator, and saves it. */
@@ -57,6 +60,13 @@ export class BattleEditor {
     readonly #dependencies: EditorDependencies;
     #saved: Draft | null;
     #file: WritableFile | null;
+    #past: Draft[] = [];
+    #future: Draft[] = [];
+    /** Whether further typing belongs to the last step. */
+    #isStepOpen = false;
+    /** The next change uses a file that was just imported, and has nothing to do with any typing. */
+    #isImporting = false;
+    #lastImport: Promise<unknown> = Promise.resolve();
 
     /** @param file The opened .battle file, or null for a new battle. */
     constructor(draft: Draft, file: WritableFile | null, isNew: boolean, dependencies: EditorDependencies) {
@@ -68,6 +78,8 @@ export class BattleEditor {
             hasUnsavedChanges: isNew,
             isSaving: false,
             problems: findProblems(checkable(draft)),
+            canUndo: false,
+            canRedo: false,
         }));
     }
 
@@ -75,19 +87,58 @@ export class BattleEditor {
         return this.store.getState().draft;
     }
 
-    #change(changes: Partial<Draft>): void {
-        const draft = { ...this.#draft, ...changes };
+    #show(draft: Draft): void {
         this.store.setState({
             draft,
-            hasUnsavedChanges: true,
+            hasUnsavedChanges: draft !== this.#saved,
             problems: findProblems(checkable(draft)),
+            canUndo: this.#past.length > 0,
+            canRedo: this.#future.length > 0,
         });
+    }
+
+    /** @param isEdit Edits of values are combined into one step until `endStep` is called. */
+    #change(changes: Partial<Draft>, isEdit = false): void {
+        const canCombine = isEdit && !this.#isImporting;
+        if (!canCombine || !this.#isStepOpen) {
+            this.#past = [...this.#past.slice(1 - MAX_STEPS), this.#draft];
+        }
+        this.#future = [];
+        this.#isStepOpen = canCombine;
+        this.#isImporting = false;
+        this.#show({ ...this.#draft, ...changes });
+    }
+
+    // ---- Undo and redo ----
+
+    /** The next edit is a step of its own. Called e.g. when a field is left. */
+    endStep(): void {
+        this.#isStepOpen = false;
+    }
+
+    /** Returns what was changed by this, or null if there is nothing to undo. */
+    undo(): ChangedPlace | null {
+        return this.#travel(this.#past, this.#future);
+    }
+
+    redo(): ChangedPlace | null {
+        return this.#travel(this.#future, this.#past);
+    }
+
+    #travel(from: Draft[], to: Draft[]): ChangedPlace | null {
+        const draft = from.pop();
+        if (!draft) return null;
+        const current = this.#draft;
+        to.push(current);
+        this.endStep();
+        this.#show(draft);
+        return findChangedPlace(current, draft);
     }
 
     // ---- Battle ----
 
     updateBattle(changes: Partial<DraftBattle>): void {
-        this.#change({ battle: { ...this.#draft.battle, ...changes } });
+        this.#change({ battle: { ...this.#draft.battle, ...changes } }, true);
     }
 
     setSkin(skinCss: string | null): void {
@@ -98,129 +149,249 @@ export class BattleEditor {
 
     #createKey = () => this.#dependencies.system.uuid();
 
-    #changeGame(key: string, change: (game: DraftGame) => DraftGame): void {
-        this.#change({ games: this.#draft.games.map((game) => (game.key === key ? change(game) : game)) });
+    #changeGame(key: string, change: (game: DraftGame) => DraftGame, isEdit = false): void {
+        const games = this.#draft.games.map((game) => (game.key === key ? change(game) : game));
+        this.#change({ games }, isEdit);
     }
 
-    /** Returns the key of the new game. */
+    #splitGames(): { regular: DraftGame[]; tiebreakers: DraftGame[] } {
+        const { games, battle } = this.#draft;
+        const regularCount = games.length - battle.tiebreakerCount;
+        return { regular: games.slice(0, regularCount), tiebreakers: games.slice(regularCount) };
+    }
+
+    #setGames(regular: readonly DraftGame[], tiebreakers: readonly DraftGame[]): void {
+        const { battle } = this.#draft;
+        const tiebreakerCount = tiebreakers.length;
+        this.#change({
+            games: [...regular, ...tiebreakers],
+            battle: battle.tiebreakerCount === tiebreakerCount ? battle : { ...battle, tiebreakerCount },
+        });
+    }
+
+    /** Adds a regular game, and returns its key. */
     addGame(logic: AnyGameLogic): string {
         const key = this.#createKey();
         const game: DraftGame = { key, logic, game: logic.createGame(''), roundKeys: [], assets: new Map() };
-        this.#change({ games: [...this.#draft.games, game] });
+        const { regular, tiebreakers } = this.#splitGames();
+        this.#setGames([...regular, game], tiebreakers);
         return key;
     }
 
     /** For everything but the rounds. */
     updateGame(key: string, game: BaseGame): void {
-        this.#changeGame(key, (entry) => ({ ...entry, game }));
+        this.#changeGame(key, (entry) => ({ ...entry, game }), true);
     }
 
+    /** Returns the key of the copy. The copy of a tiebreaker game is a regular one, as there can only be one. */
     duplicateGame(key: string): string {
-        const index = this.#draft.games.findIndex((game) => game.key === key);
-        const original = this.#draft.games[index];
+        const original = this.#draft.games.find((game) => game.key === key);
         if (!original) return key;
         const copy = {
             ...original,
             key: this.#createKey(),
             roundKeys: original.roundKeys.map(this.#createKey),
         };
-        this.#change({ games: insertAfter(this.#draft.games, index, copy) });
+        const { regular, tiebreakers } = this.#splitGames();
+        const index = regular.indexOf(original);
+        const position = index < 0 ? regular.length : index + 1;
+        this.#setGames([...regular.slice(0, position), copy, ...regular.slice(position)], tiebreakers);
         return copy.key;
     }
 
     deleteGame(key: string): void {
-        this.#change({ games: this.#draft.games.filter((game) => game.key !== key) });
+        const { regular, tiebreakers } = this.#splitGames();
+        const isOther = (game: DraftGame) => game.key !== key;
+        this.#setGames(regular.filter(isOther), tiebreakers.filter(isOther));
     }
 
-    moveGame(from: number, to: number): void {
-        if (from !== to) this.#change({ games: move(this.#draft.games, from, to) });
+    /**
+     * Moves a game, or makes it the tiebreaker game. As there can only be one, the previous one becomes the
+     * last regular game.
+     *
+     * @param before The regular game in front of which it is inserted. By default, it is moved to the end.
+     */
+    moveGame(key: string, isTiebreaker: boolean, before: string | null = null): void {
+        const { regular, tiebreakers } = this.#splitGames();
+        const moved = this.#draft.games.find((game) => game.key === key);
+        if (!moved) return;
+        const others = regular.filter((game) => game !== moved);
+        if (isTiebreaker) {
+            if (!tiebreakers.includes(moved)) this.#setGames([...others, ...tiebreakers], [moved]);
+            return;
+        }
+        // It cannot be inserted in front of itself, but in front of whatever comes next.
+        const start = before === null ? regular.length : regular.findIndex((game) => game.key === before);
+        const next = regular.slice(start).find((game) => game !== moved);
+        const index = next ? others.indexOf(next) : others.length;
+        const changed = [...others.slice(0, index), moved, ...others.slice(index)];
+        if (changed.every((game, position) => game === regular[position])) return;
+        this.#setGames(
+            changed,
+            tiebreakers.filter((game) => game !== moved),
+        );
     }
 
     // ---- Rounds ----
 
     #changeRounds(
         gameKey: string,
-        change: (
-            rounds: { key: string; round: unknown }[],
-            entry: DraftGame,
-        ) => { key: string; round: unknown }[],
+        change: (rounds: DraftRound[], entry: DraftGame) => DraftRound[],
+        isEdit = false,
     ): void {
-        this.#changeGame(gameKey, (entry) => {
+        const changeEntry = (entry: DraftGame): DraftGame => {
             const { logic, game, roundKeys } = entry;
-            const rounds = logic.getRounds(game).map((round, i) => ({ key: roundKeys[i] ?? '', round }));
+            const regularCount = regularRoundCount(entry);
+            const rounds = logic.getRounds(game).map((round, index) => ({
+                key: roundKeys[index] ?? '',
+                round,
+                isTiebreaker: index >= regularCount,
+            }));
             const changed = change(rounds, entry);
+            const tiebreakers = changed.filter(({ isTiebreaker }) => isTiebreaker);
+            const sorted = [...changed.filter(({ isTiebreaker }) => !isTiebreaker), ...tiebreakers];
             return {
                 ...entry,
-                game: logic.withRounds(
-                    game,
-                    changed.map(({ round }) => round),
-                ),
-                roundKeys: changed.map(({ key }) => key),
+                game: {
+                    ...logic.withRounds(
+                        game,
+                        sorted.map(({ round }) => round),
+                    ),
+                    tiebreakerCount: tiebreakers.length,
+                },
+                roundKeys: sorted.map(({ key }) => key),
             };
-        });
+        };
+        this.#changeGame(gameKey, changeEntry, isEdit);
     }
 
-    /** Returns the key of the new round. */
+    /** Adds a regular round, and returns its key. */
     addRound(gameKey: string): string {
         const key = this.#createKey();
         this.#changeRounds(gameKey, (rounds, { logic, game }) => [
             ...rounds,
-            { key, round: logic.createRound(game) },
+            { key, round: logic.createRound(game), isTiebreaker: false },
         ]);
         return key;
     }
 
-    updateRound(gameKey: string, roundKey: string, round: unknown): void {
-        this.#changeRounds(gameKey, (rounds) =>
-            rounds.map((entry) => (entry.key === roundKey ? { ...entry, round } : entry)),
+    /** Adds finished rounds behind the regular ones, as a single step. */
+    addRounds(gameKey: string, added: readonly unknown[]): void {
+        this.#changeRounds(gameKey, (rounds) => [
+            ...rounds,
+            ...added.map((round) => ({ key: this.#createKey(), round, isTiebreaker: false })),
+        ]);
+    }
+
+    /** Applies the same change to one or several rounds. */
+    updateRounds(gameKey: string, roundKeys: readonly string[], change: (round: unknown) => unknown): void {
+        this.#changeRounds(
+            gameKey,
+            (rounds) =>
+                rounds.map((entry) =>
+                    roundKeys.includes(entry.key) ? { ...entry, round: change(entry.round) } : entry,
+                ),
+            true,
         );
     }
 
-    duplicateRound(gameKey: string, roundKey: string): string {
-        const key = this.#createKey();
+    /**
+     * Inserts the copies behind the last of the given rounds, separately for regular and tiebreaker rounds.
+     * Returns their keys.
+     */
+    duplicateRounds(gameKey: string, roundKeys: readonly string[]): string[] {
+        const added: string[] = [];
+        this.#changeRounds(gameKey, (rounds) =>
+            [false, true].flatMap((isTiebreaker) => {
+                const section = rounds.filter((round) => round.isTiebreaker === isTiebreaker);
+                const isCopied = ({ key }: DraftRound) => roundKeys.includes(key);
+                const copies = section
+                    .filter(isCopied)
+                    .map((round) => ({ ...round, key: this.#createKey() }));
+                added.push(...copies.map(({ key }) => key));
+                const end = section.findLastIndex(isCopied) + 1;
+                return [...section.slice(0, end), ...copies, ...section.slice(end)];
+            }),
+        );
+        return added;
+    }
+
+    deleteRounds(gameKey: string, roundKeys: readonly string[]): void {
+        this.#changeRounds(gameKey, (rounds) => rounds.filter(({ key }) => !roundKeys.includes(key)));
+    }
+
+    /**
+     * Moves one or several rounds, which keep their order.
+     *
+     * @param before The round in front of which they are inserted. By default, they are moved to the end of
+     * the regular or tiebreaker rounds.
+     */
+    moveRounds(
+        gameKey: string,
+        roundKeys: readonly string[],
+        isTiebreaker: boolean,
+        before: string | null = null,
+    ): void {
+        const entry = this.#draft.games.find(({ key }) => key === gameKey);
+        if (!entry) return;
+        const isMoved = (key: string) => roundKeys.includes(key);
+        const regularCount = regularRoundCount(entry);
+        const sections = [entry.roundKeys.slice(0, regularCount), entry.roundKeys.slice(regularCount)];
+        const section = sections[isTiebreaker ? 1 : 0] ?? [];
+        // They cannot be inserted in front of themselves, but in front of whatever comes next.
+        const start = before === null ? section.length : section.indexOf(before);
+        const next = section.slice(start).find((key) => !isMoved(key));
+        const others = section.filter((key) => !isMoved(key));
+        const index = next === undefined ? others.length : others.indexOf(next);
+        const moved = entry.roundKeys.filter(isMoved);
+        const changed = [...others.slice(0, index), ...moved, ...others.slice(index)];
+        if (changed.join() === section.join()) return;
+
         this.#changeRounds(gameKey, (rounds) => {
-            const index = rounds.findIndex((entry) => entry.key === roundKey);
-            const original = rounds[index];
-            return original ? insertAfter(rounds, index, { ...original, key }) : rounds;
+            const target = changed.flatMap((key) => rounds.filter((round) => round.key === key));
+            const rest = rounds.filter(({ key }) => !changed.includes(key));
+            return [...rest, ...target.map((round) => ({ ...round, isTiebreaker }))];
         });
-        return key;
     }
 
-    deleteRound(gameKey: string, roundKey: string): void {
-        this.#changeRounds(gameKey, (rounds) => rounds.filter(({ key }) => key !== roundKey));
-    }
-
-    moveRound(gameKey: string, from: number, to: number): void {
-        if (from !== to) this.#changeRounds(gameKey, (rounds) => move(rounds, from, to));
-    }
-
-    /** Shuffles all rounds of a game once. */
+    /** Shuffles the regular rounds of a game once. Tiebreaker rounds keep their order. */
     shuffleRounds(gameKey: string): void {
         this.#changeRounds(gameKey, (rounds) => {
-            const shuffled = [...rounds];
+            const shuffled = rounds.filter(({ isTiebreaker }) => !isTiebreaker);
             for (let last = shuffled.length - 1; last > 0; last--) {
                 const other = this.#dependencies.system.random(last + 1);
                 const [a, b] = [shuffled[last], shuffled[other]];
                 if (a && b) [shuffled[last], shuffled[other]] = [b, a];
             }
-            return shuffled;
+            return [...shuffled, ...rounds.filter(({ isTiebreaker }) => isTiebreaker)];
         });
     }
 
     // ---- Files ----
 
-    /** Lets the user choose a media file and copies it into the battle. */
-    async importMedia(kind: MediaKind, target: ImportTarget): Promise<ImportOutcome> {
-        const picked = await this.#dependencies.files.open(kind);
-        return picked ? this.addMedia(kind, target, picked) : { type: 'cancelled' };
+    /** Lets the user choose media files. Returns nothing if the user cancels. */
+    async chooseMedia(accepts: AcceptedMedia, many: boolean): Promise<NamedFile[]> {
+        const { files } = this.#dependencies;
+        if (many) return files.openMany(accepts);
+        const file = await files.open(accepts);
+        return file ? [file] : [];
     }
 
-    async addMedia(
-        kind: MediaKind,
+    /** Copies a file into the battle. It is only saved if it is also used somewhere. */
+    addMedia(accepts: AcceptedMedia, target: ImportTarget, file: NamedFile): Promise<ImportOutcome> {
+        // Two files at the same time could get the same name.
+        const outcome = this.#lastImport.then(() => this.#addMedia(accepts, target, file));
+        this.#lastImport = outcome.catch(() => undefined);
+        return outcome;
+    }
+
+    async #addMedia(
+        accepts: AcceptedMedia,
         target: ImportTarget,
-        { name, content }: Pick<PickedFile, 'name' | 'content'>,
+        { name, content }: NamedFile,
     ): Promise<ImportOutcome> {
-        if (!isSupportedMedia(kind, name)) return { type: 'unsupportedFormat' };
+        const kind = mediaKindOf(name);
+        if (!kind || (accepts !== 'media' && accepts !== kind)) return { type: 'unsupportedFormat' };
         // A copy in memory, as the original file might be changed or deleted before saving.
         const copy = new Blob([await content.arrayBuffer()], { type: mimeTypeOf(name) });
         if (!(await this.#dependencies.probe.canPlay(kind, copy))) return { type: 'notPlayable' };
@@ -232,9 +403,27 @@ export class BattleEditor {
                   new Map<string, Blob>());
         const path = await findAssetName(assetsOf(), name, copy);
         const assets = new Map(assetsOf()).set(path, copy);
-        if (target.type === 'battle') this.#change({ assets });
-        else this.#changeGame(target.key, (entry) => ({ ...entry, assets }));
-        return { type: 'imported', path, isLarge: copy.size > LARGE_FILE_BYTES };
+        this.#addUnused(
+            target.type === 'battle'
+                ? { ...this.#draft, assets }
+                : {
+                      ...this.#draft,
+                      games: this.#draft.games.map((game) =>
+                          game.key === target.key ? { ...game, assets } : game,
+                      ),
+                  },
+        );
+        return { type: 'imported', kind, path, isLarge: copy.size > LARGE_FILE_BYTES };
+    }
+
+    /**
+     * A new file changes nothing as long as nobody uses it, as it would not even be saved. So this is not
+     * a step, but part of the change that uses the file.
+     */
+    #addUnused(draft: Draft): void {
+        if (this.#saved === this.#draft) this.#saved = draft;
+        this.#isImporting = true;
+        this.#show(draft);
     }
 
     /** Lets the user choose a skin.css. Returns false if nothing was chosen. */
@@ -261,6 +450,7 @@ export class BattleEditor {
         const { files, archiveFormat, system, logger, appVersion } = this.#dependencies;
         if (this.store.getState().isSaving) return 'cancelled';
         this.store.setState({ isSaving: true });
+        this.endStep();
         const draft = this.#draft;
         const fileName = `${draft.battle.name.replace(/[\\/:*?"<>|]/g, '').trim() || 'battle'}.battle`;
         try {

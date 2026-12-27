@@ -13,6 +13,7 @@ function useTitle({ phase, game }: BattleView): string {
     const t = useTexts();
     if (phase === 'lobby') return t('lobby.title');
     if (phase === 'gameResults' || phase === 'battleResults' || !game) return t('results.title');
+    if (game.isTiebreaker) return t('battle.tiebreakerGameTitle', { name: game.name });
     return t('battle.gameTitle', { number: game.index + 1, name: game.name });
 }
 
@@ -22,6 +23,8 @@ function usePointsLook({ phase, game }: BattleView, battle: LoadedBattle | null)
     // The results have their own list with points.
     const hasPoints = phase === 'announcement' || phase === 'intro' || phase === 'round';
     if (!hasPoints) return { type: 'none' };
+    // The tied players might already have all dots, so nobody would see who is ahead.
+    if (typeof game?.tiebreakerIndex === 'number') return { type: 'number' };
     const count = loaded && module?.ui.pointDots?.(loaded.game);
     return count ? { type: 'dots', count } : { type: 'number' };
 }

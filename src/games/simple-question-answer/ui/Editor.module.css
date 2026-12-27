@@ -3,9 +3,30 @@
     gap: var(--bm-space-l);
 }
 
-.parts {
+.question {
     display: grid;
     gap: var(--bm-space-m);
+    border-radius: var(--bm-radius-m);
+}
+
+/* Files are being dragged over it. */
+.question[data-drop] {
+    outline: 0.2rem dashed var(--bm-color-accent);
+    outline-offset: var(--bm-space-s);
+}
+
+.addHint {
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
+}
+
+.mixed {
+    display: grid;
+    gap: var(--bm-space-xs);
+    padding: var(--bm-space-m);
+    border: var(--bm-border-width) dashed var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    color: var(--bm-color-text-muted);
 }
 
 .part {
@@ -41,8 +62,4 @@
     grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
     align-items: start;
     gap: var(--bm-space-m);
-}
-
-.legend {
-    font-size: 1.5rem;
 }

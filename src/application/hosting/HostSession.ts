@@ -5,11 +5,14 @@ import {
     finishAnnouncement,
     finishRound,
     gamesLeft,
+    isTiebreakerGame,
     moveOn,
     nextStep,
     resolveTie,
     roundCount,
+    skipTiebreakers,
     startBattle,
+    tiebreakerIndex,
     type Battle,
     type BattleRules,
     type NextStep,
@@ -253,6 +256,11 @@ export class HostSession {
 
     resolveTie(winners: readonly string[]): void {
         if (this.#progress) this.#changeBattle(resolveTie(this.#progress, this.#rules, winners));
+    }
+
+    /** Decides a tie right away, although there are tiebreaker rounds or a tiebreaker game left. */
+    skipTiebreakers(): void {
+        if (this.#progress) this.#changeBattle(skipTiebreakers(this.#progress, this.#rules));
     }
 
     cancelTie(): void {
@@ -576,17 +584,19 @@ export class HostSession {
                 battle && game
                     ? {
                           index: battle.gameIndex,
+                          isTiebreaker: isTiebreakerGame(battle, this.#rules),
                           name: game.game.name,
                           roundIndex: battle.roundIndex,
                           roundCount: roundCount(battle, this.#rules),
+                          tiebreakerIndex: tiebreakerIndex(battle, this.#rules),
                           gamesLeft: gamesLeft(battle, this.#rules),
                       }
                     : null,
             round,
             roundFinished: battle?.roundFinished ?? false,
             tied: [...(battle?.tie?.candidates ?? [])],
-            finishedGames: (battle?.finishedGames ?? []).map(({ winners, battlePoints }, index) => ({
-                name: this.battle.games[index]?.game.name ?? '',
+            finishedGames: (battle?.finishedGames ?? []).map(({ gameIndex, winners, battlePoints }) => ({
+                name: this.battle.games[gameIndex]?.game.name ?? '',
                 winners: [...winners],
                 battlePoints,
             })),

@@ -1,8 +1,8 @@
 import { battlePointsFor } from '@/domain/battle/pointAllocation.ts';
-import { isUnreachable } from '@/domain/battle/winCondition.ts';
+import { isMoreThanExists, isUnreachable, type WinCondition } from '@/domain/battle/winCondition.ts';
 import type { BattleJson } from '@/domain/files/battleFile.ts';
 import { listSkinAssets } from '@/domain/files/skin.ts';
-import { maxRoundPointsOf, type AssetScope, type LoadedGame } from './loadBattle.ts';
+import { maxRoundPointsOf, regularRoundCount, type AssetScope, type LoadedGame } from './loadBattle.ts';
 
 export type BattleProblemCode =
     | 'battleNameMissing'
@@ -14,15 +14,25 @@ export type BattleProblemCode =
     | 'tooFewPlayers'
     | 'tooManyPlayers'
     | 'battleUnreachable'
-    | 'gameUnreachable';
+    | 'gameUnreachable'
+    | 'battleBestOfTooHigh'
+    | 'gameBestOfTooHigh';
 
 export interface Problem {
     /** Only errors prevent a battle from being hosted. */
     severity: 'error' | 'warning';
     gameIndex: number | null;
+    /** The game is only played if the battle is tied. */
+    isTiebreakerGame?: true;
     roundIndex: number | null;
+    /** The position among the tiebreaker rounds, if the round is one of them. */
+    tiebreakerIndex?: number;
+    /** Name of the field in the Creator where the problem is shown. */
+    field: string;
+    /** Something was not filled in yet, in contrast to a wrong value. */
+    unfilled: boolean;
     message:
-        | { source: 'battle'; code: BattleProblemCode; detail: string }
+        | { source: 'battle'; code: BattleProblemCode; detail: string; count: number }
         | { source: 'game'; gameType: string; code: string };
 }
 
@@ -30,46 +40,120 @@ export interface Problem {
 export interface CheckableBattle {
     battle: Pick<
         BattleJson,
-        'name' | 'playersMin' | 'playersMax' | 'winCondition' | 'pointAllocation' | 'assets'
+        | 'name'
+        | 'playersMin'
+        | 'playersMax'
+        | 'winCondition'
+        | 'pointAllocation'
+        | 'assets'
+        | 'tiebreakerCount'
     >;
     games: readonly LoadedGame[];
     skinCss: string | null;
     hasAsset(scope: AssetScope, path: string): boolean;
 }
 
+/** Severity and field for each problem. Missing files are shown wherever the file is used. */
+const KINDS: Record<
+    Exclude<BattleProblemCode, 'assetMissing'>,
+    { severity: Problem['severity']; field: string; unfilled?: true }
+> = {
+    battleNameMissing: { severity: 'error', field: 'name', unfilled: true },
+    noGames: { severity: 'error', field: 'games' },
+    gameNameMissing: { severity: 'error', field: 'name', unfilled: true },
+    noRounds: { severity: 'error', field: 'rounds', unfilled: true },
+    skinAssetMissing: { severity: 'warning', field: 'skin' },
+    tooFewPlayers: { severity: 'error', field: 'playersMin' },
+    tooManyPlayers: { severity: 'error', field: 'playersMax' },
+    battleUnreachable: { severity: 'warning', field: 'winValue' },
+    gameUnreachable: { severity: 'warning', field: 'winValue' },
+    battleBestOfTooHigh: { severity: 'warning', field: 'winValue' },
+    gameBestOfTooHigh: { severity: 'warning', field: 'winValue' },
+};
+
 function battleProblem(
-    severity: Problem['severity'],
-    code: BattleProblemCode,
+    code: keyof typeof KINDS,
     gameIndex: number | null = null,
-    detail = '',
+    { detail = '', count = 0 } = {},
 ): Problem {
-    return { severity, gameIndex, roundIndex: null, message: { source: 'battle', code, detail } };
+    return {
+        unfilled: false,
+        ...KINDS[code],
+        gameIndex,
+        roundIndex: null,
+        message: { source: 'battle', code, detail, count },
+    };
+}
+
+/** The name of the field for a file. */
+export const assetField = (path: string) => `asset:${path}`;
+
+function assetProblem(path: string, gameIndex: number | null, roundIndex: number | null): Problem {
+    return {
+        severity: 'error',
+        gameIndex,
+        roundIndex,
+        field: assetField(path),
+        unfilled: false,
+        message: { source: 'battle', code: 'assetMissing', detail: path, count: 0 },
+    };
+}
+
+/** Values that make no sense with the existing rounds or games. */
+function winConditionProblem(
+    condition: WinCondition,
+    available: readonly number[],
+    gameIndex: number | null,
+): Problem[] {
+    const of = gameIndex === null ? 'battle' : 'game';
+    if (isUnreachable(condition, available)) return [battleProblem(`${of}Unreachable`, gameIndex)];
+    if (condition.type === 'bestOf' && isMoreThanExists(condition, available.length)) {
+        const values = { detail: String(condition.value), count: available.length };
+        return [battleProblem(`${of}BestOfTooHigh`, gameIndex, values)];
+    }
+    return [];
+}
+
+function findMissingAssets(checked: CheckableBattle, { logic, game }: LoadedGame, index: number): Problem[] {
+    const missingOf = (rounds: readonly unknown[], roundIndex: number | null) =>
+        logic
+            .listAssets(logic.withRounds(game, rounds))
+            .filter((path) => !checked.hasAsset(index, path))
+            .map((path) => assetProblem(path, index, roundIndex));
+    const ofGame = missingOf([], null);
+    const ofRounds = logic.getRounds(game).flatMap((round, roundIndex) => missingOf([round], roundIndex));
+    return [...ofGame, ...ofRounds.filter(({ field }) => !ofGame.some((other) => other.field === field))];
 }
 
 function findProblemsOfGame(checked: CheckableBattle, entry: LoadedGame, index: number): Problem[] {
     const { logic, game } = entry;
     const problems: Problem[] = [];
 
-    if (!game.name.trim()) problems.push(battleProblem('error', 'gameNameMissing', index));
-    if (logic.getRounds(game).length === 0) {
-        problems.push(battleProblem('error', 'noRounds', index));
-    } else if (isUnreachable(game.winCondition, maxRoundPointsOf(entry))) {
-        problems.push(battleProblem('warning', 'gameUnreachable', index));
+    if (!game.name.trim()) problems.push(battleProblem('gameNameMissing', index));
+    if (regularRoundCount(entry) === 0) {
+        problems.push(battleProblem('noRounds', index));
+    } else {
+        problems.push(...winConditionProblem(game.winCondition, maxRoundPointsOf(entry), index));
     }
     if (logic.playersMin !== undefined && checked.battle.playersMin < logic.playersMin) {
-        problems.push(battleProblem('error', 'tooFewPlayers', index, String(logic.playersMin)));
+        problems.push(battleProblem('tooFewPlayers', index, { detail: String(logic.playersMin) }));
     }
     if (logic.playersMax !== undefined && checked.battle.playersMax > logic.playersMax) {
-        problems.push(battleProblem('error', 'tooManyPlayers', index, String(logic.playersMax)));
+        problems.push(battleProblem('tooManyPlayers', index, { detail: String(logic.playersMax) }));
     }
-    for (const { code, roundIndex } of logic.findProblems(game)) {
+    for (const { code, ...place } of logic.findProblems(game)) {
         const message = { source: 'game', gameType: logic.type, code } as const;
-        problems.push({ severity: 'error', gameIndex: index, roundIndex, message });
+        problems.push({ severity: 'error', gameIndex: index, ...place, message });
     }
-    for (const path of logic.listAssets(game).filter((path) => !checked.hasAsset(index, path))) {
-        problems.push(battleProblem('error', 'assetMissing', index, path));
-    }
-    return problems;
+    const isTiebreakerGame = index >= checked.games.length - checked.battle.tiebreakerCount;
+    return [...problems, ...findMissingAssets(checked, entry, index)].map((problem) => {
+        const tiebreakerIndex = (problem.roundIndex ?? -1) - regularRoundCount(entry);
+        return {
+            ...problem,
+            ...(isTiebreakerGame && { isTiebreakerGame }),
+            ...(tiebreakerIndex >= 0 && { tiebreakerIndex }),
+        };
+    });
 }
 
 /** Finds everything that is unfinished or questionable in a battle. */
@@ -77,24 +161,25 @@ export function findProblems(checked: CheckableBattle): Problem[] {
     const { battle, games, skinCss } = checked;
     const problems: Problem[] = [];
 
-    if (!battle.name.trim()) problems.push(battleProblem('error', 'battleNameMissing'));
-    if (games.length === 0) {
-        problems.push(battleProblem('error', 'noGames'));
+    if (!battle.name.trim()) problems.push(battleProblem('battleNameMissing'));
+    const regularCount = games.length - battle.tiebreakerCount;
+    if (regularCount === 0) {
+        problems.push(battleProblem('noGames'));
     } else {
-        const available = games.map((_, index) => battlePointsFor(battle.pointAllocation, index));
-        if (isUnreachable(battle.winCondition, available)) {
-            problems.push(battleProblem('warning', 'battleUnreachable'));
-        }
+        const available = Array.from({ length: regularCount }, (_, index) =>
+            battlePointsFor(battle.pointAllocation, index),
+        );
+        problems.push(...winConditionProblem(battle.winCondition, available, null));
     }
     for (const path of Object.values(battle.assets)) {
         if (path && !checked.hasAsset('battle', path)) {
-            problems.push(battleProblem('error', 'assetMissing', null, path));
+            problems.push(assetProblem(path, null, null));
         }
     }
     // The files of a skin are only decoration, and cannot be added in the Creator.
     for (const path of listSkinAssets(skinCss ?? '')) {
         if (!checked.hasAsset('battle', path)) {
-            problems.push(battleProblem('warning', 'skinAssetMissing', null, path));
+            problems.push(battleProblem('skinAssetMissing', null, { detail: path }));
         }
     }
     return [...problems, ...games.flatMap((entry, index) => findProblemsOfGame(checked, entry, index))];

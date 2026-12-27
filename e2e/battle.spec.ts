@@ -244,9 +244,12 @@ test('the top bar hides during the battle', async ({ openApp }) => {
         await page.mouse.move(800, 1);
         await expect(bar(page)).toBeInViewport({ ratio: 1 });
         // It also stays while using it.
-        await page.getByLabel('Volume').click();
-        await page.mouse.move(800, 30);
+        await bar(page).getByRole('button', { name: 'Settings' }).click();
+        await page.getByLabel('Game Question Sounds').click();
         await expect(bar(page)).toBeInViewport({ ratio: 1 });
+        await page.mouse.move(800, 450);
+        await page.keyboard.press('Escape');
+        await expect(page.getByLabel('Game Question Sounds')).toBeHidden();
         await page.mouse.move(800, 450);
         await expect(bar(page)).not.toBeInViewport();
 
@@ -541,4 +544,71 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
         expect(page.getByText('Ada wins the battle!')).toBeVisible(),
     );
     await screenshot('12-battle-results');
+});
+
+test('tiebreaker rounds decide a tie, unless the host does', async ({ openApp }) => {
+    const question = (text: string) => ({ question: text, answer: 'Yes', answerType: BUZZER });
+    const file = await battleFile(
+        'test.battle',
+        [
+            [question('Regular A'), question('Tiebreaker A')],
+            [question('Regular B'), question('Tiebreaker B')],
+        ],
+        1,
+    );
+    const [host, ben, cleo] = await Promise.all([openApp('Host'), openApp('Ben'), openApp('Cleo')]);
+    const code = await openLobby(host, file);
+    for (const page of [ben, cleo]) {
+        await join(page, code, file);
+        await getReady(page);
+    }
+    await button(host, 'Start battle').click();
+
+    await startFirstRound(host);
+    await expect(ben.getByText('Round 1 / 1')).toBeVisible();
+    await button(host, 'End round').click();
+    await button(host, 'Start tiebreaker').click();
+    await expect(ben.getByText('Tiebreaker 1', { exact: true })).toBeVisible();
+    await expect(ben.getByText('Tiebreaker A')).toBeVisible();
+    await buzz(host, cleo, 'Correct');
+    await button(host, 'Finish game').click();
+    await expect(ben.getByText('Cleo wins Game A')).toBeVisible();
+
+    await button(host, 'Start next game').click();
+    await startFirstRound(host);
+    await button(host, 'End round').click();
+    await button(host, 'Decide directly').click();
+    await button(host, 'Back').last().click();
+    await expect(button(host, 'Start tiebreaker')).toBeVisible();
+    await button(host, 'Decide directly').click();
+    await button(host, 'Ben wins').click();
+    await expect(cleo.getByText('Ben wins the battle!')).toBeVisible();
+});
+
+test('a tiebreaker game decides a tied battle, unless the host does', async ({ openApp }) => {
+    const question = (text: string) => ({ question: text, answer: 'Yes', answerType: BUZZER });
+    const file = await battleFile('test.battle', [[question('Regular')], [question('Decider')]], 0, 1);
+    const [host, ben, cleo] = await Promise.all([openApp('Host'), openApp('Ben'), openApp('Cleo')]);
+    const code = await openLobby(host, file);
+    for (const page of [ben, cleo]) {
+        await join(page, code, file);
+        await getReady(page);
+    }
+    await button(host, 'Start battle').click();
+    await startFirstRound(host);
+    await button(host, 'End round').click();
+    await button(host, 'Finish game').click();
+    await button(host, 'All of them win').click();
+
+    await expect(host.getByText('There is a tie for first place.')).toBeVisible();
+    await button(host, 'Decide directly').click();
+    await expect(host.getByRole('dialog', { name: 'Tie for the win' })).toBeVisible();
+    await button(host, 'Back').last().click();
+    await button(host, 'Start tiebreaker game').click();
+    await expect(ben.getByText('Tiebreaker game', { exact: true })).toBeVisible();
+    await startFirstRound(host);
+    await expect(ben.getByText('Decider')).toBeVisible();
+    await buzz(host, cleo, 'Correct');
+    await button(host, 'Finish game').click();
+    await expect(ben.getByText('Cleo wins the battle!')).toBeVisible();
 });

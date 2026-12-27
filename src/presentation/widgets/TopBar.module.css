@@ -73,7 +73,8 @@
     transition: transform 200ms ease-in 350ms;
 }
 
-/* `:active` keeps it open while dragging the volume, even if the mouse leaves the bar. */
+/* The open settings belong to the bar, even though they are below it. */
+.edge:has(:popover-open) .bar,
 .edge:hover .bar,
 .edge:active .bar,
 .edge:has(:focus-visible) .bar {

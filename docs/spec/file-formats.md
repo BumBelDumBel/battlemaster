@@ -67,7 +67,8 @@ The Creator checks when importing whether the browser can play the file. Not eve
     "games": [
         { "gameType": "simple-question-answer" },
         { "gameType": "simple-question-answer" }
-    ]
+    ],
+    "tiebreakerCount": 0
 }
 ```
 
@@ -81,9 +82,10 @@ The Creator checks when importing whether the browser can play the file. Not eve
 | `pointAllocation` | `constant`: every game gives a single point. `linear`: the first game gives 1 point, the second 2 points, the third 3 points, etc. |
 | `assets` | Both entries are optional. |
 | `games` | The games in the order they are played. The first entry belongs to folder */0*, the second to */1*, etc. `gameType` decides which game module reads the *game.json*. |
+| `tiebreakerCount` | 1 if the last game is the [tiebreaker game](../../SPEC.md#ties), otherwise 0. 0 if it is missing. |
 
 ### The game.json
-Every *game.json* has the fields `name` and `winCondition` (same structure as in *battle.json*). Everything else is defined by the game type.
+Every *game.json* has the fields `name`, `winCondition` (same structure as in *battle.json*) and `tiebreakerCount`. The latter says how many rounds at the end of the list are [tiebreaker rounds](../../SPEC.md#ties), and is 0 if it is missing. Everything else is defined by the game type.
 
 #### game.json for simple-question-answer
 ```json
@@ -93,6 +95,7 @@ Every *game.json* has the fields `name` and `winCondition` (same structure as in
         "type": "firstToReach",
         "value": 16
     },
+    "tiebreakerCount": 1,
     "defaults": {
         "answerType": {
             "type": "buzzer",
@@ -167,7 +170,7 @@ Every *game.json* has the fields `name` and `winCondition` (same structure as in
 
 | Field | Explanation |
 | --- | --- |
-| `defaults` | Values copied into new rounds by the Creator. Not used when playing. |
+| `defaults` | Values copied into new rounds by the Creator. Not used when playing. Contains `answerType`, and optionally `question` (only a text), `answer` and `answerHint`. |
 | `shortName` | Optional. Only used in the Creator. |
 | `question` | At least one part. `type` is `text`, `image`, `video` or `audio`. `value` is the text, or the file name of the asset. Text is plain text, line breaks are kept. |
 | `answerType` | See [Answer types](simple-question-answer.md#answer-types) for the options. |
@@ -177,8 +180,8 @@ Every *game.json* has the fields `name` and `winCondition` (same structure as in
 
 ### Validation
 - The structure of every file is checked when loading. A broken file never crashes the app, but leads to an understandable message that names the file and the field.
-- The Creator can open and save unfinished battles, e.g. with empty questions or answers.
-- A battle is playable if it has a name and at least one game, every game has a name and at least one round, all rounds are complete, and all referenced assets exist.
+- The Creator can open and save unfinished battles, e.g. with empty questions or answers. It refuses battles that it cannot show completely, see [the editor of the game](simple-question-answer.md#editor).
+- A battle is playable if it has a name and at least one game, every game has a name and at least one regular round, all rounds are complete, and all referenced assets exist.
 
 ### Skins
 A skin can change the look of all components on screen, the background, as well as the announcement animation, e.g. for themed battles (Marvel Superheroes, Ancient History, etc.).
@@ -224,7 +227,8 @@ The battle progress file is a single JSON file. It does not contain the battle i
 | --- | --- |
 | `fingerprint` | Identifies the exact content of the .battle file, see below. |
 | `phase` | `inGame`, `gameResults` or `finished`. A finished battle cannot be resumed. |
-| `currentGame` | Only for `inGame`. `roundIndex` is the round that will be played next, i.e. the one that was interrupted. |
+| `currentGame` | Only for `inGame`. `roundIndex` is the round that will be played next, i.e. the one that was interrupted. Tiebreaker rounds are counted after all regular rounds. |
+| `finishedGames[].index` | Position of the game in the battle. Only there if it is not the same as the position in this list, i.e. if a tiebreaker game was played before all regular games were. |
 | `currentGame.moduleState` | For games that have to remember more between rounds than the points. Not used by simple-question-answer. |
 
 If the `battleId` fits but the `fingerprint` does not, the .battle file was edited after the battle started. In this case, resuming is refused with a message that explains this.

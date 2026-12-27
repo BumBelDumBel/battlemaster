@@ -1,14 +1,19 @@
 import { create } from 'zustand';
 
-interface VolumeState {
-    /** From 0 to 1. Only for the local user. */
-    volume: number;
-    setVolume(volume: number): void;
+/** `volume` is the one of videos and audios. The others have no function yet. */
+export const VOLUMES = ['soundEffectsVolume', 'typingSoundsVolume', 'volume'] as const;
+export type VolumeName = (typeof VOLUMES)[number];
+
+/** From 0 to 1. Only for the local user. */
+interface VolumeState extends Record<VolumeName, number> {
+    setVolume(volume: number, name?: VolumeName): void;
 }
 
 export const useVolume = create<VolumeState>()((set) => ({
     volume: 0.7,
-    setVolume: (volume) => set({ volume }),
+    soundEffectsVolume: 0.7,
+    typingSoundsVolume: 0.7,
+    setVolume: (volume, name = 'volume') => set({ [name]: volume }),
 }));
 
 /** 80 dB below the full volume, so nobody can hear it. */

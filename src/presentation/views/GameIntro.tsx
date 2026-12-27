@@ -25,20 +25,28 @@ export function GameIntro({ view, battle, children }: GameIntroProps) {
     if (!view.game || !loaded || !module) return null;
 
     const { winCondition } = loaded.game;
-    const { roundIndex, roundCount } = view.game;
+    const { roundIndex, roundCount, tiebreakerIndex } = view.game;
     const goal =
         winCondition.type === 'firstToReach'
             ? t('intro.firstToReach', { count: winCondition.value })
             : t('intro.mostPoints', { count: roundCount });
-    const worth = battlePointsFor(battle.battle.pointAllocation, index);
+    const worth = battlePointsFor(battle.battle.pointAllocation, view.finishedGames.length);
     return (
         <Stage className={`${styles.intro} bm-intro`} side={<div className={styles.actions}>{children}</div>}>
             <div className={styles.heading}>
-                <p className={styles.number}>{t('battle.gameNumber', { number: index + 1 })}</p>
+                <p className={styles.number}>
+                    {view.game.isTiebreaker
+                        ? t('battle.tiebreakerGame')
+                        : t('battle.gameNumber', { number: index + 1 })}
+                </p>
                 <h2 className={`${styles.name} bm-intro-name`}>{view.game.name}</h2>
                 {/* Only after resuming a battle. */}
                 {roundIndex > 0 && (
-                    <p className={styles.resumed}>{t('intro.continues', roundNumbers(view.game))}</p>
+                    <p className={styles.resumed}>
+                        {tiebreakerIndex === null
+                            ? t('intro.continues', roundNumbers(view.game))
+                            : t('intro.continuesTiebreaker', { number: tiebreakerIndex + 1 })}
+                    </p>
                 )}
             </div>
             <ul className={`${styles.rules} bm-intro-rules`}>

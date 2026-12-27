@@ -1,4 +1,4 @@
-import type { MediaKind } from '@/domain/media/mediaFormats.ts';
+import type { AcceptedMedia, MediaKind } from '@/domain/media/mediaFormats.ts';
 
 /** A file on the computer of the user that can be written again and again. */
 export interface WritableFile {
@@ -11,20 +11,25 @@ export interface WritableFile {
     write(content: Blob | string): Promise<void>;
 }
 
-export interface PickedFile {
+export interface NamedFile {
     readonly name: string;
     readonly content: Blob;
+}
+
+export interface PickedFile extends NamedFile {
     /** Only available if the browser allows writing into the chosen file. */
     readonly writable: WritableFile | null;
 }
 
-export type FileKind = 'battle' | 'progress' | 'skin' | MediaKind;
+export type FileKind = 'battle' | 'progress' | 'skin' | AcceptedMedia;
 
 export interface FileAccess {
     /** Whether files can be written repeatedly. Otherwise, everything has to be downloaded. */
     readonly canWrite: boolean;
     /** Returns null if the user cancels. */
     open(kind: FileKind): Promise<PickedFile | null>;
+    /** Returns nothing if the user cancels. */
+    openMany(kind: FileKind): Promise<PickedFile[]>;
     /** Returns null if the user cancels. Has to be called right after a click. */
     chooseTarget(kind: FileKind, suggestedName: string): Promise<WritableFile | null>;
     download(name: string, content: Blob): void;

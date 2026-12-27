@@ -12,6 +12,8 @@ export interface TestFile {
 
 interface TestRound {
     question: string;
+    /** Can be played, but not edited. */
+    secondText?: string;
     answer: string | number;
     answerType: Record<string, unknown>;
 }
@@ -21,7 +23,12 @@ export const INPUT = { type: 'input' };
 export const METERS = { type: 'estimation', unitType: 'length', unit: 'meter' };
 
 /** Creates a .battle file that is independent of the Creator. */
-export async function battleFile(fileName: string, games: TestRound[][]): Promise<TestFile> {
+export async function battleFile(
+    fileName: string,
+    games: TestRound[][],
+    tiebreakerCount = 0,
+    tiebreakerGames = 0,
+): Promise<TestFile> {
     const zip = new ZipWriter(new BlobWriter('application/zip'));
     const add = (path: string, content: unknown) => zip.add(path, new TextReader(JSON.stringify(content)));
     await add('battle.json', {
@@ -36,15 +43,17 @@ export async function battleFile(fileName: string, games: TestRound[][]): Promis
         winCondition: { type: 'playAll' },
         pointAllocation: 'linear',
         assets: {},
+        tiebreakerCount: tiebreakerGames,
         games: games.map(() => ({ gameType: 'simple-question-answer' })),
     });
     for (const [index, rounds] of games.entries()) {
         await add(`${index}/game.json`, {
             name: `Game ${String.fromCharCode(65 + index)}`,
             winCondition: { type: 'playAll' },
+            tiebreakerCount,
             defaults: { answerType: BUZZER },
-            rounds: rounds.map(({ question, ...round }) => ({
-                question: [{ type: 'text', value: question }],
+            rounds: rounds.map(({ question, secondText, ...round }) => ({
+                question: [question, secondText ?? []].flat().map((value) => ({ type: 'text', value })),
                 ...round,
             })),
         });

@@ -42,9 +42,21 @@ export class LocalPreferences implements Preferences {
         return this.#read('lastJoinCode');
     }
 
-    get volume(): number {
-        const volume = Number(this.#read('volume') ?? DEFAULT_VOLUME);
+    #readVolume(key: string): number {
+        const volume = Number(this.#read(key) ?? DEFAULT_VOLUME);
         return volume >= 0 && volume <= 1 ? volume : DEFAULT_VOLUME;
+    }
+
+    get volume(): number {
+        return this.#readVolume('volume');
+    }
+
+    get soundEffectsVolume(): number {
+        return this.#readVolume('soundEffectsVolume');
+    }
+
+    get typingSoundsVolume(): number {
+        return this.#readVolume('typingSoundsVolume');
     }
 
     get playerId(): string {

@@ -18,6 +18,7 @@ Everyone is expected to be in an external voice chat (e.g. Discord) or in the sa
 - A **battle** consists of at least one game, and is the thing that players play. Winning games gives battle points, and whoever has the most battle points in the end wins the battle.
 - A **game** is a singular "discipline" players compete in when playing a battle. E.g. "Memory", "Guess the character" or "Simon says".
 - A game can consist of multiple **rounds**. Rounds are repeated plays of the same game and give round points towards it.
+- A **tiebreaker round** is an additional round that is only played if there is a tie for first place at the end of a game.
 - A **turn** is the turn of a player, internally within the round of a game. A game may have turns, but does not require them (e.g. in cases where players play at the same time).
 - **Round points** are the points within a game. They decide who wins the game and are gone afterwards.
 - **Battle points** are the points for won games. They decide who wins the battle.
@@ -38,11 +39,18 @@ Games and battles use the same three win conditions. For a game, X counts round 
 - "Nobody can catch up" for `bestOf` means that the leader's lead is bigger than the number of points that are still available to a single player. In a battle with linear point allocation, later games count with their higher value.
 
 ### Ties
-If several players are tied for first place when a game or the battle ends, the host is asked to decide:
+A game of any type can have tiebreaker rounds. They do not count as rounds for the win condition. If several players are tied for first place when the game ends, they are played in their fixed order:
+- All players take part, not only the tied ones, and points count as usual. So someone else can also catch up and win.
+- As soon as one player is alone in first place, the game is over and the remaining tiebreaker rounds are skipped.
+- Before each of them, the host can also decide directly instead.
+
+A battle can also have one **tiebreaker game**. It follows the same rules: if several players are tied for first place when the battle ends, it is played by everyone and gives battle points as usual, like the next game after those that have been played. It does not count as a game for the win condition, and the host can decide directly instead. It is a normal game, so it can have tiebreaker rounds of its own.
+
+If several players are still tied for first place when a game or the battle ends, the host is asked to decide:
 - pick one of the tied players as winner (e.g. after a spoken tie-break question), or
 - let all tied players win. For a game, each of them gets the full battle points. For the battle, they are all shown as winners.
 
-If the battle ends with a tie, the GameResults of the last game are shown first. The host is only asked after clicking on "Finish battle".
+If the battle ends with a tie, the GameResults of the last game are shown first. The host is only asked after clicking on "Finish battle", or can start the tiebreaker game from there.
 
 ### Battle points
 - `constant`: every game gives 1 battle point.
@@ -95,6 +103,7 @@ stateDiagram
         post_game --> GameResults: There will be a next game, or the battle is tied
         GameResults --> GameAnnouncement: host starts next game
         post_game --> [*]: Battle ending condition met, clear winner
+        GameResults --> GameAnnouncement: host starts the tiebreaker game
         GameResults --> [*]: host finishes a tied battle
     }
 
@@ -124,11 +133,10 @@ This chapter contains general layout ideas. Do not copy the sketches one-to-one,
 The default look (without a skin) is a new, dark, game-show-like design. It does not follow the old Flutter app.
 
 ### Top bar
-In a lot of views, you will see a top bar. This bar contains from left to right: a back button (if applicable), the name of the current view, a volume slider, and a settings button.
+In a lot of views, you will see a top bar. This bar contains from left to right: a back button (if applicable), the name of the current view, and a settings button.
 
-- The volume slider controls the volume of video and audio in questions, only for the local user. The same slider is also part of every video and audio. The value is remembered in the browser.
-- The settings button currently does nothing.
-- After the lobby, the bar is hidden for host and players. It appears when the mouse is moved to the upper edge of the screen, like a hidden taskbar.
+- The settings button opens a small popup with volume sliders for sound effects, typing sounds, and the sounds of questions. They only apply to the local user and are remembered in the browser. The last one controls video and audio in questions, and is also part of every video and audio. The other two have no function yet.
+- After the lobby, the bar is hidden for host and players. It appears when the mouse is moved to the upper edge of the screen, like a hidden taskbar, and stays as long as the settings are open.
 - From the lobby on, the ping the player has to the host is shown in the upper right corner of the screen, small and independent of the bar (for the host nothing is shown).
 
 ### Popups
@@ -146,15 +154,24 @@ In a lot of views, you will see a top bar. This bar contains from left to right:
 
 The creator view is quite simple: on the left is a column containing general settings, all games, and a button to add another game, and to the right of that is a column containing all settings and rounds for the current game. The rest of the screen is used for the specific settings available for the selected round / defaults / general settings for the game.
 
-- **General settings** (gear at the top left): name, description, minimum and maximum number of players, win condition, point allocation, logo, background image, and skin (import of a `skin.css` file).
+- **General settings** (gear at the top left) consist of three pages:
+  - **General**: name, description, minimum and maximum number of players, win condition, point allocation, logo, background image, and skin (import of a `skin.css` file).
+  - **Overview**: all games with title, type and number of rounds and tiebreaker rounds, and a button to open each of them.
+  - **Errors**: all errors and warnings of the battle, each with a button that leads to the affected field.
 - **Add game**: asks for the type of the game. Only one type exists for now.
 - **Settings** of a game: name and win condition.
-- **Defaults** of a game: values that are copied into every newly added round, e.g. the answer type and the buzzer options. Changing the defaults later does not change existing rounds.
+- **Defaults** of a game: values that are copied into every newly added round, e.g. the question and the answer type. Changing the defaults later does not change existing rounds. Several rounds can also be created at once from media files here.
 - **Rounds** are listed with their number and short name. If there is no short name, the start of the question text is shown.
-- Games and rounds can be reordered by dragging, duplicated and deleted. Deleting asks for confirmation.
-- A **randomize order** button shuffles all rounds of the current game once. The new order is visible right away and is saved like any other change.
+- Games and rounds can be reordered by dragging, duplicated and deleted. Deleting asks for confirmation, which can be switched off separately for games and rounds until the Creator is left.
+- **Several rounds** of a game can be selected like files, with Ctrl and Shift. Outside of text fields, Ctrl+A selects all regular rounds, and pressing it again also the tiebreaker rounds. They are then edited as one: fields with different values show "multiple", and whatever is entered applies to all selected rounds. New media files are added to each of them. Dragging, duplicating and deleting also apply to the whole selection.
+- Every change can be **undone and redone** (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, and buttons in the top bar). Continuous typing in a field is one step.
+- **Tiebreaker rounds** are listed in a section of their own below the other rounds. Rounds get there by dragging, or with a checkbox at the bottom of the round.
+- The **tiebreaker game** is listed below the other games. A game gets there by dragging, or with a checkbox at the bottom of its settings. As there can only be one, the previous one becomes a regular game again.
+- The games are shown as numbers. While the mouse is over them, their names are shown as well, and the rounds are reduced to their numbers. This ends when the mouse leaves the games, or after clicking on one.
+- A **randomize order** button shuffles all rounds of the current game once, except for the tiebreaker rounds. The new order is visible right away and is saved like any other change.
 - There is a **save** button (also Ctrl+S) and an indicator for unsaved changes. Leaving with unsaved changes asks: save, discard or cancel. Closing the browser tab with unsaved changes triggers the browser's warning.
-- Unfinished battles can be saved. Problems that prevent hosting (e.g. a round without an answer) are marked at the affected game and round. A `firstToReach` value that cannot be reached with the existing rounds or games only gives a warning.
+- Media files can be dropped wherever they can be chosen. Dropping them anywhere else has no effect.
+- Unfinished battles can be saved. Problems that prevent hosting (e.g. a round without an answer) are marked at the affected game and round, and shown directly at the affected field. In something new, an empty field is only marked after leaving it or coming back to the page. A `firstToReach` value that cannot be reached with the existing rounds or games, or a `bestOf` value higher than their number, only gives a warning.
 
 ### Lobby
 ![](docs/lobby.png)
@@ -181,7 +198,7 @@ There is a lot missing in this image. Everything specific to the question-answer
 - Every player has a tile with avatar, name and round points. The points are a number, or dots in games that are won with a small, fixed number of points. Battle points are only shown on the results screens. The own tile is recognizable.
 - During a round, whatever a player has to do (e.g. the buzzer) is in the middle of the screen between the players. With an odd number of players, the additional one is on the left. The host has everything on the right side instead.
 - Most battles have 2 to 4 players, and the layout is made for them. The tiles of up to 8 players still fit into one row on a 16:9 screen. With more players, they shrink and wrap.
-- The number of the current round is shown, and the total number of rounds.
+- The number of the current round is shown, and the total number of rounds. Tiebreaker rounds have their own numbers, and show the points as numbers instead of dots.
 - Disconnected players are marked as such for everyone.
 - The host also sees the ping of each player connected to them, and has a menu for editing points and whatever else the game allows to correct.
 - **Back** asks for confirmation.
@@ -236,7 +253,7 @@ These things will be implemented at a later date, but it might be helpful to kee
 - Support for mobile devices (expect the players to be on computer)
 - Music and sound effects of the app itself. Video and audio that are part of a question do play with sound.
 - Time limits for answering that end by themselves (there is a timer, but the host decides what happens)
-- Function of the settings button
+- Sound effects and typing sounds (their volume can already be set)
 - An editor for skins in the Creator
 - Sending the .battle file from the host to the players. As every player has the file, it is technically possible for them to look up the answers. This is accepted.
 
