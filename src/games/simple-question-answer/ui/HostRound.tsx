@@ -8,7 +8,6 @@ import { Notice } from '@/presentation/widgets/Notice.tsx';
 import { answerColor } from '@/presentation/widgets/answerColor.ts';
 import { Checkbox } from '@/presentation/widgets/Fields.tsx';
 import { ConfirmDialog } from '@/presentation/widgets/Popup.tsx';
-import { TimeUpFlash } from '@/presentation/widgets/TimeUpFlash.tsx';
 import { filledAnswers } from '../logic/editing.ts';
 import { totalPoints, type HostAction, type RoundState } from '../logic/round.ts';
 import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
@@ -275,7 +274,6 @@ function AnswerControls(props: StepProps) {
                           })
                 }
             >
-                <TimeUpFlash timer={state.timer?.autoLogin ? state.timer : null} hostNow={hostNow} />
                 <TimerControls
                     settings={resolveSettings(game, round.answerType).timer}
                     timer={state.timer}

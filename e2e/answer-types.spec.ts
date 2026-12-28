@@ -87,12 +87,12 @@ test('the new answer types, live points, timers and match point', async ({ openA
     await expect(cleo.locator('.bm-turn-glow')).toBeVisible();
     await expect(cleo.locator('.bm-turn-glow[data-ticking]')).toBeVisible({ timeout: 15_000 });
     await shot('ticking');
-    // For one second, everything is red and answers still count.
-    await expect(cleo.locator('.bm-time-up')).toBeAttached({ timeout: 15_000 });
-    await expect(host.locator('.bm-time-up')).toBeAttached();
+    // It stays red for one second, in which answers still count, and fades when answering is closed.
+    await expect(cleo.locator('.bm-turn-glow[data-over]')).toBeVisible({ timeout: 15_000 });
     await expect(cleo.locator('.bm-countdown[data-over]')).toBeVisible();
     await shot('time-up');
     await expect(host.getByText('Answering is closed.')).toBeVisible({ timeout: 15_000 });
+    await expect(cleo.locator('.bm-turn-glow[data-fading]')).toHaveCSS('opacity', '0');
     await expect(answer(host, 'Cleo')).toHaveText('A');
     await button(host, 'Reveal solution').click();
     await expect(ben.locator('.bm-option[data-correct]')).toHaveCount(2);

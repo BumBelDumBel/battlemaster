@@ -24,7 +24,6 @@
 
 .glow[data-over] {
     --glow-color: var(--bm-color-wrong);
-    opacity: 0.8;
 }
 
 @keyframes breathe {
@@ -44,5 +43,17 @@
     .glow[data-ticking] {
         opacity: 0.8;
         animation: none;
+    }
+}
+
+/* Also with reduced motion, as nothing moves. */
+.glow[data-ticking][data-fading] {
+    opacity: 0;
+    animation: fade 700ms ease-out;
+}
+
+@keyframes fade {
+    from {
+        opacity: 0.55;
     }
 }

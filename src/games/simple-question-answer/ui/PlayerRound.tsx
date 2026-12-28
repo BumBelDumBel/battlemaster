@@ -5,7 +5,6 @@ import { answerColor } from '@/presentation/widgets/answerColor.ts';
 import { Buzzer } from '@/presentation/widgets/Buzzer.tsx';
 import { Countdown } from '@/presentation/widgets/Countdown.tsx';
 import { GameStage } from '@/presentation/widgets/GameStage.tsx';
-import { TimeUpFlash } from '@/presentation/widgets/TimeUpFlash.tsx';
 import { TurnGlow } from '@/presentation/widgets/TurnGlow.tsx';
 import { pickLimits } from '../logic/judging.ts';
 import type { GivenAnswer, PlayerAction, PlayerView } from '../logic/round.ts';
@@ -33,8 +32,7 @@ export function PlayerRound(props: Props) {
     const canChoose = view.step === 'answering' && !view.ownAnswer;
     return (
         <>
-            {isTurn && <TurnGlow timer={view.timer} hostNow={hostNow} />}
-            <TimeUpFlash timer={view.timer?.autoLogin ? view.timer : null} hostNow={hostNow} />
+            <TurnGlow isOn={isTurn} timer={view.timer} hostNow={hostNow} />
             <GameStage
                 main={
                     <>

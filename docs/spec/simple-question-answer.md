@@ -53,7 +53,7 @@ A timer takes 5, 10, 15, 20, 30 or 60 seconds. It can run while someone is answe
 | Length (`seconds`) | 5 by default | 30 by default |
 | Auto-login (`autoLogin`) | | on by default |
 
-- With **auto-login**, the whole screen flashes red once when the timer runs out, also for the host. One second later, answering is closed as if the host had done it. Until then, answers can still be changed and logged in. Without it, and for buzzer types, nothing happens at the end.
+- With **auto-login**, the glow pulsates once in red when the timer runs out. One second later, answering is closed as if the host had done it, and the glow fades. Until then, answers can still be changed and logged in. Without it, and for buzzer types, nothing happens at the end.
 - The automatic start of login types happens at most once per round, and never replaces a running timer. Only connected players count, so it can also be caused by someone who disconnects. As soon as all of them have logged in, the timer disappears.
 - The host can start a timer at any time, with any length and with or without auto-login. The settings of the round are preselected. It replaces a running one, and the host can also stop it.
 - It disappears when the answer is judged, answering is closed, or the round ends.
