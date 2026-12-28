@@ -245,6 +245,44 @@
     opacity: 0.45;
 }
 
+/* Could win the game next: only the score, as the tile itself shows what is happening in the round. */
+.tile[data-match-point='game'] :is(.points, .dots) {
+    color: var(--bm-color-match-point);
+    filter: drop-shadow(0 0 0.5rem var(--bm-color-match-point));
+    animation: match-point 900ms ease-in-out infinite alternate;
+}
+
+.tile[data-match-point='game'] .points {
+    box-shadow: inset 0 0 1rem rgb(from var(--bm-color-match-point) r g b / 55%);
+}
+
+.tile[data-match-point='game'] .dot {
+    box-shadow: 0 0 0 var(--bm-border-width) var(--bm-color-match-point);
+}
+
+/* Could win the battle with the game that is about to start. */
+.tile[data-match-point='battle'] {
+    --tile-color: var(--bm-color-match-point);
+    --plate-color: var(--bm-color-match-point);
+}
+
+.tile[data-match-point='battle'] .figure {
+    filter: drop-shadow(0 0 1.2rem rgb(from var(--bm-color-match-point) r g b / 70%));
+    animation: match-point 900ms ease-in-out infinite alternate;
+}
+
+@keyframes match-point {
+    from {
+        filter: drop-shadow(0 0 0.1rem rgb(from var(--bm-color-match-point) r g b / 40%));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tile[data-match-point] :is(.points, .dots, .figure) {
+        animation: none;
+    }
+}
+
 .remove {
     position: absolute;
     /* On the corner of the avatar, which is narrower than the desk. */

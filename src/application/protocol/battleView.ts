@@ -42,11 +42,15 @@ export const battleViewSchema = z.object({
             /** The position among the tiebreaker rounds, or null in a regular round. */
             tiebreakerIndex: z.number().nullable(),
             gamesLeft: z.number(),
+            /** Whether round points can fall below 0. */
+            negativePoints: z.boolean(),
         })
         .nullable(),
     /** Belongs to the module of the game. */
     round: z.unknown(),
     roundFinished: z.boolean(),
+    /** Who could win next: the game during a round, or the battle before the first round of a game. */
+    matchPoint: z.array(z.string()),
     /** The host has to decide a tie. */
     tied: z.array(z.string()),
     finishedGames: z.array(finishedGameSchema),

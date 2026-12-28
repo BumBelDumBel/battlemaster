@@ -47,6 +47,10 @@ What was added, interpreted or done differently while implementing the first ver
     - The ticks of the timer turn red when it has run out.
     - The host cannot end a round anymore once the solution is revealed. Confirming without selecting anyone has the same effect.
     - Allowing a player to buzz again also removes the mark for the wrong answer.
+- What a round gives is a list of changes and not a sum, so that points can change while it is going on, and every single deduction stops at 0.
+- A round has no clock of its own. It tells the session of the host when something happens by itself, and is woken up then. It is also told when someone connects or disconnects.
+- The date selector is the one of the browser, so the order of day and month depends on its language.
+- Players have the .battle file, so the correct options of a multiple choice question are not sent separately. They are only shown with the solution.
 - The question timer is measured by the session of the host, and neither saved nor sent to players.
 - In the intro, a game only explains what occurs in it, e.g. nothing about buzzers if there is no round with a buzzer.
 - In browsers that cannot update the progress file, the button to download it is part of the hidden top bar.

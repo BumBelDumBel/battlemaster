@@ -93,9 +93,20 @@ export function GameSettings({ editor, selected, onDuplicate, onDelete }: GameSe
                 value={game.winCondition}
                 onChange={(winCondition) => editor.updateGame(key, { ...game, winCondition })}
             />
+            <Checkbox
+                label={t('creator.negativePoints')}
+                checked={game.negativePoints ?? false}
+                onChange={(negativePoints) => editor.updateGame(key, { ...game, negativePoints })}
+            />
+            <Checkbox
+                label={t('creator.showRules')}
+                checked={game.showRules ?? true}
+                onChange={(showRules) => editor.updateGame(key, { ...game, showRules })}
+            />
             <TextArea
                 label={t('creator.rules')}
                 hint={t('creator.rulesHint')}
+                disabled={game.showRules === false}
                 value={game.rules ?? ''}
                 placeholder={automaticRules.join('\n')}
                 onChange={(rules) => {
@@ -159,6 +170,20 @@ export function GameDefaults({ editor, selected }: GamePageProps) {
     );
 }
 
+export function GameInheritance({ editor, selected }: GamePageProps) {
+    const t = useTexts();
+    const { game, key, logic } = selected.entry;
+    const InheritanceEditor = useGameModule(logic.type)?.ui.InheritanceEditor;
+    return (
+        <Page title={t('creator.inheritance')}>
+            <p className={styles.hint}>{t('creator.inheritanceHint')}</p>
+            {InheritanceEditor && (
+                <InheritanceEditor game={game} onChange={(changed) => editor.updateGame(key, changed)} />
+            )}
+        </Page>
+    );
+}
+
 /** "Round 3" or "Tiebreaker 1". */
 export function roundTitle(t: Translate<AppTexts>, entry: LoadedGame, index: number): string {
     const tiebreakerIndex = index - regularRoundCount(entry);
@@ -211,7 +236,13 @@ export function RoundPage({ editor, selected, roundKeys, onDuplicate, onDelete }
             }
         >
             {RoundEditor && (
-                <RoundEditor key={editorKey} rounds={rounds} onChange={changeRounds} media={media} />
+                <RoundEditor
+                    key={editorKey}
+                    game={game}
+                    rounds={rounds}
+                    onChange={changeRounds}
+                    media={media}
+                />
             )}
             <hr className={styles.divider} />
             <div>

@@ -1,23 +1,28 @@
 import styles from './TurnGlow.module.css';
-import { TICKS, useLitTicks } from './useLitTicks.ts';
+import { litTicks, TICKS, usePassedSeconds, type TimerSpan } from './useLitTicks.ts';
 
 interface TurnGlowProps {
-    /** When the timer was started, see `Countdown`. */
-    since: number | null;
+    /** See `Countdown`. */
+    timer: TimerSpan | null;
     hostNow(): number;
 }
 
 /**
- * Lights up the borders of the screen behind everything else, so that nobody misses their turn. While
- * the timer is running, it pulsates with every tick.
+ * Lights up the borders of the screen behind everything else, so that nobody misses their turn. In the
+ * last seconds of the timer, it pulsates with every tick.
  */
-export function TurnGlow({ since, hostNow }: TurnGlowProps) {
-    if (since === null) return <div className={`${styles.glow} bm-turn-glow`} aria-hidden="true" />;
-    return <TimedGlow key={since} since={since} hostNow={hostNow} />;
+export function TurnGlow({ timer, hostNow }: TurnGlowProps) {
+    if (timer === null) return <SteadyGlow />;
+    return <TimedGlow key={timer.since} timer={timer} hostNow={hostNow} />;
 }
 
-function TimedGlow({ since, hostNow }: TurnGlowProps & { since: number }) {
-    const lit = useLitTicks(since, hostNow);
+function SteadyGlow() {
+    return <div className={`${styles.glow} bm-turn-glow`} aria-hidden="true" />;
+}
+
+function TimedGlow({ timer, hostNow }: TurnGlowProps & { timer: TimerSpan }) {
+    const lit = litTicks(timer, usePassedSeconds(timer, hostNow));
+    if (lit === null) return <SteadyGlow />;
     return (
         <div
             // Starts the animation again.

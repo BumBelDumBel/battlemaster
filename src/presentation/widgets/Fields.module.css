@@ -163,3 +163,40 @@ select.input[data-short] option {
     height: 1.2rem;
     accent-color: var(--bm-color-accent);
 }
+
+.checklistButton {
+    padding-right: 2.2rem;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.checklistArrow {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.6rem;
+    pointer-events: none;
+    color: var(--bm-color-text-muted);
+}
+
+/* Part of the page, so that it is never cut off by a popup. */
+.checklist {
+    max-height: 20rem;
+    margin-top: var(--bm-space-xs);
+    padding: 0 var(--bm-space-m);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-s);
+    background: var(--bm-color-surface-raised);
+    overflow: auto;
+}
+
+.checklistGroup {
+    display: grid;
+    gap: var(--bm-space-s);
+    padding: var(--bm-space-m) 0;
+}
+
+.checklistGroup + .checklistGroup {
+    border-top: var(--bm-border-width) solid var(--bm-color-border);
+}

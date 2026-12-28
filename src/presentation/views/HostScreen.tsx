@@ -169,7 +169,7 @@ function HostPhase({ session, state, round, onCorrect, onLeave }: HostPhaseProps
         case 'lobby':
             return <HostLobby session={session} state={state} />;
         case 'announcement':
-            return <GameAnnouncement game={view.game} />;
+            return <GameAnnouncement view={view} />;
         case 'intro':
             return (
                 <GameIntro view={view} battle={session.battle}>

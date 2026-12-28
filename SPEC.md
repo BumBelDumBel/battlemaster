@@ -36,7 +36,14 @@ Games and battles use the same three win conditions. For a game, X counts round 
 
 - In every case, whoever has the most points at that moment wins.
 - The win condition is only checked when the host moves on from a finished round or game, so score corrections made before that still count.
-- "Nobody can catch up" for `bestOf` means that the leader's lead is bigger than the number of points that are still available to a single player. In a battle with linear point allocation, later games count with their higher value.
+- "Nobody can catch up" for `bestOf` means that the leader's lead is bigger than the number of points that are still available to a single player, plus those the leader could still lose. If a remaining round has no limit (e.g. a multibuzzer), it does not end early. In a battle with linear point allocation, later games count with their higher value.
+
+### Match point
+A player has match point if they would win by getting the most points for a right answer in the current round, or by winning the game that is about to start, while everyone else gets nothing. Winning means that the game or battle is over, and that the player is alone in first place.
+- It exists for all win conditions, and several players can have it at once. For a round without a limit, a single right answer counts. Points for wrong answers of others do not count.
+- With a single player, it only exists for `firstToReach`.
+- **Game**: the score of the player pulsates from the start of the round until it is finished.
+- **Battle**: the announcement of the game names the players, and their tiles glow until the first round starts.
 
 ### Ties
 A game of any type can have tiebreaker rounds. They do not count as rounds for the win condition. If several players are tied for first place when the game ends, they are played in their fixed order:
@@ -57,7 +64,7 @@ If the battle ends with a tie, the GameResults of the last game are shown first.
 - `linear`: the first game gives 1 battle point, the second 2, the third 3, and so on.
 
 ### Score corrections
-The host can raise or lower the round points of any player at any time during a round, also after the solution was revealed. Battle points can be corrected on the GameResults screen. Points cannot go below 0. There is no undo function.
+The host can raise or lower the round points of any player at any time during a round, also after the solution was revealed. Battle points can be corrected on the GameResults screen. Battle points cannot go below 0. Round points can only do so if the setting "Points can be negative" of the game is on, otherwise every single deduction stops at 0. There is no undo function.
 
 ## Program state chart
 
@@ -122,7 +129,7 @@ Here is a brief overview of what all states do:
 - **Lobby** is where players assemble until the host starts the battle. Players load the .battle file locally themselves.
 - **BattleLoop** is the battle continually moving through the games that are to be played.
 - **GameAnnouncement** is a transitional state, in which an animation is played showing the number and name of the game. It covers the whole screen, but host and players can still be seen behind it. It then automatically moves on to the intro of the game.
-- **GameIntro** gives the host time to explain the rules before anyone sees the first question. It shows the rules of the game, how it is won, and the battle points it gives. The rules depend on the game type, unless the game has its own. It is the same for all games, and only moves on when the host starts the round.
+- **GameIntro** gives the host time to explain the rules before anyone sees the first question. It shows the rules of the game, how it is won, and the battle points it gives. The rules depend on the game type, unless the game has its own. They can be switched off for a game, so that only its name is shown. It is the same for all games, and only moves on when the host starts the round.
 - **GameInternalLogic** is the logic and the related views of the game itself. As these are different depending on the game being played, this is just a placeholder.
 - **GameResults** is a results screen being shown in between games. It shows current standings, and the amount of games left to play. It is also used as a break when players request it, because it only moves on once the host decides to go to the next game.
 - **BattleResults** shows a summary of all games played, and the final winner of the battle.
@@ -159,9 +166,10 @@ The creator view is quite simple: on the left is a column containing general set
   - **Overview**: all games with title, type and number of rounds and tiebreaker rounds, and a button to open each of them.
   - **Errors**: all errors and warnings of the battle, each with a button that leads to the affected field.
 - **Add game**: asks for the type of the game. Only one type exists for now.
-- **Settings** of a game: name, win condition, rules (optional, one per line, replacing the automatic ones of the game type), background image, and skin. The last two are only used while the game is played. The tab is marked if something on this page is wrong.
+- **Settings** of a game: name, win condition, whether points can be negative, whether the rules are shown before the game, rules (optional, one per line, replacing the automatic ones of the game type), background image, and skin. The last two are only used while the game is played. The tab is marked if something on this page is wrong.
 - **Files of a skin**, e.g. fonts and pictures, can be added below an imported skin, both for the battle and for games. The Creator lists which files the skin uses, and which of them are missing. Files are assigned by their name, and those that the skin does not use are not added.
 - **Defaults** of a game: values that are copied into every newly added round, e.g. the question and the answer type. Changing the defaults later does not change existing rounds. Several rounds can also be created at once from media files here.
+- **Inheritance** of a game, if its type supports it: values for all rounds that do not have their own. They are looked up and not copied, so changing them also affects existing rounds.
 - **Rounds** are listed with their number and short name. If there is no short name, the start of the question text is shown.
 - Games and rounds can be reordered by dragging, duplicated and deleted. Deleting asks for confirmation, which can be switched off separately for games and rounds until the Creator is left.
 - **Several rounds** of a game can be selected like files, with Ctrl and Shift. Outside of text fields, Ctrl+A selects all regular rounds, and pressing it again also the tiebreaker rounds. They are then edited as one: fields with different values show "multiple", and whatever is entered applies to all selected rounds. New media files are added to each of them. Dragging, duplicating and deleting also apply to the whole selection.
@@ -196,7 +204,7 @@ Host and players are visible for everyone in all views from the lobby up to the 
 
 There is a lot missing in this image. Everything specific to the question-answer game is described in [its own file](docs/spec/simple-question-answer.md). For all games:
 
-- Every player has a tile with avatar, name and round points. The points are a number, or dots in games that are won with a small, fixed number of points. Battle points are only shown on the results screens. The own tile is recognizable.
+- Every player has a tile with avatar, name and round points. The points are a number, or dots in games that are won with a small, fixed number of points, unless points can be negative or someone has more points than dots. Battle points are only shown on the results screens. The own tile is recognizable.
 - During a round, whatever a player has to do (e.g. the buzzer) is in the middle of the screen between the players. With an odd number of players, the additional one is on the left. The host has everything on the right side instead.
 - Most battles have 2 to 4 players, and the layout is made for them. The tiles of up to 8 players still fit into one row on a 16:9 screen. With more players, they shrink and wrap.
 - The number of the current round is shown, and the total number of rounds. Tiebreaker rounds have their own numbers, and show the points as numbers instead of dots.
@@ -242,10 +250,10 @@ In all browsers, the progress is also saved as a backup in the browser storage o
 
 Progress is saved when the battle starts, after each finished round and game, after each score correction, and when the battle ends. If writing the file fails, the host sees a warning, the battle continues, and the backup is still written.
 
-A resumed battle continues at the start of the round that was interrupted, after the announcement and intro of the game. Points of all finished rounds are kept. If the battle was interrupted on a GameResults screen, it continues there.
+A resumed battle continues at the start of the round that was interrupted, after the announcement and intro of the game. Points of all finished rounds and all corrections are kept, but not those that were already given in the interrupted round. If the battle was interrupted on a GameResults screen, it continues there.
 
 ## First Game
-The first game to be implemented is a simple question-answer game. The host asks a question and players answer, either by buzzer, by typing or by estimating a number. See [docs/spec/simple-question-answer.md](docs/spec/simple-question-answer.md).
+The first game to be implemented is a simple question-answer game. The host asks a question and players answer, either by buzzer, by typing, by choosing or by estimating. See [docs/spec/simple-question-answer.md](docs/spec/simple-question-answer.md).
 
 ## Out-of-scope and considerations
 These things will be implemented at a later date, but it might be helpful to keep them in mind when making architectural decisions:
@@ -254,7 +262,6 @@ These things will be implemented at a later date, but it might be helpful to kee
 - Players can form teams
 - Support for mobile devices (expect the players to be on computer)
 - Music and sound effects of the app itself. Video and audio that are part of a question do play with sound.
-- Time limits for answering that end by themselves (there is a timer, but the host decides what happens)
 - Sound effects and typing sounds (their volume can already be set)
 - An editor for skins in the Creator
 - Sending the .battle file from the host to the players. As every player has the file, it is technically possible for them to look up the answers. This is accepted.
@@ -264,9 +271,9 @@ These details are easy to overlook or could be mistaken for an oversight. They a
 
 1. The username is remembered, and the InitialPopup is skipped from the second visit on.
 2. Only the announcement ends by itself. All rounds, including the first one, are started by the host.
-3. A logged in answer cannot be changed anymore, unless the host frees it. Answers that were typed but not logged in count as soon as the host closes answering.
+3. A logged in answer cannot be changed anymore, unless the host frees it. Answers that were typed but not logged in count as soon as answering is closed, by the host or by a timer.
 4. "Stop" on a video or audio keeps the position, "play" continues from there, "restart" begins from the start.
-5. The unit dropdown of estimation questions does not preselect the unit of the solution, as this would be a hint.
-6. Numbers are always grouped by thousands, which also applies to years ("1 990").
+5. The unit dropdown of estimation questions does not preselect the unit of the solution, as this would be a hint. With the setting "Only answer unit", players do see it, which is intended.
+6. Numbers are always grouped by thousands, which also applies to years ("1 990"). Only the year of a date is not grouped.
 7. A player who lost their browser data can take back their place by using the same username, if the host confirms it.
 8. The libraries listed in [architecture.md](docs/spec/architecture.md) beyond React, TypeScript and PeerJS.

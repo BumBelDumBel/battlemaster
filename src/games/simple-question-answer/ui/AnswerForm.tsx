@@ -1,10 +1,17 @@
 import { useState, type ReactNode } from 'react';
-import { isMeasured, preselectedUnit, unitsOf, unitSymbol } from '@/domain/numbers/units.ts';
+import { isMeasured, preselectedUnit, unitSymbol } from '@/domain/numbers/units.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
-import { Dropdown, FixedField, TextField } from '@/presentation/widgets/Fields.tsx';
+import { ColorField } from '@/presentation/widgets/ColorField.tsx';
+import { DateField, Dropdown, FixedField, TextField } from '@/presentation/widgets/Fields.tsx';
 import { NumberField } from '@/presentation/widgets/NumberField.tsx';
 import { MAX_ANSWER_LENGTH, type GivenAnswer } from '../logic/round.ts';
-import type { AnswerType, EstimationType } from '../logic/schema.ts';
+import { allowedUnitsOf, isValidAnswer, pickLimits } from '../logic/judging.ts';
+import {
+    answerKindOf,
+    type AnswerType,
+    type EstimationType,
+    type MultipleChoiceType,
+} from '../logic/schema.ts';
 import styles from './Round.module.css';
 import { useGameTexts } from './texts.ts';
 import { useDraft } from './useDraft.ts';
@@ -12,18 +19,107 @@ import { useUnitOptions } from './useUnitOptions.ts';
 
 interface AnswerFormProps {
     answerType: AnswerType;
+    /** The chosen options of a multiple choice question. */
+    choices: readonly number[];
     /** What the host knows about the text in the field. */
     draft: GivenAnswer | null;
     onDraft(answer: GivenAnswer | null): void;
     onLogIn(answer: GivenAnswer): void;
 }
 
-export function AnswerForm({ answerType, ...rest }: AnswerFormProps) {
-    if (answerType.type === 'estimation') return <EstimationForm type={answerType} {...rest} />;
-    return <TextForm {...rest} />;
+export function AnswerForm({ answerType, choices, ...rest }: AnswerFormProps) {
+    if (answerType.type === 'multipleChoice') {
+        return <ChoiceForm type={answerType} choices={choices} {...rest} />;
+    }
+    switch (answerKindOf(answerType)) {
+        case 'number':
+            return answerType.type === 'estimation' && <EstimationForm type={answerType} {...rest} />;
+        case 'date':
+            return <DateForm {...rest} />;
+        case 'color':
+            return <ColorForm {...rest} />;
+        case 'yesNo':
+            return <YesNoForm {...rest} />;
+        default:
+            return <TextForm {...rest} />;
+    }
 }
 
-type FormProps = Omit<AnswerFormProps, 'answerType'>;
+type FormProps = Omit<AnswerFormProps, 'answerType' | 'choices'>;
+
+/** For everything that is chosen and not typed. It is sent as a text. */
+function useChosenText({ draft, onDraft }: FormProps) {
+    const [text, setText] = useState(draft && 'text' in draft ? draft.text : null);
+    const answer = text === null ? null : { text };
+    useDraft(answer, draft, onDraft);
+    return { text, setText, answer };
+}
+
+function DateForm(props: FormProps) {
+    const t = useGameTexts();
+    const { text, setText, answer } = useChosenText(props);
+    return (
+        <Form answer={answer} onLogIn={props.onLogIn}>
+            <DateField label={t('play.yourAnswer')} value={text} onChange={setText} autoFocus />
+        </Form>
+    );
+}
+
+function ColorForm(props: FormProps) {
+    const t = useGameTexts();
+    const { text, setText, answer } = useChosenText(props);
+    return (
+        <Form answer={answer} onLogIn={props.onLogIn}>
+            <ColorField label={t('play.yourAnswer')} value={text} onChange={setText} />
+        </Form>
+    );
+}
+
+function YesNoForm(props: FormProps) {
+    const t = useGameTexts();
+    const { text, setText, answer } = useChosenText(props);
+    return (
+        <Form answer={answer} onLogIn={props.onLogIn}>
+            <div className={`${styles.yesNo} bm-yes-no`} role="group" aria-label={t('play.yourAnswer')}>
+                {(['yes', 'no'] as const).map((value) => (
+                    <Button
+                        key={value}
+                        size="large"
+                        icon={value === 'yes' ? 'check' : 'close'}
+                        look={text !== value ? 'normal' : value === 'yes' ? 'correct' : 'wrong'}
+                        aria-pressed={text === value}
+                        onClick={() => setText(value)}
+                    >
+                        {t(`answers.${value}`)}
+                    </Button>
+                ))}
+            </div>
+        </Form>
+    );
+}
+
+interface ChoiceFormProps extends FormProps {
+    type: MultipleChoiceType;
+    choices: readonly number[];
+}
+
+function ChoiceForm({ type, choices, draft, onDraft, onLogIn }: ChoiceFormProps) {
+    const t = useGameTexts();
+    const given = { choices: [...choices] };
+    // The host only knows complete answers.
+    const answer = isValidAnswer({ answerType: type }, given) ? given : null;
+    useDraft(answer, draft, onDraft);
+    const hint = {
+        one: () => t('play.chooseOne'),
+        exactly: () => t('play.chooseExactly', { count: pickLimits(type)[0], chosen: choices.length }),
+        any: () => t('play.chooseAny'),
+    }[type.pick];
+    return (
+        <Form answer={answer} onLogIn={onLogIn}>
+            <p className={styles.hint}>{hint()}</p>
+        </Form>
+    );
+}
 
 function TextForm({ draft, onDraft, onLogIn }: FormProps) {
     const t = useGameTexts();
@@ -47,21 +143,34 @@ function EstimationForm({ type, draft, onDraft, onLogIn }: FormProps & { type: E
     const t = useGameTexts();
     const known = draft && 'value' in draft ? draft : null;
     const [value, setValue] = useState<number | null>(known?.value ?? null);
-    const [unit, setUnit] = useState(known?.unit ?? preselectedUnit(type.unitType));
-    const options = useUnitOptions(unitsOf(type.unitType));
+    const units = allowedUnitsOf(type);
+    const preselected = preselectedUnit(type.unitType);
+    const [unit, setUnit] = useState(
+        known?.unit ?? (preselected && units.includes(preselected) ? preselected : units[0]),
+    );
+    const options = useUnitOptions(units);
+    const hasChoice = units.length > 1;
+    // The only possible unit, or the label of a custom one.
+    const fixedUnit =
+        type.unitType === 'custom' ? type.unit : hasChoice ? undefined : unitSymbol(type.unitType, unit);
     const answer = value === null ? null : { value, ...(unit !== undefined && { unit }) };
     useDraft(answer, draft, onDraft);
     return (
         <Form answer={answer} onLogIn={onLogIn}>
             <div
                 className={styles.estimation}
-                data-unit={
-                    type.unitType === 'number' ? undefined : type.unitType === 'custom' ? 'fixed' : 'choice'
-                }
+                data-unit={type.unitType === 'number' ? undefined : hasChoice ? 'choice' : 'fixed'}
             >
-                <NumberField label={t('play.yourAnswer')} value={value} onChange={setValue} />
-                {type.unitType === 'custom' && <FixedField label={t('play.unit')} text={type.unit ?? ''} />}
-                {isMeasured(type.unitType) && unit !== undefined && (
+                <NumberField
+                    label={t('play.yourAnswer')}
+                    value={value}
+                    maxDecimals={type.maxDecimals}
+                    onChange={setValue}
+                />
+                {type.unitType !== 'number' && !hasChoice && (
+                    <FixedField label={t('play.unit')} text={fixedUnit ?? ''} />
+                )}
+                {isMeasured(type.unitType) && hasChoice && unit !== undefined && (
                     <Dropdown
                         label={t('play.unit')}
                         value={unit}

@@ -22,12 +22,14 @@ export function maxPlayable(condition: WinCondition, total: number): number {
  *
  * @param available For every round or game, how many points a single player can get there at most.
  * @param played How many of them have been played.
+ * @param losable For every round, how many points a single player can lose there at most.
  */
 export function isDecided(
     condition: WinCondition,
     points: Points,
     available: readonly number[],
     played: number,
+    losable: readonly number[] = [],
 ): boolean {
     const playable = maxPlayable(condition, available.length);
     if (played >= playable) return true;
@@ -39,8 +41,9 @@ export function isDecided(
         case 'bestOf': {
             // Someone playing alone has nobody to be uncatchable for, so everything is played.
             if (second === undefined) return false;
-            const stillAvailable = available.slice(played, playable).reduce((sum, value) => sum + value, 0);
-            return first - second > stillAvailable;
+            const sumOfRest = (values: readonly number[]) =>
+                values.slice(played, playable).reduce((sum, value) => sum + value, 0);
+            return first - second > sumOfRest(available) + sumOfRest(losable);
         }
         case 'playAll':
             return false;

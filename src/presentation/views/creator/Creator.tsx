@@ -7,7 +7,7 @@ import { useGameText, useTexts } from '../../i18n/texts.ts';
 import type { Draft } from '@/application/editing/draft.ts';
 import type { ChangedPlace } from '@/application/editing/findChangedPlace.ts';
 import { FieldProblemsContext, type FieldProblems } from '../../state/fieldProblems.ts';
-import { useServices } from '../../state/services.ts';
+import { useGameModule, useServices } from '../../state/services.ts';
 import { Button, IconButton } from '../../widgets/Button.tsx';
 import { Icon } from '../../widgets/Icon.tsx';
 import { Notice } from '../../widgets/Notice.tsx';
@@ -18,7 +18,7 @@ import { TopBar } from '../../widgets/TopBar.tsx';
 import { Errors, Overview } from './BattlePages.tsx';
 import styles from './Creator.module.css';
 import { DeleteDialog } from './DeleteDialog.tsx';
-import { GameDefaults, GameSettings, RoundPage, roundTitle } from './GamePages.tsx';
+import { GameDefaults, GameInheritance, GameSettings, RoundPage, roundTitle } from './GamePages.tsx';
 import { GeneralSettings } from './GeneralSettings.tsx';
 import { focusField, pageId, placeOf } from './problemPlaces.ts';
 import {
@@ -36,6 +36,8 @@ const BATTLE_PAGES = [
     { page: 'overview', icon: 'table' },
     { page: 'errors', icon: 'warning' },
 ] as const;
+
+const GAME_PAGE_ICONS = { settings: 'settings', defaults: 'copy', inheritance: 'inherit' } as const;
 
 interface CreatorProps {
     editor: BattleEditor;
@@ -401,6 +403,7 @@ function pageOf(place: ChangedPlace, current: Selection): Selection {
             return { page: 'general' };
         case 'settings':
         case 'defaults':
+        case 'inheritance':
             return { page: place.page, gameKey: place.gameKey };
         case 'round':
             return current.page === 'round' && place.roundKeys.every((key) => current.roundKeys.includes(key))
@@ -505,6 +508,10 @@ function GameColumn({
     const t = useTexts();
     const { key: gameKey, logic, game, roundKeys } = selected.entry;
     const rounds = logic.getRounds(game);
+    const canInherit = useGameModule(logic.type)?.ui.InheritanceEditor !== undefined;
+    const pages = (['settings', 'defaults', 'inheritance'] as const).filter(
+        (page) => page !== 'inheritance' || canInherit,
+    );
     const roundsProblem = fields.find('rounds');
     const regularCount = regularRoundCount(selected.entry);
     const isTiebreaker = ({ section }: Pick<Position, 'section'>) => section === 1;
@@ -513,7 +520,7 @@ function GameColumn({
     return (
         <nav className={styles.rounds} aria-label={title}>
             <h2 className={styles.gameTitle}>{title}</h2>
-            {(['settings', 'defaults'] as const).map((page) => (
+            {pages.map((page) => (
                 <button
                     key={page}
                     type="button"
@@ -522,7 +529,7 @@ function GameColumn({
                     aria-current={selection.page === page || undefined}
                     onClick={() => onSelect({ page, gameKey })}
                 >
-                    <Icon name={page === 'settings' ? 'settings' : 'copy'} />
+                    <Icon name={GAME_PAGE_ICONS[page]} />
                     <span className={styles.tabName}>{t(`creator.${page}`)}</span>
                     <ProblemBadge problems={problems.filter((p) => placeOf(p, draft).page === page)} />
                 </button>
@@ -617,6 +624,7 @@ function GamePage({ editor, selected, selection, title, onSelect, onDelete }: Ga
     const common = { editor, selected };
 
     if (selection.page === 'defaults') return <GameDefaults {...common} />;
+    if (selection.page === 'inheritance') return <GameInheritance {...common} />;
 
     if (selection.page === 'round') {
         const { roundKeys } = selection;

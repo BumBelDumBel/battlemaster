@@ -1,10 +1,12 @@
 import type { GameLogic } from '@/application/gameModules/gameLogic.ts';
 import { createGame, createRound, findProblems, listAssets, roundLabel, whyNotEditable } from './editing.ts';
+import { limitsOf } from './judging.ts';
 import {
+    isFinished,
+    nextEventAt,
     playerActionSchema,
     playerViewSchema,
     reduce,
-    roundResult,
     startRound,
     viewFor,
     type HostAction,
@@ -34,6 +36,12 @@ export const logic: GameLogic<Game, Round, RoundState, PlayerAction, HostAction,
     reduce,
     playerViewSchema,
     viewFor,
-    roundResult,
-    maxRoundPoints: () => 1,
+    pointChanges: ({ pointChanges }) => pointChanges,
+    isFinished,
+    nextEventAt,
+    roundLimits: (game, roundIndex, playerCount) => {
+        const round = game.rounds[roundIndex];
+        if (!round) throw new RangeError(`There is no round ${roundIndex}`);
+        return limitsOf(game, round, playerCount);
+    },
 };

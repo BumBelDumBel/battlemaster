@@ -6,6 +6,7 @@ import { HostBubble, PlayerBubble } from './ui/Bubbles.tsx';
 import { pointDots } from './ui/pointDots.ts';
 import { RoundsFromMedia } from './ui/RoundsFromMedia.tsx';
 import { rules } from './ui/rules.ts';
+import { InheritanceEditor } from './ui/InheritanceEditor.tsx';
 import { HostRound } from './ui/HostRound.tsx';
 import { marksForHost, marksForPlayer } from './ui/marks.ts';
 import { PlayerRound } from './ui/PlayerRound.tsx';
@@ -21,6 +22,7 @@ export const simpleQuestionAnswer = defineGame(logic, {
     HostBubble,
     pointDots,
     DefaultsEditor,
+    InheritanceEditor,
     RoundEditor,
     RoundNameEditor,
     RoundsFromMedia,

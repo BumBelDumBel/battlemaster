@@ -42,6 +42,22 @@
     animation: rise 600ms 900ms ease-out both;
 }
 
+.matchPoint {
+    margin-top: var(--bm-space-l);
+    color: var(--bm-color-match-point);
+    font-size: clamp(1.4rem, 3vw, 3rem);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    animation: rise 600ms 1300ms ease-out both;
+}
+
+.matchPoint strong {
+    margin-right: var(--bm-space-s);
+    font-family: var(--bm-font-display);
+    font-weight: 900;
+    text-transform: var(--bm-text-transform-display);
+}
+
 @keyframes darken {
     from {
         background: transparent;
@@ -71,7 +87,8 @@
 @media (prefers-reduced-motion: reduce) {
     .number,
     .line,
-    .name {
+    .name,
+    .matchPoint {
         animation-name: none;
     }
 }

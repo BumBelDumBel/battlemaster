@@ -1,0 +1,409 @@
+import { describe, expect, it } from 'vitest';
+import type { GameEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
+import {
+    changeAnswerType,
+    createGame,
+    createRound,
+    createRoundFromMedia,
+    DEFAULT_ANSWER_TYPES,
+    findProblems,
+} from './editing.ts';
+import { logic } from './index.ts';
+import { limitsOf } from './judging.ts';
+import {
+    totalPoints,
+    type GivenAnswer,
+    type HostAction,
+    type PlayerAction,
+    type RoundState,
+} from './round.ts';
+import { gameSchema, type AnswerType, type Game, type MultipleChoiceType, type Round } from './schema.ts';
+import type { DistancePoints } from './settings.ts';
+
+type Event = GameEvent<PlayerAction, HostAction>;
+type Context = RoundContext<Game>;
+
+function contextFor(answerType: AnswerType, answer?: Round['answer'], changes: Partial<Game> = {}): Context {
+    const round: Round = {
+        question: [{ type: 'text', value: 'Question?' }],
+        answerType,
+        ...(answer !== undefined && { answer }),
+    };
+    return {
+        game: { ...createGame('Game'), rounds: [round], ...changes },
+        roundIndex: 0,
+        players: ['a', 'b', 'c', 'd'].map((id) => ({ id, connected: true })),
+        now: 1000,
+        moduleState: null,
+    };
+}
+
+const host = (action: HostAction): Event => ({ from: 'host', action });
+const give = (playerId: string, answer: GivenAnswer): Event => ({
+    from: 'player',
+    playerId,
+    action: { type: 'answer', answer },
+});
+const buzz = (playerId: string, opening: number): Event => ({
+    from: 'player',
+    playerId,
+    action: { type: 'buzz', opening },
+});
+const judge = (correct: boolean, answerIndex?: number) =>
+    host({ type: 'judgeBuzz', correct, ...(answerIndex !== undefined && { answerIndex }) });
+const solve = [host({ type: 'closeAnswering' }), host({ type: 'showSolution' })];
+
+function play(context: Context, ...events: Event[]): RoundState {
+    return events.reduce((state, event) => logic.reduce(state, event, context), logic.startRound(context));
+}
+
+describe('multiple choice', () => {
+    const options = [true, false, true, false].map((correct, index) => ({ text: `Text ${index}`, correct }));
+    const type = (changes: Partial<MultipleChoiceType>): AnswerType => ({
+        type: 'multipleChoice',
+        options,
+        pick: 'one',
+        ...changes,
+    });
+    const winners = (answerType: AnswerType, given: Record<string, number[]>) => {
+        const events = Object.entries(given).map(([id, choices]) => give(id, { choices }));
+        const state = play(contextFor(answerType), ...events, ...solve);
+        expect(state.step).toBe('finished');
+        return Object.keys(totalPoints(state));
+    };
+
+    it('can have several correct answers, even if only one is chosen', () => {
+        expect(winners(type({}), { a: [0], b: [1], c: [2] })).toEqual(['a', 'c']);
+    });
+
+    it('needs an exact number of correct ones', () => {
+        const exactly = type({ pick: 'exactly', pickCount: 2 });
+        expect(winners(exactly, { a: [0, 2], b: [0, 1], c: [0] })).toEqual(['a']);
+        expect(Object.keys(play(contextFor(exactly), give('c', { choices: [0] })).answers)).toEqual([]);
+    });
+
+    it('needs all correct ones and nothing else, if any number can be chosen', () => {
+        expect(winners(type({ pick: 'any' }), { a: [0, 2], b: [0], c: [0, 1, 2] })).toEqual(['a']);
+    });
+
+    it('refuses choices that do not exist or occur twice', () => {
+        const any = contextFor(type({ pick: 'any' }));
+        for (const choices of [[], [4], [0, 0]]) {
+            expect(play(any, give('a', { choices })).answers).toEqual({});
+        }
+    });
+});
+
+describe('yes or no', () => {
+    it('is judged by the app', () => {
+        const context = contextFor({ type: 'yesNo', points: { correct: 3 } }, 'no');
+        const state = play(context, give('a', { text: 'yes' }), give('b', { text: 'no' }), ...solve);
+        expect(state.step).toBe('finished');
+        expect(totalPoints(state)).toEqual({ b: 3 });
+        expect(play(context, give('a', { text: 'maybe' })).answers).toEqual({});
+    });
+});
+
+describe('color and date', () => {
+    const ranked: DistancePoints = { strategy: 'ranked', closest: 1, bonus: 5 };
+
+    it('gives points to the closest color', () => {
+        const context = contextFor({ type: 'color' }, '#102030');
+        const colors = [give('a', { text: '#102031' }), give('b', { text: '#FFFFFF' })];
+        expect(totalPoints(play(context, ...colors, ...solve))).toEqual({ a: 1 });
+        expect(play(context, give('a', { text: 'blue' })).answers).toEqual({});
+    });
+
+    it('ranks players, who share a place if they are equally close', () => {
+        const context = contextFor({ type: 'estimation', unitType: 'date', points: ranked }, '2000-01-10');
+        const state = play(
+            context,
+            give('a', { text: '2000-01-09' }),
+            give('b', { text: '2000-01-11' }),
+            give('c', { text: '1999-12-31' }),
+            ...solve,
+        );
+        expect(state.step).toBe('finished');
+        expect(totalPoints(state)).toEqual({ a: 3, b: 3, c: 1 });
+        const exact = play(context, give('a', { text: '2000-01-10' }), ...solve);
+        expect(totalPoints(exact)).toEqual({ a: 8 });
+        expect(play(context, give('a', { text: '2000-02-30' }), give('b', { value: 5 })).answers).toEqual({});
+    });
+
+    it('gives the bonus only to exact answers that are confirmed by the host', () => {
+        const points: DistancePoints = { strategy: 'closest', closest: 2, bonus: 4 };
+        const type = { type: 'estimation', unitType: 'length', unit: 'meter', points } as const;
+        const context = contextFor(type, 1.1);
+        const state = play(
+            context,
+            give('a', { value: 110, unit: 'centimeter' }),
+            give('b', { value: 1.1, unit: 'meter' }),
+            ...solve,
+            host({ type: 'mark', playerId: 'b', correct: false }),
+            host({ type: 'mark', playerId: 'c', correct: true }),
+            host({ type: 'confirm' }),
+        );
+        expect(totalPoints(state)).toEqual({ a: 6, c: 2 });
+    });
+});
+
+describe('restrictions of estimations', () => {
+    const accepts = (changes: object, answer: GivenAnswer) => {
+        const type = { type: 'estimation', unitType: 'length', unit: 'meter', ...changes } as AnswerType;
+        return 'a' in play(contextFor(type, 5), give('a', answer)).answers;
+    };
+
+    it('only allow the chosen units', () => {
+        const mile = { value: 1, unit: 'mile' };
+        expect(accepts({}, mile)).toBe(true);
+        expect(accepts({ allowedUnits: 'answerUnit' }, mile)).toBe(false);
+        expect(accepts({ allowedUnits: 'imperial' }, mile)).toBe(true);
+        expect(accepts({ allowedUnits: 'metric' }, mile)).toBe(false);
+        expect(accepts({ allowedUnits: ['mile'] }, mile)).toBe(true);
+    });
+
+    it('limit the decimals', () => {
+        expect(accepts({ maxDecimals: 0 }, { value: 1.5, unit: 'meter' })).toBe(false);
+        expect(accepts({ maxDecimals: 1 }, { value: 1.5, unit: 'meter' })).toBe(true);
+    });
+});
+
+describe('points of a buzzer', () => {
+    const buzzer = (wrongEffect: 'lose' | 'others', wrong: number): AnswerType => ({
+        type: 'buzzer',
+        openAgain: true,
+        bannedAfterWrong: true,
+        points: { correct: 2, wrongEffect, wrong },
+    });
+
+    it('change right away', () => {
+        const state = play(contextFor(buzzer('lose', 1)), buzz('a', 1), judge(false));
+        expect(state).toMatchObject({ step: 'answering', pointChanges: [{ a: -1 }] });
+        const others = play(
+            contextFor(buzzer('others', 1)),
+            buzz('a', 1),
+            judge(false),
+            buzz('b', 2),
+            judge(true),
+        );
+        expect(others.pointChanges).toEqual([{ b: 1, c: 1, d: 1 }, { b: 2 }]);
+    });
+
+    it('have limits that depend on the settings', () => {
+        const limits = (type: AnswerType) => {
+            const { game } = contextFor(type);
+            return limitsOf(game, game.rounds[0]!, 4);
+        };
+        expect(limits(buzzer('lose', 3))).toEqual({ maxGain: 2, maxLoss: 3, rightAnswer: 2 });
+        expect(limits(buzzer('others', 1))).toEqual({ maxGain: 5, maxLoss: 0, rightAnswer: 2 });
+        const again = { ...buzzer('others', 1), bannedAfterWrong: false } as AnswerType;
+        expect(limits(again).maxGain).toBe(Infinity);
+        expect(limits({ ...buzzer('others', 0), bannedAfterWrong: false } as AnswerType).maxGain).toBe(2);
+        expect(limits({ type: 'multibuzzer' })).toEqual({ maxGain: Infinity, maxLoss: 0, rightAnswer: 1 });
+        const points = { strategy: 'ranked', closest: 1, bonus: 2 } as const;
+        expect(limits({ type: 'color', points }).maxGain).toBe(5);
+    });
+});
+
+describe('multibuzzer', () => {
+    const context = contextFor({ type: 'multibuzzer' }, ['Washington', 'Tyler', 'Fillmore']);
+
+    it('goes on until the host closes it', () => {
+        const state = play(
+            context,
+            buzz('a', 1),
+            judge(true, 1),
+            buzz('a', 2),
+            judge(true),
+            buzz('b', 3),
+            judge(false),
+        );
+        expect(state).toMatchObject({
+            step: 'answering',
+            ticked: [1],
+            opening: 4,
+            wrongBuzzes: ['b'],
+            banned: [],
+        });
+        expect(state.pointChanges).toEqual([{ a: 1 }, { a: 1 }]);
+        const closed = logic.reduce(state, host({ type: 'endRound' }), context);
+        expect(logic.isFinished(closed)).toBe(true);
+        expect(totalPoints(closed)).toEqual({ a: 2 });
+        expect(logic.viewFor(closed, 'b', context).solution).toEqual(['Washington', 'Tyler', 'Fillmore']);
+    });
+
+    it('can tick off answers without any points, and everything at once', () => {
+        const tick = (answerIndex: number, ticked = true) => host({ type: 'tick', answerIndex, ticked });
+        const state = play(context, tick(0), tick(1), tick(2), tick(9), tick(1, false));
+        expect(state).toMatchObject({ step: 'answering', ticked: [0, 2], pointChanges: [] });
+        const view = logic.viewFor(state, 'a', context);
+        expect(view).toMatchObject({ ticked: [0, 2], solution: null });
+        expect(JSON.stringify(view)).not.toContain('Tyler');
+    });
+});
+
+describe('timer', () => {
+    const typed = (start: 'manual' | 'first' | 'last', autoLogin = true): AnswerType => ({
+        type: 'input',
+        timer: { start, seconds: 15, autoLogin },
+    });
+    const text = (id: string) => give(id, { text: id });
+    const at = (context: Context, now: number): Context => ({ ...context, now });
+    const system: Event = { from: 'system' };
+
+    it('starts with the first, or when only one is missing', () => {
+        const first = contextFor(typed('first'), 'x');
+        expect(play(first, text('a')).timer).toEqual({ since: 1000, seconds: 15, autoLogin: true });
+        const last = contextFor(typed('last'), 'x');
+        expect(play(last, text('a'), text('b')).timer).toBeNull();
+        expect(play(last, text('a'), text('b'), text('c')).timer).not.toBeNull();
+        expect(play(contextFor(typed('manual'), 'x'), text('a')).timer).toBeNull();
+    });
+
+    it('starts if someone disconnects, but only once', () => {
+        const context = contextFor(typed('last'), 'x');
+        const two = play(context, text('a'), text('b'));
+        const players = context.players.map((player) => ({ ...player, connected: player.id !== 'd' }));
+        const started = logic.reduce(two, system, { ...context, players });
+        expect(started.timer).not.toBeNull();
+        const stopped = logic.reduce(started, host({ type: 'stopTimer' }), { ...context, players });
+        expect(logic.reduce(stopped, system, { ...context, players }).timer).toBeNull();
+    });
+
+    it('disappears when everyone has logged in', () => {
+        const context = contextFor(typed('first'), 'x');
+        const state = play(context, text('a'), text('b'), text('c'), text('d'));
+        expect(state).toMatchObject({ step: 'answering', timer: null });
+    });
+
+    it('closes answering at the end, but only with auto-login', () => {
+        const context = contextFor(typed('first'), 'x');
+        const draft: Event = {
+            from: 'player',
+            playerId: 'b',
+            action: { type: 'draft', answer: { text: 'typed' } },
+        };
+        const running = play(context, text('a'), draft);
+        expect(logic.nextEventAt?.(running)).toBe(16_000);
+        expect(logic.reduce(running, system, at(context, 15_999)).step).toBe('answering');
+        const closed = logic.reduce(running, system, at(context, 16_000));
+        expect(closed).toMatchObject({
+            step: 'closed',
+            answers: { b: { text: 'typed' } },
+            awaited: ['b', 'c', 'd'],
+        });
+        const lenient = play(contextFor(typed('first', false), 'x'), text('a'));
+        expect(logic.nextEventAt?.(lenient)).toBeNull();
+        expect(logic.reduce(lenient, system, at(context, 99_000)).step).toBe('answering');
+    });
+
+    it('of the host replaces the automatic one, and never closes a buzzer', () => {
+        const start = host({ type: 'startTimer', seconds: 60, autoLogin: true });
+        const state = play(contextFor(typed('first'), 'x'), text('a'), start);
+        expect(state.timer?.seconds).toBe(60);
+        const buzzed = play(contextFor(DEFAULT_ANSWER_TYPES.buzzer, 'x'), buzz('a', 1), start);
+        expect(buzzed.timer).toEqual({ since: 1000, seconds: 60, autoLogin: false });
+    });
+});
+
+describe('inheritance', () => {
+    it('is looked up when playing, unless the round has its own values', () => {
+        const inheritance: Game['inheritance'] = {
+            yesNo: { points: { correct: 7 }, timer: { start: 'first', seconds: 20, autoLogin: false } },
+        };
+        const inherits = contextFor({ type: 'yesNo' }, 'yes', { inheritance });
+        const state = play(inherits, give('a', { text: 'yes' }));
+        expect(state.timer).toMatchObject({ seconds: 20, autoLogin: false });
+        expect(limitsOf(inherits.game, inherits.game.rounds[0]!, 4).maxGain).toBe(7);
+        const own = contextFor({ type: 'yesNo', points: { correct: 2 } }, 'yes', { inheritance });
+        expect(limitsOf(own.game, own.game.rounds[0]!, 4).maxGain).toBe(2);
+    });
+
+    it('is what new rounds use', () => {
+        const { answerType } = createRound(createGame('Game'));
+        expect(answerType.points).toBeUndefined();
+        expect(answerType.timer).toBeUndefined();
+    });
+});
+
+describe('editing', () => {
+    const parse = (answerType: object, answer?: unknown) =>
+        gameSchema.safeParse({
+            ...createGame('Game'),
+            rounds: [{ question: [], answerType, answer }],
+        });
+
+    it('converts the automatic timer of older files', () => {
+        const old = { type: 'buzzer', openAgain: true, bannedAfterWrong: true };
+        const typeOf = (autoStartTimer: boolean) =>
+            parse({ ...old, autoStartTimer }).data?.rounds[0]?.answerType;
+        expect(typeOf(true)).toEqual({ ...old, timer: { start: 'buzz', seconds: 5 } });
+        expect(typeOf(false)).toEqual(old);
+    });
+
+    it('checks that the answer fits to its type', () => {
+        const date = { type: 'estimation', unitType: 'date' };
+        expect(parse(date, '2026-12-24').success).toBe(true);
+        expect(parse(date, 2026).success).toBe(false);
+        expect(parse({ type: 'color' }, '#1A2B3C').success).toBe(true);
+        expect(parse({ type: 'color' }, 'red').success).toBe(false);
+        expect(parse({ type: 'yesNo' }, 'maybe').success).toBe(false);
+        expect(parse({ type: 'multibuzzer' }, ['a', 'b']).success).toBe(true);
+        expect(parse({ type: 'input', timer: { start: 'first', seconds: 7, autoLogin: true } }).success).toBe(
+            false,
+        );
+    });
+
+    it('keeps the answer for another type if it fits', () => {
+        const change = (answer: Round['answer'], from: AnswerType, to: AnswerType) =>
+            changeAnswerType({ answerType: from, ...(answer !== undefined && { answer }) }, to).answer;
+        const { input, multibuzzer, yesNo, color } = DEFAULT_ANSWER_TYPES;
+        expect(change('Yes', input, yesNo)).toBe('yes');
+        expect(change('Paris', input, yesNo)).toBeUndefined();
+        expect(change('Paris', input, multibuzzer)).toEqual(['Paris']);
+        expect(change(['Paris', ''], multibuzzer, input)).toBe('Paris');
+        expect(change(['Paris', 'Rome'], multibuzzer, input)).toBeUndefined();
+        expect(change('1a2b3c', input, color)).toBe('#1A2B3C');
+        const number: AnswerType = { type: 'estimation', unitType: 'number' };
+        expect(change(5, number, { ...number, unitType: 'date' })).toBeUndefined();
+    });
+
+    it('finds what is missing', () => {
+        const codes = (answerType: AnswerType, answer?: Round['answer']) =>
+            findProblems(contextFor(answerType, answer).game).map(({ code }) => code);
+        const choice = DEFAULT_ANSWER_TYPES.multipleChoice;
+        expect(codes(choice)).toEqual(['optionMissing', 'correctOptionMissing']);
+        const options = [
+            { text: 'a', correct: true },
+            { text: 'b', correct: false },
+        ];
+        expect(codes({ ...choice, options })).toEqual([]);
+        expect(codes({ ...choice, options, pick: 'exactly' })).toEqual(['tooFewCorrectOptions']);
+        expect(codes({ type: 'multibuzzer' })).toEqual([]);
+        expect(codes({ type: 'color' })).toEqual(['answerMissing']);
+        const meters = { type: 'estimation', unitType: 'length', unit: 'meter' } as const;
+        expect(codes({ ...meters, allowedUnits: [] }, 1)).toEqual(['noAllowedUnits']);
+        const points: DistancePoints = { strategy: 'closest', closest: 1, bonus: 1 };
+        expect(codes({ ...meters, maxDecimals: 1 }, 1.25)).toEqual([]);
+        expect(codes({ ...meters, maxDecimals: 1, points }, 1.25)).toEqual(['tooManyDecimals']);
+    });
+
+    it('fills the options of rounds from media', () => {
+        const template = {
+            shortName: '',
+            question: '?',
+            answer: '%title%',
+            answerHint: '',
+            answerType: {
+                ...DEFAULT_ANSWER_TYPES.multipleChoice,
+                options: [
+                    { text: '%title%', correct: true },
+                    { text: 'Other', correct: false },
+                ],
+            },
+        };
+        const round = createRoundFromMedia(template, 'Rome.png', { type: 'image', value: 'Rome.png' });
+        expect(round.answer).toBeUndefined();
+        expect(round.answerType).toMatchObject({ options: [{ text: 'Rome' }, { text: 'Other' }] });
+    });
+});

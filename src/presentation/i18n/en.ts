@@ -27,6 +27,14 @@ export const en = {
     numberField: {
         useDot: 'Use a dot as decimal separator, e.g. 1.5',
         wholeNumber: 'Enter a whole number, at least {{min}}.',
+        wholeNumberUpTo: 'Enter a whole number from {{min}} to {{max}}.',
+        decimals_zero: 'Only whole numbers are possible.',
+        decimals_one: 'Only {{count}} decimal place is possible.',
+        decimals_other: 'Only {{count}} decimal places are possible.',
+    },
+    colorField: {
+        area: 'Saturation and brightness',
+        hue: 'Hue',
     },
     name: {
         title: 'Who are you?',
@@ -270,6 +278,9 @@ export const en = {
         settings: 'Settings',
         defaults: 'Defaults',
         defaultsHint: 'Copied into every new round. Changing them does not affect existing rounds.',
+        inheritance: 'Inheritance',
+        inheritanceHint:
+            'Points and timers for all rounds of this game that are set to "Inherit". Changing them also affects existing rounds.',
         rounds: 'Rounds',
         round: 'Round {{number}}',
         addRound: 'Add round',
@@ -336,6 +347,8 @@ export const en = {
             constant: '1 for every game',
             linear: '1 for the first, 2 for the second, 3 for the third…',
         },
+        negativePoints: 'Points can be negative',
+        showRules: 'Show the rules before the game',
         rules: 'Rules (optional)',
         rulesHint:
             'One rule per line. They replace the lines about the answers that are shown before the first round. How the game is won and what it is worth is always added.',
@@ -475,6 +488,11 @@ export const en = {
             'Someone wants to take the place of {{name}}, but their browser is not known. Ask in your voice chat whether it is really them.',
         claimYes: 'Yes, let them in',
         claimNo: 'No',
+    },
+    matchPoint: {
+        title: 'Match point',
+        game: 'Could win the game next',
+        battle: 'Could win the battle next',
     },
     edit: {
         open: 'Edit',

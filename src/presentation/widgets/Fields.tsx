@@ -1,4 +1,5 @@
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { FIRST_DATE, isDate, LAST_DATE } from '@/domain/numbers/dates.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useFieldProblem } from '../state/fieldProblems.ts';
 import { classNames } from './classNames.ts';
@@ -179,6 +180,110 @@ export function Dropdown<Value extends string>({
                     )}
                     <Icon name="down" className={styles.selectArrow} />
                 </div>
+            )}
+        </Field>
+    );
+}
+
+interface ChecklistOption<Value extends string> {
+    value: Value;
+    label: string;
+    checked: boolean;
+}
+
+interface ChecklistDropdownProps<Value extends string> extends Extra {
+    /** What is chosen, shown while the list is closed. */
+    text: string;
+    /** Each group is separated by a line. */
+    groups: readonly (readonly ChecklistOption<Value>[])[];
+    onChange(value: Value, checked: boolean): void;
+}
+
+/** A dropdown whose list has checkboxes, so that several options can be chosen. */
+export function ChecklistDropdown<Value extends string>({
+    text,
+    groups,
+    onChange,
+    ...field
+}: ChecklistDropdownProps<Value>) {
+    const [isOpen, setIsOpen] = useState(false);
+    return (
+        <Field {...field}>
+            {({ id, describedBy, invalid }) => (
+                <div
+                    className={styles.selectBox}
+                    onBlur={({ currentTarget, relatedTarget }) => {
+                        if (relatedTarget && !currentTarget.contains(relatedTarget)) setIsOpen(false);
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key !== 'Escape' || !isOpen) return;
+                        // A popup around it stays open.
+                        event.preventDefault();
+                        setIsOpen(false);
+                    }}
+                >
+                    <button
+                        id={id}
+                        type="button"
+                        className={`${styles.input} ${styles.checklistButton} bm-input bm-dropdown`}
+                        aria-expanded={isOpen}
+                        aria-describedby={describedBy}
+                        aria-invalid={invalid}
+                        onClick={() => setIsOpen(!isOpen)}
+                    >
+                        {text}
+                    </button>
+                    <Icon name="down" className={styles.checklistArrow} />
+                    {isOpen && (
+                        <div
+                            className={`${styles.checklist} bm-checklist`}
+                            role="group"
+                            aria-label={field.label}
+                        >
+                            {groups.map((options, index) => (
+                                <div key={index} className={styles.checklistGroup}>
+                                    {options.map(({ value, label, checked }) => (
+                                        <Checkbox
+                                            key={value}
+                                            label={label}
+                                            checked={checked}
+                                            onChange={(isChecked) => onChange(value, isChecked)}
+                                        />
+                                    ))}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
+        </Field>
+    );
+}
+
+interface DateFieldProps extends Extra, Mixed {
+    /** Written as `YYYY-MM-DD`. Null if there is no complete date in the field. */
+    value: string | null;
+    onChange(value: string | null): void;
+    autoFocus?: boolean;
+}
+
+/** The selector of the browser, in which every part can also be typed. */
+export function DateField({ value, isMixed, onChange, autoFocus, ...field }: DateFieldProps) {
+    return (
+        <Field {...field}>
+            {({ id, describedBy, invalid }) => (
+                <input
+                    id={id}
+                    className={`${styles.input} bm-input bm-date-field`}
+                    type="date"
+                    min={FIRST_DATE}
+                    max={LAST_DATE}
+                    autoFocus={autoFocus}
+                    value={isMixed ? '' : (value ?? '')}
+                    aria-describedby={describedBy}
+                    aria-invalid={invalid}
+                    onChange={({ target }) => onChange(isDate(target.value) ? target.value : null)}
+                />
             )}
         </Field>
     );

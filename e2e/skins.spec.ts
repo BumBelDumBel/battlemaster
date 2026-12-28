@@ -62,7 +62,8 @@ test('a game has its own skin, background and rules on top of those of the battl
         await button(page, 'Add round').click();
         await page.getByRole('textbox', { name: 'Question', exact: true }).fill('Who?');
         await page.getByLabel('Answer', { exact: true }).fill('Me');
-        await page.getByLabel('Start the timer automatically when someone buzzes').check();
+        await page.getByRole('combobox', { name: 'Timer' }).selectOption('Own values');
+        await page.getByLabel('Start automatically').selectOption('When someone buzzes');
     }
 
     await page

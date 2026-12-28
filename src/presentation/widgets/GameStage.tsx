@@ -14,6 +14,8 @@ export interface StageFrame {
     nextButton: ReactNode;
     /** Only for the host. */
     onCorrect: CorrectPoints | null;
+    /** Whether round points can fall below 0. */
+    negativePoints: boolean;
 }
 
 export const StageFrameContext = createContext<StageFrame>({
@@ -21,6 +23,7 @@ export const StageFrameContext = createContext<StageFrame>({
     players: [],
     nextButton: null,
     onCorrect: null,
+    negativePoints: false,
 });
 
 interface GameStageProps {
@@ -40,7 +43,7 @@ interface GameStageProps {
 /** The common layout of all games. Host and players are shown around it by the battle. */
 export function GameStage({ main, center, side, hostButtons, editControls, editFooter }: GameStageProps) {
     const t = useTexts();
-    const { roundNumber, players, nextButton, onCorrect } = use(StageFrameContext);
+    const { roundNumber, players, nextButton, onCorrect, negativePoints } = use(StageFrameContext);
     const [isEditing, setIsEditing] = useState(false);
     const round = <p className={`${styles.round} bm-round-number`}>{roundNumber}</p>;
     return (
@@ -61,6 +64,7 @@ export function GameStage({ main, center, side, hostButtons, editControls, editF
                         <EditMenu
                             players={players}
                             onCorrect={onCorrect}
+                            negativePoints={negativePoints}
                             controls={editControls}
                             footer={editFooter}
                             onClose={() => setIsEditing(false)}

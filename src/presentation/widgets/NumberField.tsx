@@ -6,11 +6,13 @@ import {
     type ClipboardEvent,
     type KeyboardEvent,
 } from 'react';
-import { editNumber, formatNumber, parseNumber } from '@/domain/numbers/numberFormat.ts';
+import { editNumber, formatNumber, parseNumber, type NumberEdit } from '@/domain/numbers/numberFormat.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { classNames } from './classNames.ts';
 import { Field } from './Fields.tsx';
 import styles from './Fields.module.css';
+
+type RefusedEdit = Extract<NumberEdit, { accepted: false }>['reason'];
 
 interface NumberFieldProps {
     label: string;
@@ -24,6 +26,8 @@ interface NumberFieldProps {
     onChange(value: number | null): void;
     /** Numbers that are refused are not passed on, and are replaced when leaving the field. */
     accepts?(value: number | null): boolean;
+    /** More cannot be typed. 0 for whole numbers. */
+    maxDecimals?: number | undefined;
     /** Shown while a refused number is in the field. */
     refusedText?: string;
     disabled?: boolean;
@@ -40,6 +44,7 @@ export function NumberField({
     onChange,
     accepts = () => true,
     refusedText,
+    maxDecimals,
     disabled,
     placeholder,
 }: NumberFieldProps) {
@@ -48,7 +53,7 @@ export function NumberField({
     const input = useRef<HTMLInputElement>(null);
     const [text, setText] = useState(() => (value === null ? '' : formatNumber(value)));
     const [knownValue, setKnownValue] = useState(value);
-    const [showCommaHint, setShowCommaHint] = useState(false);
+    const [refused, setRefused] = useState<RefusedEdit | null>(null);
     const cursor = useRef<number | null>(null);
 
     // The value was changed from outside, e.g. because another round is shown.
@@ -64,9 +69,9 @@ export function NumberField({
     });
 
     const edit = (newText: string, newCursor: number) => {
-        const result = editNumber(newText, newCursor);
+        const result = editNumber(newText, newCursor, maxDecimals);
         if (!result.accepted) {
-            setShowCommaHint(result.reason === 'comma');
+            setRefused(result.reason);
             // The refused character was typed in front of the cursor. As the text of the component did not
             // change, React does not touch the field, so it is reset by hand.
             const oldCursor = Math.max(0, newCursor - (newText.length - text.length));
@@ -76,7 +81,7 @@ export function NumberField({
             }
             return;
         }
-        setShowCommaHint(false);
+        setRefused(null);
         cursor.current = result.cursor;
         setText(result.text);
         const newValue = parseNumber(result.text);
@@ -110,17 +115,19 @@ export function NumberField({
     };
 
     const leave = () => {
-        setShowCommaHint(false);
+        setRefused(null);
         setText(value === null ? '' : formatNumber(value));
     };
 
+    const error = () => {
+        if (refused === 'comma') return t('numberField.useDot');
+        if (refused === 'decimals') return t('numberField.decimals', { count: maxDecimals ?? 0 });
+        const isUntouched = isMixed && text === '';
+        return isUntouched || accepts(parseNumber(text)) ? null : refusedText;
+    };
+
     return (
-        <Field
-            label={label}
-            hint={hint}
-            error={showCommaHint ? t('numberField.useDot') : accepts(parseNumber(text)) ? null : refusedText}
-            name={name}
-        >
+        <Field label={label} hint={hint} error={error()} name={name}>
             {({ id, describedBy, invalid }) => (
                 <input
                     ref={input}
@@ -148,20 +155,30 @@ interface IntegerFieldProps {
     label: string;
     name?: string;
     value: number;
+    /** Shows that there are multiple values, instead of `value`. */
+    isMixed?: boolean;
     min: number;
+    max?: number;
     onChange(value: number): void;
 }
 
 /** For whole numbers that must always have a value. */
-export function IntegerField({ label, name, value, min, onChange }: IntegerFieldProps) {
+export function IntegerField({ label, name, value, isMixed, min, max, onChange }: IntegerFieldProps) {
     const t = useTexts();
     return (
         <NumberField
             label={label}
             name={name}
-            refusedText={t('numberField.wholeNumber', { min: formatNumber(min) })}
+            refusedText={
+                max === undefined
+                    ? t('numberField.wholeNumber', { min: formatNumber(min) })
+                    : t('numberField.wholeNumberUpTo', { min: formatNumber(min), max: formatNumber(max) })
+            }
             value={value}
-            accepts={(number) => number !== null && Number.isInteger(number) && number >= min}
+            isMixed={isMixed ?? false}
+            accepts={(number) =>
+                number !== null && Number.isInteger(number) && number >= min && number <= (max ?? Infinity)
+            }
             onChange={(number) => {
                 if (number !== null) onChange(number);
             }}

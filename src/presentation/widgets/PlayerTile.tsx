@@ -25,6 +25,8 @@ interface PlayerTileProps {
     inLobby: boolean;
     pointsLook: PointsLook;
     mark: PlayerMark | undefined;
+    /** The player could win the game or the battle next. */
+    matchPoint: 'game' | 'battle' | undefined;
     host: HostControls | undefined;
     /** Shown above the avatar. */
     above: ReactNode;
@@ -51,7 +53,7 @@ function stateOf({ player, inLobby, mark }: PlayerTileProps): TileState | null {
 }
 
 function PlayerTile(props: PlayerTileProps) {
-    const { player, index, isOwn, pointsLook, host, above } = props;
+    const { player, index, isOwn, pointsLook, matchPoint, host, above } = props;
     const t = useTexts();
     const state = stateOf(props);
     // Being disconnected is more important for the text, but the look still shows who has buzzed.
@@ -66,6 +68,8 @@ function PlayerTile(props: PlayerTileProps) {
         <li
             className={`${styles.tile} bm-player-tile`}
             data-own={isOwn || undefined}
+            data-match-point={matchPoint}
+            title={matchPoint && t(`matchPoint.${matchPoint}`)}
             {...Object.fromEntries(marks.map((mark) => [`data-${mark}`, true]))}
         >
             {above}
@@ -140,13 +144,25 @@ interface PlayerRowProps {
     inLobby: boolean;
     pointsLook: PointsLook;
     marks: PlayerMarks;
+    /** Who could win next, and what. */
+    matchPoint: readonly string[];
+    matchPointOf: 'game' | 'battle';
     host?: HostControls | undefined;
     /** Leaves room in the middle, e.g. for the buzzer. */
     hasCenter: boolean;
     renderAbove?: ((player: PlayerInfo) => ReactNode) | undefined;
 }
 
-export function PlayerRow({ players, you, marks, hasCenter, renderAbove, ...rest }: PlayerRowProps) {
+export function PlayerRow({
+    players,
+    you,
+    marks,
+    matchPoint,
+    matchPointOf,
+    hasCenter,
+    renderAbove,
+    ...rest
+}: PlayerRowProps) {
     // With an odd number, the additional player is on the left.
     const half = Math.ceil(players.length / 2);
     const groups = hasCenter ? [players.slice(0, half), players.slice(half)] : [players];
@@ -165,6 +181,7 @@ export function PlayerRow({ players, you, marks, hasCenter, renderAbove, ...rest
                             index={side * half + position}
                             isOwn={player.id === you}
                             mark={marks[player.id]}
+                            matchPoint={matchPoint.includes(player.id) ? matchPointOf : undefined}
                             above={renderAbove?.(player)}
                             {...rest}
                             host={rest.host}

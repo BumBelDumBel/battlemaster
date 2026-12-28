@@ -7,35 +7,47 @@ import {
     type ClipCommand,
     type Clips,
 } from '@/domain/media/clips.ts';
+import type { Points } from '@/domain/battle/winCondition.ts';
 import {
-    convert,
-    distance,
-    isSameDistance,
-    isUnitOf,
-    isMeasured,
-    type Quantity,
-} from '@/domain/numbers/units.ts';
-import type { Game, Round } from './schema.ts';
+    isClear,
+    isValidAnswer,
+    pointsForAnswers,
+    pointsForBuzz,
+    suggestCorrect,
+    type Answers,
+} from './judging.ts';
+import type { Game, Round, Solution } from './schema.ts';
+import { resolveSettings, timerSecondsSchema, type TimerSeconds } from './settings.ts';
 
 /** The course of a single round, see the chart in docs/spec/simple-question-answer.md. */
 
 export const MAX_ANSWER_LENGTH = 200;
 
 const givenAnswerSchema = z.union([
+    /** Also for dates (`2026-12-24`), colors (`#1A2B3C`), `yes` and `no`. */
     z.object({ text: z.string().trim().min(1).max(MAX_ANSWER_LENGTH) }),
     z.object({ value: z.number(), unit: z.string().optional() }),
+    /** The positions of the chosen options, in ascending order. */
+    z.object({ choices: z.array(z.int().min(0)) }),
 ]);
 export type GivenAnswer = z.infer<typeof givenAnswerSchema>;
+
+const timerSchema = z.object({
+    /** Time of the host in milliseconds. */
+    since: z.number(),
+    seconds: timerSecondsSchema,
+    /** Whether answering is closed at the end. */
+    autoLogin: z.boolean(),
+});
+export type RunningTimer = z.infer<typeof timerSchema>;
 
 /**
  * With a buzzer, a round goes from `answering` to `buzzed` and back, or to `finished`. Otherwise, it goes
  * from `answering` over `closed` (single answers are revealed) and `solution` (points are given) to `finished`.
- * An estimation with a clear winner skips `solution`.
+ * If it is clear who gets points, `solution` is skipped.
  */
 const STEPS = ['answering', 'buzzed', 'closed', 'solution', 'finished'] as const;
 export type Step = (typeof STEPS)[number];
-
-type Answers = Readonly<Record<string, GivenAnswer>>;
 
 /** The complete state, as the host knows it. */
 export interface RoundState {
@@ -57,8 +69,13 @@ export interface RoundState {
     shown: readonly string[];
     /** Who gets the point. A suggestion that can be changed until the round is finished. */
     correct: readonly string[];
-    /** Time of the host in milliseconds when the timer was started. */
-    timerSince: number | null;
+    /** The positions of the answers in the list of a `multibuzzer` that have been found. */
+    ticked: readonly number[];
+    /** All changes of the round points, in the order they have happened. */
+    pointChanges: readonly Points[];
+    timer: RunningTimer | null;
+    /** A timer only starts by itself once, unless it belongs to a buzz. */
+    hasAutoStarted: boolean;
 }
 
 export const playerActionSchema = z.discriminatedUnion('type', [
@@ -70,9 +87,13 @@ export const playerActionSchema = z.discriminatedUnion('type', [
 export type PlayerAction = z.infer<typeof playerActionSchema>;
 
 export type HostAction =
-    | { type: 'judgeBuzz'; correct: boolean }
+    /** Can also tick off an answer of the list. */
+    | { type: 'judgeBuzz'; correct: boolean; answerIndex?: number }
+    /** Without any effect on the points. */
+    | { type: 'tick'; answerIndex: number; ticked: boolean }
     | { type: 'setBanned'; playerId: string; banned: boolean }
-    | { type: 'startTimer' }
+    | { type: 'startTimer'; seconds: TimerSeconds; autoLogin: boolean }
+    | { type: 'stopTimer' }
     /** Lets players change their logged in answers again. */
     | { type: 'free'; playerIds: readonly string[] }
     | { type: 'closeAnswering' }
@@ -104,7 +125,10 @@ export function startRound(): RoundState {
         awaited: [],
         shown: [],
         correct: [],
-        timerSince: null,
+        ticked: [],
+        pointChanges: [],
+        timer: null,
+        hasAutoStarted: false,
     };
 }
 
@@ -115,6 +139,7 @@ function without<T>(record: Readonly<Record<string, T>>, ids: readonly string[])
 export function isSameAnswer(a: GivenAnswer | null, b: GivenAnswer | null): boolean {
     if (a === null || b === null) return a === b;
     if ('text' in a) return 'text' in b && a.text === b.text;
+    if ('choices' in a) return 'choices' in b && a.choices.join() === b.choices.join();
     return 'value' in b && a.value === b.value && a.unit === b.unit;
 }
 
@@ -129,9 +154,9 @@ function reducePlayer(
     if (state.step !== 'answering') return state;
 
     if (action.type === 'buzz') {
-        const { answerType } = round;
+        const answerType = resolveSettings(context.game, round.answerType);
         if (
-            answerType.type !== 'buzzer' ||
+            (answerType.type !== 'buzzer' && answerType.type !== 'multibuzzer') ||
             action.opening !== state.opening ||
             state.banned.includes(playerId)
         ) {
@@ -142,18 +167,22 @@ function reducePlayer(
             step: 'buzzed',
             buzzedBy: playerId,
             clips: stopAllClips(state.clips, context.now),
-            timerSince: answerType.autoStartTimer ? context.now : null,
+            timer:
+                answerType.timer.start === 'buzz'
+                    ? { since: context.now, seconds: answerType.timer.seconds, autoLogin: false }
+                    : null,
         };
     }
 
     const { answer } = action;
     if (state.answers[playerId] || (answer && !isValidAnswer(round, answer))) return state;
     if (action.type === 'answer') {
-        return {
+        const answered = {
             ...state,
             drafts: without(state.drafts, [playerId]),
             answers: { ...state.answers, [playerId]: action.answer },
         };
+        return updateTimer(answered, context);
     }
     if (isSameAnswer(state.drafts[playerId] ?? null, answer)) return state;
     const others = without(state.drafts, [playerId]);
@@ -178,25 +207,68 @@ function receiveLastDraft(
     };
 }
 
-function isValidAnswer({ answerType }: Round, answer: GivenAnswer): boolean {
-    if ('text' in answer) return answerType.type === 'input';
-    if (answerType.type !== 'estimation') return false;
-    return isMeasured(answerType.unitType)
-        ? isUnitOf(answerType.unitType, answer.unit)
-        : answer.unit === undefined;
+/** After someone has logged in or disconnected: starts the timer, or removes one that nobody needs. */
+function updateTimer(state: RoundState, context: Context): RoundState {
+    const answerType = resolveSettings(context.game, roundOf(context).answerType);
+    const hasAnswers = Object.keys(state.answers).length > 0;
+    if (state.step !== 'answering' || !hasAnswers) return state;
+    if (answerType.type === 'buzzer' || answerType.type === 'multibuzzer') return state;
+
+    const missing = context.players.filter(({ id, connected }) => connected && !state.answers[id]).length;
+    if (missing === 0) return state.timer ? { ...state, timer: null } : state;
+    const { start, seconds, autoLogin } = answerType.timer;
+    const isTime = start === 'first' || (start === 'last' && missing === 1);
+    if (!isTime || state.timer || state.hasAutoStarted) return state;
+    return { ...state, hasAutoStarted: true, timer: { since: context.now, seconds, autoLogin } };
+}
+
+/** When the timer closes answering, or null if it does not. */
+export function nextEventAt({ step, timer }: RoundState): number | null {
+    return step === 'answering' && timer?.autoLogin ? timer.since + timer.seconds * 1000 : null;
+}
+
+function reduceSystem(state: RoundState, context: Context): RoundState {
+    const closesAt = nextEventAt(state);
+    if (closesAt !== null && context.now >= closesAt) return closeAnswering(state, context);
+    return updateTimer(state, context);
+}
+
+function closeAnswering(state: RoundState, context: Context): RoundState {
+    return {
+        ...close(state, 'closed'),
+        awaited: context.players.map(({ id }) => id).filter((id) => !state.answers[id]),
+    };
+}
+
+function withPoints(state: RoundState, points: Points | null): RoundState {
+    return points ? { ...state, pointChanges: [...state.pointChanges, points] } : state;
+}
+
+/** Gives the points of a round without a buzzer. */
+function finish(state: RoundState, context: Context): RoundState {
+    const { game, players } = context;
+    const points = pointsForAnswers(game, roundOf(context), state.answers, state.correct, players.length);
+    return withPoints({ ...state, step: 'finished' }, points);
+}
+
+function setTicked(state: RoundState, round: Round, index: number, isTicked: boolean): RoundState {
+    const exists = Array.isArray(round.answer) && round.answer[index] !== undefined;
+    if (!exists || state.ticked.includes(index) === isTicked) return state;
+    const others = state.ticked.filter((other) => other !== index);
+    return { ...state, ticked: isTicked ? [...others, index] : others };
 }
 
 /** Nobody can answer anymore. Whatever has been typed until now counts. */
 function close(state: RoundState, step: Step): RoundState {
     const answers = { ...state.drafts, ...state.answers };
-    return { ...state, step, drafts: {}, answers, timerSince: null };
+    return { ...state, step, drafts: {}, answers, timer: null };
 }
 
 function reduceHost(state: RoundState, action: HostAction, context: Context): RoundState {
     const round = roundOf(context);
     const { answerType } = round;
     const { step } = state;
-    const isBuzzer = answerType.type === 'buzzer';
+    const isBuzzer = answerType.type === 'buzzer' || answerType.type === 'multibuzzer';
     switch (action.type) {
         case 'clip':
             return withClips(state, controlClip(state.clips, action.id, action.command, context.now));
@@ -204,7 +276,24 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
         case 'judgeBuzz': {
             const { buzzedBy } = state;
             if (step !== 'buzzed' || buzzedBy === null || !isBuzzer) return state;
-            const judged = { ...state, timerSince: null };
+            const playerIds = context.players.map(({ id }) => id);
+            const points = pointsForBuzz(context.game, round, buzzedBy, action.correct, playerIds);
+            const judged = withPoints({ ...state, timer: null }, points);
+            const open = {
+                ...judged,
+                step: 'answering',
+                buzzedBy: null,
+                opening: state.opening + 1,
+            } as const;
+
+            if (answerType.type === 'multibuzzer') {
+                if (!action.correct) return { ...open, wrongBuzzes: [buzzedBy] };
+                const correct = [...new Set([...state.correct, buzzedBy])];
+                const next = { ...open, wrongBuzzes: [], correct };
+                return action.answerIndex === undefined
+                    ? next
+                    : setTicked(next, round, action.answerIndex, true);
+            }
             if (action.correct) return { ...judged, step: 'finished', correct: [buzzedBy] };
             // A ban by the host in the meantime is more important than the wrong answer.
             const wrongBuzzes = state.banned.includes(buzzedBy)
@@ -212,16 +301,18 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
                 : [...new Set([...state.wrongBuzzes, buzzedBy])];
             if (!answerType.openAgain) return { ...judged, step: 'finished', wrongBuzzes };
             return {
-                ...judged,
-                step: 'answering',
-                buzzedBy: null,
+                ...open,
                 wrongBuzzes,
                 banned: answerType.bannedAfterWrong
                     ? [...new Set([...state.banned, buzzedBy])]
                     : state.banned,
-                opening: state.opening + 1,
             };
         }
+
+        case 'tick':
+            return answerType.type === 'multibuzzer' && step !== 'finished'
+                ? setTicked(state, round, action.answerIndex, action.ticked)
+                : state;
 
         case 'setBanned': {
             const { playerId, banned } = action;
@@ -237,8 +328,18 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
 
         case 'startTimer':
             return step === (isBuzzer ? 'buzzed' : 'answering')
-                ? { ...state, timerSince: context.now }
+                ? {
+                      ...state,
+                      timer: {
+                          since: context.now,
+                          seconds: action.seconds,
+                          autoLogin: action.autoLogin && !isBuzzer,
+                      },
+                  }
                 : state;
+
+        case 'stopTimer':
+            return state.timer ? { ...state, timer: null } : state;
 
         case 'free': {
             const freed = Object.entries(state.answers).filter(([id]) => action.playerIds.includes(id));
@@ -251,11 +352,7 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
         }
 
         case 'closeAnswering':
-            if (step !== 'answering' || isBuzzer) return state;
-            return {
-                ...close(state, 'closed'),
-                awaited: context.players.map(({ id }) => id).filter((id) => !state.answers[id]),
-            };
+            return step !== 'answering' || isBuzzer ? state : closeAnswering(state, context);
 
         case 'showAnswer': {
             const { playerId } = action;
@@ -267,14 +364,10 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
         case 'showSolution': {
             if (step !== 'closed') return state;
             const correct = suggestCorrect(round, state.answers);
-            // With a single closest estimation, there is nothing left to decide.
-            const isClear = answerType.type === 'estimation' && correct.length === 1;
-            return {
-                ...state,
-                step: isClear ? 'finished' : 'solution',
-                shown: Object.keys(state.answers),
-                correct,
-            };
+            const solved = { ...state, shown: Object.keys(state.answers), correct };
+            return isClear(context.game, round, correct)
+                ? finish(solved, context)
+                : { ...solved, step: 'solution' };
         }
 
         case 'mark': {
@@ -286,7 +379,7 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
         }
 
         case 'confirm':
-            return step === 'solution' ? { ...state, step: 'finished' } : state;
+            return step === 'solution' ? finish(state, context) : state;
 
         case 'endRound': {
             if (step === 'solution' || step === 'finished') return state;
@@ -305,71 +398,32 @@ export function reduce(
     event: GameEvent<PlayerAction, HostAction>,
     context: Context,
 ): RoundState {
-    return event.from === 'player'
-        ? reducePlayer(state, event.playerId, event.action, context)
-        : reduceHost(state, event.action, context);
-}
-
-// ---- Judging ----
-
-function normalize(text: string): string {
-    return text.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-}
-
-function suggestCorrect(round: Round, answers: Answers): string[] {
-    if (round.answerType.type === 'estimation') {
-        return rankEstimations(round, answers)
-            .filter(({ isClosest }) => isClosest)
-            .map(({ playerId }) => playerId);
+    switch (event.from) {
+        case 'player':
+            return reducePlayer(state, event.playerId, event.action, context);
+        case 'host':
+            return reduceHost(state, event.action, context);
+        case 'system':
+            return reduceSystem(state, context);
     }
-    const solution = normalize(String(round.answer ?? ''));
-    return Object.entries(answers)
-        .filter(([, answer]) => 'text' in answer && normalize(answer.text) === solution)
-        .map(([playerId]) => playerId);
 }
 
-export interface RankedEstimation {
-    playerId: string;
-    given: Quantity;
-    /** The value in the unit of the solution, or null if this is the unit used by the player. */
-    converted: number | null;
-    /** How far it is off, in the unit of the solution. Negative if it is too low. */
-    difference: number;
-    isClosest: boolean;
+export function isFinished({ step }: RoundState): boolean {
+    return step === 'finished';
 }
 
-/** All estimations, the closest ones first. */
-export function rankEstimations(round: Round, answers: Answers): RankedEstimation[] {
-    const { answerType, answer } = round;
-    if (answerType.type !== 'estimation' || typeof answer !== 'number') return [];
-    const { unitType } = answerType;
-    const unit = isMeasured(unitType) ? answerType.unit : undefined;
-
-    const ranked = Object.entries(answers)
-        .flatMap(([playerId, given]) => ('value' in given ? [{ playerId, given }] : []))
-        .map((entry) => ({ ...entry, distance: distance(unitType, entry.given, { value: answer, unit }) }))
-        .sort((a, b) => a.distance - b.distance);
-    const closest = ranked[0]?.distance ?? 0;
-    return ranked.map(({ playerId, given, distance }) => {
-        const value = convert(unitType, given, unit);
-        return {
-            playerId,
-            given,
-            converted: given.unit === unit ? null : value,
-            // Conversions are not exact, but the distance takes care of that.
-            difference: distance === 0 ? 0 : value - answer,
-            isClosest: isSameDistance(distance, closest),
-        };
-    });
-}
-
-export function roundResult(state: RoundState): Record<string, number> | null {
-    return state.step === 'finished' ? Object.fromEntries(state.correct.map((id) => [id, 1])) : null;
+/** What a round has given to each player in total. */
+export function totalPoints({ pointChanges }: Pick<RoundState, 'pointChanges'>): Record<string, number> {
+    const total: Record<string, number> = {};
+    for (const [id, value] of pointChanges.flatMap((points) => Object.entries(points))) {
+        total[id] = (total[id] ?? 0) + value;
+    }
+    return total;
 }
 
 // ---- What players see ----
 
-const solutionSchema = z.union([z.string(), z.number()]);
+const solutionSchema = z.union([z.string(), z.number(), z.array(z.string())]);
 
 export const playerViewSchema = z.object({
     step: z.enum(STEPS),
@@ -378,7 +432,9 @@ export const playerViewSchema = z.object({
     buzzedBy: z.string().nullable(),
     wrongBuzzes: z.array(z.string()),
     banned: z.array(z.string()),
-    timerSince: z.number().nullable(),
+    timer: timerSchema.nullable(),
+    /** The positions of the answers in the list that have been found. */
+    ticked: z.array(z.number()),
     /** Who has logged in an answer. */
     answered: z.array(z.string()),
     ownAnswer: givenAnswerSchema.nullable(),
@@ -390,12 +446,19 @@ export const playerViewSchema = z.object({
     solution: solutionSchema.nullable(),
     /** Who gets the point. Null until the round is finished. */
     correct: z.array(z.string()).nullable(),
+    /** What everyone has got or lost in this round. Null until the round is finished. */
+    points: z.record(z.string(), z.number()).nullable(),
 });
 export type PlayerView = z.infer<typeof playerViewSchema>;
 
+/** Empty for a multiple choice question. The correct options are known from the file. */
+function solutionOf(context: Context): Solution {
+    return roundOf(context).answer ?? '';
+}
+
 export function viewFor(state: RoundState, playerId: string, context: Context): PlayerView {
     const { step, answers } = state;
-    const isFinished = step === 'finished';
+    const isOver = isFinished(state);
     return {
         step,
         clips: state.clips,
@@ -403,12 +466,14 @@ export function viewFor(state: RoundState, playerId: string, context: Context): 
         buzzedBy: state.buzzedBy,
         wrongBuzzes: [...state.wrongBuzzes],
         banned: [...state.banned],
-        timerSince: state.timerSince,
+        timer: state.timer,
+        ticked: [...state.ticked],
         answered: Object.keys(answers),
         ownAnswer: answers[playerId] ?? null,
         ownDraft: state.drafts[playerId] ?? null,
         shown: Object.fromEntries(Object.entries(answers).filter(([id]) => state.shown.includes(id))),
-        solution: isFinished || step === 'solution' ? (roundOf(context).answer ?? '') : null,
-        correct: isFinished ? [...state.correct] : null,
+        solution: isOver || step === 'solution' ? solutionOf(context) : null,
+        correct: isOver ? [...state.correct] : null,
+        points: isOver ? totalPoints(state) : null,
     };
 }

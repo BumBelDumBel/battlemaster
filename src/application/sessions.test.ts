@@ -630,3 +630,68 @@ describe('saving', () => {
         expect(backups.saved.at(-1)?.currentGame?.roundPoints).toMatchObject({ 'secret-Bob': 2 });
     });
 });
+
+describe('points and timers during a round', () => {
+    const multi: Round = { question: [...question], answerType: { type: 'multibuzzer' } };
+    const timed: Round = {
+        ...inputRound,
+        answerType: { type: 'input', timer: { start: 'first', seconds: 10, autoLogin: true } },
+    };
+
+    it('changes points right away, but resumes with those from before the round', async () => {
+        const { file, host, alice, bob } = await startedBattle([[buzzerRound, multi]]);
+        await winRound(host, alice);
+        host.moveOn();
+        await settle();
+        await doPlayer(bob, { type: 'buzz', opening: 1 });
+        await doHost(host, { type: 'judgeBuzz', correct: true });
+        await doPlayer(bob, { type: 'buzz', opening: 2 });
+        await doHost(host, { type: 'judgeBuzz', correct: true });
+        expect(view(alice).players.map(({ roundPoints }) => roundPoints)).toEqual([1, 2]);
+        expect(view(alice).roundFinished).toBe(false);
+
+        host.correctPoints('roundPoints', view(host).players[0]?.id ?? '', 1);
+        await settle();
+        const loaded = await loadBattle(file, 'test.battle', jsonArchiveFormat, catalog);
+        const saved = backups.saved.at(-1);
+        expect(loaded.fingerprint).toBe(saved?.fingerprint);
+        expect(Object.values(saved?.currentGame?.roundPoints ?? {})).toEqual([2, 0]);
+        expect(saved?.currentGame?.roundIndex).toBe(1);
+
+        await doHost(host, { type: 'endRound' });
+        expect(Object.values(backups.saved.at(-1)?.currentGame?.roundPoints ?? {})).toEqual([2, 2]);
+    });
+
+    it('closes answering by itself when the timer runs out', async () => {
+        const { host, alice, bob } = await startedBattle([[timed]]);
+        await doPlayer(bob, { type: 'draft', answer: { text: 'typed' } });
+        await doPlayer(alice, { type: 'answer', answer: { text: 'done' } });
+        await system.advance(9900);
+        expect(host.store.getState().round).toMatchObject({ step: 'answering' });
+        await system.advance(200);
+        expect(host.store.getState().round).toMatchObject({
+            step: 'closed',
+            answers: { p1: { text: 'done' }, p2: { text: 'typed' } },
+        });
+    });
+
+    it('does not close anything after the host has stopped the timer', async () => {
+        const { host, alice } = await startedBattle([[timed]]);
+        await doPlayer(alice, { type: 'answer', answer: { text: 'done' } });
+        await doHost(host, { type: 'stopTimer' });
+        await system.advance(20_000);
+        expect(host.store.getState().round).toMatchObject({ step: 'answering', timer: null });
+    });
+
+    it('tells everyone who has match point', async () => {
+        const { alice, bob, host } = await startedBattle([[buzzerRound], [buzzerRound]]);
+        expect(view(bob).matchPoint).toEqual(['p1', 'p2']);
+        await winRound(host, alice);
+        expect(view(bob).matchPoint).toEqual([]);
+        host.moveOn();
+        host.moveOn();
+        await settle();
+        // Bob could only tie.
+        expect(view(bob)).toMatchObject({ phase: 'announcement', matchPoint: ['p1'] });
+    });
+});

@@ -16,6 +16,7 @@ const PATHS = {
     redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
     copy: 'M9 9h10v11H9zM15 9V4H5v11h4',
     duplicate: 'M9 9h10v11H9zM15 9V4H5v11h4M14 12v5M11.500 14.500h5',
+    inherit: 'M9 4h6v5H9zM3 15h6v5H3zM15 15h6v5h-6zM12 9v3M6 15v-3h12v3',
     delete: 'M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13M10.500 11v5.500M13.500 11v5.500',
     up: 'M6 15l6-6 6 6',
     down: 'M6 9l6 6 6-6',

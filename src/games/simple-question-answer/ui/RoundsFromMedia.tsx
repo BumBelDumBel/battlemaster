@@ -8,7 +8,7 @@ import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
 import { ImportMessages } from '@/presentation/widgets/ImportMessages.tsx';
 import { Popup } from '@/presentation/widgets/Popup.tsx';
 import { createRoundFromMedia, TITLE_PLACEHOLDER, type RoundTemplate } from '../logic/editing.ts';
-import type { Game, Round } from '../logic/schema.ts';
+import { answerKindOf, type AnswerKind, type Game, type Round } from '../logic/schema.ts';
 import { AnswerTypeEditor } from './AnswerTypeEditor.tsx';
 import { useGameTexts } from './texts.ts';
 
@@ -93,14 +93,19 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
         return {
             shortName: TITLE_PLACEHOLDER,
             question,
-            answer: typeof answer === 'number' ? formatNumber(answer) : answer,
+            answer:
+                typeof answer === 'number'
+                    ? formatNumber(answer)
+                    : Array.isArray(answer)
+                      ? answer.join('\n')
+                      : answer,
             answerHint,
             answerType,
         };
     });
     const change = (changes: Partial<RoundTemplate>) => setTemplate({ ...template, ...changes });
     const placeholder = { placeholder: TITLE_PLACEHOLDER };
-    const isEstimation = template.answerType.type === 'estimation';
+    const kind = answerKindOf(template.answerType);
 
     const submit = () => {
         if (isCreating) return;
@@ -136,13 +141,9 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
                 value={template.question}
                 onChange={(question) => change({ question })}
             />
-            <TextField
-                label={t('editor.answer')}
-                hint={isEstimation ? t('fromMedia.numberHint', placeholder) : undefined}
-                value={template.answer}
-                onChange={(answer) => change({ answer })}
-            />
+            <TemplateAnswer kind={kind} value={template.answer} onChange={(answer) => change({ answer })} />
             <AnswerTypeEditor
+                game={game}
                 values={[template.answerType]}
                 onChange={(changeType) => change({ answerType: changeType(template.answerType) })}
             />
@@ -153,4 +154,28 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
             />
         </Popup>
     );
+}
+
+interface TemplateAnswerProps {
+    kind: AnswerKind;
+    value: string;
+    onChange(value: string): void;
+}
+
+/** Always a text, so that it can contain the placeholder. */
+function TemplateAnswer({ kind, value, onChange }: TemplateAnswerProps) {
+    const t = useGameTexts();
+    if (kind === 'none') return null;
+    if (kind === 'list') {
+        return (
+            <TextArea
+                label={t('editor.answerList')}
+                hint={t('editor.answerListHint')}
+                value={value}
+                onChange={onChange}
+            />
+        );
+    }
+    const hint = kind === 'text' ? undefined : t(`fromMedia.${kind}Hint`, { placeholder: TITLE_PLACEHOLDER });
+    return <TextField label={t('editor.answer')} hint={hint} value={value} onChange={onChange} />;
 }

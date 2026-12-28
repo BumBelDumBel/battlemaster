@@ -4,8 +4,10 @@ import {
     correctPoints,
     finishAnnouncement,
     finishRound,
+    givePoints,
     gamesLeft,
     isTiebreakerGame,
+    matchPoints,
     moveOn,
     nextStep,
     resolveTie,
@@ -15,11 +17,15 @@ import {
     tiebreakerIndex,
     type Battle,
     type BattleRules,
+    type RoundLimits,
 } from './battle.ts';
 import { createJoinCode, readJoinCode } from './joinCode.ts';
 import { isDecided, isMoreThanExists, isUnreachable, type WinCondition } from './winCondition.ts';
 
 const playAll: WinCondition = { type: 'playAll' };
+/** Rounds with one point for a right answer. */
+const simple = (count: number) =>
+    Array.from({ length: count }, () => ({ maxGain: 1, maxLoss: 0, rightAnswer: 1 }));
 const ones = (count: number) => Array.from({ length: count }, () => 1);
 
 function rules(games: number, rounds: number, changes: Partial<BattleRules> = {}): BattleRules {
@@ -29,8 +35,9 @@ function rules(games: number, rounds: number, changes: Partial<BattleRules> = {}
         tiebreakerCount: 0,
         games: Array.from({ length: games }, () => ({
             winCondition: playAll,
-            maxRoundPoints: ones(rounds),
-            tiebreakerCount: 0,
+            rounds: simple(rounds),
+            tiebreakers: [],
+            negativePoints: false,
         })),
         ...changes,
     };
@@ -180,7 +187,12 @@ describe('course of a battle', () => {
             winCondition: WinCondition = { type: 'playAll' },
         ) =>
             rules(2, regular, {
-                games: [1, 2].map(() => ({ winCondition, maxRoundPoints: ones(regular), tiebreakerCount })),
+                games: [1, 2].map(() => ({
+                    winCondition,
+                    rounds: simple(regular),
+                    tiebreakers: simple(tiebreakerCount),
+                    negativePoints: false,
+                })),
             });
         const finish = (battle: Battle, ...winners: string[]) =>
             finishRound(battle, Object.fromEntries(winners.map((id) => [id, 1])));
@@ -329,5 +341,108 @@ describe('join code', () => {
         expect(readJoinCode(' k7r x2p ')).toBe('K7RX2P');
         expect(readJoinCode('K7RX2')).toBeNull();
         expect(readJoinCode('K7RX20')).toBeNull();
+    });
+});
+
+describe('points during a round', () => {
+    const game = (changes: Partial<BattleRules['games'][number]> = {}) =>
+        rules(1, 3, {
+            games: [
+                {
+                    winCondition: playAll,
+                    rounds: simple(3),
+                    tiebreakers: [],
+                    negativePoints: false,
+                    ...changes,
+                },
+            ],
+        });
+    const inRound = (battleRules: BattleRules, ...ids: string[]) =>
+        moveOn(finishAnnouncement(startBattle(ids)), battleRules);
+
+    it('stop at 0 with every single deduction, unless they can be negative', () => {
+        const battle = inRound(game(), 'a', 'b');
+        const limited = givePoints(givePoints(battle, { a: -2 }), { a: 1 });
+        expect(limited).toMatchObject({ roundFinished: false, roundPoints: { a: 1, b: 0 } });
+        const negative = givePoints(givePoints(battle, { a: -2 }, true), { a: 1 }, true);
+        expect(negative.roundPoints).toEqual({ a: -1, b: 0 });
+        expect(correctPoints(negative, 'roundPoints', 'a', -1, true).roundPoints.a).toBe(-2);
+        expect(correctPoints(negative, 'battlePoints', 'a', -1, true)).toBe(negative);
+    });
+
+    it('remember what the round has started with, including corrections', () => {
+        const first = finishRound(inRound(game(), 'a', 'b'), { a: 2 });
+        const second = givePoints(moveOn(first, game()), { a: 3 });
+        const corrected = correctPoints(second, 'roundPoints', 'b', 1);
+        expect(corrected).toMatchObject({ roundPoints: { a: 5, b: 1 }, pointsBeforeRound: { a: 2, b: 1 } });
+    });
+
+    it('do not end a bestOf early as long as anything can happen', () => {
+        const decided = (limits: Partial<RoundLimits>) => {
+            const last = { maxGain: 1, maxLoss: 0, rightAnswer: 1, ...limits };
+            const rounds = [...simple(2), last];
+            const battleRules = game({ winCondition: { type: 'bestOf', value: 3 }, rounds });
+            let battle = finishRound(inRound(battleRules, 'a', 'b'), { a: 1 });
+            battle = finishRound(moveOn(battle, battleRules), { a: 1 });
+            return nextStep(battle, battleRules) === 'finishGame';
+        };
+        expect(decided({})).toBe(true);
+        expect(decided({ maxGain: 2 })).toBe(false);
+        expect(decided({ maxGain: Infinity })).toBe(false);
+        expect(decided({ maxLoss: 1 })).toBe(false);
+    });
+});
+
+describe('match point', () => {
+    const inRound = (winCondition: WinCondition, points: Record<string, number>, rounds = simple(3)) => {
+        const battleRules = rules(2, 0, {
+            games: [{ winCondition, rounds, tiebreakers: simple(1), negativePoints: false }],
+        });
+        const battle = moveOn(finishAnnouncement(startBattle(Object.keys(points))), battleRules);
+        return { battle: givePoints(battle, points), battleRules };
+    };
+    const of = (...args: Parameters<typeof inRound>) => {
+        const { battle, battleRules } = inRound(...args);
+        return matchPoints(battle, battleRules);
+    };
+
+    it('depends on how much a right answer gives', () => {
+        const condition: WinCondition = { type: 'firstToReach', value: 5 };
+        expect(of(condition, { a: 4, b: 3 })).toEqual(['a']);
+        const two = [{ maxGain: 2, maxLoss: 0, rightAnswer: 2 }, ...simple(2)];
+        expect(of(condition, { a: 4, b: 3, c: 2 }, two)).toEqual(['a', 'b']);
+    });
+
+    it('needs the player to be alone in first place', () => {
+        expect(of({ type: 'firstToReach', value: 5 }, { a: 4, b: 5 })).toEqual(['b']);
+    });
+
+    it('exists for the other win conditions', () => {
+        expect(of(playAll, { a: 9, b: 0 })).toEqual([]);
+        expect(of(playAll, { a: 1, b: 1, c: 0 }, simple(1))).toEqual(['a', 'b']);
+        expect(of({ type: 'bestOf', value: 3 }, { a: 2, b: 0 })).toEqual(['a']);
+    });
+
+    it('is only shown for a single player if there is a target', () => {
+        expect(of(playAll, { a: 0 }, simple(1))).toEqual([]);
+        expect(of({ type: 'firstToReach', value: 2 }, { a: 1 })).toEqual(['a']);
+        expect(of({ type: 'firstToReach', value: 3 }, { a: 1 }, simple(1))).toEqual([]);
+    });
+
+    it('ends with the round, and also exists in tiebreakers', () => {
+        const { battle, battleRules } = inRound(playAll, { a: 1, b: 1, c: 0 }, simple(1));
+        const finished = finishRound(battle);
+        expect(matchPoints(finished, battleRules)).toEqual([]);
+        expect(matchPoints(moveOn(finished, battleRules), battleRules)).toEqual(['a', 'b']);
+    });
+
+    it('of the battle is shown before a game', () => {
+        const battleRules = rules(3, 1, { winCondition: { type: 'firstToReach', value: 2 } });
+        const start = startBattle(['a', 'b']);
+        expect(matchPoints(start, battleRules)).toEqual([]);
+        const next = moveOn(playGame(start, battleRules, 'a'), battleRules);
+        expect(next.phase).toBe('announcement');
+        expect(matchPoints(next, battleRules)).toEqual(['a']);
+        expect(matchPoints(finishAnnouncement(next), battleRules)).toEqual(['a']);
     });
 });

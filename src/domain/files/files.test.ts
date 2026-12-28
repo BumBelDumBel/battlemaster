@@ -43,8 +43,14 @@ describe('battle.json', () => {
     it('refuses broken files and newer versions', () => {
         expect(errorOf(() => readBattleJson('{'))).toMatchObject({ code: 'notJson', file: 'battle.json' });
         expect(errorOf(() => readBattleJson('null')).code).toBe('invalidField');
-        const newer = JSON.stringify({ ...battleJson, formatVersion: 2 });
+        const newer = JSON.stringify({ ...battleJson, formatVersion: 3 });
         expect(errorOf(() => readBattleJson(newer)).code).toBe('newerVersion');
+    });
+
+    it('still opens files of version 1', () => {
+        const { battle, formatVersion } = readBattleJson(JSON.stringify(battleJson));
+        expect(formatVersion).toBe(1);
+        expect(battle).toMatchObject({ formatVersion: 2, name: 'Battle' });
     });
 
     it('converts old versions step by step', () => {
@@ -63,7 +69,7 @@ describe('battle.json', () => {
 
 describe('progress file', () => {
     const progress: Progress = {
-        formatVersion: 1,
+        formatVersion: 2,
         battleId: 'battle-id',
         battleName: 'Battle',
         fingerprint: 'abc',
@@ -77,6 +83,16 @@ describe('progress file', () => {
     const battle = { id: 'battle-id', fingerprint: 'abc', roundCounts: [2, 1], tiebreakerCount: 0 };
     const check = (changes: Partial<Progress>) =>
         errorOf(() => checkProgressFits({ ...progress, ...changes }, battle, 'p.bpg'));
+
+    it('can be read if it is older, and can contain negative round points', () => {
+        const read = (changes: object) => readProgress(JSON.stringify({ ...progress, ...changes }), 'p.bpg');
+        expect(read({ formatVersion: 1 })).toEqual(progress);
+        const currentGame = { ...progress.currentGame, roundPoints: { x: -2 } };
+        expect(read({ currentGame }).currentGame?.roundPoints).toEqual({ x: -2 });
+        expect(errorOf(() => read({ players: [{ id: 'x', name: 'A', battlePoints: -1 }] })).code).toBe(
+            'invalidField',
+        );
+    });
 
     it('can be read', () => {
         expect(readProgress(JSON.stringify(progress), 'p.bpg')).toEqual(progress);

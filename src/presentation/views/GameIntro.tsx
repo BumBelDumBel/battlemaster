@@ -48,11 +48,13 @@ export function GameIntro({ view, battle, children }: GameIntroProps) {
                     </p>
                 )}
             </div>
-            <ul className={`${styles.rules} bm-intro-rules`}>
-                <Rules entry={loaded} />
-                <li>{goal}</li>
-                <li>{t('intro.worth', { count: worth })}</li>
-            </ul>
+            {loaded.game.showRules !== false && (
+                <ul className={`${styles.rules} bm-intro-rules`}>
+                    <Rules entry={loaded} />
+                    <li>{goal}</li>
+                    <li>{t('intro.worth', { count: worth })}</li>
+                </ul>
+            )}
         </Stage>
     );
 }

@@ -10,7 +10,8 @@ import {
     type RoundTemplate,
 } from './editing.ts';
 import { logic } from './index.ts';
-import { rankEstimations, type HostAction, type PlayerAction, type RoundState } from './round.ts';
+import { rankAnswers } from './judging.ts';
+import { totalPoints, type HostAction, type PlayerAction, type RoundState } from './round.ts';
 import { gameSchema, type AnswerType, type Game, type Round } from './schema.ts';
 
 function contextFor(round: Partial<Round>): RoundContext<Game> {
@@ -28,6 +29,10 @@ function contextFor(round: Partial<Round>): RoundContext<Game> {
         moduleState: null,
     };
 }
+
+/** What the round gives in total, or null if it is not over. */
+const resultOf = (state: RoundState, _context: RoundContext<Game>) =>
+    logic.isFinished(state) ? totalPoints(state) : null;
 
 type Event = GameEvent<PlayerAction, HostAction>;
 const host = (action: HostAction): Event => ({ from: 'host', action });
@@ -68,35 +73,40 @@ describe('buzzer', () => {
         const context = contextFor({ answerType: buzzer(true, true) });
         const state = play(context, buzz('b'), buzz('a'));
         expect(state).toMatchObject({ step: 'buzzed', buzzedBy: 'b' });
-        expect(logic.roundResult(state, context)).toBeNull();
+        expect(resultOf(state, context)).toBeNull();
     });
 
     it('starts the timer with every buzz if wanted', () => {
         const manual = contextFor({ answerType: buzzer(true, false) });
-        expect(play(manual, buzz('a')).timerSince).toBeNull();
+        expect(play(manual, buzz('a')).timer).toBeNull();
         const context = contextFor({
-            answerType: { type: 'buzzer', openAgain: true, bannedAfterWrong: false, autoStartTimer: true },
+            answerType: {
+                type: 'buzzer',
+                openAgain: true,
+                bannedAfterWrong: false,
+                timer: { start: 'buzz', seconds: 10 },
+            },
         });
-        expect(play(context).timerSince).toBeNull();
-        expect(play(context, buzz('a')).timerSince).toBe(context.now);
+        expect(play(context).timer).toBeNull();
+        expect(play(context, buzz('a')).timer?.since).toBe(context.now);
         const open = play(context, buzz('a'), wrong);
-        expect(open.timerSince).toBeNull();
+        expect(open.timer).toBeNull();
         const later = { ...context, now: context.now + 5000 };
-        expect(logic.reduce(open, buzz('b', 2), later).timerSince).toBe(later.now);
+        expect(logic.reduce(open, buzz('b', 2), later).timer?.since).toBe(later.now);
     });
 
     it('gives the point for a correct answer', () => {
         const context = contextFor({ answerType: buzzer(true, true) });
         const state = play(context, buzz('b'), correct);
         expect(state.step).toBe('finished');
-        expect(logic.roundResult(state, context)).toEqual({ b: 1 });
+        expect(resultOf(state, context)).toEqual({ b: 1 });
     });
 
     it('ends the round after a wrong answer without openAgain', () => {
         const context = contextFor({ answerType: buzzer(false, true) });
         const state = play(context, buzz('a'), wrong);
         expect(state.step).toBe('finished');
-        expect(logic.roundResult(state, context)).toEqual({});
+        expect(resultOf(state, context)).toEqual({});
     });
 
     it('bans players after a wrong answer if wanted', () => {
@@ -111,7 +121,7 @@ describe('buzzer', () => {
     it('opens again for everyone if nobody gets banned', () => {
         const context = contextFor({ answerType: buzzer(true, false) });
         const state = play(context, buzz('a'), wrong, buzz('a', 2), correct);
-        expect(logic.roundResult(state, context)).toEqual({ a: 1 });
+        expect(resultOf(state, context)).toEqual({ a: 1 });
     });
 
     it('ignores a late buzz that belongs to an earlier opening', () => {
@@ -121,7 +131,7 @@ describe('buzzer', () => {
 
     it('can be ended by the host without a winner', () => {
         const context = contextFor({ answerType: buzzer(true, true) });
-        expect(logic.roundResult(play(context, host({ type: 'endRound' })), context)).toEqual({});
+        expect(resultOf(play(context, host({ type: 'endRound' })), context)).toEqual({});
     });
 
     it('lets the host ban players and allow them again', () => {
@@ -141,20 +151,20 @@ describe('buzzer', () => {
     it('can be ended without a point while someone is answering', () => {
         const context = contextFor({ answerType: buzzer(true, true) });
         const state = play(context, buzz('a'), host({ type: 'endRound' }));
-        expect(logic.roundResult(state, context)).toEqual({});
+        expect(resultOf(state, context)).toEqual({});
         expect(logic.viewFor(state, 'b', context).solution).toBe('Solution');
     });
 
     it('has a timer that only runs while someone is answering', () => {
         const context = contextFor({ answerType: buzzer(true, true) });
-        const start = host({ type: 'startTimer' });
-        expect(play(context, start).timerSince).toBeNull();
+        const start = host({ type: 'startTimer', seconds: 5, autoLogin: true });
+        expect(play(context, start).timer).toBeNull();
         const running = play(context, buzz('a'), start);
-        expect(logic.viewFor(running, 'b', context).timerSince).toBe(1000);
-        expect(logic.reduce(running, start, { ...context, now: 3000 }).timerSince).toBe(3000);
+        expect(logic.viewFor(running, 'b', context).timer?.since).toBe(1000);
+        expect(logic.reduce(running, start, { ...context, now: 3000 }).timer?.since).toBe(3000);
         // It never decides anything.
         expect(running.step).toBe('buzzed');
-        expect(logic.reduce(running, wrong, context).timerSince).toBeNull();
+        expect(logic.reduce(running, wrong, context).timer).toBeNull();
     });
 
     it('stops a running clip, which stays stopped after a wrong answer', () => {
@@ -176,7 +186,7 @@ describe('input', () => {
     it('marks answers that match the solution', () => {
         const state = play(context, write('a', '  new york '), write('b', 'Newyork'), close, solve);
         expect(state).toMatchObject({ step: 'solution', correct: ['a'] });
-        expect(logic.roundResult(state, context)).toBeNull();
+        expect(resultOf(state, context)).toBeNull();
     });
 
     it('lets the host change every mark before confirming', () => {
@@ -191,7 +201,7 @@ describe('input', () => {
             host({ type: 'mark', playerId: 'c', correct: true }), // has not answered, but said it aloud
             confirm,
         );
-        expect(logic.roundResult(state, context)).toEqual({ b: 1, c: 1 });
+        expect(resultOf(state, context)).toEqual({ b: 1, c: 1 });
     });
 
     it('does not accept a second answer, an empty one, or one after closing', () => {
@@ -269,16 +279,16 @@ describe('input', () => {
     it('can be ended without a point, until the solution is revealed', () => {
         const end = host({ type: 'endRound' });
         const state = play(context, write('a', 'New York'), draft('b', 'typed'), end);
-        expect(logic.roundResult(state, context)).toEqual({});
+        expect(resultOf(state, context)).toEqual({});
         expect(Object.keys(logic.viewFor(state, 'c', context).shown).sort()).toEqual(['a', 'b']);
         const solved = play(context, close, solve);
         expect(logic.reduce(solved, end, context)).toBe(solved);
     });
 
     it('has a timer that ends together with answering', () => {
-        const running = play(context, host({ type: 'startTimer' }));
-        expect(running).toMatchObject({ step: 'answering', timerSince: 1000 });
-        expect(logic.reduce(running, close, context).timerSince).toBeNull();
+        const running = play(context, host({ type: 'startTimer', seconds: 5, autoLogin: true }));
+        expect(running).toMatchObject({ step: 'answering', timer: { since: 1000 } });
+        expect(logic.reduce(running, close, context).timer).toBeNull();
     });
 
     it('never shows answers, drafts, suggestions or the solution too early', () => {
@@ -318,8 +328,8 @@ describe('estimation', () => {
             estimate('c', 5, 'centimeter'),
             ...finish,
         );
-        expect(logic.roundResult(state, meters)).toEqual({ b: 1 });
-        const ranking = rankEstimations(meters.game.rounds[0]!, state.answers);
+        expect(resultOf(state, meters)).toEqual({ b: 1 });
+        const ranking = rankAnswers(meters.game.rounds[0]!, state.answers);
         expect(ranking.map(({ playerId }) => playerId)).toEqual(['b', 'a', 'c']);
         expect(ranking.map(({ converted }) => converted)).toEqual([null, 1000, 0.05]);
         expect(ranking.map(({ difference }) => difference)).toEqual([-28, 172, -827.95]);
@@ -333,7 +343,7 @@ describe('estimation', () => {
             estimate('c', 700, 'meter'),
             ...finish,
         );
-        expect(logic.roundResult(state, meters)).toEqual({ a: 1, b: 1 });
+        expect(resultOf(state, meters)).toEqual({ a: 1, b: 1 });
     });
 
     it('only lets the host decide if there is no clear winner', () => {
@@ -355,7 +365,7 @@ describe('estimation', () => {
             estimate('b', 101, 'celsius'),
             ...finish,
         );
-        expect(logic.roundResult(state, context)).toEqual({ a: 1 });
+        expect(resultOf(state, context)).toEqual({ a: 1 });
     });
 
     it('only accepts units of the right type', () => {
@@ -370,8 +380,8 @@ describe('estimation', () => {
             answerType: { type: 'estimation', unitType: 'custom', unit: 'Goals' },
             answer: 171,
         });
-        expect(logic.roundResult(play(goals, estimate('a', 170), ...finish), goals)).toEqual({ a: 1 });
-        expect(logic.roundResult(play(goals, ...finish), goals)).toEqual({});
+        expect(resultOf(play(goals, estimate('a', 170), ...finish), goals)).toEqual({ a: 1 });
+        expect(resultOf(play(goals, ...finish), goals)).toEqual({});
     });
 });
 

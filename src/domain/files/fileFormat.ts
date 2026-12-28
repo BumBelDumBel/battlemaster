@@ -62,6 +62,11 @@ export function readFormatVersion(data: unknown, file: string, currentVersion: n
 /** Converts data from one version of a format to the next one. */
 export type Migration = (data: unknown) => unknown;
 
+/** For versions that only differ in what is allowed. */
+export function withFormatVersion(formatVersion: number): Migration {
+    return (data) => ({ ...(data as object), formatVersion });
+}
+
 /**
  * Brings data up to the current version.
  *

@@ -10,6 +10,7 @@ import { Popup } from './Popup.tsx';
 interface EditMenuProps {
     players: readonly PlayerInfo[];
     onCorrect: CorrectPoints;
+    negativePoints: boolean;
     /** What else the current game can change for a player. */
     controls?: ((player: PlayerInfo) => ReactNode) | undefined;
     /** What the current game can change for all players at once. */
@@ -18,7 +19,7 @@ interface EditMenuProps {
 }
 
 /** Lets the host correct what went wrong in a round. */
-export function EditMenu({ players, onCorrect, controls, footer, onClose }: EditMenuProps) {
+export function EditMenu({ players, onCorrect, negativePoints, controls, footer, onClose }: EditMenuProps) {
     const t = useTexts();
     return (
         <Popup
@@ -40,7 +41,12 @@ export function EditMenu({ players, onCorrect, controls, footer, onClose }: Edit
                         <span className={styles.name}>{player.name}</span>
                         <span className={styles.points}>
                             <span className={styles.value}>{formatNumber(player.roundPoints)}</span>
-                            <PointButtons kind="roundPoints" player={player} onCorrect={onCorrect} />
+                            <PointButtons
+                                kind="roundPoints"
+                                player={player}
+                                canBeNegative={negativePoints}
+                                onCorrect={onCorrect}
+                            />
                         </span>
                         <span className={styles.controls}>{controls?.(player)}</span>
                     </li>

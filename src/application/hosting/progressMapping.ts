@@ -73,7 +73,13 @@ export function toProgress(
             index: battle.gameIndex,
             roundIndex: battle.roundIndex + (battle.roundFinished ? 1 : 0),
             ...(battle.roundFinished && { moveOnPending: true }),
-            roundPoints: renameKeys(battle.roundPoints, secretIds),
+            // The interrupted round is played again, so its points do not count yet.
+            roundPoints: renameKeys(
+                battle.phase === 'round' && !battle.roundFinished
+                    ? battle.pointsBeforeRound
+                    : battle.roundPoints,
+                secretIds,
+            ),
             moduleState: moduleState ?? null,
         },
     };
@@ -101,23 +107,27 @@ export function fromProgress(progress: Progress, rules: BattleRules): Battle {
     };
 
     if (!currentGame || progress.phase !== 'inGame') {
+        const roundPoints = base.finishedGames.at(-1)?.roundPoints ?? withAllPlayers({});
         return {
             ...base,
             phase: 'gameResults',
             gameIndex: base.finishedGames.at(-1)?.gameIndex ?? 0,
             roundIndex: 0,
             roundFinished: true,
-            roundPoints: base.finishedGames.at(-1)?.roundPoints ?? withAllPlayers({}),
+            roundPoints,
+            pointsBeforeRound: roundPoints,
         };
     }
 
+    const roundPoints = withAllPlayers(currentGame.roundPoints);
     const running: Battle = {
         ...base,
         phase: 'round',
         gameIndex: currentGame.index,
         roundIndex: currentGame.roundIndex - (currentGame.moveOnPending ? 1 : 0),
         roundFinished: currentGame.moveOnPending ?? false,
-        roundPoints: withAllPlayers(currentGame.roundPoints),
+        roundPoints,
+        pointsBeforeRound: roundPoints,
     };
     // The host still has the choice whether to play it.
     if (nextStep(running, rules) === 'startTiebreaker') return running;

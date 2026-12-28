@@ -1,0 +1,58 @@
+{
+    "name": "A bit of everything",
+    "winCondition": { "type": "playAll" },
+    "negativePoints": true,
+    "defaults": { "answerType": { "type": "yesNo" } },
+    "inheritance": {
+        "multipleChoice": {
+            "points": { "correct": 2 },
+            "timer": { "start": "last", "seconds": 20, "autoLogin": true }
+        }
+    },
+    "rounds": [
+        {
+            "question": [{ "type": "text", "value": "Is a day on Venus longer than its year?" }],
+            "answerType": { "type": "yesNo" },
+            "answer": "yes"
+        },
+        {
+            "question": [{ "type": "text", "value": "Which of these planets have rings?" }],
+            "answerType": {
+                "type": "multipleChoice",
+                "pick": "any",
+                "options": [
+                    { "text": "Mars", "correct": false },
+                    { "text": "Jupiter", "correct": true },
+                    { "text": "Saturn", "correct": true },
+                    { "text": "Venus", "correct": false },
+                    { "text": "Uranus", "correct": true },
+                    { "text": "Neptune", "correct": true }
+                ]
+            }
+        },
+        {
+            "question": [{ "type": "text", "value": "When did humans first land on the moon?" }],
+            "answerType": {
+                "type": "estimation",
+                "unitType": "date",
+                "points": { "strategy": "ranked", "closest": 1, "bonus": 2 }
+            },
+            "answer": "1969-07-20",
+            "answerHint": "Neil Armstrong stepped out on July 21 in UTC."
+        },
+        {
+            "question": [{ "type": "text", "value": "Which color is \"rebecca purple\" in CSS?" }],
+            "answerType": { "type": "color" },
+            "answer": "#663399"
+        },
+        {
+            "question": [{ "type": "text", "value": "Name planets of our solar system." }],
+            "answerType": {
+                "type": "multibuzzer",
+                "points": { "correct": 1, "wrongEffect": "lose", "wrong": 1 },
+                "timer": { "start": "buzz", "seconds": 10 }
+            },
+            "answer": ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"]
+        }
+    ]
+}

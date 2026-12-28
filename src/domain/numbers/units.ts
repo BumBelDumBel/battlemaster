@@ -1,23 +1,46 @@
 /** Units for estimated numbers, and the conversion between them. */
 
+/** Units that belong to neither are only offered on their own, or together with all others. */
+export type UnitSystem = 'metric' | 'imperial';
+
 interface Unit {
     /** value in base unit = value * factor + offset */
     factor: number;
     offset?: number;
     symbol: string;
+    system?: UnitSystem;
 }
 
 const DAY = 24 * 60 * 60;
+const NAUTICAL_MILE = 1852;
+const INCH = 0.0254;
+const FOOT = 0.3048;
+const YARD = 0.9144;
+const MILE = 1609.344;
+
+const metric = <Symbol extends string>(factor: number, symbol: Symbol) =>
+    ({ factor, symbol, system: 'metric' }) as const;
+const imperial = <Symbol extends string>(factor: number, symbol: Symbol) =>
+    ({ factor, symbol, system: 'imperial' }) as const;
 
 export const UNITS = {
     length: {
-        millimeter: { factor: 0.001, symbol: 'mm' },
-        centimeter: { factor: 0.01, symbol: 'cm' },
-        meter: { factor: 1, symbol: 'm' },
-        kilometer: { factor: 1000, symbol: 'km' },
+        picometer: metric(1e-12, 'pm'),
+        nanometer: metric(1e-9, 'nm'),
+        millimeter: metric(0.001, 'mm'),
+        centimeter: metric(0.01, 'cm'),
+        meter: metric(1, 'm'),
+        kilometer: metric(1000, 'km'),
+        inch: imperial(INCH, 'in'),
+        foot: imperial(FOOT, 'ft'),
+        yard: imperial(YARD, 'yd'),
+        mile: imperial(MILE, 'mi'),
+        nauticalMile: { factor: NAUTICAL_MILE, symbol: 'nmi' },
+        astronomicalUnit: { factor: 149_597_870_700, symbol: 'au' },
         lightyear: { factor: 9_460_730_472_580_800, symbol: 'ly' },
     },
     time: {
+        nanosecond: { factor: 1e-9, symbol: 'ns' },
         millisecond: { factor: 0.001, symbol: 'ms' },
         second: { factor: 1, symbol: 's' },
         minute: { factor: 60, symbol: 'min' },
@@ -27,39 +50,78 @@ export const UNITS = {
         year: { factor: 365.25 * DAY, symbol: 'yr' },
     },
     weight: {
-        milligram: { factor: 0.000001, symbol: 'mg' },
-        gram: { factor: 0.001, symbol: 'g' },
-        kilogram: { factor: 1, symbol: 'kg' },
-        tonne: { factor: 1000, symbol: 't' },
+        nanogram: metric(1e-12, 'ng'),
+        microgram: metric(1e-9, 'µg'),
+        milligram: metric(0.000001, 'mg'),
+        gram: metric(0.001, 'g'),
+        kilogram: metric(1, 'kg'),
+        tonne: metric(1000, 't'),
+        pound: imperial(0.45359237, 'lb'),
+        solarMass: { factor: 1.98841e30, symbol: 'M☉' },
     },
     temperature: {
-        celsius: { factor: 1, offset: 273.15, symbol: '°C' },
-        fahrenheit: { factor: 5 / 9, offset: 459.67 * (5 / 9), symbol: '°F' },
-        kelvin: { factor: 1, symbol: 'K' },
+        celsius: { factor: 1, offset: 273.15, symbol: '°C', system: 'metric' },
+        fahrenheit: { factor: 5 / 9, offset: 459.67 * (5 / 9), symbol: '°F', system: 'imperial' },
+        kelvin: metric(1, 'K'),
     },
     area: {
-        squareCentimeter: { factor: 0.0001, symbol: 'cm²' },
-        squareMeter: { factor: 1, symbol: 'm²' },
-        hectare: { factor: 10_000, symbol: 'ha' },
-        squareKilometer: { factor: 1_000_000, symbol: 'km²' },
+        squareNanometer: metric(1e-18, 'nm²'),
+        squareMillimeter: metric(0.000001, 'mm²'),
+        squareCentimeter: metric(0.0001, 'cm²'),
+        squareMeter: metric(1, 'm²'),
+        hectare: metric(10_000, 'ha'),
+        squareKilometer: metric(1_000_000, 'km²'),
+        squareInch: imperial(INCH ** 2, 'in²'),
+        squareFoot: imperial(FOOT ** 2, 'ft²'),
+        squareYard: imperial(YARD ** 2, 'yd²'),
+        squareMile: imperial(MILE ** 2, 'mi²'),
     },
     volume: {
-        milliliter: { factor: 0.001, symbol: 'ml' },
-        liter: { factor: 1, symbol: 'l' },
-        cubicMeter: { factor: 1000, symbol: 'm³' },
+        milliliter: metric(0.001, 'ml'),
+        liter: metric(1, 'l'),
+        cubicMeter: metric(1000, 'm³'),
+        cubicInch: imperial(INCH ** 3 * 1000, 'in³'),
+        cubicFoot: imperial(FOOT ** 3 * 1000, 'ft³'),
+        cubicYard: imperial(YARD ** 3 * 1000, 'yd³'),
     },
     speed: {
-        meterPerSecond: { factor: 1, symbol: 'm/s' },
-        kilometerPerHour: { factor: 1 / 3.6, symbol: 'km/h' },
-        milePerHour: { factor: 0.44704, symbol: 'mph' },
+        meterPerSecond: metric(1, 'm/s'),
+        kilometerPerHour: metric(1 / 3.6, 'km/h'),
+        kilometerPerSecond: metric(1000, 'km/s'),
+        milePerHour: imperial(0.44704, 'mph'),
+        knot: { factor: NAUTICAL_MILE / 3600, symbol: 'kn' },
+        /** The speed of sound in normal air. */
+        mach: { factor: 343, symbol: 'Ma' },
+    },
+    power: {
+        nanowatt: metric(1e-9, 'nW'),
+        microwatt: metric(1e-6, 'µW'),
+        milliwatt: metric(0.001, 'mW'),
+        watt: metric(1, 'W'),
+        kilowatt: metric(1e3, 'kW'),
+        megawatt: metric(1e6, 'MW'),
+        gigawatt: metric(1e9, 'GW'),
+        terawatt: metric(1e12, 'TW'),
+        metricHorsepower: metric(735.49875, 'PS'),
+        mechanicalHorsepower: imperial(745.69987158227, 'hp'),
+    },
+    data: {
+        bit: { factor: 1 / 8, symbol: 'bit' },
+        byte: { factor: 1, symbol: 'B' },
+        kilobyte: { factor: 1e3, symbol: 'kB' },
+        megabyte: { factor: 1e6, symbol: 'MB' },
+        gigabyte: { factor: 1e9, symbol: 'GB' },
+        terabyte: { factor: 1e12, symbol: 'TB' },
+        petabyte: { factor: 1e15, symbol: 'PB' },
+        exabyte: { factor: 1e18, symbol: 'EB' },
     },
 } as const satisfies Record<string, Record<string, Unit>>;
 
 export type MeasuredUnitType = keyof typeof UNITS;
-export type UnitType = 'number' | 'custom' | MeasuredUnitType;
+export type UnitType = 'number' | 'custom' | 'date' | MeasuredUnitType;
 
 export const MEASURED_UNIT_TYPES = Object.keys(UNITS) as MeasuredUnitType[];
-export const UNIT_TYPES: readonly UnitType[] = ['number', 'custom', ...MEASURED_UNIT_TYPES];
+export const UNIT_TYPES: readonly UnitType[] = ['number', 'custom', 'date', ...MEASURED_UNIT_TYPES];
 
 /** The unit that is selected before the user chooses one. It says nothing about the solution. */
 const PRESELECTED_UNITS: Record<MeasuredUnitType, string> = {
@@ -70,6 +132,8 @@ const PRESELECTED_UNITS: Record<MeasuredUnitType, string> = {
     area: 'squareMeter',
     volume: 'liter',
     speed: 'meterPerSecond',
+    power: 'watt',
+    data: 'byte',
 };
 
 export function isMeasured(type: UnitType): type is MeasuredUnitType {
@@ -78,6 +142,11 @@ export function isMeasured(type: UnitType): type is MeasuredUnitType {
 
 export function unitsOf(type: UnitType): string[] {
     return isMeasured(type) ? Object.keys(UNITS[type]) : [];
+}
+
+/** All units of a type that belong to the given system. */
+export function unitsOfSystem(type: UnitType, system: UnitSystem): string[] {
+    return unitsOf(type).filter((unit) => findUnit(type, unit)?.system === system);
 }
 
 export function preselectedUnit(type: UnitType): string | undefined {

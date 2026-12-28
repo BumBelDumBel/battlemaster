@@ -344,7 +344,7 @@ test('the host can resume the battle from the progress file after a reload', asy
     await button(host, 'Next round').click();
     await expect(ben.getByText('Second?')).toBeVisible();
     const saved = JSON.parse((await readFile(host, 'Test battle.bpg')).toString()) as Record<string, unknown>;
-    expect(saved).toMatchObject({ formatVersion: 1, currentGame: { index: 0, roundIndex: 1 } });
+    expect(saved).toMatchObject({ formatVersion: 2, currentGame: { index: 0, roundIndex: 1 } });
 
     host.once('dialog', (dialog) => void dialog.accept());
     await host.reload();
@@ -545,6 +545,31 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     await expect(ada.getByText("It's a tie!")).toBeVisible();
     await screenshot('11-tie');
     await button(host, 'Ada wins').click();
+    await button(host, 'Start next game').click();
+    await startFirstRound(host);
+
+    // The other answer types also have to fit on the screen.
+    await expect(ada.getByText('Is a day on Venus')).toBeVisible();
+    await screenshot('13-yes-no');
+    await endRound(host);
+    await button(host, 'Next round').click();
+    await expect(ada.locator('.bm-option')).toHaveCount(6);
+    await screenshot('14-multiple-choice');
+    await endRound(host);
+    await button(host, 'Next round').click();
+    await screenshot('15-date');
+    await endRound(host);
+    await button(host, 'Next round').click();
+    await screenshot('16-color');
+    await endRound(host);
+    await button(host, 'Next round').click();
+    await button(ada, 'Buzz').click();
+    await host.getByLabel('Saturn').check();
+    await expectPoints(ada, 'Ada', 1);
+    await screenshot('17-multibuzzer');
+    await button(host, 'Close round').click();
+    await host.getByRole('dialog').getByRole('button', { name: 'Close round' }).click();
+    await button(host, 'Finish game').click();
     await inParallel([host, ...players], (page) =>
         expect(page.getByText('Ada wins the battle!')).toBeVisible(),
     );

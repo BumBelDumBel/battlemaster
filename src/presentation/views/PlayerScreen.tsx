@@ -183,7 +183,7 @@ function PlayerPhase({ session, state, view, battle, round, onLeave }: PlayerPha
     }
 
     if (view.phase === 'announcement') {
-        return <GameAnnouncement game={view.game} />;
+        return <GameAnnouncement view={view} />;
     }
     if (view.phase === 'intro') {
         return (

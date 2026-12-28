@@ -2,15 +2,19 @@
 
 Game type: `simple-question-answer`. Part of the [Battlemaster spec](../../SPEC.md). The JSON structure is described in [file-formats.md](file-formats.md#gamejson-for-simple-question-answer).
 
-The host asks a question and the players answer. Each round is one question with one of three answer types:
+The host asks a question and the players answer. Each round is one question with one of these answer types:
 
 | Answer type | How players answer | Who gets the point |
 | --- | --- | --- |
 | `buzzer` | First to buzz says the answer aloud | The player whose answer the host marks as correct |
 | `input` | Everyone types an answer | Everyone whose answer the host marks as correct |
-| `estimation` | Everyone enters a number, with a unit if applicable | The closest player, or all equally close players |
+| `estimation` | Everyone enters a number, with a unit if applicable, or a date | The closest player, or everyone according to their rank |
+| `yesNo` | Everyone chooses yes or no | Everyone who is right |
+| `multipleChoice` | Everyone chooses from up to 8 answers | Everyone who is right |
+| `color` | Everyone chooses a color | Like `estimation` |
+| `multibuzzer` | Like `buzzer`, but the round goes on after correct answers | Everyone for each correct answer |
 
-A round gives 1 round point. Wrong answers cost nothing. The answer types can be mixed within a game.
+The answer types can be mixed within a game. `buzzer` and `multibuzzer` are the **buzzer types**, all others are the **login types**: everyone answers at the same time and logs in the answer.
 
 ## Round flow
 
@@ -18,12 +22,12 @@ A round gives 1 round point. Wrong answers cost nothing. The answer types can be
 stateDiagram
     [*] --> Answering: round starts, question is shown
     Answering --> Buzzed: first buzz (buzzer only)
-    Buzzed --> Answering: wrong, question is open again
+    Buzzed --> Answering: wrong and open again, or multibuzzer
     Buzzed --> Finished: correct, or wrong and not open again
-    Answering --> Closed: host closes answering (input, estimation)
+    Answering --> Closed: host closes answering, or the timer runs out (login types)
     Closed --> Closed: host reveals the answer of a player
     Closed --> Solution: host reveals the solution
-    Closed --> Finished: host reveals the solution, and one estimation is the closest
+    Closed --> Finished: host reveals the solution, and it is clear who gets points
     Solution --> Finished: host confirms who gets points
     Answering --> Finished: host ends the round
     Buzzed --> Finished: host ends the round
@@ -33,17 +37,44 @@ stateDiagram
 
 1. **Answering**: the whole question is shown to everyone at once: all texts at the top, and all images, videos and audios below, each group in the order it is defined. Buzzers and answer fields are open right away. Videos and audios do not start by themselves (see [Video and audio](#video-and-audio)).
 2. **Buzzed**, or **Closed** and **Solution**, depending on the answer type, see below.
-3. **Finished**: the solution is shown to everyone, and the points are given. For `input` and `estimation`, the answers of all players are shown as well.
+3. **Finished**: the solution is shown to everyone, and the points are given. For login types, the answers of all players are shown as well. Everyone sees who got or lost how many points in the round.
 4. The host moves on to the next round. If the win condition is met or there are no rounds left, the button finishes the game instead, or starts a [tiebreaker round](../../SPEC.md#ties).
 
-The host can **end the round** at any time until the solution is revealed. This has to be confirmed, with a warning if players have already logged in answers. It reveals everything, and nobody gets a point.
+The host can **end the round** at any time until the solution is revealed. This has to be confirmed, with a warning if players have already logged in answers. It reveals everything, and nobody gets any more points. This is also how a `multibuzzer` is closed.
 
-There are no time limits. The host decides when to move on.
+The host decides when to move on. The only thing that can end by itself is answering, see [Timer](#timer).
 
 ### Timer
-The host can start a timer of 5 seconds while someone is answering after buzzing, or while answering is open for `input` and `estimation`. Everyone sees it as 5 ticks that light up one after another, and the glow of whoever is answering pulsates with it. Both turn red at the end. The host can restart it at any time. For `buzzer`, it can also start by itself with every buzz, see [autoStartTimer](#buzzer). Nothing happens when it runs out. It disappears when the answer is judged, answering is closed, or the round ends.
+A timer takes 5, 10, 15, 20, 30 or 60 seconds. It can run while someone is answering after buzzing, or while answering is open for login types. Everyone sees it as a number that counts down. The last 5 seconds are ticks that light up one after another, and the glow of whoever is answering pulsates with them. Both turn red at the end.
+
+| Setting | Buzzer types | Login types |
+| --- | --- | --- |
+| Start automatically (`start`) | `manual`: never, `buzz`: with every buzz | `manual`: never, `first`: when the first player has logged in, `last`: when only one player is left to log in |
+| Length (`seconds`) | 5 by default | 30 by default |
+| Auto-login (`autoLogin`) | | on by default |
+
+- With **auto-login**, answering is closed as soon as the timer runs out, as if the host had done it. Without it, and for buzzer types, nothing happens at the end.
+- The automatic start of login types happens at most once per round, and never replaces a running timer. Only connected players count, so it can also be caused by someone who disconnects. As soon as all of them have logged in, the timer disappears.
+- The host can start a timer at any time, with any length and with or without auto-login. The settings of the round are preselected. It replaces a running one, and the host can also stop it.
+- It disappears when the answer is judged, answering is closed, or the round ends.
 
 If the browser of the host closes, the interrupted round is played again from the start of step 1.
+
+## Points
+Round points change immediately when an answer after a buzz is judged, and for login types when the round is finished. All amounts are whole numbers from 0 to 100.
+
+| Answer type | Settings |
+| --- | --- |
+| `buzzer`, `multibuzzer` | Points for a correct answer (1), and what happens after a wrong one: nothing (default), the player loses points, or all other players get points |
+| `input`, `yesNo`, `multipleChoice` | Points for a correct answer (1) |
+| `estimation`, `color` | Strategy, points for the closest answer (1), bonus for being exactly right (0) |
+
+- With the strategy `closest`, the closest player gets the points. The host decides if several are equally close or nobody has answered.
+- With `ranked` and X players in the battle, the closest one gets X - 1 points, the second one X - 2, and so on. Equally close players get the points of the better place, and the following places are skipped (3, 3, 1, 0). X includes disconnected players, and whoever has not answered gets nothing. The host does not have to decide anything.
+- The bonus is added for everyone who is exactly right and gets points. For units, this is checked after the conversion.
+
+### Inheritance
+Points and timer of a round are either its own or inherited from its game, independent of each other. The page "Inheritance" of a game has values for each answer type. They are looked up when playing, so changing them affects all rounds that inherit. New rounds inherit both by default.
 
 ## Answer types
 
@@ -63,10 +94,17 @@ If the browser of the host closes, the interrupted round is played again from th
 | `openAgain: true`, `bannedAfterWrong: false` | Buzzers open again right away for everyone. |
 
 - `bannedAfterWrong` has no effect if `openAgain` is false. The Creator hides it in this case.
-- With `autoStartTimer: true`, the [timer](#timer) starts as soon as the host has registered a buzz, also after the buzzers have been opened again. It is off by default.
+- The [timer](#timer) can start as soon as the host has registered a buzz, also after the buzzers have been opened again.
 - A video or audio stopped by a buzz stays stopped until the host starts it again.
 - The host can ban any player from buzzing until the end of the round, or allow it again. Everyone can see who is banned. Whoever is answering at that moment can still finish.
 - If nobody knows the answer or all players are banned, the host ends the round and nobody gets the point.
+
+### Multibuzzer
+For questions with many correct answers. It works like `buzzer`, with these differences:
+- After an answer was judged, the buzzers always open again for everyone, no matter if it was correct. Only the host can ban players, by hand.
+- The round goes on until the host closes it, which has to be confirmed.
+- There can be a list of correct answers instead of a single one. The host sees all of them and can tick them off, players only see those that were ticked off. While someone is answering, ticking one off also judges the answer as correct. At any other time, it does not change any points.
+- Ticking off all of them does not end the round. At the end, everyone sees the whole list.
 
 ### Input
 - Players type an answer (up to 200 characters) and log it in with a button or Enter. A logged in answer cannot be changed.
@@ -77,36 +115,60 @@ If the browser of the host closes, the interrupted round is played again from th
 - **Solution**: the host reveals the solution at any time, which also reveals all remaining answers. The app suggests a point for each answer that is the same as the solution, ignoring upper and lower case as well as surrounding and repeated spaces. The host can change this for every player, also for those without an answer, and then confirms. Players do not see the suggestion.
 
 ### Estimation
-- Players enter a number and, depending on the unit type, choose a unit. Everything else works the same as for `input`. Text that is not a finished number does not count.
-- **Solution**: the closest player gets the point right away, and the round goes to Finished. The host only decides if several players are equally close (all of them are suggested) or if nobody has answered.
-- Together with the solution, everyone sees how far each answer is off, in the unit of the solution. The host sees this from the beginning. Calculated values are rounded to 2 decimal places, or to 2 significant digits if they would otherwise be shown as zero.
+- Players enter a number and, depending on the unit type, choose a unit. For `date`, they choose a complete date instead. Everything else works the same as for `input`. Text that is not a finished number does not count.
+- **Solution**: if it is clear who gets [points](#points), the round goes to Finished right away. The host only decides with the strategy `closest`, if several players are equally close (all of them are suggested) or if nobody has answered.
+- Together with the solution, everyone sees how far each answer is off, in the unit of the solution. The host sees this from the beginning. Calculated values are rounded to 2 decimal places, or to 2 significant digits if they would otherwise be shown as zero. From 10¹⁵ and below 0.000001, they are written with an exponent. Dates are off by a number of days.
 - Every answer is shown as entered by the player. If its unit differs from the unit of the solution, the converted value is shown as well.
 - Distances are compared in the base unit of the unit type (for temperature in Kelvin). Two distances count as equal if they differ by less than a billionth of the larger one, so that rounding errors of the conversion do not decide the round.
 
+### Yes / No
+Players choose one of two buttons and then log it in. The app knows who is right, so revealing the solution finishes the round.
+
+### Multiple choice
+- 2 to 8 texts, which everyone sees during the whole round below the question. They have the order of the Creator, and the letters A to H.
+
+| `pick` | Players choose | They are right if |
+| --- | --- | --- |
+| `one` | exactly 1 | it is correct. There can be several correct answers. |
+| `exactly` | exactly `pickCount` | all of them are correct. There have to be at least as many correct answers. |
+| `any` | 1 or more | they have chosen all correct answers and nothing else |
+
+- An incomplete choice cannot be logged in, and does not count when answering is closed.
+- Revealing the solution finishes the round. The answers of players are shown as letters.
+
+### Color
+- Players choose a color with 6 hex digits, by hue, saturation and brightness, or by typing the code. It starts with a neutral gray, which only counts after something was changed.
+- The distance is the euclidean distance in the RGB color space, with values from 0 to 255. Everything else works like `estimation`.
+
 ## Units
 
-| `unitType` | Units, base unit in bold |
-| --- | --- |
-| `number` | none, just a number |
-| `custom` | one freely chosen label, e.g. "Goals", "Jumps" or "People" |
-| `length` | millimeter, centimeter, **meter**, kilometer, lightyear |
-| `time` | millisecond, **second**, minute, hour, day, week, year |
-| `weight` | milligram, gram, **kilogram**, tonne |
-| `temperature` | celsius, fahrenheit, **kelvin** |
-| `area` | squareCentimeter, **squareMeter**, hectare, squareKilometer |
-| `volume` | milliliter, **liter**, cubicMeter |
-| `speed` | **meterPerSecond**, kilometerPerHour, milePerHour |
+Base units are bold.
+
+| `unitType` | Metric | Imperial | Neither |
+| --- | --- | --- | --- |
+| `length` | picometer, nanometer, millimeter, centimeter, **meter**, kilometer | inch, foot, yard, mile | nauticalMile, astronomicalUnit, lightyear |
+| `time` | | | nanosecond, millisecond, **second**, minute, hour, day, week, year |
+| `weight` | nanogram, microgram, milligram, gram, **kilogram**, tonne | pound | solarMass |
+| `temperature` | celsius, **kelvin** | fahrenheit | |
+| `area` | squareNanometer, squareMillimeter, squareCentimeter, **squareMeter**, hectare, squareKilometer | squareInch, squareFoot, squareYard, squareMile | |
+| `volume` | milliliter, **liter**, cubicMeter | cubicInch, cubicFoot, cubicYard | |
+| `speed` | **meterPerSecond**, kilometerPerHour, kilometerPerSecond | milePerHour | knot, mach |
+| `power` | nanowatt, microwatt, milliwatt, **watt**, kilowatt, megawatt, gigawatt, terawatt, metricHorsepower | mechanicalHorsepower | |
+| `data` | | | bit, **byte**, kilobyte, megabyte, gigabyte, terabyte, petabyte, exabyte |
+
+Without units: `number` is just a number, `custom` has one freely chosen label (e.g. "Goals", "Jumps" or "People"), and `date` is a day from year 1 to 9999 in the Gregorian calendar.
 
 - For `number` and `custom`, there is no dropdown. The custom label is shown behind the input field, and looks like a dropdown without a choice.
-- For all others, players choose from all units of the type in a dropdown. The dropdown shows the short form of the chosen unit, and the full names in its list. The base unit is preselected, for temperature it is celsius. The unit of the solution is not hinted at.
+- For all others, `allowedUnits` decides which units players can choose from: only the unit of the answer (default for new rounds), all metric, all imperial, all units, or a list. A single one is shown as a fixed label, several in a dropdown. The dropdown shows the short form of the chosen unit, and the full names in its list. The base unit is preselected, for temperature it is celsius. If it is not allowed, the first one is. The unit of the solution is only hinted at if it is the only one.
 - The Creator chooses the unit of the solution from the same list.
-- Factors that are not obvious: 1 year = 365.25 days, 1 lightyear = 9 460 730 472 580 800 m, 1 mph = 0.44704 m/s.
+- Factors that are not obvious: 1 year = 365.25 days, 1 lightyear = 9 460 730 472 580 800 m, 1 mph = 0.44704 m/s, 1 astronomical unit = 149 597 870 700 m, 1 solar mass = 1.98841 × 10³⁰ kg, Mach 1 = 343 m/s, 1 PS = 735.49875 W, 1 hp = 745.69987158227 W, 1 kilobyte = 1000 bytes.
 
 ### Number fields
 This applies to players and to the Creator.
 - Thousands are separated by spaces automatically while typing: `1 234 567.89`. The cursor stays in the right place.
 - The decimal separator is a dot. A typed comma is not accepted, and a short hint points to the dot.
 - Negative numbers are allowed.
+- For players, the number of decimals can be limited with `maxDecimals`. More are not accepted, and a short hint explains why.
 - Pasted text is accepted if it is a valid number after removing spaces, otherwise it is ignored.
 - Numbers are displayed the same way everywhere in the app.
 
@@ -129,6 +191,7 @@ The question is at the top. Host and players are arranged as described in [SPEC.
 - between the players the buzzer, or the answer field with the button for logging in the answer,
 - who has buzzed or logged in an answer,
 - a glow at the borders of the screen if it is their turn to answer,
+- the options of a multiple choice question, or the answers of a multibuzzer that were found,
 - the answers and the solution as soon as they are revealed.
 
 The `answerHint` is never shown to players.
@@ -144,18 +207,18 @@ The `answerHint` is never shown to players.
 The Creator shows these fields for a round, in this order:
 - **Short name** (optional): next to the number of the round in the title. Only used in the list of rounds in the Creator.
 - **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Their type is recognized by the file ending.
-- **Answer**: a text, or a number for `estimation`. When switching the answer type, the answer is kept if it is valid for the new type.
-- **Answer type**: `buzzer`, `input` or `estimation`, with the options of that type.
+- **Answer**: a text, or whatever fits to the answer type. When switching the answer type, the answer is kept if it is valid for the new type.
+- **Answer type**, with the options of that type, its points and its timer.
 - **Answer hint** (optional): only shown to the host.
 
 Having only one text is a limitation of the Creator, not of the file format. Files that contain a question with several texts can be played, but the Creator refuses to open them.
 
-The **defaults** of the game contain a text for the question, the answer, the answer hint, and the answer type including its options (`openAgain`, `bannedAfterWrong`, `autoStartTimer`, `unitType`, `unit`). In a new game, the default is `buzzer` with `openAgain` and `bannedAfterWrong` switched on and `autoStartTimer` switched off, and the rest is empty.
+The **defaults** of the game contain a text for the question, the answer, the answer hint, and the answer type including its options. In a new game, the default is `buzzer` with `openAgain` and `bannedAfterWrong` switched on, points and timer are inherited, and the rest is empty.
 
 ### Rounds from media
 The defaults have a button for creating one round for each of the chosen media files. A popup shows the short name and all defaults, which can be changed for these rounds.
 - `%title%` is replaced with the name of the file without its ending, in all text fields. The short name is prefilled with it.
-- For `estimation`, the answer is converted to a number. If this is not possible, the round is created without an answer.
+- The answer is converted to what the answer type needs, e.g. a number or a date (`2026-12-24`). If this is not possible, the round is created without an answer.
 - The rounds are sorted by file name and added behind the regular rounds. Files that cannot be used are skipped and listed afterwards.
 
 ### Editing several rounds
