@@ -5,6 +5,7 @@ import { beforeEach, expect, it } from 'vitest';
 import type { ImportOutcome } from '@/application/editing/BattleEditor.ts';
 import type { MediaImporter } from '@/presentation/gameModules/gameUi.ts';
 import { render } from '@/testing/render.tsx';
+import { createGame } from '../logic/editing.ts';
 import type { Round } from '../logic/schema.ts';
 import { RoundEditor } from './Editors.tsx';
 
@@ -33,7 +34,7 @@ function Editor() {
             round = changeRound(latest);
             return round;
         });
-    return <RoundEditor rounds={[current]} onChange={change} media={media} />;
+    return <RoundEditor game={createGame('Game')} rounds={[current]} onChange={change} media={media} />;
 }
 
 beforeEach(() => {

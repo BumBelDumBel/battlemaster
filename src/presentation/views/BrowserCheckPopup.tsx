@@ -61,6 +61,7 @@ export function BrowserCheckPopup({ onClose }: { onClose(): void }) {
 
     return (
         <Popup
+            icon="settings"
             title={t('check.title')}
             onCancel={onClose}
             actions={

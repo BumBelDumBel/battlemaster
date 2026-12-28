@@ -4,8 +4,8 @@ import type { BattleJson } from '@/domain/files/battleFile.ts';
 import { listSkinAssets } from '@/domain/files/skin.ts';
 import {
     gameAssetsOf,
-    maxRoundPointsOf,
     regularRoundCount,
+    roundLimitsOf,
     type AssetScope,
     type LoadedGame,
 } from './loadBattle.ts';
@@ -152,7 +152,10 @@ function findProblemsOfGame(checked: CheckableBattle, entry: LoadedGame, index: 
     if (regularRoundCount(entry) === 0) {
         problems.push(battleProblem('noRounds', index));
     } else {
-        problems.push(...winConditionProblem(game.winCondition, maxRoundPointsOf(entry), index));
+        const available = roundLimitsOf(entry, checked.battle.playersMax)
+            .slice(0, regularRoundCount(entry))
+            .map(({ maxGain }) => maxGain);
+        problems.push(...winConditionProblem(game.winCondition, available, index));
     }
     if (logic.playersMin !== undefined && checked.battle.playersMin < logic.playersMin) {
         problems.push(battleProblem('tooFewPlayers', index, { detail: String(logic.playersMin) }));

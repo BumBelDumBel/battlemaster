@@ -23,9 +23,9 @@
     flex-direction: column;
     min-height: 2.6rem;
     padding: var(--bm-space-xs) var(--bm-space-s);
-    border: var(--bm-border-width) solid var(--bm-color-border);
+    border: var(--bm-border-width) solid rgb(from var(--bm-color-text) r g b / 45%);
     border-radius: var(--bm-radius-m);
-    background: var(--bm-color-surface-raised);
+    background: var(--bm-color-surface);
     line-height: 1.2;
     text-align: center;
     overflow: auto;
@@ -78,6 +78,16 @@
 .bubble[data-correct] {
     border-color: var(--bm-color-correct);
     color: var(--bm-color-correct);
+}
+
+/* The answer is a color. The border still shows the state. */
+.bubble[data-color][data-state] {
+    background: var(--answer-color);
+    color: var(--answer-text);
+}
+
+.bubble[data-color] .details {
+    color: inherit;
 }
 
 @keyframes pop {

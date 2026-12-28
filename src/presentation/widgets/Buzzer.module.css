@@ -8,7 +8,7 @@
     margin: 0 auto var(--depth);
     padding: 0;
     border: var(--bm-border-width) solid var(--bm-color-buzzer-edge);
-    border-radius: var(--bm-radius-l);
+    border-radius: calc(2 * var(--bm-radius-l));
     background: radial-gradient(ellipse at 50% 0%, var(--bm-color-buzzer-light), var(--bm-color-buzzer) 65%);
     box-shadow:
         0 var(--depth) 0 var(--bm-color-buzzer-edge),

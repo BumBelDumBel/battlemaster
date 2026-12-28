@@ -10,7 +10,7 @@ import {
     type BattleJson,
 } from '@/domain/files/battleFile.ts';
 import { FileFormatError } from '@/domain/files/fileFormat.ts';
-import type { BattleRules } from '@/domain/battle/battle.ts';
+import type { BattleRules, RoundLimits } from '@/domain/battle/battle.ts';
 import { mimeTypeOf } from '@/domain/media/mediaFormats.ts';
 import type { AnyGameLogic, GameCatalog } from '../gameModules/gameLogic.ts';
 import type { Archive, ArchiveFormat } from '../ports/archive.ts';
@@ -92,21 +92,28 @@ export function regularRoundCount({ logic, game }: Pick<LoadedGame, 'logic' | 'g
     return logic.getRounds(game).length - game.tiebreakerCount;
 }
 
-/** Only for the regular rounds. */
-export function maxRoundPointsOf(entry: LoadedGame): number[] {
-    const { logic, game } = entry;
-    return Array.from({ length: regularRoundCount(entry) }, (_, index) => logic.maxRoundPoints(game, index));
+/** Regular rounds first, then the tiebreaker rounds. */
+export function roundLimitsOf({ logic, game }: LoadedGame, playerCount: number): RoundLimits[] {
+    return logic.getRounds(game).map((_, index) => logic.roundLimits(game, index, playerCount));
 }
 
-export function rulesOf({ battle, games }: Pick<LoadedBattle, 'battle' | 'games'>): BattleRules {
+export function rulesOf(
+    { battle, games }: Pick<LoadedBattle, 'battle' | 'games'>,
+    playerCount: number,
+): BattleRules {
     return {
         winCondition: battle.winCondition,
         pointAllocation: battle.pointAllocation,
         tiebreakerCount: battle.tiebreakerCount,
-        games: games.map((entry) => ({
-            winCondition: entry.game.winCondition,
-            maxRoundPoints: maxRoundPointsOf(entry),
-            tiebreakerCount: entry.game.tiebreakerCount,
-        })),
+        games: games.map((entry) => {
+            const limits = roundLimitsOf(entry, playerCount);
+            const regularCount = regularRoundCount(entry);
+            return {
+                winCondition: entry.game.winCondition,
+                rounds: limits.slice(0, regularCount),
+                tiebreakers: limits.slice(regularCount),
+                negativePoints: entry.game.negativePoints ?? false,
+            };
+        }),
     };
 }

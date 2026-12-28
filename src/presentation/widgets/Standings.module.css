@@ -16,11 +16,17 @@
 }
 
 .row[data-own] {
-    border-color: var(--bm-color-own);
+    border-color: rgb(from var(--bm-color-own) r g b / 60%);
+    background: linear-gradient(rgb(from var(--bm-color-own) r g b / 10%) 0 0), var(--bm-color-surface);
 }
 
 .row[data-winner] {
     border-color: var(--bm-color-accent);
+    background: linear-gradient(rgb(from var(--bm-color-accent) r g b / 12%) 0 0), var(--bm-color-surface);
+}
+
+.row[data-winner] .place {
+    color: var(--bm-color-accent);
 }
 
 .place,

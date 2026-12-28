@@ -1,8 +1,8 @@
 import type { WinCondition, WinConditionType } from '@/domain/battle/winCondition.ts';
 import { useTexts } from '../../i18n/texts.ts';
-import { Dropdown } from '../../widgets/Fields.tsx';
+import { FieldRow } from '../../widgets/Card.tsx';
+import { ChoiceField } from '../../widgets/Choices.tsx';
 import { IntegerField } from '../../widgets/NumberField.tsx';
-import styles from './Creator.module.css';
 
 const TYPES: readonly WinConditionType[] = ['firstToReach', 'bestOf', 'playAll'];
 const DEFAULT_VALUE = 3;
@@ -29,12 +29,15 @@ export function WinConditionEditor({ of, value, onChange }: WinConditionEditorPr
     };
 
     return (
-        <div className={styles.pair}>
-            <Dropdown
+        <FieldRow>
+            <ChoiceField
                 label={t('creator.winCondition')}
-                hint={t(`creator.winConditionHints.${value.type}`)}
                 value={value.type}
-                options={TYPES.map((type) => ({ value: type, label: t(`creator.winConditions.${type}`) }))}
+                options={TYPES.map((type) => ({
+                    value: type,
+                    label: t(`creator.winConditions.${type}`),
+                    hint: t(`creator.winConditionHints.${type}`),
+                }))}
                 onChange={changeType}
             />
             {value.type !== 'playAll' && (
@@ -46,6 +49,6 @@ export function WinConditionEditor({ of, value, onChange }: WinConditionEditorPr
                     onChange={(changed) => onChange({ ...value, value: changed })}
                 />
             )}
-        </div>
+        </FieldRow>
     );
 }

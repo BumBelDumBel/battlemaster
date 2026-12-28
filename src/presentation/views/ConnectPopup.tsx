@@ -7,6 +7,7 @@ import { Button } from '../widgets/Button.tsx';
 import { TextField } from '../widgets/Fields.tsx';
 import { Notice } from '../widgets/Notice.tsx';
 import { Popup } from '../widgets/Popup.tsx';
+import styles from './ConnectPopup.module.css';
 import { ConnectionWarning } from './ConnectionWarning.tsx';
 
 interface ConnectPopupProps {
@@ -54,6 +55,7 @@ export function ConnectPopup({ username, onJoined, onCancel }: ConnectPopupProps
 
     return (
         <Popup
+            icon="players"
             title={t('join.title')}
             onCancel={cancel}
             onSubmit={connect}
@@ -70,6 +72,7 @@ export function ConnectPopup({ username, onJoined, onCancel }: ConnectPopupProps
             <TextField
                 label={t('join.code')}
                 hint={t('join.hint')}
+                className={styles.code}
                 value={code}
                 onChange={(value) => setCode(value.toUpperCase())}
                 disabled={session !== null}

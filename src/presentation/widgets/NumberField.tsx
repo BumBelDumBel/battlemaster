@@ -6,11 +6,14 @@ import {
     type ClipboardEvent,
     type KeyboardEvent,
 } from 'react';
-import { editNumber, formatNumber, parseNumber } from '@/domain/numbers/numberFormat.ts';
+import { editNumber, formatNumber, parseNumber, type NumberEdit } from '@/domain/numbers/numberFormat.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { classNames } from './classNames.ts';
 import { Field } from './Fields.tsx';
+import { Icon } from './Icon.tsx';
 import styles from './Fields.module.css';
+
+type RefusedEdit = Extract<NumberEdit, { accepted: false }>['reason'];
 
 interface NumberFieldProps {
     label: string;
@@ -24,11 +27,19 @@ interface NumberFieldProps {
     onChange(value: number | null): void;
     /** Numbers that are refused are not passed on, and are replaced when leaving the field. */
     accepts?(value: number | null): boolean;
+    /** More cannot be typed. 0 for whole numbers. */
+    maxDecimals?: number | undefined;
     /** Shown while a refused number is in the field. */
     refusedText?: string;
     disabled?: boolean;
     placeholder?: string;
+    /** Adds buttons, and lets the arrow keys change the number. */
+    steps?: { min: number; max: number; hasInfinity?: boolean };
 }
+
+const INFINITY = '∞';
+const show = (value: number) => (value === Infinity ? INFINITY : formatNumber(value));
+const read = (text: string) => (text === INFINITY ? Infinity : parseNumber(text));
 
 /** A field for numbers that groups thousands automatically while typing, e.g. `1 234 567.89`. */
 export function NumberField({
@@ -40,21 +51,23 @@ export function NumberField({
     onChange,
     accepts = () => true,
     refusedText,
+    maxDecimals,
     disabled,
     placeholder,
+    steps,
 }: NumberFieldProps) {
     const t = useTexts();
     const value = isMixed ? null : commonValue;
     const input = useRef<HTMLInputElement>(null);
-    const [text, setText] = useState(() => (value === null ? '' : formatNumber(value)));
+    const [text, setText] = useState(() => (value === null ? '' : show(value)));
     const [knownValue, setKnownValue] = useState(value);
-    const [showCommaHint, setShowCommaHint] = useState(false);
+    const [refused, setRefused] = useState<RefusedEdit | null>(null);
     const cursor = useRef<number | null>(null);
 
     // The value was changed from outside, e.g. because another round is shown.
     if (value !== knownValue) {
         setKnownValue(value);
-        if (parseNumber(text) !== value) setText(value === null ? '' : formatNumber(value));
+        if (read(text) !== value) setText(value === null ? '' : show(value));
     }
 
     // React puts the cursor to the end when the text is different from what was typed.
@@ -64,9 +77,12 @@ export function NumberField({
     });
 
     const edit = (newText: string, newCursor: number) => {
-        const result = editNumber(newText, newCursor);
+        // A value from before the limit can have more. It has to be possible to shorten it step by step.
+        const existing = text.split('.')[1]?.length ?? 0;
+        const limit = maxDecimals === undefined ? undefined : Math.max(maxDecimals, existing);
+        const result = editNumber(newText, newCursor, limit);
         if (!result.accepted) {
-            setShowCommaHint(result.reason === 'comma');
+            setRefused(result.reason);
             // The refused character was typed in front of the cursor. As the text of the component did not
             // change, React does not touch the field, so it is reset by hand.
             const oldCursor = Math.max(0, newCursor - (newText.length - text.length));
@@ -76,7 +92,7 @@ export function NumberField({
             }
             return;
         }
-        setShowCommaHint(false);
+        setRefused(null);
         cursor.current = result.cursor;
         setText(result.text);
         const newValue = parseNumber(result.text);
@@ -87,7 +103,12 @@ export function NumberField({
     };
 
     const change = ({ target }: ChangeEvent<HTMLInputElement>) => {
-        edit(target.value, target.selectionStart ?? target.value.length);
+        const { value: typed, selectionStart } = target;
+        const cursorNow = selectionStart ?? typed.length;
+        // Typing a digit next to the sign replaces it.
+        const position = typed.indexOf(INFINITY);
+        const isBefore = position >= 0 && position < cursorNow;
+        edit(typed.replace(INFINITY, ''), isBefore ? cursorNow - 1 : cursorNow);
     };
 
     const paste = (event: ClipboardEvent<HTMLInputElement>) => {
@@ -110,36 +131,81 @@ export function NumberField({
     };
 
     const leave = () => {
-        setShowCommaHint(false);
-        setText(value === null ? '' : formatNumber(value));
+        setRefused(null);
+        setText(value === null ? '' : show(value));
     };
 
-    return (
-        <Field
-            label={label}
-            hint={hint}
-            error={showCommaHint ? t('numberField.useDot') : accepts(parseNumber(text)) ? null : refusedText}
-            name={name}
+    const error = () => {
+        if (refused === 'comma') return t('numberField.useDot');
+        if (refused === 'decimals') return t('numberField.decimals', { count: maxDecimals ?? 0 });
+        const isUntouched = isMixed && text === '';
+        return isUntouched || accepts(read(text)) ? null : refusedText;
+    };
+
+    const step = (by: number) => {
+        if (!steps || value === null || disabled) return;
+        const { min, max, hasInfinity } = steps;
+        const isBeyond = hasInfinity === true && by > 0 && value >= max;
+        const next = isBeyond ? Infinity : Math.min(max, Math.max(min, value + by));
+        if (next === value) return;
+        setRefused(null);
+        setKnownValue(next);
+        setText(show(next));
+        onChange(next);
+    };
+    // Screen readers can use the arrow keys instead, so the field stays a single element for them.
+    const stepButton = (icon: 'minus' | 'plus', by: number, limit: number) => (
+        <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            disabled={disabled === true || value === null || value === limit}
+            onClick={() => step(by)}
         >
-            {({ id, describedBy, invalid }) => (
-                <input
-                    ref={input}
-                    id={id}
-                    className={classNames(styles.input, styles.number, 'bm-input', 'bm-number-field')}
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={text}
-                    disabled={disabled}
-                    placeholder={isMixed ? t('common.multiple') : placeholder}
-                    aria-describedby={describedBy}
-                    aria-invalid={invalid}
-                    onChange={change}
-                    onPaste={paste}
-                    onKeyDown={skipSpaces}
-                    onBlur={leave}
-                />
-            )}
+            <Icon name={icon} />
+        </button>
+    );
+
+    return (
+        <Field label={label} hint={hint} error={error()} name={name} isCompact={steps !== undefined}>
+            {({ id, describedBy, invalid }) => {
+                const field = (
+                    <input
+                        ref={input}
+                        id={id}
+                        className={classNames(styles.input, styles.number, 'bm-input', 'bm-number-field')}
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        value={text}
+                        disabled={disabled}
+                        placeholder={isMixed ? t('common.multiple') : placeholder}
+                        aria-describedby={describedBy}
+                        aria-invalid={invalid}
+                        onChange={change}
+                        onPaste={paste}
+                        onKeyDown={(event) => {
+                            const by = { ArrowUp: 1, ArrowDown: -1 }[event.key];
+                            if (!steps || by === undefined) {
+                                skipSpaces(event);
+                                return;
+                            }
+                            event.preventDefault();
+                            step(by);
+                        }}
+                        onBlur={leave}
+                    />
+                );
+                return steps ? (
+                    <div className={styles.stepper}>
+                        {field}
+                        {stepButton('minus', -1, steps.min)}
+                        {stepButton('plus', 1, steps.hasInfinity ? Infinity : steps.max)}
+                    </div>
+                ) : (
+                    field
+                );
+            }}
         </Field>
     );
 }
@@ -148,20 +214,46 @@ interface IntegerFieldProps {
     label: string;
     name?: string;
     value: number;
+    /** Shows that there are multiple values, instead of `value`. */
+    isMixed?: boolean;
     min: number;
+    max?: number;
+    /** One more than the maximum is `Infinity`. */
+    hasInfinity?: boolean;
+    disabled?: boolean;
     onChange(value: number): void;
 }
 
 /** For whole numbers that must always have a value. */
-export function IntegerField({ label, name, value, min, onChange }: IntegerFieldProps) {
+export function IntegerField({
+    label,
+    name,
+    value,
+    isMixed,
+    min,
+    max,
+    hasInfinity = false,
+    disabled,
+    onChange,
+}: IntegerFieldProps) {
     const t = useTexts();
     return (
         <NumberField
             label={label}
             name={name}
-            refusedText={t('numberField.wholeNumber', { min: formatNumber(min) })}
+            refusedText={
+                max === undefined
+                    ? t('numberField.wholeNumber', { min: formatNumber(min) })
+                    : t('numberField.wholeNumberUpTo', { min: formatNumber(min), max: formatNumber(max) })
+            }
             value={value}
-            accepts={(number) => number !== null && Number.isInteger(number) && number >= min}
+            isMixed={isMixed ?? false}
+            {...(disabled !== undefined && { disabled })}
+            steps={{ min, max: max ?? Infinity, hasInfinity }}
+            accepts={(number) =>
+                (hasInfinity && number === Infinity) ||
+                (number !== null && Number.isInteger(number) && number >= min && number <= (max ?? Infinity))
+            }
             onChange={(number) => {
                 if (number !== null) onChange(number);
             }}

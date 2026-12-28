@@ -31,6 +31,7 @@
     width: min(85%, 60rem);
     height: 0.35rem;
     margin: var(--bm-space-l) 0;
+    border-radius: 1rem;
     background: var(--bm-color-accent);
     animation: widen 600ms 500ms ease-out both;
 }
@@ -40,6 +41,22 @@
     font-size: clamp(2.5rem, 9.5vw, 10rem);
     overflow-wrap: anywhere;
     animation: rise 600ms 900ms ease-out both;
+}
+
+.matchPoint {
+    margin-top: var(--bm-space-l);
+    color: var(--bm-color-match-point);
+    font-size: clamp(1.4rem, 3vw, 3rem);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    animation: rise 600ms 1300ms ease-out both;
+}
+
+.matchPoint strong {
+    margin-right: var(--bm-space-s);
+    font-family: var(--bm-font-display);
+    font-weight: 900;
+    text-transform: var(--bm-text-transform-display);
 }
 
 @keyframes darken {
@@ -71,7 +88,8 @@
 @media (prefers-reduced-motion: reduce) {
     .number,
     .line,
-    .name {
+    .name,
+    .matchPoint {
         animation-name: none;
     }
 }

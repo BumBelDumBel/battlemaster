@@ -1,25 +1,49 @@
 .step {
     display: grid;
-    gap: var(--bm-space-s);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--bm-space-m);
+    padding: var(--bm-space-m);
+    border-radius: var(--bm-radius-m);
+    background: rgb(from var(--bm-color-surface-sunken) r g b / 60%);
+}
+
+/* The step before has to be done first. */
+.step[data-disabled] :is(.number, .about) {
+    opacity: 0.5;
+}
+
+.number {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--bm-color-surface-raised);
+    color: var(--bm-color-text-muted);
+    font-weight: 700;
+}
+
+.number[data-done] {
+    background: var(--bm-color-correct);
+    color: var(--bm-color-correct-text);
+}
+
+.about {
+    display: grid;
 }
 
 .label {
     color: var(--bm-color-text-muted);
-    font-size: 0.9rem;
+    font-family: var(--bm-font-body);
+    font-size: 0.88rem;
     font-weight: 600;
-}
-
-.file {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--bm-space-m);
-    padding-bottom: var(--bm-edge-depth);
+    letter-spacing: normal;
+    line-height: 1.4;
+    text-transform: none;
 }
 
 .fileName {
-    flex: 1;
-    min-width: 10rem;
     font-weight: 600;
     overflow-wrap: anywhere;
 }
@@ -29,7 +53,17 @@
     font-weight: 500;
 }
 
+.details {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: var(--bm-space-s);
+}
+
+.details:empty {
+    display: none;
+}
+
 .hint {
     color: var(--bm-color-text-muted);
-    font-size: 0.9rem;
+    font-size: 0.88rem;
 }

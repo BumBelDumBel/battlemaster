@@ -16,12 +16,22 @@ export interface BattleRules {
     tiebreakerCount: number;
 }
 
+/** What can happen to the points of a single player in a round. Infinity if there is no limit. */
+export interface RoundLimits {
+    maxGain: number;
+    maxLoss: number;
+    /** The most points for a single right answer. */
+    rightAnswer: number;
+}
+
 export interface GameRules {
     winCondition: WinCondition;
-    /** For every regular round, how many points a single player can get at most. */
-    maxRoundPoints: readonly number[];
+    /** The regular rounds. */
+    rounds: readonly RoundLimits[];
     /** Additional rounds that are only played if there is a tie. Their index continues after the regular ones. */
-    tiebreakerCount: number;
+    tiebreakers: readonly RoundLimits[];
+    /** Whether round points can fall below 0. */
+    negativePoints: boolean;
 }
 
 export interface FinishedGame {
@@ -48,6 +58,8 @@ export interface Battle {
     roundFinished: boolean;
     battlePoints: Points;
     roundPoints: Points;
+    /** What the current round has started with, including corrections. It starts again from here if it is interrupted. */
+    pointsBeforeRound: Points;
     finishedGames: readonly FinishedGame[];
     tie: Tie | null;
     /** Only filled at the end of the battle. */
@@ -67,8 +79,15 @@ function zeroPoints(playerIds: readonly string[]): Points {
     return Object.fromEntries(playerIds.map((id) => [id, 0]));
 }
 
-function addPoints(points: Points, added: Points): Points {
-    return Object.fromEntries(Object.entries(points).map(([id, value]) => [id, value + (added[id] ?? 0)]));
+/** Losing points stops at the minimum. */
+function addPoints(points: Points, added: Points, minimum = 0): Points {
+    return Object.fromEntries(
+        Object.entries(points).map(([id, value]) => [id, Math.max(minimum, value + (added[id] ?? 0))]),
+    );
+}
+
+function minimumOf(negativePoints: boolean): number {
+    return negativePoints ? -Infinity : 0;
 }
 
 function rulesOfGame(battle: Battle, rules: BattleRules): GameRules {
@@ -85,6 +104,7 @@ export function startBattle(playerIds: readonly string[]): Battle {
         roundFinished: false,
         battlePoints: zeroPoints(playerIds),
         roundPoints: zeroPoints(playerIds),
+        pointsBeforeRound: zeroPoints(playerIds),
         finishedGames: [],
         tie: null,
         winners: [],
@@ -96,24 +116,30 @@ export function finishAnnouncement(battle: Battle): Battle {
     return battle.phase === 'announcement' ? { ...battle, phase: 'intro' } : battle;
 }
 
-/** Gives the points of the current round. Does nothing if this has already happened. */
-export function finishRound(battle: Battle, points: Points): Battle {
+/** Changes the points while a round is going on. */
+export function givePoints(battle: Battle, points: Points, negativePoints = false): Battle {
     if (battle.phase !== 'round' || battle.roundFinished) return battle;
-    return { ...battle, roundFinished: true, roundPoints: addPoints(battle.roundPoints, points) };
+    return { ...battle, roundPoints: addPoints(battle.roundPoints, points, minimumOf(negativePoints)) };
+}
+
+/** Ends the current round and gives the last points. Does nothing if this has already happened. */
+export function finishRound(battle: Battle, points: Points = {}, negativePoints = false): Battle {
+    if (battle.phase !== 'round' || battle.roundFinished) return battle;
+    return { ...givePoints(battle, points, negativePoints), roundFinished: true };
 }
 
 /** The position among the tiebreaker rounds, or null in a regular round. */
 export function tiebreakerIndex(battle: Battle, rules: BattleRules): number | null {
-    const index = battle.roundIndex - rulesOfGame(battle, rules).maxRoundPoints.length;
+    const index = battle.roundIndex - rulesOfGame(battle, rules).rounds.length;
     return index >= 0 ? index : null;
 }
 
 /** Null if there is no tie, or no tiebreaker round left. */
 function nextTiebreaker(battle: Battle, rules: BattleRules): number | null {
-    const { maxRoundPoints, tiebreakerCount } = rulesOfGame(battle, rules);
-    const next = Math.max(battle.roundIndex + 1, maxRoundPoints.length);
+    const { rounds, tiebreakers } = rulesOfGame(battle, rules);
+    const next = Math.max(battle.roundIndex + 1, rounds.length);
     const isTied = findLeaders(battle.roundPoints).length > 1;
-    return isTied && next < maxRoundPoints.length + tiebreakerCount ? next : null;
+    return isTied && next < rounds.length + tiebreakers.length ? next : null;
 }
 
 function regularGameCount({ games, tiebreakerCount }: BattleRules): number {
@@ -131,25 +157,37 @@ function nextTiebreakerGame(battle: Battle, rules: BattleRules): number | null {
     return isTied && next < rules.games.length ? next : null;
 }
 
-function isGameDecided(battle: Battle, rules: BattleRules): boolean {
-    const { winCondition, maxRoundPoints } = rulesOfGame(battle, rules);
-    return isDecided(winCondition, battle.roundPoints, maxRoundPoints, battle.roundIndex + 1);
+/** Whether the game is over after the current round, if the points are like this. */
+function isGameDecided(battle: Battle, rules: BattleRules, points = battle.roundPoints): boolean {
+    if (tiebreakerIndex(battle, rules) !== null) return true;
+    const { winCondition, rounds } = rulesOfGame(battle, rules);
+    return isDecided(
+        winCondition,
+        points,
+        rounds.map(({ maxGain }) => maxGain),
+        battle.roundIndex + 1,
+        rounds.map(({ maxLoss }) => maxLoss),
+    );
 }
 
-function isBattleDecided(battle: Battle, rules: BattleRules): boolean {
+function isBattleDecided(
+    battle: Battle,
+    rules: BattleRules,
+    points = battle.battlePoints,
+    played = battle.finishedGames.length,
+): boolean {
     if (isTiebreakerGame(battle, rules)) return true;
     const available = Array.from({ length: regularGameCount(rules) }, (_, index) =>
         battlePointsFor(rules.pointAllocation, index),
     );
-    return isDecided(rules.winCondition, battle.battlePoints, available, battle.finishedGames.length);
+    return isDecided(rules.winCondition, points, available, played);
 }
 
 /** What happens when the host moves on, or null if the host cannot move on right now. */
 export function nextStep(battle: Battle, rules: BattleRules): NextStep | null {
     if (battle.phase === 'intro') return 'startRound';
     if (battle.phase === 'round' && battle.roundFinished) {
-        const isOver = tiebreakerIndex(battle, rules) !== null || isGameDecided(battle, rules);
-        if (!isOver) return 'nextRound';
+        if (!isGameDecided(battle, rules)) return 'nextRound';
         return nextTiebreaker(battle, rules) === null ? 'finishGame' : 'startTiebreaker';
     }
     if (battle.phase === 'gameResults') {
@@ -163,15 +201,11 @@ export function nextStep(battle: Battle, rules: BattleRules): NextStep | null {
 export function moveOn(battle: Battle, rules: BattleRules): Battle {
     switch (nextStep(battle, rules)) {
         case 'startRound':
-            return { ...battle, phase: 'round' };
+            return { ...battle, phase: 'round', pointsBeforeRound: battle.roundPoints };
         case 'nextRound':
-            return { ...battle, roundIndex: battle.roundIndex + 1, roundFinished: false };
+            return startNextRound(battle, battle.roundIndex + 1);
         case 'startTiebreaker':
-            return {
-                ...battle,
-                roundIndex: nextTiebreaker(battle, rules) ?? battle.roundIndex,
-                roundFinished: false,
-            };
+            return startNextRound(battle, nextTiebreaker(battle, rules) ?? battle.roundIndex);
         case 'finishGame': {
             const leaders = findLeaders(battle.roundPoints);
             return leaders.length === 1
@@ -189,14 +223,20 @@ export function moveOn(battle: Battle, rules: BattleRules): Battle {
     }
 }
 
+function startNextRound(battle: Battle, roundIndex: number): Battle {
+    return { ...battle, roundIndex, roundFinished: false, pointsBeforeRound: battle.roundPoints };
+}
+
 function startGame(battle: Battle, gameIndex: number): Battle {
+    const roundPoints = zeroPoints(Object.keys(battle.roundPoints));
     return {
         ...battle,
         phase: 'announcement',
         gameIndex,
         roundIndex: 0,
         roundFinished: false,
-        roundPoints: zeroPoints(Object.keys(battle.roundPoints)),
+        roundPoints,
+        pointsBeforeRound: roundPoints,
     };
 }
 
@@ -255,12 +295,64 @@ export function cancelTie(battle: Battle): Battle {
 
 export type PointKind = 'roundPoints' | 'battlePoints';
 
-/** Points can be corrected at any time during the battle, but never fall below 0. */
-export function correctPoints(battle: Battle, kind: PointKind, playerId: string, change: number): Battle {
+/** Points can be corrected at any time during the battle. Only round points can fall below 0, if allowed. */
+export function correctPoints(
+    battle: Battle,
+    kind: PointKind,
+    playerId: string,
+    change: number,
+    negativePoints = false,
+): Battle {
     const current = battle[kind][playerId];
     if (current === undefined || battle.phase === 'battleResults' || battle.tie) return battle;
-    const corrected = Math.max(0, current + change);
-    return corrected === current ? battle : { ...battle, [kind]: { ...battle[kind], [playerId]: corrected } };
+    const minimum = minimumOf(negativePoints && kind === 'roundPoints');
+    const corrected = addPoints(battle[kind], { [playerId]: change }, minimum);
+    if (corrected[playerId] === current) return battle;
+    return kind === 'battlePoints'
+        ? { ...battle, battlePoints: corrected }
+        : {
+              ...battle,
+              roundPoints: corrected,
+              pointsBeforeRound: addPoints(battle.pointsBeforeRound, { [playerId]: change }, minimum),
+          };
+}
+
+/**
+ * Everyone who could win with a right answer in the current round, or by winning the game that is about to
+ * start, if nobody else gets anything. Winning means that it is over, and nobody else has as many points.
+ */
+export function matchPoints(battle: Battle, rules: BattleRules): string[] {
+    if (battle.phase === 'announcement' || battle.phase === 'intro') {
+        const worth = battlePointsFor(rules.pointAllocation, battle.finishedGames.length);
+        return whoCouldWin(battle.battlePoints, worth, rules.winCondition, (points) =>
+            isBattleDecided(battle, rules, points, battle.finishedGames.length + 1),
+        );
+    }
+    if (battle.phase !== 'round' || battle.roundFinished) return [];
+    const { winCondition, rounds, tiebreakers } = rulesOfGame(battle, rules);
+    const { rightAnswer } = [...rounds, ...tiebreakers][battle.roundIndex] ?? { rightAnswer: 0 };
+    return whoCouldWin(battle.roundPoints, rightAnswer, winCondition, (points) =>
+        isGameDecided(battle, rules, points),
+    );
+}
+
+function whoCouldWin(
+    points: Points,
+    gain: number,
+    condition: WinCondition,
+    isOver: (points: Points) => boolean,
+): string[] {
+    const ids = Object.keys(points);
+    return ids.filter((id) => {
+        const own = (points[id] ?? 0) + gain;
+        const next = { ...points, [id]: own };
+        // Someone playing alone always wins in the end, so only reaching a target is worth mentioning.
+        if (ids.length === 1 && !(condition.type === 'firstToReach' && own >= condition.value)) {
+            return false;
+        }
+        const leaders = findLeaders(next);
+        return leaders.length === 1 && leaders[0] === id && isOver(next);
+    });
 }
 
 /** Without the tiebreaker game. */
@@ -272,6 +364,6 @@ export function gamesLeft(battle: Battle, rules: BattleRules): number {
 
 /** Without the tiebreaker rounds. */
 export function roundCount(battle: Battle, rules: BattleRules): number {
-    const { winCondition, maxRoundPoints } = rulesOfGame(battle, rules);
-    return maxPlayable(winCondition, maxRoundPoints.length);
+    const { winCondition, rounds } = rulesOfGame(battle, rules);
+    return maxPlayable(winCondition, rounds.length);
 }

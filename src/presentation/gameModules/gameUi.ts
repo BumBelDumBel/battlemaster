@@ -6,6 +6,7 @@ import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { BaseGame } from '@/domain/files/battleFile.ts';
 import type { AcceptedMedia } from '@/domain/media/mediaFormats.ts';
 import type { Language, TextTree } from '../i18n/texts.ts';
+import type { IconName } from '../widgets/Icon.tsx';
 
 /** Loads the files that belong to a game or battle. */
 export interface AssetSource {
@@ -59,7 +60,8 @@ export interface GameEditorProps<Game> {
     onChange(game: Game): void;
 }
 
-export interface RoundEditorProps<Round> {
+export interface RoundEditorProps<Game, Round> {
+    game: Game;
     /** More than one if several rounds are edited together. */
     rounds: readonly Round[];
     /** The change applies to every round. */
@@ -71,6 +73,13 @@ export interface RoundsFromMediaProps<Game, Round> {
     game: Game;
     media: MediaImporter;
     onCreate(rounds: Round[]): void;
+}
+
+/** Lets the creator of a battle recognize different kinds of rounds. */
+export interface RoundLook {
+    icon: IconName;
+    /** As in CSS. */
+    color: string;
 }
 
 /** The part of a game module that belongs to the user interface. */
@@ -95,9 +104,13 @@ export interface GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView
     /** Only if there are settings beyond name and win condition. */
     SettingsEditor?: ComponentType<GameEditorProps<Game>>;
     DefaultsEditor: ComponentType<GameEditorProps<Game>>;
-    RoundEditor: ComponentType<RoundEditorProps<Round>>;
+    /** Only if rounds can inherit something from their game, see `inheritance` in the game.json. */
+    InheritanceEditor?: ComponentType<GameEditorProps<Game>>;
+    RoundEditor: ComponentType<RoundEditorProps<Game, Round>>;
     /** Shown in the title of the page, next to the number of the round. */
-    RoundNameEditor?: ComponentType<Omit<RoundEditorProps<Round>, 'media'>>;
+    RoundNameEditor?: ComponentType<Omit<RoundEditorProps<Game, Round>, 'media' | 'game'>>;
+    /** Shown in the list of rounds. */
+    roundLook?(round: Round): RoundLook;
     /** Shown below the defaults. */
     RoundsFromMedia?: ComponentType<RoundsFromMediaProps<Game, Round>>;
 }

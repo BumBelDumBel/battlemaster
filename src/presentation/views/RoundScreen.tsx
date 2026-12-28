@@ -50,14 +50,16 @@ export function RoundScreen({ view, nextButton = null, onCorrect, children }: Ro
         : game.tiebreakerIndex === null
           ? t('battle.round', roundNumbers(game))
           : t('battle.tiebreaker', { number: game.tiebreakerIndex + 1 });
+    const negativePoints = game?.negativePoints ?? false;
     const frame = useMemo(
         () => ({
             roundNumber,
             players,
             nextButton,
             onCorrect: onCorrect ?? null,
+            negativePoints,
         }),
-        [roundNumber, players, nextButton, onCorrect],
+        [roundNumber, players, nextButton, onCorrect, negativePoints],
     );
     return (
         <StageFrameContext value={frame}>

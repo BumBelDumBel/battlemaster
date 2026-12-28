@@ -23,7 +23,7 @@ describe('formatNumber', () => {
         expect(formatRounded(-27.999)).toBe('-28');
         expect(formatRounded(0.0051)).toBe('0.01');
         expect(formatRounded(0.0012345)).toBe('0.0012');
-        expect(formatRounded(-0.0000004567)).toBe('-0.00000046');
+        expect(formatRounded(-0.0000004567)).toBe('-4.57 × 10⁻⁷');
         expect(formatRounded(0)).toBe('0');
     });
 });

@@ -5,7 +5,9 @@ import {
     finishAnnouncement,
     finishRound,
     gamesLeft,
+    givePoints,
     isTiebreakerGame,
+    matchPoints,
     moveOn,
     nextStep,
     resolveTie,
@@ -131,7 +133,8 @@ export class HostSession {
     readonly #system: System;
     readonly #logger: Logger;
     readonly #saver: ProgressSaver;
-    readonly #rules: BattleRules;
+    /** Only final when the battle starts, as they depend on the number of players. */
+    #rules: BattleRules;
     readonly #hostName: string;
     readonly #resume: Progress | null;
 
@@ -148,6 +151,7 @@ export class HostSession {
     #moduleState: unknown = null;
 
     #cancelAnnouncement: (() => void) | null = null;
+    #cancelRoundEvent: (() => void) | null = null;
     #stopTimers: (() => void)[] = [];
     #closed = false;
 
@@ -158,7 +162,7 @@ export class HostSession {
         this.battle = battle;
         this.#hostName = hostName;
         this.#resume = resume;
-        this.#rules = rulesOf(battle);
+        this.#rules = rulesOf(battle, resume?.players.length ?? battle.battle.playersMax);
         this.#network = network;
         this.#system = system;
         this.#logger = logger;
@@ -226,6 +230,7 @@ export class HostSession {
         if (this.#closed) return;
         this.#closed = true;
         this.#cancelAnnouncement?.();
+        this.#cancelRoundEvent?.();
         for (const stop of this.#stopTimers) stop();
         for (const link of this.#links) {
             this.#send(link, { type: 'closed' });
@@ -256,6 +261,7 @@ export class HostSession {
             return;
         }
         this.#seats.forEach((seat, index) => (seat.id = publicIdAt(index)));
+        this.#rules = rulesOf(this.battle, this.#seats.length);
         this.#changeBattle(startBattle(this.#seats.map(({ id }) => id)));
     }
 
@@ -278,7 +284,10 @@ export class HostSession {
     }
 
     correctPoints(kind: PointKind, playerId: string, change: number): void {
-        if (this.#progress) this.#changeBattle(correctPoints(this.#progress, kind, playerId, change));
+        if (!this.#progress) return;
+        this.#changeBattle(
+            correctPoints(this.#progress, kind, playerId, change, this.#allowsNegativePoints()),
+        );
     }
 
     gameAction(action: unknown): void {
@@ -358,6 +367,7 @@ export class HostSession {
             seat.ready = false;
             if (!this.#progress && !this.#resume) this.#seats = this.#seats.filter((other) => other !== seat);
         }
+        if (seat) this.#sendRoundEvent();
         if (seat || hadClaim) this.#publish();
     }
 
@@ -493,12 +503,17 @@ export class HostSession {
         return this.#progress ? this.battle.games[this.#progress.gameIndex] : undefined;
     }
 
+    #allowsNegativePoints(): boolean {
+        return this.#currentGame()?.game.negativePoints ?? false;
+    }
+
     #roundContext(game: LoadedGame, roundIndex: number): RoundContext<LoadedGame['game']> {
         return {
             game: game.game,
             roundIndex,
             players: this.#seats.map(({ id, link }) => ({ id, connected: link !== null })),
             now: this.#system.now(),
+            roundPoints: this.#progress?.roundPoints ?? {},
             moduleState: this.#moduleState,
         };
     }
@@ -529,6 +544,7 @@ export class HostSession {
             this.#roundTime = { since: this.#system.now(), until: null };
             this.#round = game.logic.startRound(this.#roundContext(game, next.roundIndex));
         }
+        this.#planRoundEvent();
 
         this.#save();
         this.#publish();
@@ -540,17 +556,44 @@ export class HostSession {
         if (!game || battle?.phase !== 'round' || this.#round === null) return;
 
         const context = this.#roundContext(game, battle.roundIndex);
+        const previous = this.#round;
         const next = reduce(game, context);
-        if (next === this.#round) return;
+        if (next === previous) {
+            this.#planRoundEvent();
+            return;
+        }
         this.#round = next;
 
-        const points = battle.roundFinished ? null : game.logic.roundResult(next, context);
-        if (points) {
-            this.#moduleState = game.logic.moduleStateAfter?.(next, context) ?? null;
-            this.#changeBattle(finishRound(battle, points));
-        } else {
+        const { logic } = game;
+        const isOver = !battle.roundFinished && logic.isFinished(next);
+        const changed = logic
+            .pointChanges(next)
+            .slice(logic.pointChanges(previous).length)
+            .reduce((current, points) => givePoints(current, points, this.#allowsNegativePoints()), battle);
+        if (isOver) this.#moduleState = logic.moduleStateAfter?.(next, context) ?? null;
+        const nextBattle = isOver ? finishRound(changed) : changed;
+        if (nextBattle === battle) {
+            this.#planRoundEvent();
             this.#publish();
+        } else {
+            this.#changeBattle(nextBattle);
         }
+    }
+
+    #sendRoundEvent(): void {
+        this.#reduceRound((game, context) => game.logic.reduce(this.#round, { from: 'system' }, context));
+    }
+
+    /** Wakes up the round when something happens by itself. */
+    #planRoundEvent(): void {
+        this.#cancelRoundEvent?.();
+        this.#cancelRoundEvent = null;
+        const at =
+            this.#round === null ? null : (this.#currentGame()?.logic.nextEventAt?.(this.#round) ?? null);
+        if (at === null) return;
+        // Timers of the browser can be slightly early. The round then ignores the event, and this plans another one.
+        const delay = Math.max(1, at - this.#system.now());
+        this.#cancelRoundEvent = this.#system.after(delay, () => this.#sendRoundEvent());
     }
 
     #save(): void {
@@ -606,10 +649,12 @@ export class HostSession {
                           roundCount: roundCount(battle, this.#rules),
                           tiebreakerIndex: tiebreakerIndex(battle, this.#rules),
                           gamesLeft: gamesLeft(battle, this.#rules),
+                          negativePoints: this.#allowsNegativePoints(),
                       }
                     : null,
             round,
             roundFinished: battle?.roundFinished ?? false,
+            matchPoint: battle ? matchPoints(battle, this.#rules) : [],
             tied: [...(battle?.tie?.candidates ?? [])],
             finishedGames: (battle?.finishedGames ?? []).map(({ gameIndex, winners, battlePoints }) => ({
                 name: this.battle.games[gameIndex]?.game.name ?? '',

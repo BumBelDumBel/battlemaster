@@ -1,0 +1,13 @@
+import type { RoundLook } from '@/presentation/gameModules/gameUi.ts';
+import type { AnswerType } from '../logic/schema.ts';
+
+/** Makes it easy to recognize the answer types in the Creator. */
+export const ANSWER_TYPE_LOOK: Record<AnswerType['type'], RoundLook> = {
+    buzzer: { icon: 'buzzer', color: 'var(--bm-color-avatar-1)' },
+    multibuzzer: { icon: 'multibuzzer', color: 'var(--bm-color-avatar-8)' },
+    input: { icon: 'keyboard', color: 'var(--bm-color-avatar-2)' },
+    estimation: { icon: 'ruler', color: 'var(--bm-color-avatar-5)' },
+    yesNo: { icon: 'yesNo', color: 'var(--bm-color-avatar-3)' },
+    multipleChoice: { icon: 'list', color: 'var(--bm-color-avatar-7)' },
+    color: { icon: 'color', color: 'var(--bm-color-avatar-4)' },
+};

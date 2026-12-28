@@ -1,0 +1,44 @@
+.card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--bm-space-l);
+    padding: var(--bm-space-l);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-l);
+    background: var(--bm-color-surface);
+}
+
+.head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--bm-space-m);
+}
+
+/* A small nod, as this is a game. */
+.card:focus-within > .head > :first-child {
+    transform: rotate(-10deg) scale(1.12);
+}
+
+.title {
+    flex: 1;
+    font-size: 1.35rem;
+}
+
+.hint {
+    margin-top: calc(-1 * var(--bm-space-m));
+    color: var(--bm-color-text-muted);
+    font-size: 0.88rem;
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: var(--bm-space-l);
+}
+
+/* Texts and dropdowns share the space that is left. */
+.row > :global(.bm-field):not([data-compact]) {
+    flex: 1 1 11rem;
+}

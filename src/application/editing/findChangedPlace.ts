@@ -4,7 +4,7 @@ import type { Draft, DraftGame } from './draft.ts';
 export type ChangedPlace =
     | { page: 'general' }
     | { page: 'games' }
-    | { page: 'settings' | 'defaults' | 'rounds'; gameKey: string }
+    | { page: 'settings' | 'defaults' | 'inheritance' | 'rounds'; gameKey: string }
     | { page: 'round'; gameKey: string; roundKeys: string[] };
 
 function findInGame(from: DraftGame, to: DraftGame): ChangedPlace {
@@ -20,10 +20,11 @@ function findInGame(from: DraftGame, to: DraftGame): ChangedPlace {
         to.roundKeys.join() === from.roundKeys.join() &&
         to.game.tiebreakerCount === from.game.tiebreakerCount;
     if (!isSameList) return { page: 'rounds', gameKey };
-    const hasSameSettings = (['name', 'winCondition', 'rules', 'assets'] as const).every(
-        (field) => from.game[field] === to.game[field],
-    );
-    return { page: hasSameSettings ? 'defaults' : 'settings', gameKey };
+    const hasSameSettings = (
+        ['name', 'winCondition', 'rules', 'showRules', 'negativePoints', 'assets'] as const
+    ).every((field) => from.game[field] === to.game[field]);
+    if (!hasSameSettings) return { page: 'settings', gameKey };
+    return { page: from.game.inheritance === to.game.inheritance ? 'defaults' : 'inheritance', gameKey };
 }
 
 /** Finds the first difference (or all changed rounds of a game) that can be seen in the new draft. */

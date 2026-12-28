@@ -33,8 +33,7 @@
 }
 
 .item[data-selected] {
-    border-color: var(--bm-color-accent);
-    background: var(--bm-color-surface-raised);
+    background: rgb(from var(--bm-color-accent) r g b / 15%);
 }
 
 .item[data-dragged] {
@@ -67,7 +66,7 @@
     align-items: center;
     gap: var(--bm-space-s);
     min-width: 0;
-    min-height: 2.4rem;
+    min-height: 2.1rem;
     padding: var(--bm-space-xs) var(--bm-space-s);
     border: 0;
     border-radius: inherit;
@@ -78,6 +77,6 @@
     user-select: none;
 }
 
-.button:hover {
+.item:not([data-selected]) .button:hover {
     background: var(--bm-color-surface-raised);
 }

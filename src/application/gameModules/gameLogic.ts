@@ -1,4 +1,6 @@
 import type { z } from 'zod';
+import type { RoundLimits } from '@/domain/battle/battle.ts';
+import type { Points } from '@/domain/battle/winCondition.ts';
 import type { BaseGame } from '@/domain/files/battleFile.ts';
 
 /**
@@ -41,10 +43,18 @@ export interface GameLogic<Game extends BaseGame, Round, State, PlayerAction, Ho
     readonly playerViewSchema: z.ZodType<PlayerView>;
     /** Leaves out everything that the player is not supposed to see yet. */
     viewFor(state: State, playerId: string, context: RoundContext<Game>): PlayerView;
-    /** The round points for each player, or null as long as the round is not over. */
-    roundResult(state: State, context: RoundContext<Game>): Readonly<Record<string, number>> | null;
-    /** How many round points a single player can get at most. */
-    maxRoundPoints(game: Game, roundIndex: number): number;
+    /**
+     * All changes of the round points so far, in the order they have happened. New ones are only added at
+     * the end, and count immediately.
+     */
+    pointChanges(state: State): readonly Points[];
+    isFinished(state: State): boolean;
+    /**
+     * When something happens by itself, e.g. because a timer runs out. The round then gets an event from
+     * the system. Time of the host in milliseconds.
+     */
+    nextEventAt?(state: State): number | null;
+    roundLimits(game: Game, roundIndex: number, playerCount: number): RoundLimits;
     /** For games that have to remember more between rounds than the points. Must be valid JSON. */
     moduleStateAfter?(state: State, context: RoundContext<Game>): unknown;
 }
@@ -57,6 +67,8 @@ export interface GameProblem {
     field: string;
     /** Something was not filled in yet, in contrast to a wrong value. */
     unfilled: boolean;
+    /** An error if it is missing. */
+    severity?: 'error' | 'warning';
 }
 
 export interface RoundContext<Game> {
@@ -65,12 +77,17 @@ export interface RoundContext<Game> {
     players: readonly { id: string; connected: boolean }[];
     /** Time of the host in milliseconds. */
     now: number;
+    /** The current round points of every player, including what this round has already changed. */
+    roundPoints: Points;
     /** What `moduleStateAfter` returned after the previous round. Null in the first round. */
     moduleState: unknown;
 }
 
 export type GameEvent<PlayerAction, HostAction> =
-    { from: 'player'; playerId: string; action: PlayerAction } | { from: 'host'; action: HostAction };
+    | { from: 'player'; playerId: string; action: PlayerAction }
+    | { from: 'host'; action: HostAction }
+    /** Time has passed (see `nextEventAt`), or someone has connected or disconnected. */
+    | { from: 'system' };
 
 /** Any game module, for all code that does not know which game it is dealing with. */
 export type AnyGameLogic = GameLogic<BaseGame, unknown, unknown, unknown, unknown, unknown>;

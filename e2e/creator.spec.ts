@@ -27,7 +27,7 @@ test('a battle can be created, saved and opened again', async ({ openApp }) => {
     const page = await openApp('Ada', { savesFiles: true });
     await createBattle(page, 'My first battle');
     await page.getByLabel('Description').fill('Made by a test');
-    await page.getByLabel('Points for winning a game').selectOption({ label: '1 for every game' });
+    await page.getByRole('radio', { name: 'Rising: 1, 2, 3…' }).check();
 
     await button(page, 'Add game').click();
     await button(page, 'Simple question-answer').click();
@@ -37,9 +37,9 @@ test('a battle can be created, saved and opened again', async ({ openApp }) => {
     const text = page.getByRole('textbox', { name: 'Question', exact: true });
     const answer = page.getByLabel('Answer', { exact: true });
     await text.fill('How high is Mount Everest?');
-    await page.getByLabel('Answer type').selectOption({ label: 'Estimation' });
-    await page.getByLabel('What is estimated').selectOption({ label: 'Length' });
-    await page.getByLabel('Unit of the answer').selectOption({ label: 'm (meters)' });
+    await page.getByRole('radio', { name: 'Estimation' }).check();
+    await page.getByLabel('Quantity').selectOption({ label: 'Length' });
+    await page.getByLabel('Unit', { exact: true }).selectOption({ label: 'm (meters)' });
     await answer.pressSequentially('8848.86');
     await expect(answer).toHaveValue('8 848.86');
 
@@ -54,7 +54,7 @@ test('a battle can be created, saved and opened again', async ({ openApp }) => {
     await button(page, /^Create/).click();
     await chooseFile(page, 'Open .battle file', 'My first battle.battle');
     await expect(page.getByLabel('Description')).toHaveValue('Made by a test');
-    await expect(page.getByLabel('Points for winning a game')).toHaveValue('constant');
+    await expect(page.getByRole('radio', { name: 'Rising: 1, 2, 3…' })).toBeChecked();
     await button(page, 'Game 1: Heights').click();
     await button(page, 'Round 1: How high is Mount Everest?').click();
     await expect(text).toHaveValue('How high is Mount Everest?');
@@ -137,7 +137,7 @@ test('problems are shown at their fields and in the list of errors', async ({ op
     await expect(page.getByText('There is no answer.')).toBeHidden();
 
     await button(page, 'General settings').click();
-    await page.getByLabel('Win condition').selectOption({ label: 'Best of' });
+    await page.getByRole('radio', { name: 'Best of' }).check();
     await expect(page.getByText('Best of 3 is set, but there is only 1 game.')).toBeVisible();
 
     await button(page, 'Errors').click();
@@ -237,10 +237,10 @@ test('several rounds can be created from files', async ({ openApp }) => {
     const question = page.getByRole('textbox', { name: 'Question', exact: true });
     const answer = page.getByLabel('Answer', { exact: true });
     await question.fill('Which year?');
-    await page.getByLabel('Answer type').selectOption({ label: 'Estimation' });
+    await page.getByRole('radio', { name: 'Estimation' }).check();
 
     const chooser = page.waitForEvent('filechooser');
-    await button(page, 'Create multiple rounds from media').click();
+    await button(page, 'Choose files').click();
     const named = (name: string) => ({ ...PICTURE, name });
     await (
         await chooser
@@ -308,7 +308,7 @@ test('several rounds can be edited at once', async ({ openApp }) => {
     await button(page, 'Simple question-answer').click();
     const question = page.getByRole('textbox', { name: 'Question', exact: true });
     const answer = page.getByLabel('Answer', { exact: true });
-    const type = page.getByLabel('Answer type');
+    const estimation = page.getByRole('radio', { name: 'Estimation' });
     for (const text of ['One', 'Two', 'Three', 'Four']) {
         await button(page, 'Add round').click();
         await question.fill(text);
@@ -353,12 +353,14 @@ test('several rounds can be edited at once', async ({ openApp }) => {
 
     // A number and a text cannot be edited together.
     await rounds.nth(0).click();
-    await type.selectOption({ label: 'Estimation' });
+    await estimation.check();
     await answer.fill('5');
     await rounds.nth(1).click({ modifiers: ['ControlOrMeta'] });
     await expect(answer).toBeDisabled();
-    await expect(type).toHaveValue('');
-    await type.selectOption({ label: 'Estimation' });
+    await expect(
+        page.getByRole('radiogroup', { name: 'Answer type' }).getByRole('radio', { checked: true }),
+    ).toHaveCount(0);
+    await estimation.check();
     await expect(answer).toBeEnabled();
     await expect(answer).toHaveAttribute('placeholder', 'multiple');
     await answer.focus();

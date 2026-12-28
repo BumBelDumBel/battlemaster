@@ -29,10 +29,10 @@
 }
 
 .hostButtons .round {
-    padding: var(--bm-space-s);
-    border: var(--bm-border-width) solid var(--bm-color-border);
-    border-radius: var(--bm-radius-m);
-    background: var(--bm-color-surface);
+    padding: 0.4rem var(--bm-space-s);
+    border-radius: var(--bm-radius-button);
+    background: var(--bm-color-surface-sunken);
+    color: var(--bm-color-text-muted);
 }
 
 .side {

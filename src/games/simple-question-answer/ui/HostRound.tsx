@@ -3,18 +3,24 @@ import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { HostRoundProps } from '@/presentation/gameModules/gameUi.ts';
 import { useNames } from '@/presentation/state/useNames.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
-import { Countdown } from '@/presentation/widgets/Countdown.tsx';
 import { GameStage } from '@/presentation/widgets/GameStage.tsx';
 import { Notice } from '@/presentation/widgets/Notice.tsx';
+import { answerColor } from '@/presentation/widgets/answerColor.ts';
+import { ToggleChip } from '@/presentation/widgets/Choices.tsx';
+import { Icon } from '@/presentation/widgets/Icon.tsx';
 import { ConfirmDialog } from '@/presentation/widgets/Popup.tsx';
-import type { HostAction, RoundState } from '../logic/round.ts';
-import type { Game, Round } from '../logic/schema.ts';
-import { formatSolution } from './formatAnswer.ts';
+import { filledAnswers } from '../logic/editing.ts';
+import { totalPoints, type HostAction, type RoundState } from '../logic/round.ts';
+import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
+import { resolveSettings } from '../logic/settings.ts';
+import { AnswerBoard } from './AnswerBoard.tsx';
+import { colorOf, useAnswerFormat } from './formatAnswer.ts';
 import { PointWinners } from './PointWinners.tsx';
 import { Question } from './Question.tsx';
 import styles from './Round.module.css';
 import { SolutionBanner } from './SolutionBanner.tsx';
 import { useGameTexts } from './texts.ts';
+import { TimerControls } from './TimerControls.tsx';
 
 type Props = HostRoundProps<Game, RoundState, HostAction>;
 type StepProps = Props & { round: Round };
@@ -25,7 +31,7 @@ export function HostRound(props: Props) {
     const round = game.rounds[roundIndex];
     if (!round) return null;
     const { step } = state;
-    const isBuzzer = round.answerType.type === 'buzzer';
+    const isBuzzer = hasBuzzer(round.answerType);
     const isSolved = step === 'solution' || step === 'finished';
     return (
         <GameStage
@@ -39,15 +45,16 @@ export function HostRound(props: Props) {
                         isSolved={isSolved}
                         onClipCommand={(id, command) => act({ type: 'clip', id, command })}
                     />
+                    <AnswerBoard round={round} isSolved={isSolved} ticked={state.ticked} />
                     {isSolved && <SolutionBanner answer={round.answer} answerType={round.answerType} />}
                 </>
             }
-            hostButtons={<EndRound {...props} isDisabled={isSolved} />}
+            hostButtons={<EndRound {...props} round={round} isDisabled={isSolved} />}
             side={
                 <>
-                    <SolutionCard round={round} />
+                    <SolutionCard {...props} round={round} />
                     {step === 'finished' ? (
-                        <PointWinners correct={state.correct} players={props.players} />
+                        <PointWinners points={totalPoints(state)} players={props.players} />
                     ) : isBuzzer ? (
                         <BuzzerControls {...props} round={round} />
                     ) : (
@@ -83,22 +90,33 @@ export function HostRound(props: Props) {
 }
 
 /** Asks first, as a single wrong click would ruin the round. */
-function EndRound({ state, players, act, isDisabled }: Props & { isDisabled: boolean }) {
+function EndRound({ round, state, players, act, isDisabled }: StepProps & { isDisabled: boolean }) {
     const t = useGameTexts();
     const names = useNames(players);
     const [isAsking, setIsAsking] = useState(false);
+    // This is the normal end of such a round, and not a way out.
+    const isMulti = round.answerType.type === 'multibuzzer';
+    const hasGivenPoints = state.pointChanges.length > 0;
     const answered = players.map(({ id }) => id).filter((id) => state.answers[id]);
     return (
         <>
-            <Button disabled={isDisabled} onClick={() => setIsAsking(true)}>
-                {t('host.endRound')}
+            <Button icon="stop" disabled={isDisabled} onClick={() => setIsAsking(true)}>
+                {isMulti ? t('host.closeRound') : t('host.endRound')}
             </Button>
             {isAsking && (
                 <ConfirmDialog
-                    title={t('host.endRoundQuestion')}
-                    text={t('host.endRoundText')}
-                    confirmLabel={t('host.endRoundConfirm')}
-                    confirmLook="wrong"
+                    title={isMulti ? t('host.closeRoundQuestion') : t('host.endRoundQuestion')}
+                    text={
+                        isMulti
+                            ? t('host.closeRoundText')
+                            : hasGivenPoints
+                              ? t('host.endRoundTextKeep')
+                              : t('host.endRoundText')
+                    }
+                    confirmLabel={
+                        isMulti || hasGivenPoints ? t('host.closeRound') : t('host.endRoundConfirm')
+                    }
+                    confirmLook={isMulti ? 'primary' : 'wrong'}
                     onConfirm={() => {
                         act({ type: 'endRound' });
                         setIsAsking(false);
@@ -116,13 +134,57 @@ function EndRound({ state, players, act, isDisabled }: Props & { isDisabled: boo
     );
 }
 
-function SolutionCard({ round }: { round: Round }) {
+function SolutionCard(props: StepProps) {
+    const { round } = props;
     const t = useGameTexts();
+    const format = useAnswerFormat();
+    const color = colorOf(round.answer, round.answerType);
+    const isList = round.answerType.type === 'multibuzzer';
     return (
         <section className={`${styles.card} bm-host-solution`} aria-label={t('host.solution')}>
-            <p className={styles.cardText}>{formatSolution(round)}</p>
+            {isList ? (
+                <TickList {...props} />
+            ) : (
+                <p className={styles.cardText} {...answerColor(color)}>
+                    <Icon name="check" />
+                    <span>{format.solution(round)}</span>
+                </p>
+            )}
             {round.answerHint?.trim() && <p className={styles.cardHint}>{round.answerHint}</p>}
         </section>
+    );
+}
+
+/** The correct answers of a multibuzzer. While someone is answering, ticking one off also judges the answer. */
+function TickList({ round, state, act }: StepProps) {
+    const t = useGameTexts();
+    const { answer } = round;
+    if (!Array.isArray(answer) || filledAnswers(answer).length === 0) return null;
+    const isAnswering = state.step === 'buzzed';
+    return (
+        <div className={`${styles.tickList} bm-tick-list`}>
+            {state.step !== 'finished' && (
+                <p className={styles.hint}>{isAnswering ? t('host.tickHint') : t('host.tickOnlyHint')}</p>
+            )}
+            {answer.map(
+                (text, answerIndex) =>
+                    text.trim() && (
+                        <ToggleChip
+                            key={answerIndex}
+                            icon="check"
+                            label={text}
+                            checked={state.ticked.includes(answerIndex)}
+                            onChange={(ticked) =>
+                                act(
+                                    isAnswering && ticked
+                                        ? { type: 'judgeBuzz', correct: true, answerIndex }
+                                        : { type: 'tick', answerIndex, ticked },
+                                )
+                            }
+                        />
+                    ),
+            )}
+        </div>
     );
 }
 
@@ -137,27 +199,20 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-function Timer({ state, hostNow, act }: Props) {
-    const t = useGameTexts();
-    return (
-        <>
-            <Button icon="clock" onClick={() => act({ type: 'startTimer' })}>
-                {state.timerSince === null ? t('host.startTimer') : t('host.restartTimer')}
-            </Button>
-            <Countdown since={state.timerSince} hostNow={hostNow} />
-        </>
-    );
-}
-
 function BuzzerControls(props: StepProps) {
     const t = useGameTexts();
-    const { state, players, act } = props;
+    const { game, round, state, players, act, hostNow } = props;
     const names = useNames(players);
 
     if (state.step === 'buzzed' && state.buzzedBy !== null) {
         return (
             <Panel title={t('host.buzzed', { name: names([state.buzzedBy]) })}>
-                <Timer {...props} />
+                <TimerControls
+                    settings={resolveSettings(game, round.answerType).timer}
+                    timer={state.timer}
+                    hostNow={hostNow}
+                    act={act}
+                />
                 <div className={styles.buttons}>
                     <Button
                         look="wrong"
@@ -204,7 +259,7 @@ function BanControl({ state, act, player }: Props & { player: PlayerInfo }) {
 
 function AnswerControls(props: StepProps) {
     const t = useGameTexts();
-    const { round, state, players, act } = props;
+    const { game, round, state, players, act, hostNow } = props;
     const { step, answers } = state;
 
     if (step === 'answering') {
@@ -222,7 +277,12 @@ function AnswerControls(props: StepProps) {
                           })
                 }
             >
-                <Timer {...props} />
+                <TimerControls
+                    settings={resolveSettings(game, round.answerType).timer}
+                    timer={state.timer}
+                    hostNow={hostNow}
+                    act={act}
+                />
                 <Button
                     look={areAllDone ? 'primary' : 'normal'}
                     size="large"

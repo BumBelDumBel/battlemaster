@@ -1,0 +1,298 @@
+import type { RoundLimits } from '@/domain/battle/battle.ts';
+import type { Points } from '@/domain/battle/winCondition.ts';
+import { colorDistance, normalizeColor } from '@/domain/numbers/colors.ts';
+import { daysBetween, isDate } from '@/domain/numbers/dates.ts';
+import { countDecimals } from '@/domain/numbers/numberFormat.ts';
+import {
+    convert,
+    distance,
+    isMeasured,
+    isSameDistance,
+    unitsOf,
+    unitsOfSystem,
+} from '@/domain/numbers/units.ts';
+import type { GivenAnswer } from './round.ts';
+import {
+    answerKindOf,
+    isYesNo,
+    MIN_PICKS,
+    type EstimationType,
+    type Game,
+    type MultipleChoiceType,
+    type Round,
+    type UnitFilter,
+} from './schema.ts';
+import { resolveSettings } from './settings.ts';
+
+export type Answers = Readonly<Record<string, GivenAnswer>>;
+
+// ---- Which answers are possible ----
+
+/** The units that belong to a filter. */
+export function unitsOfFilter({ unitType, unit }: EstimationType, filter: UnitFilter): string[] {
+    switch (filter) {
+        case 'answerUnit':
+            return isMeasured(unitType) && unit !== undefined ? [unit] : [];
+        case 'all':
+            return unitsOf(unitType);
+        default:
+            return unitsOfSystem(unitType, filter);
+    }
+}
+
+/** The units players can choose from. Empty if there is nothing to choose. */
+export function allowedUnitsOf(type: EstimationType): string[] {
+    const { unitType, allowedUnits = 'all' } = type;
+    return Array.isArray(allowedUnits)
+        ? unitsOf(unitType).filter((unit) => allowedUnits.includes(unit))
+        : unitsOfFilter(type, allowedUnits);
+}
+
+/** How many options have to be chosen at least and at most. */
+export function pickLimits({ pick, pickCount = MIN_PICKS, options }: MultipleChoiceType): [number, number] {
+    if (pick === 'one') return [1, 1];
+    return pick === 'exactly' ? [pickCount, pickCount] : [1, options.length];
+}
+
+export function isValidAnswer({ answerType }: Pick<Round, 'answerType'>, answer: GivenAnswer): boolean {
+    if ('choices' in answer) {
+        if (answerType.type !== 'multipleChoice') return false;
+        const { choices } = answer;
+        const [min, max] = pickLimits(answerType);
+        return (
+            new Set(choices).size === choices.length &&
+            choices.every((index) => index < answerType.options.length) &&
+            choices.length >= min &&
+            choices.length <= max
+        );
+    }
+    const kind = answerKindOf(answerType);
+    if ('value' in answer) {
+        if (answerType.type !== 'estimation' || kind !== 'number') return false;
+        const { maxDecimals = Infinity, unitType } = answerType;
+        const hasUnit = isMeasured(unitType)
+            ? answer.unit !== undefined && allowedUnitsOf(answerType).includes(answer.unit)
+            : answer.unit === undefined;
+        return hasUnit && countDecimals(answer.value) <= maxDecimals;
+    }
+    switch (answerType.type) {
+        case 'input':
+            return true;
+        case 'yesNo':
+            return isYesNo(answer.text);
+        case 'color':
+            return normalizeColor(answer.text) !== null;
+        case 'estimation':
+            return kind === 'date' && isDate(answer.text);
+        default:
+            return false;
+    }
+}
+
+// ---- Who is right ----
+
+function normalize(text: string): string {
+    return text.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function isRight({ answerType, answer: solution }: Round, given: GivenAnswer): boolean {
+    if ('choices' in given) {
+        if (answerType.type !== 'multipleChoice') return false;
+        const { options, pick } = answerType;
+        const hasOnlyCorrect = given.choices.every((index) => options[index]?.correct);
+        const correctCount = options.filter(({ correct }) => correct).length;
+        return hasOnlyCorrect && (pick !== 'any' || given.choices.length === correctCount);
+    }
+    return 'text' in given && normalize(given.text) === normalize(String(solution ?? ''));
+}
+
+export interface RankedAnswer {
+    playerId: string;
+    /** The value in the unit of the solution, or null if this is the unit used by the player. */
+    converted: number | null;
+    /**
+     * How far it is off, in the unit of the solution, in days, or as the distance of two colors. Negative
+     * if it is too low or too early.
+     */
+    difference: number;
+    /** How many players are closer. */
+    betterCount: number;
+}
+
+/** Of a single answer, or null if it does not fit to the solution. */
+function measure(
+    { answerType, answer: solution }: Round,
+    given: GivenAnswer,
+): { distance: number; difference: number; converted: number | null } | null {
+    if (answerType.type === 'color' && typeof solution === 'string' && 'text' in given) {
+        const difference = colorDistance(given.text, solution);
+        return { distance: difference, difference, converted: null };
+    }
+    if (answerType.type !== 'estimation') return null;
+    if (typeof solution === 'string' && 'text' in given) {
+        const difference = daysBetween(given.text, solution);
+        return { distance: Math.abs(difference), difference, converted: null };
+    }
+    if (typeof solution !== 'number' || !('value' in given)) return null;
+    const { unitType } = answerType;
+    const unit = isMeasured(unitType) ? answerType.unit : undefined;
+    const value = convert(unitType, given, unit);
+    const off = distance(unitType, given, { value: solution, unit });
+    return {
+        distance: off,
+        // Conversions are not exact, but the distance takes care of that.
+        difference: off === 0 ? 0 : value - solution,
+        converted: given.unit === unit ? null : value,
+    };
+}
+
+/** For all answer types that are about being close: all answers, the closest ones first. */
+export function rankAnswers(round: Round, answers: Answers): RankedAnswer[] {
+    const measured = Object.entries(answers)
+        .flatMap(([playerId, given]) => {
+            const result = measure(round, given);
+            return result ? [{ playerId, ...result }] : [];
+        })
+        .sort((a, b) => a.distance - b.distance);
+    return measured.map(({ playerId, converted, difference, distance: own }) => ({
+        playerId,
+        converted,
+        difference,
+        betterCount: measured.filter((other) => other.distance < own && !isSameDistance(other.distance, own))
+            .length,
+    }));
+}
+
+/** Everyone who should get points, according to the app. */
+export function suggestCorrect(round: Round, answers: Answers): string[] {
+    const { type } = round.answerType;
+    if (type === 'estimation' || type === 'color') {
+        return rankAnswers(round, answers)
+            .filter(({ betterCount }) => betterCount === 0)
+            .map(({ playerId }) => playerId);
+    }
+    return Object.entries(answers)
+        .filter(([, answer]) => isRight(round, answer))
+        .map(([playerId]) => playerId);
+}
+
+/** Whether the app knows for sure who gets points. Otherwise, the host decides. */
+export function isClear(game: Game, { answerType }: Round, correct: readonly string[]): boolean {
+    const resolved = resolveSettings(game, answerType);
+    switch (resolved.type) {
+        case 'yesNo':
+        case 'multipleChoice':
+            return true;
+        case 'estimation':
+        case 'color':
+            return resolved.points.strategy === 'ranked' || correct.length === 1;
+        default:
+            return false;
+    }
+}
+
+// ---- Points ----
+
+/** Without everyone whose points do not change. Null if nothing changes at all. */
+function onlyChanges(points: Points): Points | null {
+    const changes = Object.entries(points).filter(([, value]) => value !== 0);
+    return changes.length > 0 ? Object.fromEntries(changes) : null;
+}
+
+/** For someone who has answered after buzzing. */
+export function pointsForBuzz(
+    game: Game,
+    { answerType }: Round,
+    playerId: string,
+    isCorrect: boolean,
+    playerIds: readonly string[],
+    roundPoints: Points,
+): Points | null {
+    const resolved = resolveSettings(game, answerType);
+    if (resolved.type !== 'buzzer' && resolved.type !== 'multibuzzer') return null;
+    const { correct, wrong, wrongEffect } = resolved.points;
+    if (isCorrect) return onlyChanges({ [playerId]: correct });
+    if (wrongEffect === 'none') return null;
+    if (wrongEffect === 'lose') {
+        // Nobody can lose more than they have, unless points can be negative.
+        const loss = game.negativePoints ? wrong : Math.min(wrong, roundPoints[playerId] ?? 0);
+        return onlyChanges({ [playerId]: -loss });
+    }
+    const others = playerIds.filter((id) => id !== playerId);
+    return onlyChanges(Object.fromEntries(others.map((id) => [id, wrong])));
+}
+
+/** For everyone at once, at the end of a round without a buzzer. */
+export function pointsForAnswers(
+    game: Game,
+    round: Round,
+    answers: Answers,
+    correct: readonly string[],
+    playerCount: number,
+): Points | null {
+    const resolved = resolveSettings(game, round.answerType);
+    switch (resolved.type) {
+        case 'buzzer':
+        case 'multibuzzer':
+            return null;
+        case 'estimation':
+        case 'color': {
+            const { strategy, closest, bonus } = resolved.points;
+            const ranking = rankAnswers(round, answers);
+            const bonusOf = (playerId: string) =>
+                ranking.some((entry) => entry.playerId === playerId && entry.difference === 0) ? bonus : 0;
+            return onlyChanges(
+                Object.fromEntries(
+                    strategy === 'ranked'
+                        ? ranking.map(({ playerId, betterCount }) => [
+                              playerId,
+                              playerCount - 1 - betterCount + bonusOf(playerId),
+                          ])
+                        : correct.map((id) => [id, closest + bonusOf(id)]),
+                ),
+            );
+        }
+        default:
+            return onlyChanges(Object.fromEntries(correct.map((id) => [id, resolved.points.correct])));
+    }
+}
+
+/** How the points of a single player can change in a round. */
+export function limitsOf(game: Game, { answerType }: Round, playerCount: number): RoundLimits {
+    const resolved = resolveSettings(game, answerType);
+    switch (resolved.type) {
+        case 'buzzer':
+        case 'multibuzzer': {
+            const { correct, wrong, wrongEffect } = resolved.points;
+            const isMulti = resolved.type === 'multibuzzer';
+            const goesOn = isMulti || resolved.openAgain;
+            const canRepeat = isMulti || (resolved.openAgain && !resolved.bannedAfterWrong);
+            const forWrong = (count: number) => (wrong === 0 || count === 0 ? 0 : wrong * count);
+            const wrongOfOthers =
+                wrongEffect === 'others' && playerCount > 1
+                    ? forWrong(canRepeat ? Infinity : goesOn ? playerCount - 1 : 1)
+                    : 0;
+            return {
+                maxGain: isMulti
+                    ? correct > 0
+                        ? Infinity
+                        : wrongOfOthers
+                    : goesOn
+                      ? correct + wrongOfOthers
+                      : Math.max(correct, wrongOfOthers),
+                maxLoss: wrongEffect === 'lose' ? forWrong(canRepeat ? Infinity : 1) : 0,
+                rightAnswer: correct,
+            };
+        }
+        case 'estimation':
+        case 'color': {
+            const { strategy, closest, bonus } = resolved.points;
+            const best = (strategy === 'ranked' ? playerCount - 1 : closest) + bonus;
+            return { maxGain: best, maxLoss: 0, rightAnswer: best };
+        }
+        default: {
+            const { correct } = resolved.points;
+            return { maxGain: correct, maxLoss: 0, rightAnswer: correct };
+        }
+    }
+}

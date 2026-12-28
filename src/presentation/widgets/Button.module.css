@@ -1,15 +1,13 @@
 .button {
-    --edge: var(--bm-color-surface-sunken);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--bm-space-s);
-    min-height: 2.5rem;
-    padding: 0.35rem var(--bm-space-l);
-    border: var(--bm-border-width) solid var(--bm-color-border);
-    border-radius: var(--bm-radius-m);
+    min-height: var(--control-height, 2.5rem);
+    padding: 0.3rem var(--bm-space-l);
+    border: var(--bm-border-width) solid rgb(from var(--bm-color-text) r g b / 9%);
+    border-radius: var(--bm-radius-button);
     background: var(--bm-color-surface-raised);
-    box-shadow: 0 var(--bm-edge-depth) 0 var(--edge);
     color: var(--bm-color-text);
     font-weight: 600;
     line-height: 1.15;
@@ -25,8 +23,19 @@
 }
 
 .button:active:not(:disabled) {
-    transform: translateY(var(--bm-edge-depth));
+    transform: scale(0.97);
+}
+
+/* Only the most important buttons are raised, and can be pressed down. */
+.primary,
+.correct,
+.wrong {
+    box-shadow: 0 var(--bm-edge-depth) 0 var(--edge);
+}
+
+:is(.primary, .correct, .wrong):active:not(:disabled) {
     box-shadow: 0 0 0 var(--edge);
+    transform: translateY(var(--bm-edge-depth));
 }
 
 .button:disabled {
@@ -56,9 +65,9 @@
 }
 
 .large {
-    min-height: 3.6rem;
+    min-height: 3.4rem;
     font-family: var(--bm-font-display);
-    font-size: 1.7rem;
+    font-size: 1.55rem;
     font-weight: var(--bm-font-weight-display);
     letter-spacing: var(--bm-letter-spacing-display);
     text-transform: var(--bm-text-transform-display);
@@ -72,7 +81,7 @@
     flex: none;
     padding: 0;
     border: 0;
-    border-radius: var(--bm-radius-s);
+    border-radius: 50%;
     background: transparent;
     color: var(--bm-color-text-muted);
     cursor: pointer;

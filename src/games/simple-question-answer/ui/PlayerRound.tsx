@@ -1,13 +1,17 @@
+import { useState } from 'react';
 import type { PlayerRoundProps } from '@/presentation/gameModules/gameUi.ts';
 import { useNames } from '@/presentation/state/useNames.ts';
+import { answerColor } from '@/presentation/widgets/answerColor.ts';
 import { Buzzer } from '@/presentation/widgets/Buzzer.tsx';
 import { Countdown } from '@/presentation/widgets/Countdown.tsx';
 import { GameStage } from '@/presentation/widgets/GameStage.tsx';
 import { TurnGlow } from '@/presentation/widgets/TurnGlow.tsx';
-import type { PlayerAction, PlayerView } from '../logic/round.ts';
-import type { Game, Round } from '../logic/schema.ts';
+import { pickLimits } from '../logic/judging.ts';
+import type { GivenAnswer, PlayerAction, PlayerView } from '../logic/round.ts';
+import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
+import { AnswerBoard } from './AnswerBoard.tsx';
 import { AnswerForm } from './AnswerForm.tsx';
-import { formatGiven } from './formatAnswer.ts';
+import { colorOf, useAnswerFormat } from './formatAnswer.ts';
 import { PointWinners } from './PointWinners.tsx';
 import { Question } from './Question.tsx';
 import styles from './Round.module.css';
@@ -19,12 +23,16 @@ type Props = PlayerRoundProps<Game, PlayerView, PlayerAction>;
 export function PlayerRound(props: Props) {
     const { game, roundIndex, view, you, assets, hostNow } = props;
     const round = game.rounds[roundIndex];
+    // They are chosen on the board, but logged in below it.
+    const [choices, setChoices] = useState(() => choicesOf(view.ownAnswer ?? view.ownDraft));
     if (!round) return null;
+    const isSolved = view.solution !== null;
+    // While answering is open, there is only a timer if everyone answers at the same time.
+    const isTurn = view.step === 'buzzed' ? view.buzzedBy === you : view.timer !== null;
+    const canChoose = view.step === 'answering' && !view.ownAnswer;
     return (
         <>
-            {view.step === 'buzzed' && view.buzzedBy === you && (
-                <TurnGlow since={view.timerSince} hostNow={hostNow} />
-            )}
+            <TurnGlow isOn={isTurn} timer={view.timer} hostNow={hostNow} />
             <GameStage
                 main={
                     <>
@@ -33,7 +41,18 @@ export function PlayerRound(props: Props) {
                             clips={view.clips}
                             assets={assets}
                             hostNow={hostNow}
-                            isSolved={view.solution !== null}
+                            isSolved={isSolved}
+                        />
+                        <AnswerBoard
+                            round={round}
+                            isSolved={isSolved}
+                            ticked={view.ticked}
+                            choices={view.ownAnswer ? choicesOf(view.ownAnswer) : choices}
+                            onChoose={
+                                canChoose
+                                    ? (index) => setChoices(toggleChoice(choices, index, round))
+                                    : undefined
+                            }
                         />
                         {view.solution !== null && (
                             <SolutionBanner answerType={round.answerType} answer={view.solution} />
@@ -42,17 +61,30 @@ export function PlayerRound(props: Props) {
                 }
                 center={
                     <div className={styles.center}>
-                        <Countdown since={view.timerSince} hostNow={hostNow} />
-                        {round.answerType.type === 'buzzer' ? (
+                        <Countdown timer={view.timer} hostNow={hostNow} />
+                        {hasBuzzer(round.answerType) ? (
                             <BuzzerPanel {...props} />
                         ) : (
-                            <AnswerPanel {...props} round={round} />
+                            <AnswerPanel {...props} round={round} choices={choices} />
                         )}
                     </div>
                 }
             />
         </>
     );
+}
+
+function choicesOf(answer: GivenAnswer | null): readonly number[] {
+    return answer && 'choices' in answer ? answer.choices : [];
+}
+
+/** If only one can be chosen, another one replaces it. Otherwise, there cannot be too many. */
+function toggleChoice(choices: readonly number[], index: number, { answerType }: Round): readonly number[] {
+    if (answerType.type !== 'multipleChoice') return choices;
+    if (choices.includes(index)) return choices.filter((other) => other !== index);
+    const [, max] = pickLimits(answerType);
+    if (max === 1) return [index];
+    return choices.length < max ? [...choices, index].sort((a, b) => a - b) : choices;
 }
 
 function BuzzerPanel({ view, you, players, act }: Props) {
@@ -63,7 +95,7 @@ function BuzzerPanel({ view, you, players, act }: Props) {
     const isFirst = step === 'buzzed' && buzzedBy === you;
 
     const status = () => {
-        if (view.correct) return <PointWinners correct={view.correct} players={players} />;
+        if (view.points) return <PointWinners points={view.points} players={players} />;
         // The glow says enough.
         if (isFirst) return null;
         if (buzzedBy !== null) {
@@ -88,13 +120,20 @@ function BuzzerPanel({ view, you, players, act }: Props) {
     );
 }
 
-function AnswerPanel({ view, round, players, act }: Props & { round: Round }) {
+interface AnswerPanelProps extends Props {
+    round: Round;
+    choices: readonly number[];
+}
+
+function AnswerPanel({ view, round, players, choices, act }: AnswerPanelProps) {
     const t = useGameTexts();
-    const { step, ownAnswer, ownDraft, correct } = view;
+    const format = useAnswerFormat();
+    const { step, ownAnswer, ownDraft, points } = view;
     if (step === 'answering' && !ownAnswer) {
         return (
             <AnswerForm
                 answerType={round.answerType}
+                choices={choices}
                 draft={ownDraft}
                 onDraft={(answer) => act({ type: 'draft', answer })}
                 onLogIn={(answer) => act({ type: 'answer', answer })}
@@ -103,13 +142,16 @@ function AnswerPanel({ view, round, players, act }: Props & { round: Round }) {
     }
     return (
         <>
-            <p className={`${styles.ownAnswer} bm-own-answer`}>
+            <p
+                className={`${styles.ownAnswer} bm-own-answer`}
+                {...answerColor(colorOf(ownAnswer ?? undefined, round.answerType))}
+            >
                 {ownAnswer
-                    ? t('play.loggedIn', { answer: formatGiven(ownAnswer, round.answerType) })
+                    ? t('play.loggedIn', { answer: format.given(ownAnswer, round.answerType) })
                     : t('play.noAnswer')}
             </p>
-            {correct ? (
-                <PointWinners correct={correct} players={players} />
+            {points ? (
+                <PointWinners points={points} players={players} />
             ) : (
                 <p className={styles.hint}>
                     {step === 'answering' ? t('play.waitForOthers') : t('play.judging')}

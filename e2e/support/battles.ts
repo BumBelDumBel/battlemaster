@@ -14,7 +14,7 @@ interface TestRound {
     question: string;
     /** Can be played, but not edited. */
     secondText?: string;
-    answer: string | number;
+    answer?: string | number | string[];
     answerType: Record<string, unknown>;
 }
 
@@ -32,6 +32,7 @@ export async function battleFile(
     const zip = new ZipWriter(new BlobWriter('application/zip'));
     const add = (path: string, content: unknown) => zip.add(path, new TextReader(JSON.stringify(content)));
     await add('battle.json', {
+        // Older files still have to work.
         formatVersion: 1,
         appVersion: '0.1.0',
         id: '0d3f7c6e-9f1b-4a55-8f5f-0d8f5c1f7a10',

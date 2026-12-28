@@ -1,8 +1,20 @@
 .countdown {
     display: flex;
     justify-content: center;
+    align-items: center;
     gap: var(--bm-space-s);
     width: 100%;
+    /* Does not change when the ticks replace the number. */
+    height: 2.2rem;
+}
+
+.number {
+    color: var(--bm-color-accent);
+    font-family: var(--bm-font-display);
+    font-size: 2.2rem;
+    font-weight: var(--bm-font-weight-display);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
 }
 
 .tick {

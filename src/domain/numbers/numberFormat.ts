@@ -19,8 +19,25 @@ export function formatNumber(value: number): string {
     return groupThousands(plainFormat.format(value === 0 ? 0 : value));
 }
 
+/** Calculated values beyond this would be a long row of zeros. */
+const LARGEST_WRITTEN_OUT = 1e15;
+const SMALLEST_WRITTEN_OUT = 1e-6;
+const SUPERSCRIPTS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+
+function formatScientific(value: number): string {
+    const [digits = '', exponent = ''] = value.toExponential(2).split('e');
+    const raised = exponent
+        .replace('+', '')
+        .replace('-', '⁻')
+        .replace(/\d/g, (digit) => SUPERSCRIPTS[Number(digit)] ?? '');
+    return `${Number(digits)} × 10${raised}`;
+}
+
 /** For calculated values. Has two decimal places, or more if there would be nothing left but zero. */
 export function formatRounded(value: number): string {
+    const size = Math.abs(value);
+    if (size >= LARGEST_WRITTEN_OUT || (size > 0 && size < SMALLEST_WRITTEN_OUT))
+        return formatScientific(value);
     const rounded = Number(value.toFixed(2));
     return formatNumber(rounded === 0 ? Number(value.toPrecision(2)) : rounded);
 }
@@ -39,14 +56,20 @@ function countSignificantDigits(text: string): number {
     return digits.includes('.') ? withoutLeadingZeros.length : withoutLeadingZeros.replace(/0+$/, '').length;
 }
 
+/** How many digits a number has behind the dot. */
+export function countDecimals(value: number): number {
+    return formatNumber(value).split('.')[1]?.length ?? 0;
+}
+
 export type NumberEdit =
-    { accepted: true; text: string; cursor: number } | { accepted: false; reason: 'comma' | 'invalid' };
+    | { accepted: true; text: string; cursor: number }
+    | { accepted: false; reason: 'comma' | 'decimals' | 'invalid' };
 
 /**
  * Checks and groups the text of a number field after it was changed by the user.
  * The cursor stays behind the same digit as before, even if spaces were added or removed.
  */
-export function editNumber(text: string, cursor: number): NumberEdit {
+export function editNumber(text: string, cursor: number, maxDecimals = Infinity): NumberEdit {
     if (text.includes(',')) return { accepted: false, reason: 'comma' };
     const compact = text.replace(/\s/g, '');
     if (
@@ -55,6 +78,10 @@ export function editNumber(text: string, cursor: number): NumberEdit {
         countSignificantDigits(compact) > MAX_SIGNIFICANT_DIGITS
     ) {
         return { accepted: false, reason: 'invalid' };
+    }
+    const decimals = compact.split('.')[1];
+    if (decimals !== undefined && (maxDecimals === 0 || decimals.length > maxDecimals)) {
+        return { accepted: false, reason: 'decimals' };
     }
 
     const grouped = groupThousands(compact);

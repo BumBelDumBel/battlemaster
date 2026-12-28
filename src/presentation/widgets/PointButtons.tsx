@@ -9,18 +9,19 @@ export type CorrectPoints = (kind: PointKind, playerId: string, change: number) 
 interface PointButtonsProps {
     kind: PointKind;
     player: PlayerInfo;
+    canBeNegative?: boolean;
     onCorrect: CorrectPoints;
 }
 
 /** Lets the host correct the points of a player. */
-export function PointButtons({ kind, player, onCorrect }: PointButtonsProps) {
+export function PointButtons({ kind, player, canBeNegative = false, onCorrect }: PointButtonsProps) {
     const t = useTexts();
     return (
         <span className={styles.buttons}>
             <IconButton
                 icon="minus"
                 label={t(`tile.lower.${kind}`, { name: player.name })}
-                disabled={player[kind] === 0}
+                disabled={player[kind] === 0 && !canBeNegative}
                 onClick={() => onCorrect(kind, player.id, -1)}
             />
             <IconButton

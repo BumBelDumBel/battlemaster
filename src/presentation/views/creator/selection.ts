@@ -10,7 +10,7 @@ export interface SelectedRounds {
 /** What is shown on the right side of the Creator. Games and rounds are identified by their keys. */
 export type Selection =
     | { page: 'general' | 'overview' | 'errors' }
-    | { page: 'settings' | 'defaults'; gameKey: string }
+    | { page: 'settings' | 'defaults' | 'inheritance'; gameKey: string }
     | ({ page: 'round'; gameKey: string } & SelectedRounds);
 
 export interface SelectedGame {

@@ -49,7 +49,7 @@ The Creator checks when importing whether the browser can play the file. Not eve
 ### The battle.json
 ```json
 {
-    "formatVersion": 1,
+    "formatVersion": 2,
     "appVersion": "0.1.0",
     "id": "3f0c8f3e-6a56-4c0e-9d0b-5b8a4b7f1c22",
     "lastEdited": "2026-12-24T18:30:00Z",
@@ -87,7 +87,14 @@ The Creator checks when importing whether the browser can play the file. Not eve
 | `tiebreakerCount` | 1 if the last game is the [tiebreaker game](../../SPEC.md#ties), otherwise 0. 0 if it is missing. |
 
 ### The game.json
-Every *game.json* has the fields `name`, `winCondition` (same structure as in *battle.json*) and `tiebreakerCount`. The latter says how many rounds at the end of the list are [tiebreaker rounds](../../SPEC.md#ties), and is 0 if it is missing. Two more are optional: `rules` is a text with one rule per line, which replaces the rules of the game type in the intro. `assets.background` is the background image during this game. Everything else is defined by the game type.
+Every *game.json* has the fields `name`, `winCondition` (same structure as in *battle.json*) and `tiebreakerCount`. The latter says how many rounds at the end of the list are [tiebreaker rounds](../../SPEC.md#ties), and is 0 if it is missing. The others are optional:
+- `rules` is a text with one rule per line, which replaces the rules of the game type in the intro.
+- `showRules` is false if the intro only shows the name of the game.
+- `negativePoints` is true if round points can fall below 0.
+- `inheritance` contains values for all rounds that do not have their own. Its structure is defined by the game type.
+- `assets.background` is the background image during this game.
+
+ Everything else is defined by the game type.
 
 #### game.json for simple-question-answer
 ```json
@@ -175,10 +182,27 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 | `defaults` | Values copied into new rounds by the Creator. Not used when playing. Contains `answerType`, and optionally `question` (only a text), `answer` and `answerHint`. |
 | `shortName` | Optional. Only used in the Creator. |
 | `question` | At least one part. `type` is `text`, `image`, `video` or `audio`. `value` is the text, or the file name of the asset. Text is plain text, line breaks are kept. |
-| `answerType` | See [Answer types](simple-question-answer.md#answer-types) for the options. `autoStartTimer` is optional, and off if it is missing. |
+| `answerType` | See [Answer types](simple-question-answer.md#answer-types) for the options. The ones below are optional, if nothing else is mentioned. |
+| `answerType.points` | Points of this round, see below. If it is missing, they are inherited. |
+| `answerType.timer` | Timer of this round, see below. If it is missing, it is inherited. |
+| `inheritance` | For each answer type an object with `points` and `timer`, both optional. If they are missing, the standard values are used. |
 | `answerType.unitType`, `answerType.unit` | Only for `estimation`. See [Units](simple-question-answer.md#units) for all values. `unit` is left out for `number`, and is the label for `custom`. |
-| `answer` | A text for `buzzer` and `input`, a number for `estimation`. |
+| `answerType.allowedUnits` | Only for `estimation`. The units players can choose from: `answerUnit`, `metric`, `imperial`, `all`, or a list of units. `all` if it is missing. |
+| `answerType.maxDecimals` | Only for `estimation`. A whole number from 0 to 10, which also applies to `answer`. No limit if it is missing. |
+| `answerType.options` | Only for `multipleChoice`, required. 2 to 8 objects with `text` and `correct`. |
+| `answerType.pick`, `answerType.pickCount` | Only for `multipleChoice`. `pick` is required, and is `one`, `exactly` or `any`. `pickCount` is only used for `exactly`, and is 2 if it is missing. |
+| `answer` | A text for `buzzer` and `input`, a number for `estimation`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, with at least one that is not empty. Never there for `multipleChoice`. |
 | `answerHint` | Optional. Only shown to the host, contains more info about the answer if it is a bit more complicated. |
+
+Points and timers have a different structure for each answer type:
+
+| Answer type | `points` | `timer` |
+| --- | --- | --- |
+| `buzzer`, `multibuzzer` | `{ "correct": 1, "wrongEffect": "none", "wrong": 1 }`, with `none`, `lose` or `others` | `{ "start": "manual", "seconds": 5 }`, with `manual` or `buzz` |
+| `input`, `yesNo`, `multipleChoice` | `{ "correct": 1 }` | `{ "start": "manual", "seconds": 30, "autoLogin": true }`, with `manual`, `first` or `last` |
+| `estimation`, `color` | `{ "strategy": "closest", "closest": 1, "bonus": 0 }`, with `closest` or `ranked` | the same |
+
+These are also the standard values. Points are whole numbers from 0 to 100, and `seconds` is 5, 10, 15, 20, 30 or 60.
 
 ### Validation
 - The structure of every file is checked when loading. A broken file never crashes the app, but leads to an understandable message that names the file and the field.
@@ -203,7 +227,7 @@ The battle progress file is a single JSON file. It does not contain the battle i
 
 ```json
 {
-    "formatVersion": 1,
+    "formatVersion": 2,
     "battleId": "3f0c8f3e-6a56-4c0e-9d0b-5b8a4b7f1c22",
     "battleName": "The legendary big brain battle",
     "fingerprint": "9b74c9897bac770ffc029102a200c5de...",
@@ -240,6 +264,7 @@ If the `battleId` fits but the `fingerprint` does not, the .battle file was edit
 The fingerprint is used for the .bpg file and to check whether a player has loaded the same .battle file as the host. It is the SHA-256 hash of the sorted list of all files in the zip, each with path, uncompressed size and CRC-32 checksum. All of these can be read from the directory of the zip, so that large files do not have to be loaded completely.
 
 ## Versions
+- **Version 2** of the .battle file added more answer types, points, timers and inheritance. Missing fields have the same meaning as in version 1, except for `autoStartTimer: true` of a buzzer, which becomes a `timer` that starts with a buzz for 5 seconds. Version 2 of the .bpg file allows negative round points.
 - `formatVersion` is increased when a change is not compatible with older versions of the app.
 - Older files are converted when loading. The file on disk is only changed when the user saves.
 - Files with a newer `formatVersion` than the app knows are refused, with a message to update the app (reload the page).

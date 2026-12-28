@@ -4,12 +4,15 @@ import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import type { RoundsFromMediaProps } from '@/presentation/gameModules/gameUi.ts';
 import { importAll, type ImportResult } from '@/presentation/state/useMediaImport.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
+import { Card } from '@/presentation/widgets/Card.tsx';
 import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
 import { ImportMessages } from '@/presentation/widgets/ImportMessages.tsx';
 import { Popup } from '@/presentation/widgets/Popup.tsx';
 import { createRoundFromMedia, TITLE_PLACEHOLDER, type RoundTemplate } from '../logic/editing.ts';
-import type { Game, Round } from '../logic/schema.ts';
-import { AnswerTypeEditor } from './AnswerTypeEditor.tsx';
+import { answerKindOf, type AnswerKind, type AnswerType, type Game, type Round } from '../logic/schema.ts';
+import { AnswerDetails } from './AnswerDetails.tsx';
+import { AnswerTypeChoice } from './AnswerTypeChoice.tsx';
+import { InheritableSettings } from './SettingsFields.tsx';
 import { useGameTexts } from './texts.ts';
 
 const byName = new Intl.Collator(undefined, { numeric: true });
@@ -42,10 +45,12 @@ export function RoundsFromMedia({ game, media, onCreate }: RoundsFromMediaProps<
     };
 
     return (
-        <div>
-            <Button icon="plus" onClick={() => void choose()}>
-                {t('fromMedia.open')}
-            </Button>
+        <Card icon="image" title={t('fromMedia.card')} hint={t('fromMedia.cardHint')}>
+            <div>
+                <Button icon="plus" onClick={() => void choose()}>
+                    {t('fromMedia.open')}
+                </Button>
+            </div>
             {step.type === 'template' && (
                 <TemplatePopup
                     game={game}
@@ -56,6 +61,7 @@ export function RoundsFromMedia({ game, media, onCreate }: RoundsFromMediaProps<
             )}
             {step.type === 'done' && (
                 <Popup
+                    icon="image"
                     title={t('fromMedia.doneTitle')}
                     onCancel={close}
                     onSubmit={close}
@@ -74,7 +80,7 @@ export function RoundsFromMedia({ game, media, onCreate }: RoundsFromMediaProps<
                     <ImportMessages results={step.results} accepts="media" />
                 </Popup>
             )}
-        </div>
+        </Card>
     );
 }
 
@@ -93,15 +99,21 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
         return {
             shortName: TITLE_PLACEHOLDER,
             question,
-            answer: typeof answer === 'number' ? formatNumber(answer) : answer,
+            answer:
+                typeof answer === 'number'
+                    ? formatNumber(answer)
+                    : Array.isArray(answer)
+                      ? answer.join('\n')
+                      : answer,
             answerHint,
             answerType,
         };
     });
     const change = (changes: Partial<RoundTemplate>) => setTemplate({ ...template, ...changes });
     const placeholder = { placeholder: TITLE_PLACEHOLDER };
-    const isEstimation = template.answerType.type === 'estimation';
-
+    const { answerType } = template;
+    const changeType = (changed: (value: AnswerType) => AnswerType) =>
+        change({ answerType: changed(answerType) });
     const submit = () => {
         if (isCreating) return;
         setIsCreating(true);
@@ -110,6 +122,7 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
 
     return (
         <Popup
+            icon="image"
             title={t('fromMedia.title', { count })}
             onCancel={isCreating ? undefined : onCancel}
             onSubmit={submit}
@@ -136,21 +149,45 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
                 value={template.question}
                 onChange={(question) => change({ question })}
             />
-            <TextField
-                label={t('editor.answer')}
-                hint={isEstimation ? t('fromMedia.numberHint', placeholder) : undefined}
-                value={template.answer}
-                onChange={(answer) => change({ answer })}
-            />
-            <AnswerTypeEditor
-                values={[template.answerType]}
-                onChange={(changeType) => change({ answerType: changeType(template.answerType) })}
-            />
+            <AnswerTypeChoice values={[answerType]} onChange={changeType} />
+            <AnswerDetails values={[answerType]} onChange={changeType}>
+                <TemplateAnswer
+                    kind={answerKindOf(answerType)}
+                    value={template.answer}
+                    onChange={(answer) => change({ answer })}
+                />
+            </AnswerDetails>
             <TextArea
                 label={t('editor.answerHint')}
+                placeholder={t('editor.answerHintHint')}
                 value={template.answerHint}
                 onChange={(answerHint) => change({ answerHint })}
             />
+            <InheritableSettings game={game} values={[answerType]} onChange={changeType} />
         </Popup>
     );
+}
+
+interface TemplateAnswerProps {
+    kind: AnswerKind;
+    value: string;
+    onChange(value: string): void;
+}
+
+/** Always a text, so that it can contain the placeholder. */
+function TemplateAnswer({ kind, value, onChange }: TemplateAnswerProps) {
+    const t = useGameTexts();
+    if (kind === 'none') return null;
+    if (kind === 'list') {
+        return (
+            <TextArea
+                label={t('editor.answerList')}
+                hint={t('editor.answerListHint')}
+                value={value}
+                onChange={onChange}
+            />
+        );
+    }
+    const hint = kind === 'text' ? undefined : t(`fromMedia.${kind}Hint`, { placeholder: TITLE_PLACEHOLDER });
+    return <TextField label={t('editor.answer')} hint={hint} value={value} onChange={onChange} />;
 }

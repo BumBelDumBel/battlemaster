@@ -123,6 +123,7 @@ function EndedPopup({ status, onLeave }: { status: PlayerState['status']; onLeav
     if (text === null) return null;
     return (
         <Popup
+            icon="offline"
             title={t('ended.title')}
             onSubmit={onLeave}
             onCancel={onLeave}
@@ -183,7 +184,7 @@ function PlayerPhase({ session, state, view, battle, round, onLeave }: PlayerPha
     }
 
     if (view.phase === 'announcement') {
-        return <GameAnnouncement game={view.game} />;
+        return <GameAnnouncement view={view} />;
     }
     if (view.phase === 'intro') {
         return (

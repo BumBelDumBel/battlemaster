@@ -1,7 +1,14 @@
 import { z } from 'zod';
 import { pointAllocationSchema } from '../battle/pointAllocation.ts';
 import { winConditionSchema } from '../battle/winCondition.ts';
-import { checkStructure, migrate, parseJson, readFormatVersion, type Migration } from './fileFormat.ts';
+import {
+    checkStructure,
+    migrate,
+    parseJson,
+    readFormatVersion,
+    withFormatVersion,
+    type Migration,
+} from './fileFormat.ts';
 
 export const BATTLE_JSON = 'battle.json';
 export const SKIN_CSS = 'skin.css';
@@ -9,10 +16,13 @@ export const GAME_JSON = 'game.json';
 export const ASSETS_FOLDER = 'assets/';
 
 /** Version of the whole .battle file, i.e. battle.json and all game.json files. */
-export const BATTLE_FORMAT_VERSION = 1;
+export const BATTLE_FORMAT_VERSION = 2;
 
 /** One entry for each past version, see `migrate`. */
-const MIGRATIONS: readonly { battle: Migration; game: Migration }[] = [];
+const MIGRATIONS: readonly { battle: Migration; game: Migration }[] = [
+    // Version 2 only has additions. Whatever is missing in older files has the same meaning as before.
+    { battle: withFormatVersion(2), game: (data) => data },
+];
 
 export function gameFolder(index: number): string {
     return `${index}/`;
@@ -62,6 +72,12 @@ export const baseGameShape = {
     tiebreakerCount: z.int().min(0).default(0),
     /** Replaces what the game type says about itself in the intro. One rule per line. */
     rules: z.string().optional(),
+    /** Whether the intro explains the game. Shown if it is missing. */
+    showRules: z.boolean().optional(),
+    /** Whether round points can fall below 0. Not possible if it is missing. */
+    negativePoints: z.boolean().optional(),
+    /** Values for all rounds that do not have their own. Defined by the type of the game. */
+    inheritance: z.unknown().optional(),
     /** Replaces the background image of the battle during this game. */
     assets: z.object({ background: assetPathSchema.optional() }).optional(),
 };

@@ -47,11 +47,30 @@ What was added, interpreted or done differently while implementing the first ver
     - The ticks of the timer turn red when it has run out.
     - The host cannot end a round anymore once the solution is revealed. Confirming without selecting anyone has the same effect.
     - Allowing a player to buzz again also removes the mark for the wrong answer.
+- What a round gives is a list of changes and not a sum, so that points can change while it is going on, and every single deduction stops at 0.
+- A round has no clock of its own. It tells the session of the host when something happens by itself, and is woken up then. It is also told when someone connects or disconnects.
+- The date selector is the one of the browser, so the order of day and month depends on its language.
+- Players have the .battle file, so the correct options of a multiple choice question are not sent separately. They are only shown with the solution.
 - The question timer is measured by the session of the host, and neither saved nor sent to players.
 - In the intro, a game only explains what occurs in it, e.g. nothing about buzzers if there is no round with a buzzer.
 - In browsers that cannot update the progress file, the button to download it is part of the hidden top bar.
 - Numbers have at most 15 significant digits. More cannot be represented exactly.
 - After a clip has ended, "play" starts it from the beginning.
+
+## Look of the app
+
+- Everything uses the same look, which only depends on the CSS variables in _variables.css_: thin lines, round corners, and a tint of a color instead of thick borders. The Creator only has smaller controls, as it is a tool for long work.
+- Only the most important buttons have a lower edge and can be pressed down. All others are flat.
+- States of a player have a stronger outline than everything else, so that they can be seen from afar.
+- What a control looks like depends on what it does:
+    - Tiles for the one decision everything else depends on, segments for a few short options, chips for a row of values, and a dropdown only for long lists.
+    - Switches for on and off, and chips or tiles with a mark for several things that can be combined.
+    - Numbers have buttons for one more and one less.
+- All of them are normal radio buttons and checkboxes for the browser, so keyboard and screen readers work as usual.
+- Pages go from what is needed to what is optional. Settings without an effect are grayed out if they only depend on another one next to them, and hidden if they belong to something else.
+- Choosing something never moves the page, unless it adds or removes fields. Hints that depend on a choice always take up the space of the longest one, and problems of choices are shown next to their label.
+- Labels are as short as possible, and the hint below explains the rest.
+- Every answer type has its own icon and color, also in the list of rounds.
 
 ## Security
 

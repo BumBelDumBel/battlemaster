@@ -17,7 +17,7 @@ export type Language = keyof typeof LANGUAGES;
 const APP_NAMESPACE = 'app';
 
 /** `results.left_one` and `results.left_other` are both used as `results.left`. */
-type WithoutPlural<Key extends string> = Key extends `${infer Base}_${'one' | 'other'}` ? Base : Key;
+type WithoutPlural<Key extends string> = Key extends `${infer Base}_${'zero' | 'one' | 'other'}` ? Base : Key;
 
 export type TextKey<Texts> = {
     [Key in keyof Texts & string]: Texts[Key] extends string

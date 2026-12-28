@@ -1,51 +1,48 @@
 import type { HostBubbleProps, PlayerBubbleProps } from '@/presentation/gameModules/gameUi.ts';
 import { AnswerBubble } from '@/presentation/widgets/AnswerBubble.tsx';
 import { Button } from '@/presentation/widgets/Button.tsx';
-import {
-    rankEstimations,
-    type GivenAnswer,
-    type HostAction,
-    type PlayerView,
-    type RoundState,
-} from '../logic/round.ts';
-import type { Game, Round } from '../logic/schema.ts';
-import { formatConverted, formatDifference, formatGiven } from './formatAnswer.ts';
+import { type GivenAnswer, type HostAction, type PlayerView, type RoundState } from '../logic/round.ts';
+import { rankAnswers } from '../logic/judging.ts';
+import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
+import { colorOf, formatConverted, useAnswerFormat } from './formatAnswer.ts';
 import { useGameTexts } from './texts.ts';
 
-/** How far an estimation is off, and what it is in the unit of the solution. */
+const isAboutDistance = ({ answerType }: Round) =>
+    answerType.type === 'estimation' || answerType.type === 'color';
+
+/** How far an answer is off, and what it is in the unit of the solution. */
 function Distance({ round, answer }: { round: Round; answer: GivenAnswer }) {
     const t = useGameTexts();
-    const [estimation] = rankEstimations(round, { player: answer });
-    if (!estimation) return null;
-    const { converted, difference } = estimation;
+    const format = useAnswerFormat();
+    const [ranked] = rankAnswers(round, { player: answer });
+    if (!ranked) return null;
+    const { converted, difference } = ranked;
     return (
         <>
             {converted !== null && (
                 <span>{t('play.converted', { value: formatConverted(converted, round.answerType) })}</span>
             )}
-            <span>
-                {difference === 0
-                    ? t('play.exact')
-                    : t('play.off', { value: formatDifference(difference, round.answerType) })}
-            </span>
+            <span>{format.difference(difference, round.answerType)}</span>
         </>
     );
 }
 
 export function PlayerBubble({ game, roundIndex, player, view }: PlayerBubbleProps<Game, PlayerView>) {
     const t = useGameTexts();
+    const format = useAnswerFormat();
     const round = game.rounds[roundIndex];
-    if (!round || round.answerType.type === 'buzzer') return null;
+    if (!round || hasBuzzer(round.answerType)) return null;
     const shown = view.shown[player.id];
     if (shown) {
         return (
             <AnswerBubble
                 state="shown"
-                text={formatGiven(shown, round.answerType)}
+                text={format.given(shown, round.answerType)}
+                color={colorOf(shown, round.answerType)}
                 isCorrect={view.correct?.includes(player.id) ?? false}
                 details={
                     // The solution of the host counts, just like for everything else.
-                    round.answerType.type === 'estimation' &&
+                    isAboutDistance(round) &&
                     view.solution !== null && (
                         <Distance round={{ ...round, answer: view.solution }} answer={shown} />
                     )
@@ -69,8 +66,9 @@ export function HostBubble({
     act,
 }: HostBubbleProps<Game, RoundState, HostAction>) {
     const t = useGameTexts();
+    const format = useAnswerFormat();
     const round = game.rounds[roundIndex];
-    if (!round || round.answerType.type === 'buzzer') return null;
+    if (!round || hasBuzzer(round.answerType)) return null;
     const { step } = state;
     const { id, name } = player;
     const logged = state.answers[id];
@@ -112,15 +110,14 @@ export function HostBubble({
             state={!answer ? 'empty' : !logged ? 'draft' : isShown ? 'shown' : 'hidden'}
             text={
                 answer
-                    ? formatGiven(answer, round.answerType)
+                    ? format.given(answer, round.answerType)
                     : step === 'answering'
                       ? undefined
                       : t('play.nothing')
             }
+            color={colorOf(answer, round.answerType)}
             isCorrect={getsPoint}
-            details={
-                answer && round.answerType.type === 'estimation' && <Distance round={round} answer={answer} />
-            }
+            details={answer && isAboutDistance(round) && <Distance round={round} answer={answer} />}
             controls={controls()}
         />
     );

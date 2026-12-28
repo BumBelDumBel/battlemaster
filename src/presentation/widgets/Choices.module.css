@@ -1,0 +1,257 @@
+/* The input covers its whole option, so that it can be clicked and focused like a normal one. */
+.option,
+.switchLabel {
+    position: relative;
+    cursor: pointer;
+}
+
+.option input,
+.switchLabel input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+}
+
+.option:has(:focus-visible),
+.switchLabel:has(:focus-visible) {
+    outline: 0.16rem solid var(--bm-color-focus);
+    outline-offset: 0.1rem;
+}
+
+.option {
+    --choice-color: var(--bm-color-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: calc(var(--control-height, 2.5rem) - 0.4rem);
+    padding: 0.15rem 0.8rem;
+    border-radius: var(--bm-radius-s);
+    color: var(--bm-color-text-muted);
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.15;
+    transition:
+        background 140ms,
+        color 140ms,
+        box-shadow 140ms;
+}
+
+.option svg {
+    flex: none;
+}
+
+.option:hover:not(:has(:disabled)) {
+    color: var(--bm-color-text);
+}
+
+.option:has(:checked) {
+    background: rgb(from var(--choice-color) r g b / 18%);
+    box-shadow: inset 0 0 0 0.09rem var(--choice-color);
+    color: var(--bm-color-text);
+}
+
+.option:has(:checked) svg {
+    color: var(--choice-color);
+}
+
+.option:has(:disabled) {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.segments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem;
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.2rem;
+    border-radius: calc(var(--bm-radius-s) + 0.2rem);
+    background: var(--bm-color-surface-sunken);
+}
+
+.segments[data-stretched] {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    width: 100%;
+}
+
+.segments[data-stretched] .option {
+    padding-inline: var(--bm-space-xs);
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.chips .option,
+.option[data-chip] {
+    border-radius: 2rem;
+}
+
+.chips .option:not(:has(:checked)),
+.option[data-chip]:not(:has(:checked)) {
+    box-shadow: inset 0 0 0 var(--bm-border-width) var(--bm-color-border);
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6.6rem, 1fr));
+    gap: var(--bm-space-s);
+}
+
+.tiles .option {
+    flex-direction: column;
+    gap: 0.45rem;
+    min-height: 5rem;
+    padding: var(--bm-space-s);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface-raised);
+    text-align: center;
+}
+
+.tiles .option svg {
+    color: var(--choice-color);
+    font-size: 1.35rem;
+    transition: transform 260ms cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.tiles .option:hover:not(:has(:disabled)) svg {
+    transform: translateY(-0.15rem) rotate(-6deg);
+}
+
+.tiles .option:has(:checked) {
+    background: rgb(from var(--choice-color) r g b / 16%);
+}
+
+.tiles .option:has(:checked) svg {
+    transform: scale(1.18);
+}
+
+/* Tiles that are on or off have a mark in the corner, as several of them can be on. */
+.tiles[data-toggles] {
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 11rem));
+}
+
+.mark {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    display: grid;
+    place-items: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 0.09rem var(--bm-color-text-muted);
+}
+
+.tiles .option .mark svg {
+    color: transparent;
+    font-size: 0.65rem;
+    transform: none;
+}
+
+.option:has(:checked) .mark {
+    background: var(--choice-color);
+    box-shadow: none;
+}
+
+.tiles .option:has(:checked) .mark svg {
+    color: var(--bm-color-accent-text);
+}
+
+/* What is off is gray. */
+.tiles[data-toggles] .option:not(:has(:checked)) > svg {
+    color: var(--bm-color-text-muted);
+}
+
+.switch {
+    display: grid;
+    justify-items: start;
+    gap: 0.15rem;
+}
+
+.switchLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--bm-space-m);
+    min-height: 1.6rem;
+    border-radius: var(--bm-radius-s);
+    font-weight: 600;
+}
+
+.track {
+    position: relative;
+    flex: none;
+    width: 2.5rem;
+    height: 1.4rem;
+    border-radius: 1rem;
+    background: var(--bm-color-border);
+    transition: background 160ms;
+}
+
+.track::before {
+    content: '';
+    position: absolute;
+    top: 0.2rem;
+    left: 0.2rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 1rem;
+    background: var(--bm-color-text);
+    transition:
+        transform 260ms cubic-bezier(0.3, 1.7, 0.5, 1),
+        background 160ms;
+}
+
+:checked + .track {
+    background: var(--bm-color-accent);
+}
+
+:checked + .track::before {
+    background: var(--bm-color-accent-text);
+    transform: translateX(1.1rem);
+}
+
+/* Some are on, and others are off. */
+:indeterminate + .track::before {
+    transform: translateX(0.55rem) scaleY(0.35);
+}
+
+.switchHint {
+    padding-left: calc(2.5rem + var(--bm-space-m));
+    color: var(--bm-color-text-muted);
+    font-size: 0.88rem;
+}
+
+.switch[data-disabled] {
+    opacity: 0.45;
+}
+
+.switch[data-disabled] .switchLabel {
+    cursor: not-allowed;
+}
+
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.tags li {
+    padding: 0.1rem 0.6rem;
+    border-radius: 1rem;
+    background: var(--bm-color-surface-raised);
+    color: var(--bm-color-text-muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+}

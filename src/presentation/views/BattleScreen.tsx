@@ -19,7 +19,7 @@ function useTitle({ phase, game }: BattleView): string {
     return t('battle.gameTitle', { number: game.index + 1, name: game.name });
 }
 
-function usePointsLook({ phase, game }: BattleView, battle: LoadedBattle | null): PointsLook {
+function usePointsLook({ phase, game, players }: BattleView, battle: LoadedBattle | null): PointsLook {
     const loaded = battle?.games[game?.index ?? 0];
     const module = useGameModule(loaded?.logic.type);
     // The results have their own list with points.
@@ -28,7 +28,9 @@ function usePointsLook({ phase, game }: BattleView, battle: LoadedBattle | null)
     // The tied players might already have all dots, so nobody would see who is ahead.
     if (typeof game?.tiebreakerIndex === 'number') return { type: 'number' };
     const count = loaded && module?.ui.pointDots?.(loaded.game);
-    return count ? { type: 'dots', count } : { type: 'number' };
+    // Nobody would see how many more points someone has than there are dots.
+    const fits = players.every(({ roundPoints }) => roundPoints <= (count ?? 0));
+    return count && fits ? { type: 'dots', count } : { type: 'number' };
 }
 
 interface BattleScreenProps {
@@ -72,7 +74,7 @@ export function BattleScreen({
 }: BattleScreenProps) {
     const t = useTexts();
     const title = useTitle(view);
-    const { phase, players, you, hostName } = view;
+    const { phase, players, you, hostName, matchPoint } = view;
     const isLobby = phase === 'lobby';
     const isRound = phase === 'round';
     const pointsLook = usePointsLook(view, battle);
@@ -112,6 +114,8 @@ export function BattleScreen({
                                     inLobby={isLobby}
                                     pointsLook={pointsLook}
                                     marks={marks}
+                                    matchPoint={matchPoint}
+                                    matchPointOf={isRound ? 'game' : 'battle'}
                                     host={host}
                                     hasCenter={isRound && !host}
                                     renderAbove={renderAbove}

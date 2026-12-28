@@ -1,11 +1,21 @@
 import { z } from 'zod';
 import { joinCodeSchema } from '../battle/joinCode.ts';
-import { checkStructure, FileFormatError, migrate, parseJson, readFormatVersion } from './fileFormat.ts';
+import {
+    checkStructure,
+    FileFormatError,
+    migrate,
+    parseJson,
+    readFormatVersion,
+    withFormatVersion,
+} from './fileFormat.ts';
 
-export const PROGRESS_FORMAT_VERSION = 1;
+export const PROGRESS_FORMAT_VERSION = 2;
+
+/** Version 2 allows negative round points. */
+const MIGRATIONS = [withFormatVersion(2)];
 
 const points = z.int().min(0);
-const pointsByPlayer = z.record(z.string(), points);
+const pointsByPlayer = z.record(z.string(), z.int());
 
 /** All player ids in here are the secret ones, by which the host recognizes returning players. */
 export const progressSchema = z.object({
@@ -47,7 +57,7 @@ export type Progress = z.infer<typeof progressSchema>;
 export function readProgress(text: string, file: string): Progress {
     const raw = parseJson(text, file);
     const version = readFormatVersion(raw, file, PROGRESS_FORMAT_VERSION);
-    return checkStructure(progressSchema, migrate(raw, version, []), file);
+    return checkStructure(progressSchema, migrate(raw, version, MIGRATIONS), file);
 }
 
 /** Makes sure that a battle can be resumed with the given .battle file. */

@@ -4,7 +4,7 @@
     margin: 0;
     padding: var(--bm-space-l);
     border: var(--bm-border-width) solid var(--bm-color-border);
-    border-radius: var(--bm-radius-m);
+    border-radius: var(--bm-radius-l);
     background: var(--bm-color-surface);
     box-shadow: var(--bm-shadow-popup);
     color: var(--bm-color-text);
