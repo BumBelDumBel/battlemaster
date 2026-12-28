@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import styles from './Card.module.css';
-import { Icon, type IconName } from './Icon.tsx';
+import type { IconName } from './Icon.tsx';
+import { IconBadge } from './IconBadge.tsx';
 
 interface CardProps {
     icon: IconName;
@@ -17,9 +18,7 @@ export function Card({ icon, title, hint, actions, children }: CardProps) {
     return (
         <div className={styles.card}>
             <div className={styles.head}>
-                <span className={styles.icon}>
-                    <Icon name={icon} />
-                </span>
+                <IconBadge name={icon} />
                 <h3 className={styles.title}>{title}</h3>
                 {actions}
             </div>

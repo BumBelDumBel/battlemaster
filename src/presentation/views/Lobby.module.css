@@ -48,9 +48,9 @@
     gap: var(--bm-space-s);
     width: 100%;
     padding: var(--bm-space-m);
-    border: var(--bm-border-width) solid var(--bm-color-accent);
+    border: var(--bm-border-width) solid rgb(from var(--bm-color-accent) r g b / 45%);
     border-radius: var(--bm-radius-l);
-    background: var(--bm-color-surface);
+    background: linear-gradient(rgb(from var(--bm-color-accent) r g b / 7%) 0 0), var(--bm-color-surface);
 }
 
 .codeLabel {

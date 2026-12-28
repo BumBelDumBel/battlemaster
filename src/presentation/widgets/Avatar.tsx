@@ -1,6 +1,5 @@
+import { avatarColor } from './avatarColor.ts';
 import { classNames } from './classNames.ts';
-
-const COLORS = 8;
 
 interface AvatarProps {
     /** Position of the player, or "host". Only decides about the color. */
@@ -10,12 +9,11 @@ interface AvatarProps {
 
 /** A generic figure. Later on, this is the place for the webcam. */
 export function Avatar({ who, className }: AvatarProps) {
-    const color = `var(--bm-color-avatar-${who === 'host' ? 'host' : (who % COLORS) + 1})`;
     return (
         <svg
             className={classNames('bm-avatar', className)}
             viewBox="0 0 100 84"
-            fill={color}
+            fill={avatarColor(who)}
             aria-hidden="true"
             focusable="false"
         >

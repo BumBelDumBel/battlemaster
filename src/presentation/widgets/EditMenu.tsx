@@ -23,6 +23,7 @@ export function EditMenu({ players, onCorrect, negativePoints, controls, footer,
     const t = useTexts();
     return (
         <Popup
+            icon="edit"
             title={t('edit.title')}
             onCancel={onClose}
             onSubmit={onClose}

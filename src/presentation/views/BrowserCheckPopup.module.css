@@ -58,17 +58,18 @@
 
 .results[data-verdict] .result {
     padding: var(--bm-space-m);
-    border: var(--bm-border-width) solid var(--bm-color-correct);
+    --tone: var(--bm-color-correct);
+    border: var(--bm-border-width) solid rgb(from var(--tone) r g b / 55%);
     border-radius: var(--bm-radius-m);
-    background: var(--bm-color-surface-raised);
+    background: rgb(from var(--tone) r g b / 12%);
 }
 
 .results[data-verdict] .result[data-status='limited'] {
-    border-color: var(--bm-color-accent);
+    --tone: var(--bm-color-accent);
 }
 
 .results[data-verdict] .result[data-status='failed'] {
-    border-color: var(--bm-color-wrong);
+    --tone: var(--bm-color-wrong);
 }
 
 .results[data-verdict] .text {

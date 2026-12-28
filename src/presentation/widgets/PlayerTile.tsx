@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import type { PlayerMark, PlayerMarks } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { Avatar } from './Avatar.tsx';
+import { avatarColor } from './avatarColor.ts';
 import { IconButton } from './Button.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 import styles from './PlayerTile.module.css';
@@ -114,7 +115,10 @@ function PlayerTile(props: PlayerTileProps) {
 
 function Portrait({ who }: { who: number | 'host' }) {
     return (
-        <div className={`${styles.avatar} bm-player-avatar`}>
+        <div
+            className={`${styles.avatar} bm-player-avatar`}
+            style={{ '--avatar-color': avatarColor(who) } as CSSProperties}
+        >
             <Avatar who={who} className={styles.person} />
         </div>
     );

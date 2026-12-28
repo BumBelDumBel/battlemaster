@@ -483,6 +483,9 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
 
     await answerAll((index) => (index === 1 ? 'Canberra' : 'Sydney'));
     await screenshot('8-judging');
+    await button(host, 'Edit').click();
+    await screenshot('8-edit');
+    await button(host, 'Done').click();
     // The host sees all answers at once.
     await expect(host.locator('.bm-answer')).toHaveCount(8);
     await expect(host.locator('.bm-answer').last()).toBeInViewport({ ratio: 0.95 });

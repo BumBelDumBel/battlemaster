@@ -53,7 +53,9 @@ export function GameStage({ main, center, side, hostButtons, editControls, editF
                 <>
                     <div className={`${styles.hostButtons} bm-host-buttons`}>
                         {round}
-                        <Button onClick={() => setIsEditing(true)}>{t('edit.open')}</Button>
+                        <Button icon="edit" onClick={() => setIsEditing(true)}>
+                            {t('edit.open')}
+                        </Button>
                         {hostButtons}
                     </div>
                     <aside className={`${styles.side} bm-side`}>

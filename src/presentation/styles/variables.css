@@ -11,7 +11,7 @@
     --bm-color-surface-raised: #212843;
     --bm-color-surface-sunken: #0a0d17;
     --bm-color-overlay: rgb(5 7 14 / 76%);
-    --bm-color-border: #36405f;
+    --bm-color-border: #2c3553;
 
     /* Text */
     --bm-color-text: #f3f1ea;
@@ -61,12 +61,13 @@
     --bm-space-xl: 2.25rem;
 
     /* Borders and shadows */
-    --bm-border-width: 0.125rem;
-    --bm-radius-s: 0.3rem;
-    --bm-radius-m: 0.6rem;
-    --bm-radius-l: 1.1rem;
-    --bm-edge-depth: 0.28rem;
-    --bm-shadow-raised: 0 0.6rem 1.6rem rgb(0 0 0 / 38%);
+    --bm-border-width: 0.075rem;
+    --bm-radius-s: 0.5rem;
+    --bm-radius-m: 0.75rem;
+    --bm-radius-l: 1.15rem;
+    --bm-radius-button: 2rem;
+    --bm-edge-depth: 0.22rem;
+    --bm-shadow-raised: 0 0.5rem 1.4rem rgb(0 0 0 / 28%);
     --bm-shadow-popup: 0 1.5rem 4rem rgb(0 0 0 / 65%);
 
     /* Images. The background image of the battle is set by the app. */

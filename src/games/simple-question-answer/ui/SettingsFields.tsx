@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import { FieldRow } from '@/presentation/widgets/Card.tsx';
 import { ChoiceField, Switch, Tags } from '@/presentation/widgets/Choices.tsx';
-import { Dropdown } from '@/presentation/widgets/Fields.tsx';
 import { Icon, type IconName } from '@/presentation/widgets/Icon.tsx';
 import { IntegerField } from '@/presentation/widgets/NumberField.tsx';
 import type { AnswerType, Game } from '../logic/schema.ts';
@@ -141,6 +140,8 @@ function DistancePointsFields({ values, onChange }: FieldsProps<DistancePoints>)
 
 interface SecondsProps {
     label: string;
+    /** For the host, who has little space. */
+    isStretched?: boolean;
     value: TimerSeconds;
     isMixed?: boolean;
     onChange(value: TimerSeconds): void;
@@ -148,31 +149,13 @@ interface SecondsProps {
 
 const findSeconds = (text: string) => TIMER_SECONDS.find((count) => String(count) === text);
 
-/** For the host, who has little space. */
-export function SecondsDropdown({ value, onChange, ...rest }: SecondsProps) {
-    const t = useGameTexts();
-    return (
-        <Dropdown
-            {...rest}
-            value={String(value)}
-            options={TIMER_SECONDS.map((count) => ({
-                value: String(count),
-                label: t('settings.secondsValue', { count }),
-            }))}
-            onChange={(chosen) => {
-                const seconds = findSeconds(chosen);
-                if (seconds) onChange(seconds);
-            }}
-        />
-    );
-}
-
-function SecondsChoice({ value, onChange, ...rest }: SecondsProps) {
+export function SecondsChoice({ value, isStretched = false, onChange, ...rest }: SecondsProps) {
     const t = useGameTexts();
     return (
         <ChoiceField
             {...rest}
-            look="chips"
+            look={isStretched ? 'segments' : 'chips'}
+            isStretched={isStretched}
             value={String(value)}
             options={TIMER_SECONDS.map((count) => ({
                 value: String(count),

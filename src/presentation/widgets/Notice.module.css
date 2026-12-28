@@ -1,13 +1,13 @@
 .notice {
+    --tone: var(--bm-color-text-muted);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--bm-space-s) var(--bm-space-m);
     padding: var(--bm-space-s) var(--bm-space-m);
-    border: var(--bm-border-width) solid var(--bm-color-border);
-    border-left-width: 0.4rem;
-    border-radius: var(--bm-radius-s);
-    background: var(--bm-color-surface-raised);
+    border: var(--bm-border-width) solid rgb(from var(--tone) r g b / 55%);
+    border-radius: var(--bm-radius-m);
+    background: linear-gradient(rgb(from var(--tone) r g b / 12%) 0 0), var(--bm-color-surface);
 }
 
 .notice > :nth-child(2) {
@@ -16,17 +16,13 @@
 }
 
 .notice[data-tone='error'] {
-    border-color: var(--bm-color-wrong);
+    --tone: var(--bm-color-wrong);
 }
 
 .notice[data-tone='warning'] {
-    border-color: var(--bm-color-accent);
+    --tone: var(--bm-color-accent);
 }
 
-.notice[data-tone='error'] > svg {
-    color: var(--bm-color-wrong);
-}
-
-.notice[data-tone='warning'] > svg {
-    color: var(--bm-color-accent);
+.notice > svg {
+    color: var(--tone);
 }

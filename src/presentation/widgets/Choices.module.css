@@ -76,6 +76,17 @@
     background: var(--bm-color-surface-sunken);
 }
 
+.segments[data-stretched] {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    width: 100%;
+}
+
+.segments[data-stretched] .option {
+    padding-inline: var(--bm-space-xs);
+}
+
 .chips {
     display: flex;
     flex-wrap: wrap;

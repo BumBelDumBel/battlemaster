@@ -273,7 +273,7 @@ These details are easy to overlook or could be mistaken for an oversight. They a
 2. Only the announcement ends by itself. All rounds, including the first one, are started by the host.
 3. A logged in answer cannot be changed anymore, unless the host frees it. Answers that were typed but not logged in count as soon as answering is closed, by the host or by a timer.
 4. "Stop" on a video or audio keeps the position, "play" continues from there, "restart" begins from the start.
-5. The unit dropdown of estimation questions does not preselect the unit of the solution, as this would be a hint. With the setting "Only answer unit", players do see it, which is intended.
+5. The unit dropdown of estimation questions does not preselect the unit of the solution, as this would be a hint. With the setting "Same unit", players do see it, which is intended.
 6. Numbers are always grouped by thousands, which also applies to years ("1 990"). Only the year of a date is not grouped.
 7. A player who lost their browser data can take back their place by using the same username, if the host confirms it.
 8. The libraries listed in [architecture.md](docs/spec/architecture.md) beyond React, TypeScript and PeerJS.

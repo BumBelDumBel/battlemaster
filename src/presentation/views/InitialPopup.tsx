@@ -18,6 +18,7 @@ export function InitialPopup({ current, onConfirm, onCancel }: InitialPopupProps
     const username = usernameSchema.safeParse(name).data;
     return (
         <Popup
+            icon="players"
             title={t('name.title')}
             onCancel={onCancel}
             onSubmit={() => {

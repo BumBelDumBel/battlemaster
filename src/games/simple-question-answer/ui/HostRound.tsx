@@ -6,7 +6,8 @@ import { Button } from '@/presentation/widgets/Button.tsx';
 import { GameStage } from '@/presentation/widgets/GameStage.tsx';
 import { Notice } from '@/presentation/widgets/Notice.tsx';
 import { answerColor } from '@/presentation/widgets/answerColor.ts';
-import { Checkbox } from '@/presentation/widgets/Fields.tsx';
+import { ToggleChip } from '@/presentation/widgets/Choices.tsx';
+import { Icon } from '@/presentation/widgets/Icon.tsx';
 import { ConfirmDialog } from '@/presentation/widgets/Popup.tsx';
 import { filledAnswers } from '../logic/editing.ts';
 import { totalPoints, type HostAction, type RoundState } from '../logic/round.ts';
@@ -99,7 +100,7 @@ function EndRound({ round, state, players, act, isDisabled }: StepProps & { isDi
     const answered = players.map(({ id }) => id).filter((id) => state.answers[id]);
     return (
         <>
-            <Button disabled={isDisabled} onClick={() => setIsAsking(true)}>
+            <Button icon="stop" disabled={isDisabled} onClick={() => setIsAsking(true)}>
                 {isMulti ? t('host.closeRound') : t('host.endRound')}
             </Button>
             {isAsking && (
@@ -145,7 +146,8 @@ function SolutionCard(props: StepProps) {
                 <TickList {...props} />
             ) : (
                 <p className={styles.cardText} {...answerColor(color)}>
-                    {format.solution(round)}
+                    <Icon name="check" />
+                    <span>{format.solution(round)}</span>
                 </p>
             )}
             {round.answerHint?.trim() && <p className={styles.cardHint}>{round.answerHint}</p>}
@@ -167,8 +169,9 @@ function TickList({ round, state, act }: StepProps) {
             {answer.map(
                 (text, answerIndex) =>
                     text.trim() && (
-                        <Checkbox
+                        <ToggleChip
                             key={answerIndex}
+                            icon="check"
                             label={text}
                             checked={state.ticked.includes(answerIndex)}
                             onChange={(ticked) =>

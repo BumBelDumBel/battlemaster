@@ -17,6 +17,7 @@ export function TieDialog({ session, state }: HostDialogProps) {
     const candidates = view.players.filter(({ id }) => tie.candidates.includes(id));
     return (
         <Popup
+            icon="trophy"
             title={tie.scope === 'game' ? t('tie.gameTitle') : t('tie.battleTitle')}
             onCancel={() => session.cancelTie()}
             actions={
@@ -47,6 +48,7 @@ export function ClaimDialog({ session, state }: HostDialogProps) {
     if (!claim) return null;
     return (
         <Popup
+            icon="players"
             key={claim.id}
             title={t('battle.claimTitle', { name: claim.name })}
             actions={

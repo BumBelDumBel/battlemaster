@@ -300,25 +300,3 @@ export function FixedField({ label, text }: { label: string; text: string }) {
         </div>
     );
 }
-
-interface CheckboxProps extends Mixed {
-    label: string;
-    checked: boolean;
-    onChange(checked: boolean): void;
-}
-
-export function Checkbox({ label, checked, isMixed = false, onChange }: CheckboxProps) {
-    return (
-        <label className={`${styles.checkbox} bm-checkbox`}>
-            <input
-                ref={(element) => {
-                    if (element) element.indeterminate = isMixed;
-                }}
-                type="checkbox"
-                checked={checked && !isMixed}
-                onChange={(event) => onChange(event.target.checked)}
-            />
-            {label}
-        </label>
-    );
-}

@@ -1,0 +1,12 @@
+.badge {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.35em;
+    height: 2.35em;
+    border-radius: 50%;
+    background: rgb(from var(--bm-color-accent) r g b / 14%);
+    color: var(--bm-color-accent);
+    font-size: 0.85rem;
+    transition: transform 300ms cubic-bezier(0.3, 1.8, 0.5, 1);
+}

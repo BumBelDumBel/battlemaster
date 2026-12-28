@@ -1,33 +1,10 @@
-/*
- * The look of the Creator. It uses the same widgets as the rest of the app, but as a tool for long work:
- * smaller, with thin lines, softer corners, and only a few raised buttons for what is important.
- */
+/* A tool for long work, so everything is a bit smaller than in the rest of the app. */
 .creator {
-    --bm-color-border: #2c3553;
-    --bm-border-width: 0.075rem;
-    --bm-radius-s: 0.5rem;
-    --bm-radius-m: 0.75rem;
-    --bm-radius-l: 1.15rem;
-    --bm-edge-depth: 0rem;
-    --bm-shadow-raised: none;
     --control-height: 2.2rem;
     font-size: 0.96rem;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     height: 100%;
-}
-
-/* The most important buttons can be pressed down, like everywhere else in the game. */
-.creator :global(.bm-button[data-look='primary']) {
-    --bm-edge-depth: 0.2rem;
-}
-
-.creator :global(.bm-button) {
-    border-radius: 2rem;
-}
-
-.creator :global(.bm-button:not([data-look='primary'])) {
-    border-color: transparent;
 }
 
 .columns {
@@ -305,10 +282,6 @@
 .pageActions {
     display: flex;
     gap: var(--bm-space-xs);
-}
-
-.pageActions button {
-    border-radius: 50%;
 }
 
 .pageActions .danger:hover {

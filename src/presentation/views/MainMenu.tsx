@@ -1,6 +1,7 @@
 import { useTexts } from '../i18n/texts.ts';
 import { useServices } from '../state/services.ts';
 import { Button } from '../widgets/Button.tsx';
+import { IconBadge } from '../widgets/IconBadge.tsx';
 import styles from './MainMenu.module.css';
 
 interface MainMenuProps {
@@ -23,9 +24,9 @@ export function MainMenu({
     const t = useTexts();
     const { appVersion } = useServices();
     const choices = [
-        { key: 'create', action: onCreate, isMain: false },
-        { key: 'host', action: onHost, isMain: false },
-        { key: 'join', action: onJoin, isMain: true },
+        { key: 'create', icon: 'edit', action: onCreate, isMain: false },
+        { key: 'host', icon: 'play', action: onHost, isMain: false },
+        { key: 'join', icon: 'players', action: onJoin, isMain: true },
     ] as const;
     return (
         <main className={`${styles.menu} bm-main-menu`}>
@@ -35,7 +36,7 @@ export function MainMenu({
                     <p className={styles.subtitle}>{t('menu.subtitle')}</p>
                 </div>
                 <div className={styles.choices}>
-                    {choices.map(({ key, action, isMain }) => (
+                    {choices.map(({ key, icon, action, isMain }) => (
                         <button
                             key={key}
                             type="button"
@@ -43,6 +44,7 @@ export function MainMenu({
                             data-main={isMain || undefined}
                             onClick={action}
                         >
+                            <IconBadge name={icon} />
                             <span className={styles.choiceTitle}>{t(`menu.${key}`)}</span>
                             <span className={styles.choiceHint}>{t(`menu.${key}Hint`)}</span>
                         </button>
@@ -52,8 +54,12 @@ export function MainMenu({
             {username !== null && (
                 <footer className={styles.footer}>
                     <span>{t('menu.playingAs', { name: username })}</span>
-                    <Button onClick={onChangeName}>{t('menu.changeName')}</Button>
-                    <Button onClick={onCheckBrowser}>{t('menu.checkBrowser')}</Button>
+                    <Button icon="edit" onClick={onChangeName}>
+                        {t('menu.changeName')}
+                    </Button>
+                    <Button icon="check" onClick={onCheckBrowser}>
+                        {t('menu.checkBrowser')}
+                    </Button>
                 </footer>
             )}
             <p className={styles.version}>{t('menu.version', { version: appVersion })}</p>

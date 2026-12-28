@@ -15,20 +15,8 @@
     gap: var(--bm-space-m);
 }
 
-.icon {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 50%;
-    background: rgb(from var(--bm-color-accent) r g b / 14%);
-    color: var(--bm-color-accent);
-    font-size: 0.85rem;
-    transition: transform 300ms cubic-bezier(0.3, 1.8, 0.5, 1);
-}
-
 /* A small nod, as this is a game. */
-.card:focus-within > .head .icon {
+.card:focus-within > .head > :first-child {
     transform: rotate(-10deg) scale(1.12);
 }
 

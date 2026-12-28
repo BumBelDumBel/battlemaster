@@ -61,6 +61,7 @@ export function RoundsFromMedia({ game, media, onCreate }: RoundsFromMediaProps<
             )}
             {step.type === 'done' && (
                 <Popup
+                    icon="image"
                     title={t('fromMedia.doneTitle')}
                     onCancel={close}
                     onSubmit={close}
@@ -121,6 +122,7 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
 
     return (
         <Popup
+            icon="image"
             title={t('fromMedia.title', { count })}
             onCancel={isCreating ? undefined : onCancel}
             onSubmit={submit}

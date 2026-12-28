@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Button } from '@/presentation/widgets/Button.tsx';
-import { Checkbox } from '@/presentation/widgets/Fields.tsx';
+import { Switch } from '@/presentation/widgets/Choices.tsx';
 import { Countdown } from '@/presentation/widgets/Countdown.tsx';
 import type { HostAction, RunningTimer } from '../logic/round.ts';
 import type { AnyTimer } from '../logic/settings.ts';
 import styles from './Round.module.css';
-import { SecondsDropdown } from './SettingsFields.tsx';
+import { SecondsChoice } from './SettingsFields.tsx';
 import { useGameTexts } from './texts.ts';
 
 interface TimerControlsProps {
@@ -24,8 +24,8 @@ export function TimerControls({ settings, timer, hostNow, act }: TimerControlsPr
     const [autoLogin, setAutoLogin] = useState(canClose && settings.autoLogin);
     return (
         <div className={styles.timer}>
-            <SecondsDropdown label={t('host.timerLength')} value={seconds} onChange={setSeconds} />
-            {canClose && <Checkbox label={t('host.autoLogin')} checked={autoLogin} onChange={setAutoLogin} />}
+            <SecondsChoice isStretched label={t('host.timerLength')} value={seconds} onChange={setSeconds} />
+            {canClose && <Switch label={t('host.autoLogin')} checked={autoLogin} onChange={setAutoLogin} />}
             <div className={styles.buttons}>
                 <Button icon="clock" onClick={() => act({ type: 'startTimer', seconds, autoLogin })}>
                     {timer === null ? t('host.startTimer') : t('host.restartTimer')}

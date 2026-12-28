@@ -20,6 +20,8 @@ interface ChoiceFieldProps<Value extends string> extends Pick<
 > {
     /** `segments` for a few short options, `chips` for a row of values, `tiles` for a big decision. */
     look?: 'segments' | 'chips' | 'tiles';
+    /** As wide as possible, with equally wide segments. */
+    isStretched?: boolean;
     /** Null if nothing is chosen yet. */
     value: Value | null;
     /** Shows that there are multiple values, instead of `value`. */
@@ -32,6 +34,7 @@ interface ChoiceFieldProps<Value extends string> extends Pick<
 /** One of several options that are all visible. */
 export function ChoiceField<Value extends string>({
     look = 'segments',
+    isStretched = false,
     value,
     isMixed = false,
     options,
@@ -50,12 +53,13 @@ export function ChoiceField<Value extends string>({
             hint={hints.length > 0 ? <StableText texts={hints} current={chosen?.hint ?? null} /> : hint}
             note={isMixed ? t('common.multiple') : undefined}
             isGroup
-            isCompact={look !== 'tiles'}
+            isCompact={look !== 'tiles' && !isStretched}
         >
             {({ labelId, describedBy }) => (
                 <div
                     role="radiogroup"
-                    className={styles[look]}
+                    className={`${styles[look]} bm-choices`}
+                    data-stretched={isStretched || undefined}
                     aria-labelledby={labelId}
                     aria-describedby={describedBy}
                     aria-disabled={disabled}
@@ -63,7 +67,7 @@ export function ChoiceField<Value extends string>({
                     {options.map(({ value: option, label, icon, color }) => (
                         <label
                             key={option}
-                            className={styles.option}
+                            className={`${styles.option} bm-choice`}
                             style={color ? ({ '--choice-color': color } as CSSProperties) : undefined}
                         >
                             <input
@@ -124,7 +128,7 @@ export function Switch({ label, hint: fixedHint, hints, ...toggle }: SwitchProps
     const current = toggle.isMixed ? null : hints?.[toggle.checked ? 'on' : 'off'];
     const hint = hints ? <StableText texts={[hints.on, hints.off]} current={current ?? null} /> : fixedHint;
     return (
-        <div className={styles.switch} data-disabled={toggle.disabled === true || undefined}>
+        <div className={`${styles.switch} bm-switch`} data-disabled={toggle.disabled === true || undefined}>
             <label className={styles.switchLabel}>
                 <ToggleInput {...toggle} aria-describedby={hint ? hintId : undefined} />
                 <span className={styles.track} />
@@ -161,13 +165,13 @@ export function ToggleTiles({ label, hints, hint, options }: ToggleTilesProps) {
             {({ labelId, describedBy }) => (
                 <div
                     role="group"
-                    className={styles.tiles}
+                    className={`${styles.tiles} bm-choices`}
                     data-toggles
                     aria-labelledby={labelId}
                     aria-describedby={describedBy}
                 >
                     {options.map(({ label: name, icon, ...toggle }) => (
-                        <label key={name} className={styles.option}>
+                        <label key={name} className={`${styles.option} bm-choice`}>
                             <ToggleInput {...toggle} />
                             <Icon name={icon} />
                             <span>{name}</span>
@@ -191,7 +195,11 @@ interface ToggleChipProps extends ToggleProps {
 /** One of several things that can be combined. */
 export function ToggleChip({ label, text, icon, ...toggle }: ToggleChipProps) {
     return (
-        <label className={styles.option} data-chip title={text === undefined ? undefined : label}>
+        <label
+            className={`${styles.option} bm-choice`}
+            data-chip
+            title={text === undefined ? undefined : label}
+        >
             <ToggleInput {...toggle} aria-label={label} />
             {icon && <Icon name={icon} />}
             <span>{text ?? label}</span>
@@ -202,7 +210,7 @@ export function ToggleChip({ label, text, icon, ...toggle }: ToggleChipProps) {
 /** Several chips next to each other. */
 export function ChipGroup({ label, children }: { label: string; children: ReactNode }) {
     return (
-        <div role="group" className={styles.chips} aria-label={label}>
+        <div role="group" className={`${styles.chips} bm-choices`} aria-label={label}>
             {children}
         </div>
     );

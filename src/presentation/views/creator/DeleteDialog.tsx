@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTexts } from '../../i18n/texts.ts';
-import { Checkbox } from '../../widgets/Fields.tsx';
+import { Switch } from '../../widgets/Choices.tsx';
 import { ConfirmDialog } from '../../widgets/Popup.tsx';
 
 interface DeleteDialogProps {
@@ -23,7 +23,7 @@ export function DeleteDialog({ title, text, onConfirm, onCancel }: DeleteDialogP
             onConfirm={() => onConfirm(askAgain)}
             onCancel={onCancel}
         >
-            <Checkbox
+            <Switch
                 label={t('creator.doNotAskAgain')}
                 checked={!askAgain}
                 onChange={(checked) => setAskAgain(!checked)}

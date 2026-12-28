@@ -57,9 +57,11 @@ What was added, interpreted or done differently while implementing the first ver
 - Numbers have at most 15 significant digits. More cannot be represented exactly.
 - After a clip has ended, "play" starts it from the beginning.
 
-## Look of the Creator
+## Look of the app
 
-- The Creator overrides the CSS variables of the app in one place (`.creator` in _Creator.module.css_): smaller, with thin lines and rounder corners. The look of the game itself is not affected.
+- Everything uses the same look, which only depends on the CSS variables in _variables.css_: thin lines, round corners, and a tint of a color instead of thick borders. The Creator only has smaller controls, as it is a tool for long work.
+- Only the most important buttons have a lower edge and can be pressed down. All others are flat.
+- States of a player have a stronger outline than everything else, so that they can be seen from afar.
 - What a control looks like depends on what it does:
     - Tiles for the one decision everything else depends on, segments for a few short options, chips for a row of values, and a dropdown only for long lists.
     - Switches for on and off, and chips or tiles with a mark for several things that can be combined.

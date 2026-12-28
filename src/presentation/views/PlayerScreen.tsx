@@ -123,6 +123,7 @@ function EndedPopup({ status, onLeave }: { status: PlayerState['status']; onLeav
     if (text === null) return null;
     return (
         <Popup
+            icon="offline"
             title={t('ended.title')}
             onSubmit={onLeave}
             onCancel={onLeave}

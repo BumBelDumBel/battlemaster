@@ -36,6 +36,7 @@ export function CreatePopup({ onOpen, onCancel }: CreatePopupProps) {
 
     return (
         <Popup
+            icon="edit"
             title={t('create.title')}
             onCancel={onCancel}
             onSubmit={() => {

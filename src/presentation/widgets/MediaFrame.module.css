@@ -28,7 +28,7 @@
     box-sizing: content-box;
     width: var(--screen-width);
     border: var(--bm-border-width) solid var(--bm-color-border);
-    border-radius: var(--bm-radius-m);
+    border-radius: var(--bm-radius-l);
     background: var(--bm-color-surface);
     box-shadow: var(--bm-shadow-raised);
     overflow: hidden;

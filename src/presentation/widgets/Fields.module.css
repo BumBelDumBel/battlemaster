@@ -205,19 +205,6 @@ select.input[data-short] option {
     gap: var(--bm-space-m);
 }
 
-.checkbox {
-    display: flex;
-    align-items: center;
-    gap: var(--bm-space-s);
-    cursor: pointer;
-}
-
-.checkbox input {
-    width: 1.2rem;
-    height: 1.2rem;
-    accent-color: var(--bm-color-accent);
-}
-
 /* A number with a button on each side. */
 .stepper {
     display: grid;

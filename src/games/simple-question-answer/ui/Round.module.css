@@ -128,19 +128,26 @@
 }
 
 .card {
-    flex: 1 1 0;
-    min-height: 5rem;
+    flex: 0 1 auto;
+    min-height: 3.2rem;
     border: var(--bm-border-width) solid var(--bm-color-border);
     border-radius: var(--bm-radius-l);
     background: var(--bm-color-surface);
     overflow: auto;
 }
 
+.card + * {
+    margin-top: auto;
+}
+
 .cardText {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--bm-space-s);
     position: sticky;
     top: 0;
-    padding: var(--bm-space-s) var(--bm-space-m);
-    border-bottom: var(--bm-border-width) solid var(--bm-color-border);
+    padding: var(--bm-space-m);
     background: var(--bm-color-surface);
     font-size: 1.35rem;
     font-weight: 700;
@@ -150,8 +157,22 @@
     white-space: pre-line;
 }
 
+.cardText svg {
+    flex: none;
+    color: var(--bm-color-correct);
+}
+
+.cardText[data-color] svg {
+    color: inherit;
+}
+
+.cardText span {
+    min-width: 0;
+}
+
 .cardHint {
-    padding: var(--bm-space-m);
+    padding: 0 var(--bm-space-m) var(--bm-space-m);
+    text-align: center;
     color: var(--bm-color-text-muted);
     overflow-wrap: anywhere;
     white-space: pre-line;
@@ -162,7 +183,7 @@
     gap: var(--bm-space-l);
     padding: var(--bm-space-m) var(--bm-space-m) var(--bm-space-l);
     border: var(--bm-border-width) solid var(--bm-color-border);
-    border-radius: var(--bm-radius-m);
+    border-radius: var(--bm-radius-l);
     background: var(--bm-color-surface);
 }
 
@@ -198,7 +219,7 @@
     padding: var(--bm-space-s) var(--bm-space-m);
     border: var(--bm-border-width) solid var(--bm-color-border);
     border-radius: var(--bm-radius-m);
-    background: var(--bm-color-surface-raised);
+    background: var(--bm-color-surface);
     color: var(--bm-color-text);
     font-size: 1.25rem;
     font-weight: 600;
@@ -215,17 +236,24 @@
 }
 
 .option[data-chosen] {
+    --letter: var(--bm-color-accent);
+    --letter-text: var(--bm-color-accent-text);
     border-color: var(--bm-color-accent);
-    box-shadow: 0 0 0.8rem rgb(from var(--bm-color-accent) r g b / 45%);
+    background: linear-gradient(rgb(from var(--bm-color-accent) r g b / 14%) 0 0), var(--bm-color-surface);
 }
 
 .option[data-correct] {
+    --letter: var(--bm-color-correct);
+    --letter-text: var(--bm-color-correct-text);
     border-color: var(--bm-color-correct);
-    background: rgb(from var(--bm-color-correct) r g b / 22%);
+    background: linear-gradient(rgb(from var(--bm-color-correct) r g b / 18%) 0 0), var(--bm-color-surface);
 }
 
 .option[data-wrong] {
+    --letter: var(--bm-color-wrong);
+    --letter-text: var(--bm-color-wrong-text);
     border-color: var(--bm-color-wrong);
+    background: linear-gradient(rgb(from var(--bm-color-wrong) r g b / 12%) 0 0), var(--bm-color-surface);
 }
 
 .optionText {
@@ -235,9 +263,17 @@
 }
 
 .letter {
-    color: var(--bm-color-accent);
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: var(--letter, var(--bm-color-surface-raised));
+    color: var(--letter-text, var(--bm-color-text-muted));
     font-family: var(--bm-font-display);
-    font-size: 1.6rem;
+    font-size: 1.3rem;
+    line-height: 1;
     font-weight: var(--bm-font-weight-display);
 }
 
@@ -257,7 +293,7 @@
     gap: var(--bm-space-xs);
     padding: var(--bm-space-xs) var(--bm-space-m);
     border: var(--bm-border-width) dashed var(--bm-color-border);
-    border-radius: var(--bm-radius-m);
+    border-radius: 2rem;
     background: var(--bm-color-surface);
     color: var(--bm-color-text-muted);
     font-size: 1.15rem;
@@ -290,9 +326,16 @@
 }
 
 .tickList {
-    display: grid;
-    gap: var(--bm-space-xs);
-    padding: var(--bm-space-s) var(--bm-space-m);
+    --bm-color-accent: var(--bm-color-correct);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--bm-space-s);
+    padding: var(--bm-space-m);
+}
+
+.tickList .hint {
+    width: 100%;
 }
 
 .timer {

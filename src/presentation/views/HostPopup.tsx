@@ -7,6 +7,7 @@ import { useTexts } from '../i18n/texts.ts';
 import { useFileErrorText } from '../state/fileErrors.ts';
 import { useServices } from '../state/services.ts';
 import { Button } from '../widgets/Button.tsx';
+import { Icon } from '../widgets/Icon.tsx';
 import { Notice } from '../widgets/Notice.tsx';
 import { Popup } from '../widgets/Popup.tsx';
 import { ConnectionWarning } from './ConnectionWarning.tsx';
@@ -95,6 +96,7 @@ export function HostPopup({ username, onHost, onCancel }: HostPopupProps) {
 
     return (
         <Popup
+            icon="play"
             title={t('host.title')}
             onCancel={onCancel}
             onSubmit={host}
@@ -109,6 +111,7 @@ export function HostPopup({ username, onHost, onCancel }: HostPopupProps) {
         >
             <ConnectionWarning />
             <FileStep
+                number={1}
                 label={t('host.battleFile')}
                 button={t('host.chooseBattle')}
                 fileName={isLoading ? t('common.loading') : chosen?.fileName}
@@ -145,6 +148,7 @@ export function HostPopup({ username, onHost, onCancel }: HostPopupProps) {
             </FileStep>
 
             <FileStep
+                number={2}
                 label={t('host.progressFile')}
                 button={t('host.chooseProgress')}
                 fileName={resume?.fileName ?? undefined}
@@ -163,6 +167,7 @@ export function HostPopup({ username, onHost, onCancel }: HostPopupProps) {
 
             {files.canWrite ? (
                 <FileStep
+                    number={3}
                     label={t('host.saveTo')}
                     button={t('host.chooseSaveTo')}
                     fileName={target?.name}
@@ -179,6 +184,7 @@ export function HostPopup({ username, onHost, onCancel }: HostPopupProps) {
 }
 
 interface FileStepProps {
+    number: number;
     label: string;
     button: string;
     fileName: string | undefined;
@@ -187,20 +193,23 @@ interface FileStepProps {
     children?: ReactNode;
 }
 
-function FileStep({ label, button, fileName, disabled, onChoose, children }: FileStepProps) {
+function FileStep({ number, label, button, fileName, disabled, onChoose, children }: FileStepProps) {
     const t = useTexts();
     return (
-        <section className={styles.step}>
-            <h3 className={styles.label}>{label}</h3>
-            <div className={styles.file}>
-                <Button icon="file" disabled={disabled} onClick={onChoose}>
-                    {button}
-                </Button>
+        <section className={styles.step} data-disabled={disabled || undefined}>
+            <span className={styles.number} data-done={fileName !== undefined || undefined}>
+                {fileName === undefined ? number : <Icon name="check" />}
+            </span>
+            <div className={styles.about}>
+                <h3 className={styles.label}>{label}</h3>
                 <span className={styles.fileName} data-empty={fileName === undefined || undefined}>
                     {fileName ?? t('host.notChosen')}
                 </span>
             </div>
-            {children}
+            <Button icon="file" disabled={disabled} onClick={onChoose}>
+                {button}
+            </Button>
+            <div className={styles.details}>{children}</div>
         </section>
     );
 }

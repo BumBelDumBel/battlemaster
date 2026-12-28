@@ -40,23 +40,30 @@
 
 .choice {
     display: grid;
-    align-content: end;
+    /* Titles and hints are in line, no matter how long they are. */
+    grid-template-rows: 1fr auto 2.8em;
     gap: var(--bm-space-xs);
-    flex: 0 1 19rem;
-    min-height: 11rem;
+    flex: 0 1 18rem;
+    min-height: 12rem;
     padding: var(--bm-space-l);
     border: var(--bm-border-width) solid var(--bm-color-border);
-    border-top: 0.35rem solid var(--bm-color-text-muted);
     border-radius: var(--bm-radius-l);
     background: var(--bm-color-surface);
-    box-shadow:
-        0 0.45rem 0 var(--bm-color-surface-sunken),
-        var(--bm-shadow-raised);
+    box-shadow: var(--bm-shadow-raised);
     text-align: left;
     cursor: pointer;
     transition:
-        transform 120ms,
+        transform 220ms cubic-bezier(0.3, 1.6, 0.5, 1),
         border-color 120ms;
+}
+
+.choice > :first-child {
+    align-self: start;
+    font-size: 1.35rem;
+}
+
+.choice:is(:hover, :focus-visible) > :first-child {
+    transform: rotate(-10deg) scale(1.12);
 }
 
 .choice:hover,
@@ -70,14 +77,23 @@
 }
 
 .choice[data-main] {
+    --main-edge: calc(1.6 * var(--bm-edge-depth));
     border-color: var(--bm-color-accent);
     background: var(--bm-color-accent);
+    box-shadow:
+        0 var(--main-edge) 0 var(--bm-color-accent-edge),
+        var(--bm-shadow-raised);
     color: var(--bm-color-accent-text);
+}
+
+.choice[data-main] > :first-child {
+    background: rgb(from var(--bm-color-accent-text) r g b / 14%);
+    color: inherit;
 }
 
 .choiceTitle {
     font-family: var(--bm-font-display);
-    font-size: 3.4rem;
+    font-size: 2.9rem;
     font-weight: var(--bm-font-weight-display);
     line-height: 0.9;
     text-transform: var(--bm-text-transform-display);
@@ -95,8 +111,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: var(--bm-space-m);
-    padding-bottom: var(--bm-edge-depth);
+    gap: var(--bm-space-s);
+    color: var(--bm-color-text-muted);
+}
+
+.footer > :first-child {
+    margin-right: var(--bm-space-s);
 }
 
 .version {

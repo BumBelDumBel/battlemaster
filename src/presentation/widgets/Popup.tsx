@@ -1,9 +1,12 @@
 import { useEffect, useId, useRef, type ReactNode, type SubmitEvent } from 'react';
 import { useTexts } from '../i18n/texts.ts';
 import { Button } from './Button.tsx';
+import type { IconName } from './Icon.tsx';
+import { IconBadge } from './IconBadge.tsx';
 import styles from './Popup.module.css';
 
 interface PopupProps {
+    icon: IconName;
     title: string;
     children?: ReactNode;
     /** Buttons at the bottom. */
@@ -15,7 +18,7 @@ interface PopupProps {
 }
 
 /** Shown on top of everything else, as long as it is rendered. */
-export function Popup({ title, children, actions, onCancel, onSubmit }: PopupProps) {
+export function Popup({ icon, title, children, actions, onCancel, onSubmit }: PopupProps) {
     const dialog = useRef<HTMLDialogElement>(null);
     const titleId = useId();
 
@@ -46,9 +49,12 @@ export function Popup({ title, children, actions, onCancel, onSubmit }: PopupPro
             }}
         >
             <form className={styles.content} onSubmit={submit} noValidate>
-                <h2 id={titleId} className={`${styles.title} bm-popup-title`}>
-                    {title}
-                </h2>
+                <div className={styles.head}>
+                    <IconBadge name={icon} />
+                    <h2 id={titleId} className={`${styles.title} bm-popup-title`}>
+                        {title}
+                    </h2>
+                </div>
                 {children}
                 <div className={styles.actions}>{actions}</div>
             </form>
@@ -81,6 +87,7 @@ export function ConfirmDialog({
     const t = useTexts();
     return (
         <Popup
+            icon="warning"
             title={title}
             onCancel={onCancel}
             onSubmit={onConfirm}

@@ -84,13 +84,14 @@ An own font is added like this:
 
 ### Spacing, borders and shadows
 
-| Variable                                                                         | Used for                                                        |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `--bm-space-xs`, `--bm-space-s`, `--bm-space-m`, `--bm-space-l`, `--bm-space-xl` | All spacings                                                    |
-| `--bm-border-width`                                                              | All borders                                                     |
-| `--bm-radius-s`, `--bm-radius-m`, `--bm-radius-l`                                | Rounded corners: fields; buttons and tiles; question and popups |
-| `--bm-edge-depth`                                                                | Height of the lower edge of buttons                             |
-| `--bm-shadow-raised`, `--bm-shadow-popup`                                        | Shadows                                                         |
+| Variable                                                                         | Used for                                                             |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `--bm-space-xs`, `--bm-space-s`, `--bm-space-m`, `--bm-space-l`, `--bm-space-xl` | All spacings                                                         |
+| `--bm-border-width`                                                              | All borders                                                          |
+| `--bm-radius-s`, `--bm-radius-m`, `--bm-radius-l`                                | Rounded corners: fields; desks and lists; question, boxes and popups |
+| `--bm-radius-button`                                                             | Rounded corners of buttons                                           |
+| `--bm-edge-depth`                                                                | Height of the lower edge of important buttons. All others are flat.  |
+| `--bm-shadow-raised`, `--bm-shadow-popup`                                        | Shadows                                                              |
 
 ### Images
 
@@ -121,7 +122,10 @@ Data attributes in the last column only exist while they apply, e.g. `.bm-player
 | `bm-field`, `bm-field-label`, `bm-input`                                       | Input fields with their label                                                                                                                                                                                 |                                                                                         |
 | `bm-date-field`                                                                | Field for a date                                                                                                                                                                                              |                                                                                         |
 | `bm-color-field`, `bm-color-preview`                                           | Selector for a color, and the chosen color in it                                                                                                                                                              | `data-empty` for the preview: nothing was chosen yet                                    |
-| `bm-number-field`, `bm-dropdown`, `bm-checkbox`                                | Special kinds of input fields                                                                                                                                                                                 |                                                                                         |
+| `bm-number-field`, `bm-dropdown`                                               | Special kinds of input fields                                                                                                                                                                                 |                                                                                         |
+| `bm-choices`, `bm-choice`                                                      | A group of options that are all visible, e.g. the length of the timer, and one of them                                                                                                                        |                                                                                         |
+| `bm-switch`                                                                    | Something that is on or off                                                                                                                                                                                   |                                                                                         |
+| `bm-icon-badge`                                                                | The round icon next to the title of a popup                                                                                                                                                                   |                                                                                         |
 
 ### Lobby
 

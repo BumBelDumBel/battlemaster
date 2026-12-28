@@ -56,8 +56,15 @@
     padding-top: 8%;
     border: var(--bm-border-width) solid var(--tile-color);
     border-bottom: 0;
-    border-radius: var(--bm-radius-m) var(--bm-radius-m) 0 0;
-    background: var(--bm-color-surface);
+    border-radius: var(--bm-radius-l) var(--bm-radius-l) 0 0;
+    /* A light in the color of the player. */
+    background:
+        radial-gradient(
+            circle at 50% 75%,
+            rgb(from var(--avatar-color) r g b / 26%),
+            rgb(from var(--avatar-color) r g b / 7%) 75%
+        ),
+        var(--bm-color-surface);
     overflow: hidden;
     transition: border-color 150ms;
 }
@@ -78,8 +85,10 @@
     min-height: 3rem;
     border: var(--bm-border-width) solid var(--plate-color, var(--tile-color));
     border-radius: var(--bm-radius-m);
-    background: var(--bm-color-surface);
-    box-shadow: var(--bm-shadow-raised);
+    background: linear-gradient(var(--plate-tint, transparent) 0 0), var(--bm-color-surface);
+    box-shadow:
+        0 0 0 var(--ring, 0rem) var(--plate-color, transparent),
+        var(--bm-shadow-raised);
     overflow: hidden;
     transition: border-color 150ms;
 }
@@ -104,7 +113,6 @@
     place-items: center;
     min-width: 2.7rem;
     padding: 0 var(--bm-space-s);
-    border-left: var(--bm-border-width) solid var(--bm-color-border);
     background: var(--bm-color-surface-sunken);
     color: var(--bm-color-accent);
     font-family: var(--bm-font-display);
@@ -124,7 +132,7 @@
 .dot {
     flex: 0 1 1rem;
     aspect-ratio: 1;
-    border-radius: 35%;
+    border-radius: 50%;
     background: var(--bm-color-surface);
     box-shadow: 0 0 0 var(--bm-border-width) var(--bm-color-border);
     transition: background 300ms;
@@ -165,6 +173,7 @@
 
 .tile[data-own] {
     --plate-color: var(--bm-color-own);
+    --plate-tint: rgb(from var(--bm-color-own) r g b / 12%);
 }
 
 .tile[data-own] .name {
@@ -175,6 +184,9 @@
 .tile[data-correct] {
     --tile-color: var(--bm-color-correct);
     --plate-color: var(--bm-color-correct);
+    --plate-tint: rgb(from var(--bm-color-correct) r g b / 14%);
+    /* Also visible from afar. */
+    --ring: 0.09rem;
 }
 
 .tile[data-correct] .figure {
@@ -189,6 +201,9 @@
 .tile[data-wrong] {
     --tile-color: var(--bm-color-wrong);
     --plate-color: var(--bm-color-wrong);
+    --plate-tint: rgb(from var(--bm-color-wrong) r g b / 14%);
+    /* Also visible from afar. */
+    --ring: 0.09rem;
 }
 
 .tile[data-banned] .avatar {
@@ -205,6 +220,9 @@
 .tile[data-answered] {
     --tile-color: var(--bm-color-text);
     --plate-color: var(--bm-color-text);
+    --plate-tint: rgb(from var(--bm-color-text) r g b / 14%);
+    /* Also visible from afar. */
+    --ring: 0.09rem;
 }
 
 .tile[data-answered] .figure {
@@ -227,6 +245,9 @@
 .tile[data-buzzed] {
     --tile-color: var(--bm-color-accent);
     --plate-color: var(--bm-color-accent);
+    --plate-tint: rgb(from var(--bm-color-accent) r g b / 14%);
+    /* Also visible from afar. */
+    --ring: 0.09rem;
 }
 
 .tile[data-buzzed] .figure {
@@ -309,14 +330,12 @@
 .remove .removeButton {
     width: 1.8rem;
     height: 1.8rem;
-    border: var(--bm-border-width) solid var(--bm-color-border);
     border-radius: 50%;
     background: var(--bm-color-surface-raised);
     font-size: 0.8rem;
 }
 
 .remove .removeButton:hover {
-    border-color: var(--bm-color-wrong);
     background: var(--bm-color-wrong);
     color: var(--bm-color-wrong-text);
 }
