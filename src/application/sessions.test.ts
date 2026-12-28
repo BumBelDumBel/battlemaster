@@ -662,6 +662,19 @@ describe('points and timers during a round', () => {
         expect(Object.values(backups.saved.at(-1)?.currentGame?.roundPoints ?? {})).toEqual([2, 2]);
     });
 
+    it('only counts what players have really lost', async () => {
+        const points = { correct: 1, wrongEffect: 'lose', wrong: 2 } as const;
+        const losing: Round = { ...multi, answerType: { type: 'multibuzzer', points } };
+        const { host, alice } = await startedBattle([[losing]]);
+        for (const [index, correct] of [false, true, false, true].entries()) {
+            await doPlayer(alice, { type: 'buzz', opening: index + 1 });
+            await doHost(host, { type: 'judgeBuzz', correct });
+        }
+        await doHost(host, { type: 'endRound' });
+        expect(view(alice).players[0]?.roundPoints).toBe(1);
+        expect(view(alice).round).toMatchObject({ points: { p1: 1 } });
+    });
+
     it('closes answering by itself when the timer runs out', async () => {
         const { host, alice, bob } = await startedBattle([[timed]]);
         await doPlayer(bob, { type: 'draft', answer: { text: 'typed' } });

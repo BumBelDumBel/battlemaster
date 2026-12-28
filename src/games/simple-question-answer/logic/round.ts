@@ -286,7 +286,14 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
             const { buzzedBy } = state;
             if (step !== 'buzzed' || buzzedBy === null || !isBuzzer) return state;
             const playerIds = context.players.map(({ id }) => id);
-            const points = pointsForBuzz(context.game, round, buzzedBy, action.correct, playerIds);
+            const points = pointsForBuzz(
+                context.game,
+                round,
+                buzzedBy,
+                action.correct,
+                playerIds,
+                context.roundPoints,
+            );
             const judged = withPoints({ ...state, timer: null }, points);
             const open = {
                 ...judged,

@@ -206,13 +206,18 @@ export function pointsForBuzz(
     playerId: string,
     isCorrect: boolean,
     playerIds: readonly string[],
+    roundPoints: Points,
 ): Points | null {
     const resolved = resolveSettings(game, answerType);
     if (resolved.type !== 'buzzer' && resolved.type !== 'multibuzzer') return null;
     const { correct, wrong, wrongEffect } = resolved.points;
     if (isCorrect) return onlyChanges({ [playerId]: correct });
     if (wrongEffect === 'none') return null;
-    if (wrongEffect === 'lose') return onlyChanges({ [playerId]: -wrong });
+    if (wrongEffect === 'lose') {
+        // Nobody can lose more than they have, unless points can be negative.
+        const loss = game.negativePoints ? wrong : Math.min(wrong, roundPoints[playerId] ?? 0);
+        return onlyChanges({ [playerId]: -loss });
+    }
     const others = playerIds.filter((id) => id !== playerId);
     return onlyChanges(Object.fromEntries(others.map((id) => [id, wrong])));
 }

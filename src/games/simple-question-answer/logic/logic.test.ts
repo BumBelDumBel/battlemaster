@@ -26,6 +26,7 @@ function contextFor(round: Partial<Round>): RoundContext<Game> {
         roundIndex: 0,
         players: ['a', 'b', 'c'].map((id) => ({ id, connected: true })),
         now: 1000,
+        roundPoints: {},
         moduleState: null,
     };
 }

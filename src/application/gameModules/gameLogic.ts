@@ -77,6 +77,8 @@ export interface RoundContext<Game> {
     players: readonly { id: string; connected: boolean }[];
     /** Time of the host in milliseconds. */
     now: number;
+    /** The current round points of every player, including what this round has already changed. */
+    roundPoints: Points;
     /** What `moduleStateAfter` returned after the previous round. Null in the first round. */
     moduleState: unknown;
 }

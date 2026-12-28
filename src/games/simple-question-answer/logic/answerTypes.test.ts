@@ -34,6 +34,7 @@ function contextFor(answerType: AnswerType, answer?: Round['answer'], changes: P
         roundIndex: 0,
         players: ['a', 'b', 'c', 'd'].map((id) => ({ id, connected: true })),
         now: 1000,
+        roundPoints: {},
         moduleState: null,
     };
 }
@@ -177,7 +178,8 @@ describe('points of a buzzer', () => {
     });
 
     it('change right away', () => {
-        const state = play(contextFor(buzzer('lose', 1)), buzz('a', 1), judge(false));
+        const context = { ...contextFor(buzzer('lose', 1)), roundPoints: { a: 1 } };
+        const state = play(context, buzz('a', 1), judge(false));
         expect(state).toMatchObject({ step: 'answering', pointChanges: [{ a: -1 }] });
         const others = play(
             contextFor(buzzer('others', 1)),

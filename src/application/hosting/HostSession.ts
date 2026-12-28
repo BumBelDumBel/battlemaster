@@ -513,6 +513,7 @@ export class HostSession {
             roundIndex,
             players: this.#seats.map(({ id, link }) => ({ id, connected: link !== null })),
             now: this.#system.now(),
+            roundPoints: this.#progress?.roundPoints ?? {},
             moduleState: this.#moduleState,
         };
     }
