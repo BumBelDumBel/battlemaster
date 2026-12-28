@@ -294,6 +294,8 @@
     gap: var(--bm-space-m);
     padding: var(--bm-space-l) var(--bm-space-xl) var(--bm-space-xl);
     overflow: auto;
+    /* Pages of a different length are at the same place. */
+    scrollbar-gutter: stable;
 }
 
 .pageHint {

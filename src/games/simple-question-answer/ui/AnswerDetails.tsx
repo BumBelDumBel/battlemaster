@@ -1,0 +1,79 @@
+import type { ReactNode } from 'react';
+import { ToggleTiles } from '@/presentation/widgets/Choices.tsx';
+import type { AnswerTypeOf } from '../logic/schema.ts';
+import type { AnswerTypeEditorProps } from './AnswerTypeChoice.tsx';
+import { common } from './common.ts';
+import { EstimationEditor } from './EstimationEditor.tsx';
+import { OptionsEditor } from './OptionsEditor.tsx';
+import { useGameTexts } from './texts.ts';
+
+interface AnswerDetailsProps extends AnswerTypeEditorProps {
+    /** The field for the answer. */
+    children: ReactNode;
+}
+
+/** The answer, together with everything that belongs to the answer type. */
+export function AnswerDetails({ values, onChange, children }: AnswerDetailsProps) {
+    const type = common(values, (value) => value.type);
+    if (type.isMixed) return children;
+
+    /** The editor of a type only knows this type. */
+    const editorOf = <Type extends typeof type.value>(chosen: Type) => ({
+        values: values.filter((value): value is AnswerTypeOf<Type> => value.type === chosen),
+        onChange: (change: (value: AnswerTypeOf<Type>) => AnswerTypeOf<Type>) =>
+            onChange((value) => (value.type === chosen ? change(value as AnswerTypeOf<Type>) : value)),
+    });
+    switch (type.value) {
+        case 'estimation':
+            return <EstimationEditor {...editorOf('estimation')}>{children}</EstimationEditor>;
+        case 'multipleChoice':
+            return <OptionsEditor {...editorOf('multipleChoice')} />;
+        case 'buzzer':
+            return (
+                <>
+                    {children}
+                    <WrongAnswerRules {...editorOf('buzzer')} />
+                </>
+            );
+        default:
+            return children;
+    }
+}
+
+interface WrongAnswerRulesProps {
+    values: readonly AnswerTypeOf<'buzzer'>[];
+    onChange(change: (value: AnswerTypeOf<'buzzer'>) => AnswerTypeOf<'buzzer'>): void;
+}
+
+function WrongAnswerRules({ values, onChange }: WrongAnswerRulesProps) {
+    const t = useGameTexts();
+    const openAgain = common(values, (value) => value.openAgain);
+    const banned = common(values, (value) => value.bannedAfterWrong);
+    const canBuzzAgain = openAgain.value || openAgain.isMixed;
+    const current = !canBuzzAgain ? 'ends' : banned.value ? 'others' : 'everyone';
+    return (
+        <ToggleTiles
+            label={t('editor.afterWrong')}
+            hints={(['ends', 'others', 'everyone'] as const).map((key) => t(`editor.afterWrongHints.${key}`))}
+            hint={openAgain.isMixed || banned.isMixed ? null : t(`editor.afterWrongHints.${current}`)}
+            options={[
+                {
+                    label: t('editor.openAgain'),
+                    icon: 'restart',
+                    checked: openAgain.value,
+                    isMixed: openAgain.isMixed,
+                    onChange: (checked) => onChange((value) => ({ ...value, openAgain: checked })),
+                },
+                {
+                    label: t('editor.bannedAfterWrong'),
+                    icon: 'banned',
+                    // Has no effect if nobody can buzz again.
+                    disabled: !canBuzzAgain,
+                    checked: canBuzzAgain && banned.value,
+                    isMixed: canBuzzAgain && banned.isMixed,
+                    onChange: (checked) => onChange((value) => ({ ...value, bannedAfterWrong: checked })),
+                },
+            ]}
+        />
+    );
+}

@@ -53,7 +53,7 @@ test('a game has its own skin, background and rules on top of those of the battl
         skin(`.bm-battle .bm-player-tile .bm-player-name { color: ${RED}; letter-spacing: 3px; }
             .bm-background { background: black; }`),
     );
-    await page.getByLabel('Minimum players').fill('1');
+    await page.getByLabel('Minimum').fill('1');
 
     for (const name of ['Plain', 'Special']) {
         await button(page, 'Add game').click();
@@ -64,7 +64,7 @@ test('a game has its own skin, background and rules on top of those of the battl
         await page.getByLabel('Answer', { exact: true }).fill('Me');
         const timer = page.getByRole('radiogroup', { name: 'Timer' });
         await timer.getByRole('radio', { name: 'Own values' }).check();
-        await page.getByRole('radio', { name: 'With every buzz' }).check();
+        await page.getByRole('radio', { name: 'Every buzz' }).check();
     }
 
     await page

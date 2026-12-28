@@ -32,9 +32,12 @@ export function WinConditionEditor({ of, value, onChange }: WinConditionEditorPr
         <FieldRow>
             <ChoiceField
                 label={t('creator.winCondition')}
-                hint={t(`creator.winConditionHints.${value.type}`)}
                 value={value.type}
-                options={TYPES.map((type) => ({ value: type, label: t(`creator.winConditions.${type}`) }))}
+                options={TYPES.map((type) => ({
+                    value: type,
+                    label: t(`creator.winConditions.${type}`),
+                    hint: t(`creator.winConditionHints.${type}`),
+                }))}
                 onChange={changeType}
             />
             {value.type !== 'playAll' && (

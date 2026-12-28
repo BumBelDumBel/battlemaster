@@ -103,7 +103,7 @@ Points and timer of a round are either its own or inherited from its game, indep
 For questions with many correct answers. It works like `buzzer`, with these differences:
 - After an answer was judged, the buzzers always open again for everyone, no matter if it was correct. Only the host can ban players, by hand.
 - The round goes on until the host closes it, which has to be confirmed.
-- There can be a list of correct answers instead of a single one. The host sees all of them and can tick them off, players only see those that were ticked off. While someone is answering, ticking one off also judges the answer as correct. At any other time, it does not change any points.
+- There is a list of correct answers instead of a single one. At least one is needed, but the list does not have to be complete, and ticking them off is optional. The host sees all of them and can tick them off, players only see those that were ticked off. While someone is answering, ticking one off also judges the answer as correct. At any other time, it does not change any points.
 - Ticking off all of them does not end the round. At the end, everyone sees the whole list.
 
 ### Input
@@ -208,8 +208,8 @@ The `answerHint` is never shown to players.
 The Creator shows these fields for a round, in this order:
 - **Short name** (optional): next to the number of the round in the title. Only used in the list of rounds in the Creator.
 - **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Their type is recognized by the file ending.
-- **How it is answered**: first the answer type, as everything else depends on it. Then the answer, together with what belongs to it: what is estimated and its unit, or the options of a multiple choice question. When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
-- **Fine-tuning**: everything that has a useful default. These are the options of the buzzers, the units and decimals of an estimation, the points and the timer. For points and timer, a summary shows what is inherited, and the fields only appear for own values.
+- **Answer**: first the answer type, as everything else depends on it. Then the answer, together with everything that belongs to the type: what happens after a wrong answer (`buzzer`), the quantity, the units and the decimals of an estimation, or the options of a multiple choice question, which are reordered by dragging their letter. When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
+- **Fine-tuning**: points and timer. A summary shows what is inherited, and the fields only appear for own values.
 
 Fields that have no effect because of another one are grayed out, e.g. the points for a wrong answer if it has no effect. Fields that make no sense for the answer type are hidden.
 

@@ -10,14 +10,13 @@ import {
     type Round,
     type Solution,
 } from '../logic/schema.ts';
+import { AnswerDetails } from './AnswerDetails.tsx';
 import { AnswerField } from './AnswerField.tsx';
-import { AnswerSettings } from './AnswerSettings.tsx';
 import { AnswerTypeChoice } from './AnswerTypeChoice.tsx';
 import { common } from './common.ts';
 import styles from './Editor.module.css';
-import { QuantityEditor } from './EstimationEditor.tsx';
-import { OptionsEditor } from './OptionsEditor.tsx';
 import { QuestionEditor } from './QuestionEditor.tsx';
+import { InheritableSettings } from './SettingsFields.tsx';
 import { useGameTexts } from './texts.ts';
 
 export function DefaultsEditor({ game, onChange }: GameEditorProps<Game>) {
@@ -124,8 +123,6 @@ function AnswerEditor({ game, values, onChange }: AnswerEditorProps) {
     const changeType = (change: (value: AnswerType) => AnswerType) =>
         onChange((value) => changeAnswerType(value, change(value.answerType)));
     const type = common(answerTypes, (value) => value.type);
-    const estimations = answerTypes.filter((value) => value.type === 'estimation');
-    const choices = answerTypes.filter((value) => value.type === 'multipleChoice');
 
     const answerField = kind.isMixed ? (
         <TextField
@@ -153,26 +150,9 @@ function AnswerEditor({ game, values, onChange }: AnswerEditorProps) {
         <>
             <Card icon="check" title={t('editor.answerCard')}>
                 <AnswerTypeChoice values={answerTypes} onChange={changeType} />
-                {!type.isMixed && type.value === 'estimation' ? (
-                    <QuantityEditor
-                        values={estimations}
-                        onChange={(change) =>
-                            changeType((value) => (value.type === 'estimation' ? change(value) : value))
-                        }
-                    >
-                        {answerField}
-                    </QuantityEditor>
-                ) : (
-                    answerField
-                )}
-                {!type.isMixed && type.value === 'multipleChoice' && (
-                    <OptionsEditor
-                        values={choices}
-                        onChange={(change) =>
-                            changeType((value) => (value.type === 'multipleChoice' ? change(value) : value))
-                        }
-                    />
-                )}
+                <AnswerDetails values={answerTypes} onChange={changeType}>
+                    {answerField}
+                </AnswerDetails>
                 <TextArea
                     label={t('editor.answerHint')}
                     placeholder={t('editor.answerHintHint')}
@@ -186,7 +166,9 @@ function AnswerEditor({ game, values, onChange }: AnswerEditorProps) {
                 title={t('editor.settingsCard')}
                 hint={type.isMixed ? t('editor.settingsNeedType') : t('editor.settingsHint')}
             >
-                {!type.isMixed && <AnswerSettings game={game} values={answerTypes} onChange={changeType} />}
+                {!type.isMixed && (
+                    <InheritableSettings game={game} values={answerTypes} onChange={changeType} />
+                )}
             </Card>
         </>
     );

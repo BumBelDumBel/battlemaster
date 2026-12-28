@@ -67,3 +67,40 @@ it('counts up and down within the limits', async () => {
     expect(field).toHaveValue('0');
     expect(minus).toBeDisabled();
 });
+
+it('has no limit after the maximum', async () => {
+    const user = userEvent.setup();
+    const change = vi.fn();
+    function Example() {
+        const [value, setValue] = useState(9);
+        return (
+            <IntegerField
+                label="Decimals"
+                min={0}
+                max={10}
+                hasInfinity
+                value={value}
+                onChange={(changed) => {
+                    change(changed);
+                    setValue(changed);
+                }}
+            />
+        );
+    }
+    const { container } = render(<Example />);
+    const field = screen.getByLabelText('Decimals');
+    const [minus, plus] = container.querySelectorAll('button');
+    await user.click(plus!);
+    expect(field).toHaveValue('10');
+    await user.click(plus!);
+    expect(field).toHaveValue('∞');
+    expect(change).toHaveBeenLastCalledWith(Infinity);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(plus).toBeDisabled();
+    await user.click(minus!);
+    expect(field).toHaveValue('10');
+    await user.click(plus!);
+    await user.type(field, '4');
+    expect(field).toHaveValue('4');
+    expect(change).toHaveBeenLastCalledWith(4);
+});

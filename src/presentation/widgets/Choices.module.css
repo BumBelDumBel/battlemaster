@@ -126,6 +126,43 @@
     transform: scale(1.18);
 }
 
+/* Tiles that are on or off have a mark in the corner, as several of them can be on. */
+.tiles[data-toggles] {
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 11rem));
+}
+
+.mark {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    display: grid;
+    place-items: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 0.09rem var(--bm-color-text-muted);
+}
+
+.tiles .option .mark svg {
+    color: transparent;
+    font-size: 0.65rem;
+    transform: none;
+}
+
+.option:has(:checked) .mark {
+    background: var(--choice-color);
+    box-shadow: none;
+}
+
+.tiles .option:has(:checked) .mark svg {
+    color: var(--bm-color-accent-text);
+}
+
+/* What is off is gray. */
+.tiles[data-toggles] .option:not(:has(:checked)) > svg {
+    color: var(--bm-color-text-muted);
+}
+
 .switch {
     display: grid;
     justify-items: start;

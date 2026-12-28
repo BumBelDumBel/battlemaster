@@ -195,11 +195,14 @@ function problemsOfType({ answer, answerType }: Round): ProblemCode[] {
 function problemsOfRound(round: Round): ProblemCode[] {
     const { question, answer, answerType } = round;
     const kind = answerKindOf(answerType);
-    const needsAnswer = kind !== 'none' && kind !== 'list';
-    const hasAnswer = typeof answer === 'string' ? answer.trim() !== '' : answer !== undefined;
+    const hasAnswer = Array.isArray(answer)
+        ? filledAnswers(answer).length > 0
+        : typeof answer === 'string'
+          ? answer.trim() !== ''
+          : answer !== undefined;
     return [
         ...(question.some(({ value }) => value.trim()) ? [] : ['questionMissing' as const]),
-        ...(needsAnswer && !hasAnswer ? ['answerMissing' as const] : []),
+        ...(kind !== 'none' && !hasAnswer ? ['answerMissing' as const] : []),
         ...problemsOfType(round),
     ];
 }

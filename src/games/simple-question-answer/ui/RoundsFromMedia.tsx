@@ -10,10 +10,9 @@ import { ImportMessages } from '@/presentation/widgets/ImportMessages.tsx';
 import { Popup } from '@/presentation/widgets/Popup.tsx';
 import { createRoundFromMedia, TITLE_PLACEHOLDER, type RoundTemplate } from '../logic/editing.ts';
 import { answerKindOf, type AnswerKind, type AnswerType, type Game, type Round } from '../logic/schema.ts';
-import { AnswerSettings } from './AnswerSettings.tsx';
+import { AnswerDetails } from './AnswerDetails.tsx';
 import { AnswerTypeChoice } from './AnswerTypeChoice.tsx';
-import { QuantityEditor } from './EstimationEditor.tsx';
-import { OptionsEditor } from './OptionsEditor.tsx';
+import { InheritableSettings } from './SettingsFields.tsx';
 import { useGameTexts } from './texts.ts';
 
 const byName = new Intl.Collator(undefined, { numeric: true });
@@ -114,14 +113,6 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
     const { answerType } = template;
     const changeType = (changed: (value: AnswerType) => AnswerType) =>
         change({ answerType: changed(answerType) });
-    const answerField = (
-        <TemplateAnswer
-            kind={answerKindOf(answerType)}
-            value={template.answer}
-            onChange={(answer) => change({ answer })}
-        />
-    );
-
     const submit = () => {
         if (isCreating) return;
         setIsCreating(true);
@@ -157,29 +148,20 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
                 onChange={(question) => change({ question })}
             />
             <AnswerTypeChoice values={[answerType]} onChange={changeType} />
-            {answerType.type === 'estimation' ? (
-                <QuantityEditor
-                    values={[answerType]}
-                    onChange={(changeEstimation) => change({ answerType: changeEstimation(answerType) })}
-                >
-                    {answerField}
-                </QuantityEditor>
-            ) : (
-                answerField
-            )}
-            {answerType.type === 'multipleChoice' && (
-                <OptionsEditor
-                    values={[answerType]}
-                    onChange={(changeOptions) => change({ answerType: changeOptions(answerType) })}
+            <AnswerDetails values={[answerType]} onChange={changeType}>
+                <TemplateAnswer
+                    kind={answerKindOf(answerType)}
+                    value={template.answer}
+                    onChange={(answer) => change({ answer })}
                 />
-            )}
+            </AnswerDetails>
             <TextArea
                 label={t('editor.answerHint')}
                 placeholder={t('editor.answerHintHint')}
                 value={template.answerHint}
                 onChange={(answerHint) => change({ answerHint })}
             />
-            <AnswerSettings game={game} values={[answerType]} onChange={changeType} />
+            <InheritableSettings game={game} values={[answerType]} onChange={changeType} />
         </Popup>
     );
 }

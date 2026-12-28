@@ -1,3 +1,4 @@
+import { useTexts } from '@/presentation/i18n/texts.ts';
 import type { ReactNode } from 'react';
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import { FieldRow } from '@/presentation/widgets/Card.tsx';
@@ -114,10 +115,13 @@ function DistancePointsFields({ values, onChange }: FieldsProps<DistancePoints>)
         <FieldRow>
             <ChoiceField
                 label={t('settings.strategy')}
-                hint={t(`settings.strategyHints.${strategy.value}`)}
                 value={strategy.value}
                 isMixed={strategy.isMixed}
-                options={STRATEGIES.map((value) => ({ value, label: t(`settings.strategies.${value}`) }))}
+                options={STRATEGIES.map((value) => ({
+                    value,
+                    label: t(`settings.strategies.${value}`),
+                    hint: t(`settings.strategyHints.${value}`),
+                }))}
                 onChange={(chosen) => onChange((value) => ({ ...value, strategy: chosen }))}
             />
             <PointsField
@@ -194,7 +198,7 @@ export function TimerFields({ values, onChange }: FieldsProps<AnyTimer>) {
             <FieldRow>
                 <ChoiceField
                     label={t('settings.start')}
-                    hint={start.value === 'manual' ? t('settings.manualHint') : undefined}
+                    hint={t('settings.manualHint')}
                     value={start.value}
                     isMixed={start.isMixed}
                     options={starts.map((value) => ({ value, label: t(`settings.starts.${value}`) }))}
@@ -209,11 +213,7 @@ export function TimerFields({ values, onChange }: FieldsProps<AnyTimer>) {
             {logins.length > 0 && (
                 <Switch
                     label={t('settings.autoLogin')}
-                    hint={
-                        autoLogin.isMixed
-                            ? undefined
-                            : t(autoLogin.value ? 'settings.autoLoginOn' : 'settings.autoLoginOff')
-                    }
+                    hints={{ on: t('settings.autoLoginOn'), off: t('settings.autoLoginOff') }}
                     checked={autoLogin.value}
                     isMixed={autoLogin.isMixed}
                     onChange={(checked) => onChange((value) => ({ ...value, autoLogin: checked }))}
@@ -266,6 +266,7 @@ interface InheritableSettingsProps {
 /** Points and timer of a round, which are either its own or those of the game. */
 export function InheritableSettings({ game, values, onChange }: InheritableSettingsProps) {
     const t = useGameTexts();
+    const app = useTexts();
     const describe = useSettingTags();
     const [first] = values;
     if (!first) return null;
@@ -280,6 +281,7 @@ export function InheritableSettings({ game, values, onChange }: InheritableSetti
                     <Icon name={icon} />
                     <strong>{t(`settings.${key}`)}</strong>
                     {inherits && <Tags items={tags} />}
+                    {isOwn.isMixed && <Tags items={[app('common.multiple')]} />}
                     <div className={styles.groupChoice}>
                         <ChoiceField
                             label={t(`settings.${key}`)}

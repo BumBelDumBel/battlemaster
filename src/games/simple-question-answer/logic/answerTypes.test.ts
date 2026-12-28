@@ -392,7 +392,9 @@ describe('editing', () => {
         ];
         expect(codes({ ...choice, options })).toEqual([]);
         expect(codes({ ...choice, options, pick: 'exactly' })).toEqual(['tooFewCorrectOptions']);
-        expect(codes({ type: 'multibuzzer' })).toEqual([]);
+        expect(codes({ type: 'multibuzzer' })).toEqual(['answerMissing']);
+        expect(codes({ type: 'multibuzzer' }, ['', ' '])).toEqual(['answerMissing']);
+        expect(codes({ type: 'multibuzzer' }, ['', 'Rome'])).toEqual([]);
         expect(codes({ type: 'color' })).toEqual(['answerMissing']);
         const meters = { type: 'estimation', unitType: 'length', unit: 'meter' } as const;
         expect(codes({ ...meters, allowedUnits: [] }, 1)).toEqual(['noAllowedUnits']);

@@ -1,7 +1,7 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { useTexts } from '../i18n/texts.ts';
 import styles from './Choices.module.css';
-import { Field, type FieldProps } from './Fields.tsx';
+import { Field, StableText, type FieldProps } from './Fields.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 
 export interface Choice<Value extends string> {
@@ -10,6 +10,8 @@ export interface Choice<Value extends string> {
     icon?: IconName | undefined;
     /** Highlights the option instead of the usual color. */
     color?: string | undefined;
+    /** Shown below all options while this one is chosen. */
+    hint?: string | undefined;
 }
 
 interface ChoiceFieldProps<Value extends string> extends Pick<
@@ -40,8 +42,16 @@ export function ChoiceField<Value extends string>({
 }: ChoiceFieldProps<Value>) {
     const t = useTexts();
     const group = useId();
+    const hints = options.flatMap((option) => (option.hint === undefined ? [] : [option.hint]));
+    const chosen = isMixed ? undefined : options.find((option) => option.value === value);
     return (
-        <Field {...field} hint={isMixed ? t('common.multiple') : hint} isGroup isCompact={look !== 'tiles'}>
+        <Field
+            {...field}
+            hint={hints.length > 0 ? <StableText texts={hints} current={chosen?.hint ?? null} /> : hint}
+            note={isMixed ? t('common.multiple') : undefined}
+            isGroup
+            isCompact={look !== 'tiles'}
+        >
             {({ labelId, describedBy }) => (
                 <div
                     role="radiogroup"
@@ -103,12 +113,16 @@ function ToggleInput({
 }
 
 interface SwitchProps extends ToggleProps {
-    hint?: ReactNode;
+    hint?: string;
+    /** Instead of `hint`, if it depends on the switch. */
+    hints?: { on: string; off: string };
 }
 
 /** Turns a setting on or off. */
-export function Switch({ label, hint, ...toggle }: SwitchProps) {
+export function Switch({ label, hint: fixedHint, hints, ...toggle }: SwitchProps) {
     const hintId = useId();
+    const current = toggle.isMixed ? null : hints?.[toggle.checked ? 'on' : 'off'];
+    const hint = hints ? <StableText texts={[hints.on, hints.off]} current={current ?? null} /> : fixedHint;
     return (
         <div className={styles.switch} data-disabled={toggle.disabled === true || undefined}>
             <label className={styles.switchLabel}>
@@ -122,6 +136,49 @@ export function Switch({ label, hint, ...toggle }: SwitchProps) {
                 </p>
             )}
         </div>
+    );
+}
+
+interface ToggleTilesProps extends Pick<FieldProps, 'label'> {
+    /** Everything that `hint` could be. */
+    hints: readonly string[];
+    /** What the combination means, or null. */
+    hint: string | null;
+    options: readonly (ToggleProps & { icon: IconName })[];
+}
+
+/** Rules that can be combined. Each of them is on or off. */
+export function ToggleTiles({ label, hints, hint, options }: ToggleTilesProps) {
+    const t = useTexts();
+    const isMixed = options.some((option) => option.isMixed);
+    return (
+        <Field
+            label={label}
+            hint={<StableText texts={hints} current={hint} />}
+            note={isMixed ? t('common.multiple') : undefined}
+            isGroup
+        >
+            {({ labelId, describedBy }) => (
+                <div
+                    role="group"
+                    className={styles.tiles}
+                    data-toggles
+                    aria-labelledby={labelId}
+                    aria-describedby={describedBy}
+                >
+                    {options.map(({ label: name, icon, ...toggle }) => (
+                        <label key={name} className={styles.option}>
+                            <ToggleInput {...toggle} />
+                            <Icon name={icon} />
+                            <span>{name}</span>
+                            <span className={styles.mark}>
+                                <Icon name="check" />
+                            </span>
+                        </label>
+                    ))}
+                </div>
+            )}
+        </Field>
     );
 }
 

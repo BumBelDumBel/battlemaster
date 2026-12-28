@@ -3,6 +3,37 @@
     gap: var(--bm-space-xs);
     align-content: start;
     min-width: 0;
+    /* The hidden label would otherwise make the page around a scrolled area longer. */
+    position: relative;
+}
+
+.labelRow,
+.beside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--bm-space-m);
+}
+
+/* Never makes the line higher. */
+.beside {
+    margin-block: -0.2rem;
+}
+
+.beside .problem {
+    font-size: 0.85rem;
+}
+
+.stableText {
+    display: grid;
+}
+
+.stableText > span {
+    grid-area: 1 / 1;
+}
+
+.stableText > [data-hidden] {
+    visibility: hidden;
 }
 
 .label {
@@ -148,13 +179,30 @@ select.input[data-short] option {
     display: none;
 }
 
+/* A line next to it, which does not take up any space. */
 .area[data-invalid] {
-    padding-left: var(--bm-space-m);
-    border-left: 0.3rem solid var(--bm-color-accent);
+    --line-color: var(--bm-color-accent);
+    position: relative;
 }
 
 .area[data-invalid='error'] {
-    border-color: var(--bm-color-wrong);
+    --line-color: var(--bm-color-wrong);
+}
+
+.area[data-invalid]::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 calc(-1 * var(--bm-space-m));
+    width: 0.2rem;
+    border-radius: 1rem;
+    background: var(--line-color);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--bm-space-m);
 }
 
 .checkbox {

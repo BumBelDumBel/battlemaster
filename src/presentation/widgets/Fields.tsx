@@ -11,7 +11,9 @@ export interface FieldProps {
     label: string;
     /** Only screen readers get the label. */
     hidesLabel?: boolean | undefined;
-    hint?: string | undefined;
+    hint?: ReactNode;
+    /** Shown next to the label. */
+    note?: string | undefined;
     error?: string | null | undefined;
     /** In an editor, the field shows the problems with this name. */
     name?: string | undefined;
@@ -27,11 +29,32 @@ export interface FieldProps {
     }): ReactNode;
 }
 
+interface StableTextProps {
+    /** Everything that could be shown. */
+    texts: readonly string[];
+    /** Null to show none of them. */
+    current: string | null;
+}
+
+/** Always as large as the longest text, so that nothing moves when it changes. */
+export function StableText({ texts, current }: StableTextProps) {
+    return (
+        <span className={styles.stableText}>
+            {texts.map((text) => (
+                <span key={text} data-hidden={text === current ? undefined : true}>
+                    {text}
+                </span>
+            ))}
+        </span>
+    );
+}
+
 /** Label, hint and error of any kind of input. */
 export function Field({
     label,
     hidesLabel,
     hint,
+    note,
     error,
     name,
     isGroup = false,
@@ -40,13 +63,18 @@ export function Field({
 }: FieldProps) {
     const id = useId();
     const labelId = `${id}-label`;
-    const Label = isGroup ? 'span' : 'label';
     const messageId = `${id}-message`;
+    const besideId = `${id}-beside`;
     const { problem, attributes } = useFieldProblem(name);
     const message = error ?? hint;
     const severity = error ? 'error' : problem?.severity;
     const showsProblem = problem !== null && !error;
-    const hasMessage = Boolean(message) || problem !== null;
+    // Choosing something solves the problem, which must not move what was just clicked.
+    const showsBeside = isGroup && !hidesLabel && (showsProblem || note !== undefined);
+    const showsMessage = Boolean(message) && (!showsProblem || showsBeside);
+    const showsBelow = showsMessage || showsProblem;
+    const describedBy = classNames(showsBeside && besideId, showsBelow && messageId);
+    const labelClass = classNames(styles.label, 'bm-field-label', hidesLabel && styles.hidden);
     return (
         <div
             className={`${styles.field} bm-field`}
@@ -54,21 +82,31 @@ export function Field({
             data-invalid={severity}
             data-compact={isCompact || undefined}
         >
-            <Label
-                id={labelId}
-                className={classNames(styles.label, 'bm-field-label', hidesLabel && styles.hidden)}
-                {...(!isGroup && { htmlFor: id })}
-            >
-                {label}
-            </Label>
+            {isGroup ? (
+                <div className={hidesLabel ? styles.hidden : styles.labelRow}>
+                    <span id={labelId} className={labelClass}>
+                        {label}
+                    </span>
+                    {showsBeside && (
+                        <div id={besideId} className={styles.beside}>
+                            {note !== undefined && <span className={styles.hint}>{note}</span>}
+                            {showsProblem && <ProblemMessages problem={problem} />}
+                        </div>
+                    )}
+                </div>
+            ) : (
+                <label id={labelId} className={labelClass} htmlFor={id}>
+                    {label}
+                </label>
+            )}
             {children({
                 id,
                 labelId,
-                describedBy: hasMessage ? messageId : undefined,
+                describedBy: describedBy === '' ? undefined : describedBy,
                 invalid: severity === 'error' || undefined,
             })}
-            {showsProblem && <ProblemMessages id={messageId} problem={problem} />}
-            {message && !showsProblem && (
+            {showsProblem && !showsBeside && <ProblemMessages id={messageId} problem={problem} />}
+            {showsMessage && (
                 <p
                     id={messageId}
                     className={error ? styles.error : styles.hint}

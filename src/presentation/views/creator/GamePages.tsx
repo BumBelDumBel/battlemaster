@@ -103,7 +103,7 @@ export function GameSettings({ editor, selected, onDuplicate, onDelete }: GameSe
                 />
                 <Switch
                     label={t('creator.negativePoints')}
-                    hint={t(game.negativePoints ? 'creator.negativePointsOn' : 'creator.negativePointsOff')}
+                    hints={{ on: t('creator.negativePointsOn'), off: t('creator.negativePointsOff') }}
                     checked={game.negativePoints ?? false}
                     onChange={(negativePoints) => editor.updateGame(key, { ...game, negativePoints })}
                 />
@@ -115,7 +115,7 @@ export function GameSettings({ editor, selected, onDuplicate, onDelete }: GameSe
             <Card icon="list" title={t('creator.rulesCard')}>
                 <Switch
                     label={t('creator.showRules')}
-                    hint={showsRules ? undefined : t('creator.showRulesOff')}
+                    hints={{ on: t('creator.showRulesOn'), off: t('creator.showRulesOff') }}
                     checked={showsRules}
                     onChange={(showRules) => editor.updateGame(key, { ...game, showRules })}
                 />

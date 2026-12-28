@@ -34,8 +34,12 @@ interface NumberFieldProps {
     disabled?: boolean;
     placeholder?: string;
     /** Adds buttons, and lets the arrow keys change the number. */
-    steps?: { min: number; max: number };
+    steps?: { min: number; max: number; hasInfinity?: boolean };
 }
+
+const INFINITY = '∞';
+const show = (value: number) => (value === Infinity ? INFINITY : formatNumber(value));
+const read = (text: string) => (text === INFINITY ? Infinity : parseNumber(text));
 
 /** A field for numbers that groups thousands automatically while typing, e.g. `1 234 567.89`. */
 export function NumberField({
@@ -55,7 +59,7 @@ export function NumberField({
     const t = useTexts();
     const value = isMixed ? null : commonValue;
     const input = useRef<HTMLInputElement>(null);
-    const [text, setText] = useState(() => (value === null ? '' : formatNumber(value)));
+    const [text, setText] = useState(() => (value === null ? '' : show(value)));
     const [knownValue, setKnownValue] = useState(value);
     const [refused, setRefused] = useState<RefusedEdit | null>(null);
     const cursor = useRef<number | null>(null);
@@ -63,7 +67,7 @@ export function NumberField({
     // The value was changed from outside, e.g. because another round is shown.
     if (value !== knownValue) {
         setKnownValue(value);
-        if (parseNumber(text) !== value) setText(value === null ? '' : formatNumber(value));
+        if (read(text) !== value) setText(value === null ? '' : show(value));
     }
 
     // React puts the cursor to the end when the text is different from what was typed.
@@ -99,7 +103,12 @@ export function NumberField({
     };
 
     const change = ({ target }: ChangeEvent<HTMLInputElement>) => {
-        edit(target.value, target.selectionStart ?? target.value.length);
+        const { value: typed, selectionStart } = target;
+        const cursorNow = selectionStart ?? typed.length;
+        // Typing a digit next to the sign replaces it.
+        const position = typed.indexOf(INFINITY);
+        const isBefore = position >= 0 && position < cursorNow;
+        edit(typed.replace(INFINITY, ''), isBefore ? cursorNow - 1 : cursorNow);
     };
 
     const paste = (event: ClipboardEvent<HTMLInputElement>) => {
@@ -123,23 +132,25 @@ export function NumberField({
 
     const leave = () => {
         setRefused(null);
-        setText(value === null ? '' : formatNumber(value));
+        setText(value === null ? '' : show(value));
     };
 
     const error = () => {
         if (refused === 'comma') return t('numberField.useDot');
         if (refused === 'decimals') return t('numberField.decimals', { count: maxDecimals ?? 0 });
         const isUntouched = isMixed && text === '';
-        return isUntouched || accepts(parseNumber(text)) ? null : refusedText;
+        return isUntouched || accepts(read(text)) ? null : refusedText;
     };
 
     const step = (by: number) => {
         if (!steps || value === null || disabled) return;
-        const next = Math.min(steps.max, Math.max(steps.min, value + by));
+        const { min, max, hasInfinity } = steps;
+        const isBeyond = hasInfinity === true && by > 0 && value >= max;
+        const next = isBeyond ? Infinity : Math.min(max, Math.max(min, value + by));
         if (next === value) return;
         setRefused(null);
         setKnownValue(next);
-        setText(formatNumber(next));
+        setText(show(next));
         onChange(next);
     };
     // Screen readers can use the arrow keys instead, so the field stays a single element for them.
@@ -189,7 +200,7 @@ export function NumberField({
                     <div className={styles.stepper}>
                         {field}
                         {stepButton('minus', -1, steps.min)}
-                        {stepButton('plus', 1, steps.max)}
+                        {stepButton('plus', 1, steps.hasInfinity ? Infinity : steps.max)}
                     </div>
                 ) : (
                     field
@@ -207,6 +218,8 @@ interface IntegerFieldProps {
     isMixed?: boolean;
     min: number;
     max?: number;
+    /** One more than the maximum is `Infinity`. */
+    hasInfinity?: boolean;
     disabled?: boolean;
     onChange(value: number): void;
 }
@@ -219,6 +232,7 @@ export function IntegerField({
     isMixed,
     min,
     max,
+    hasInfinity = false,
     disabled,
     onChange,
 }: IntegerFieldProps) {
@@ -235,9 +249,10 @@ export function IntegerField({
             value={value}
             isMixed={isMixed ?? false}
             {...(disabled !== undefined && { disabled })}
-            steps={{ min, max: max ?? Infinity }}
+            steps={{ min, max: max ?? Infinity, hasInfinity }}
             accepts={(number) =>
-                number !== null && Number.isInteger(number) && number >= min && number <= (max ?? Infinity)
+                (hasInfinity && number === Infinity) ||
+                (number !== null && Number.isInteger(number) && number >= min && number <= (max ?? Infinity))
             }
             onChange={(number) => {
                 if (number !== null) onChange(number);

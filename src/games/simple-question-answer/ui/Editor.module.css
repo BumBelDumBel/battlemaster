@@ -49,25 +49,9 @@
     padding-bottom: var(--bm-edge-depth);
 }
 
-.settings {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--bm-space-l);
-}
-
-.switches,
 .units {
     display: grid;
     gap: var(--bm-space-s);
-}
-
-/* Only matters if the switch above is on. */
-.dependent {
-    padding-left: calc(2.5rem + var(--bm-space-m));
-}
-
-.narrow {
-    max-width: 20rem;
 }
 
 /* Points or timer: a line that says it all, and the fields only if the round has its own values. */
@@ -180,6 +164,7 @@
     display: grid;
     grid-template-columns: 2rem minmax(0, 1fr) auto auto;
     align-items: center;
+    position: relative;
     gap: var(--bm-space-m);
 }
 
@@ -198,6 +183,8 @@
     font-family: var(--bm-font-display);
     font-size: 1.2rem;
     font-weight: var(--bm-font-weight-display);
+    cursor: grab;
+    user-select: none;
     transition:
         background 160ms,
         color 160ms;
@@ -208,6 +195,33 @@
     color: var(--bm-color-correct-text);
 }
 
-.optionActions {
-    display: flex;
+.letter:hover {
+    box-shadow: 0 0 0 0.15rem var(--bm-color-border);
+}
+
+.letter:active {
+    cursor: grabbing;
+}
+
+.option[data-dragged] {
+    opacity: 0.4;
+}
+
+/* Shows where the dragged answer will be inserted. */
+.option[data-target]::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 0.2rem;
+    border-radius: 1rem;
+    background: var(--bm-color-focus);
+}
+
+.option[data-target='before']::after {
+    top: -0.35rem;
+}
+
+.option[data-target='after']::after {
+    bottom: -0.35rem;
 }

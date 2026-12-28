@@ -38,8 +38,8 @@ test('a battle can be created, saved and opened again', async ({ openApp }) => {
     const answer = page.getByLabel('Answer', { exact: true });
     await text.fill('How high is Mount Everest?');
     await page.getByRole('radio', { name: 'Estimation' }).check();
-    await page.getByLabel('What is estimated').selectOption({ label: 'Length' });
-    await page.getByLabel('Unit of the answer').selectOption({ label: 'm (meters)' });
+    await page.getByLabel('Quantity').selectOption({ label: 'Length' });
+    await page.getByLabel('Unit', { exact: true }).selectOption({ label: 'm (meters)' });
     await answer.pressSequentially('8848.86');
     await expect(answer).toHaveValue('8 848.86');
 
@@ -240,7 +240,7 @@ test('several rounds can be created from files', async ({ openApp }) => {
     await page.getByRole('radio', { name: 'Estimation' }).check();
 
     const chooser = page.waitForEvent('filechooser');
-    await button(page, 'Create multiple rounds from media').click();
+    await button(page, 'Choose files').click();
     const named = (name: string) => ({ ...PICTURE, name });
     await (
         await chooser

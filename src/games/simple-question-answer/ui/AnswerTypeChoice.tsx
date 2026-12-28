@@ -21,12 +21,12 @@ export function AnswerTypeChoice({ values, onChange }: AnswerTypeEditorProps) {
         <ChoiceField
             look="tiles"
             label={t('editor.answerType')}
-            hint={t(`answerTypeHints.${value}`)}
             value={value}
             isMixed={isMixed}
             options={types.map((type) => ({
                 value: type,
                 label: t(`answerTypes.${type}`),
+                hint: t(`answerTypeHints.${type}`),
                 ...ANSWER_TYPE_LOOK[type],
             }))}
             // Rounds that already have this type keep their options.

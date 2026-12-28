@@ -191,7 +191,7 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 | `answerType.maxDecimals` | Only for `estimation`. A whole number from 0 to 10, which also applies to `answer`. No limit if it is missing. |
 | `answerType.options` | Only for `multipleChoice`, required. 2 to 8 objects with `text` and `correct`. |
 | `answerType.pick`, `answerType.pickCount` | Only for `multipleChoice`. `pick` is required, and is `one`, `exactly` or `any`. `pickCount` is only used for `exactly`, and is 2 if it is missing. |
-| `answer` | A text for `buzzer` and `input`, a number for `estimation`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, which may be missing. Never there for `multipleChoice`. |
+| `answer` | A text for `buzzer` and `input`, a number for `estimation`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, with at least one that is not empty. Never there for `multipleChoice`. |
 | `answerHint` | Optional. Only shown to the host, contains more info about the answer if it is a bit more complicated. |
 
 Points and timers have a different structure for each answer type:

@@ -18,15 +18,24 @@ interface ProblemAreaProps {
     name: string;
     className?: string | undefined;
     children?: ReactNode;
+    /** Shown below. The problems are next to it, so that nothing moves when they are solved. */
+    actions?: ReactNode;
 }
 
 /** Shows the problems of something that is more than a single input. */
-export function ProblemArea({ name, className, children }: ProblemAreaProps) {
+export function ProblemArea({ name, className, children, actions }: ProblemAreaProps) {
     const { problem, attributes } = useFieldProblem(name);
     return (
         <div className={classNames(styles.area, className)} tabIndex={-1} {...attributes}>
             {children}
-            {problem && <ProblemMessages problem={problem} />}
+            {actions ? (
+                <div className={styles.actions}>
+                    {actions}
+                    {problem && <ProblemMessages problem={problem} />}
+                </div>
+            ) : (
+                problem && <ProblemMessages problem={problem} />
+            )}
         </div>
     );
 }

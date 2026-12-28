@@ -10,6 +10,7 @@ import {
 import { FieldRow } from '@/presentation/widgets/Card.tsx';
 import { ChipGroup, ChoiceField, ToggleChip } from '@/presentation/widgets/Choices.tsx';
 import { Dropdown, TextField } from '@/presentation/widgets/Fields.tsx';
+import { IntegerField } from '@/presentation/widgets/NumberField.tsx';
 import { allowedUnitsOf, unitsOfFilter } from '../logic/judging.ts';
 import { MAX_DECIMALS, UNIT_FILTERS, type EstimationType, type UnitFilter } from '../logic/schema.ts';
 import { common } from './common.ts';
@@ -23,17 +24,19 @@ interface EstimationEditorProps {
     onChange(change: (value: EstimationType) => EstimationType): void;
 }
 
-interface QuantityEditorProps extends EstimationEditorProps {
+interface EstimationWithAnswerProps extends EstimationEditorProps {
     /** The field for the answer, as its unit is chosen here. */
     children: ReactNode;
 }
 
-/** What is estimated, and the unit of the answer. */
-export function QuantityEditor({ values, onChange, children }: QuantityEditorProps) {
+/** What is estimated, the answer with its unit, and what players can enter. */
+export function EstimationEditor({ values, onChange, children }: EstimationWithAnswerProps) {
     const t = useGameTexts();
     const unitType = common(values, (value) => value.unitType);
     const unit = common(values, (value) => value.unit ?? '');
+    const maxDecimals = common(values, (value) => value.maxDecimals ?? Infinity);
     const options = useUnitOptions(unitsOf(unitType.value));
+    const isDate = !unitType.isMixed && unitType.value === 'date';
 
     const changeUnitType = (chosen: UnitType) => {
         const preselected = preselectedUnit(chosen);
@@ -50,72 +53,54 @@ export function QuantityEditor({ values, onChange, children }: QuantityEditorPro
     const changeUnit = (changed: string) => onChange((value) => ({ ...value, unit: changed }));
 
     return (
-        <FieldRow>
-            <Dropdown
-                label={t('editor.unitType')}
-                value={unitType.value}
-                isMixed={unitType.isMixed}
-                options={UNIT_TYPES.map((type) => ({ value: type, label: t(`unitTypes.${type}`) }))}
-                onChange={changeUnitType}
-            />
-            {!unitType.isMixed && isMeasured(unitType.value) && (
-                <Dropdown
-                    label={t('editor.unit')}
-                    value={unit.value}
-                    isMixed={unit.isMixed}
-                    options={options}
-                    onChange={changeUnit}
-                />
-            )}
-            {!unitType.isMixed && unitType.value === 'custom' && (
-                <TextField
-                    name="unit"
-                    label={t('editor.customUnit')}
-                    placeholder={t('editor.customUnitExample')}
-                    value={unit.value}
-                    isMixed={unit.isMixed}
-                    onChange={changeUnit}
-                />
-            )}
-            {children}
-        </FieldRow>
-    );
-}
-
-const NO_LIMIT = 'none';
-
-/** What players can enter. Dates have nothing to choose from. */
-export function EstimationInputEditor({ values, onChange }: EstimationEditorProps) {
-    const t = useGameTexts();
-    const unitType = common(values, (value) => value.unitType);
-    const maxDecimals = common(values, (value) => value.maxDecimals ?? null);
-    if (!unitType.isMixed && unitType.value === 'date') return null;
-    return (
         <>
+            <FieldRow>
+                <Dropdown
+                    label={t('editor.unitType')}
+                    value={unitType.value}
+                    isMixed={unitType.isMixed}
+                    options={UNIT_TYPES.map((type) => ({ value: type, label: t(`unitTypes.${type}`) }))}
+                    onChange={changeUnitType}
+                />
+                {!unitType.isMixed && isMeasured(unitType.value) && (
+                    <Dropdown
+                        label={t('editor.unit')}
+                        value={unit.value}
+                        isMixed={unit.isMixed}
+                        options={options}
+                        onChange={changeUnit}
+                    />
+                )}
+                {!unitType.isMixed && unitType.value === 'custom' && (
+                    <TextField
+                        name="unit"
+                        label={t('editor.customUnit')}
+                        placeholder={t('editor.customUnitExample')}
+                        value={unit.value}
+                        isMixed={unit.isMixed}
+                        onChange={changeUnit}
+                    />
+                )}
+                {children}
+                {!isDate && (
+                    <IntegerField
+                        label={t('editor.maxDecimals')}
+                        value={maxDecimals.value}
+                        isMixed={maxDecimals.isMixed}
+                        min={0}
+                        max={MAX_DECIMALS}
+                        hasInfinity
+                        onChange={(chosen) =>
+                            onChange(({ maxDecimals: _old, ...value }) =>
+                                chosen === Infinity ? value : { ...value, maxDecimals: chosen },
+                            )
+                        }
+                    />
+                )}
+            </FieldRow>
             {!unitType.isMixed && isMeasured(unitType.value) && (
                 <AllowedUnits values={values} onChange={onChange} />
             )}
-            <div className={styles.narrow}>
-                <Dropdown
-                    name="maxDecimals"
-                    label={t('editor.maxDecimals')}
-                    hint={t('editor.maxDecimalsHint')}
-                    value={maxDecimals.value === null ? NO_LIMIT : String(maxDecimals.value)}
-                    isMixed={maxDecimals.isMixed}
-                    options={[
-                        ...Array.from({ length: MAX_DECIMALS + 1 }, (_, count) => ({
-                            value: String(count),
-                            label: t('editor.decimals', { count }),
-                        })),
-                        { value: NO_LIMIT, label: t('editor.anyDecimals') },
-                    ]}
-                    onChange={(chosen) =>
-                        onChange(({ maxDecimals: _old, ...value }) =>
-                            chosen === NO_LIMIT ? value : { ...value, maxDecimals: Number(chosen) },
-                        )
-                    }
-                />
-            </div>
         </>
     );
 }
