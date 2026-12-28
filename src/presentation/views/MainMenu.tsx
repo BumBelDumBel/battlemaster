@@ -1,7 +1,7 @@
 import { useTexts } from '../i18n/texts.ts';
 import { useServices } from '../state/services.ts';
 import { Button } from '../widgets/Button.tsx';
-import { IconBadge } from '../widgets/IconBadge.tsx';
+import { Icon } from '../widgets/Icon.tsx';
 import styles from './MainMenu.module.css';
 
 interface MainMenuProps {
@@ -24,9 +24,9 @@ export function MainMenu({
     const t = useTexts();
     const { appVersion } = useServices();
     const choices = [
-        { key: 'create', icon: 'edit', action: onCreate, isMain: false },
-        { key: 'host', icon: 'play', action: onHost, isMain: false },
-        { key: 'join', icon: 'players', action: onJoin, isMain: true },
+        { key: 'create', icon: 'edit', action: onCreate },
+        { key: 'host', icon: 'play', action: onHost },
+        { key: 'join', icon: 'players', action: onJoin },
     ] as const;
     return (
         <main className={`${styles.menu} bm-main-menu`}>
@@ -36,15 +36,17 @@ export function MainMenu({
                     <p className={styles.subtitle}>{t('menu.subtitle')}</p>
                 </div>
                 <div className={styles.choices}>
-                    {choices.map(({ key, icon, action, isMain }) => (
+                    {choices.map(({ key, icon, action }) => (
                         <button
                             key={key}
                             type="button"
                             className={styles.choice}
-                            data-main={isMain || undefined}
+                            data-choice={key}
                             onClick={action}
                         >
-                            <IconBadge name={icon} />
+                            <span className={styles.choiceIcon}>
+                                <Icon name={icon} />
+                            </span>
                             <span className={styles.choiceTitle}>{t(`menu.${key}`)}</span>
                             <span className={styles.choiceHint}>{t(`menu.${key}Hint`)}</span>
                         </button>
