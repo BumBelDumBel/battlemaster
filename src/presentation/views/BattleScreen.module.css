@@ -42,6 +42,7 @@
 .stage {
     --host-tile-width: 12.5rem;
     --center-width: 27rem;
+    --stage-padding: var(--bm-space-l);
     display: grid;
     grid-template:
         'main host' auto
@@ -51,12 +52,12 @@
     gap: var(--bm-space-m) var(--bm-space-l);
     height: 100%;
     min-height: 34rem;
-    padding: var(--bm-space-l);
+    padding: var(--stage-padding);
 }
 
 .stage[data-round] {
+    --stage-padding: var(--bm-space-xl);
     min-height: 44rem;
-    padding: var(--bm-space-xl);
 }
 
 /* The empty column on the left keeps the question in the center of the screen. */

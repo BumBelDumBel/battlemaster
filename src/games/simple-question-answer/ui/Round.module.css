@@ -271,6 +271,17 @@
     color: var(--bm-color-correct);
 }
 
+/* Solutions and answers that are a color. */
+:is(.banner, .cardText, .ownAnswer)[data-color] {
+    background: var(--answer-color);
+    color: var(--answer-text);
+}
+
+.banner[data-color] {
+    /* Visible on every background. */
+    border: var(--bm-border-width) solid var(--bm-color-text);
+}
+
 .yesNo {
     display: grid;
     grid-template-columns: 1fr 1fr;

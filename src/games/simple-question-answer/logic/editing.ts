@@ -17,14 +17,13 @@ import {
     type Round,
     type Solution,
 } from './schema.ts';
-import { resolveSettings } from './settings.ts';
 
 /** The order of the list. Points and timer are inherited. */
 export const DEFAULT_ANSWER_TYPES: { [T in AnswerType['type']]: AnswerTypeOf<T> } = {
     buzzer: { type: 'buzzer', openAgain: true, bannedAfterWrong: true },
     multibuzzer: { type: 'multibuzzer' },
     input: { type: 'input' },
-    estimation: { type: 'estimation', unitType: 'number', maxDecimals: 3 },
+    estimation: { type: 'estimation', unitType: 'number', maxDecimals: 2 },
     yesNo: { type: 'yesNo' },
     multipleChoice: {
         type: 'multipleChoice',
@@ -162,12 +161,12 @@ const PROBLEMS = {
     optionMissing: { field: 'options', unfilled: true },
     correctOptionMissing: { field: 'options', unfilled: true },
     tooFewCorrectOptions: { field: 'options', unfilled: false },
-    tooManyDecimals: { field: 'maxDecimals', unfilled: false, severity: 'warning' },
+    tooManyDecimals: { field: 'answer', unfilled: false },
 } as const satisfies Record<string, Omit<GameProblem, 'code' | 'roundIndex'>>;
 type ProblemCode = keyof typeof PROBLEMS;
 
 /** Problems that are only possible for certain answer types. */
-function problemsOfType(game: Game, { answer, answerType }: Round): ProblemCode[] {
+function problemsOfType({ answer, answerType }: Round): ProblemCode[] {
     if (answerType.type === 'multipleChoice') {
         const { options } = answerType;
         const correctCount = options.filter(({ correct }) => correct).length;
@@ -183,18 +182,17 @@ function problemsOfType(game: Game, { answer, answerType }: Round): ProblemCode[
     }
     if (answerType.type !== 'estimation') return [];
     const { unitType, unit, maxDecimals = Infinity } = answerType;
-    const canHit = typeof answer !== 'number' || countDecimals(answer) <= maxDecimals;
-    const hasBonus = resolveSettings(game, answerType).points.bonus > 0;
+    const isTooPrecise = typeof answer === 'number' && countDecimals(answer) > maxDecimals;
     return [
         ...(unitType === 'custom' && !unit?.trim() ? ['unitMissing' as const] : []),
         ...(isMeasured(unitType) && allowedUnitsOf(answerType).length === 0
             ? ['noAllowedUnits' as const]
             : []),
-        ...(!canHit && hasBonus ? ['tooManyDecimals' as const] : []),
+        ...(isTooPrecise ? ['tooManyDecimals' as const] : []),
     ];
 }
 
-function problemsOfRound(game: Game, round: Round): ProblemCode[] {
+function problemsOfRound(round: Round): ProblemCode[] {
     const { question, answer, answerType } = round;
     const kind = answerKindOf(answerType);
     const needsAnswer = kind !== 'none' && kind !== 'list';
@@ -202,13 +200,13 @@ function problemsOfRound(game: Game, round: Round): ProblemCode[] {
     return [
         ...(question.some(({ value }) => value.trim()) ? [] : ['questionMissing' as const]),
         ...(needsAnswer && !hasAnswer ? ['answerMissing' as const] : []),
-        ...problemsOfType(game, round),
+        ...problemsOfType(round),
     ];
 }
 
 export function findProblems(game: Game): GameProblem[] {
     return game.rounds.flatMap((round, roundIndex) =>
-        problemsOfRound(game, round).map((code) => ({ code, roundIndex, ...PROBLEMS[code] })),
+        problemsOfRound(round).map((code) => ({ code, roundIndex, ...PROBLEMS[code] })),
     );
 }
 

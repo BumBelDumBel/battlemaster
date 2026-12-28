@@ -284,9 +284,9 @@ describe('timer', () => {
             action: { type: 'draft', answer: { text: 'typed' } },
         };
         const running = play(context, text('a'), draft);
-        expect(logic.nextEventAt?.(running)).toBe(16_000);
-        expect(logic.reduce(running, system, at(context, 15_999)).step).toBe('answering');
-        const closed = logic.reduce(running, system, at(context, 16_000));
+        expect(logic.nextEventAt?.(running)).toBe(17_000);
+        expect(logic.reduce(running, system, at(context, 16_999)).step).toBe('answering');
+        const closed = logic.reduce(running, system, at(context, 17_000));
         expect(closed).toMatchObject({
             step: 'closed',
             answers: { b: { text: 'typed' } },
@@ -295,6 +295,19 @@ describe('timer', () => {
         const lenient = play(contextFor(typed('first', false), 'x'), text('a'));
         expect(logic.nextEventAt?.(lenient)).toBeNull();
         expect(logic.reduce(lenient, system, at(context, 99_000)).step).toBe('answering');
+    });
+
+    it('cannot be stopped by the last player during the grace second', () => {
+        const context = contextFor(typed('first'), 'x');
+        const logIn = (now: number) =>
+            ['b', 'c', 'd'].reduce(
+                (state, id) => logic.reduce(state, text(id), at(context, now)),
+                play(context, text('a')),
+            );
+        expect(logIn(15_999).timer).toBeNull();
+        const late = logIn(16_000);
+        expect(late).toMatchObject({ step: 'answering', timer: { since: 1000 } });
+        expect(logic.reduce(late, system, at(context, 17_000)).step).toBe('closed');
     });
 
     it('of the host replaces the automatic one, and never closes a buzzer', () => {
@@ -383,9 +396,9 @@ describe('editing', () => {
         expect(codes({ type: 'color' })).toEqual(['answerMissing']);
         const meters = { type: 'estimation', unitType: 'length', unit: 'meter' } as const;
         expect(codes({ ...meters, allowedUnits: [] }, 1)).toEqual(['noAllowedUnits']);
-        const points: DistancePoints = { strategy: 'closest', closest: 1, bonus: 1 };
-        expect(codes({ ...meters, maxDecimals: 1 }, 1.25)).toEqual([]);
-        expect(codes({ ...meters, maxDecimals: 1, points }, 1.25)).toEqual(['tooManyDecimals']);
+        expect(codes({ ...meters, maxDecimals: 2 }, 1.25)).toEqual([]);
+        expect(codes({ ...meters, maxDecimals: 1 }, 1.25)).toEqual(['tooManyDecimals']);
+        expect(codes(meters, 1.23456)).toEqual([]);
     });
 
     it('fills the options of rounds from media', () => {

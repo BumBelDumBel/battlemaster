@@ -4,17 +4,6 @@ import { useTexts } from '../i18n/texts.ts';
 import styles from './ColorField.module.css';
 import { TextField } from './Fields.tsx';
 
-/** A small field with a color, e.g. next to its code. */
-export function ColorSwatch({ color }: { color: string }) {
-    return (
-        <span
-            className={`${styles.swatch} bm-color-swatch`}
-            style={{ background: color }}
-            aria-hidden="true"
-        />
-    );
-}
-
 /** Says nothing about the solution. */
 const NEUTRAL = '#808080';
 const STEP = 0.02;

@@ -49,6 +49,11 @@ export type RunningTimer = z.infer<typeof timerSchema>;
 const STEPS = ['answering', 'buzzed', 'closed', 'solution', 'finished'] as const;
 export type Step = (typeof STEPS)[number];
 
+/** Between the end of a timer and closing answering, so that everyone notices that the time is up. */
+const GRACE_MS = 1000;
+
+const endOf = ({ since, seconds }: RunningTimer) => since + seconds * 1000;
+
 /** The complete state, as the host knows it. */
 export interface RoundState {
     step: Step;
@@ -215,7 +220,11 @@ function updateTimer(state: RoundState, context: Context): RoundState {
     if (answerType.type === 'buzzer' || answerType.type === 'multibuzzer') return state;
 
     const missing = context.players.filter(({ id, connected }) => connected && !state.answers[id]).length;
-    if (missing === 0) return state.timer ? { ...state, timer: null } : state;
+    if (missing === 0) {
+        // It is about to close answering, which must not be stopped by the last player.
+        const isClosing = state.timer?.autoLogin && context.now >= endOf(state.timer);
+        return state.timer && !isClosing ? { ...state, timer: null } : state;
+    }
     const { start, seconds, autoLogin } = answerType.timer;
     const isTime = start === 'first' || (start === 'last' && missing === 1);
     if (!isTime || state.timer || state.hasAutoStarted) return state;
@@ -224,7 +233,7 @@ function updateTimer(state: RoundState, context: Context): RoundState {
 
 /** When the timer closes answering, or null if it does not. */
 export function nextEventAt({ step, timer }: RoundState): number | null {
-    return step === 'answering' && timer?.autoLogin ? timer.since + timer.seconds * 1000 : null;
+    return step === 'answering' && timer?.autoLogin ? endOf(timer) + GRACE_MS : null;
 }
 
 function reduceSystem(state: RoundState, context: Context): RoundState {

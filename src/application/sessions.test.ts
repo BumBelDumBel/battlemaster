@@ -666,7 +666,8 @@ describe('points and timers during a round', () => {
         const { host, alice, bob } = await startedBattle([[timed]]);
         await doPlayer(bob, { type: 'draft', answer: { text: 'typed' } });
         await doPlayer(alice, { type: 'answer', answer: { text: 'done' } });
-        await system.advance(9900);
+        // One second of grace after the end.
+        await system.advance(10_900);
         expect(host.store.getState().round).toMatchObject({ step: 'answering' });
         await system.advance(200);
         expect(host.store.getState().round).toMatchObject({

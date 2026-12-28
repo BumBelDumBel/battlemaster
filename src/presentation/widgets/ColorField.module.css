@@ -72,13 +72,3 @@
 .preview[data-empty] {
     border-style: dashed;
 }
-
-.swatch {
-    display: inline-block;
-    width: 1em;
-    height: 1em;
-    margin-right: 0.35em;
-    border: 0.1em solid var(--bm-color-text);
-    border-radius: 0.2em;
-    vertical-align: -0.12em;
-}

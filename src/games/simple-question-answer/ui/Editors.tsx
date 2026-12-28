@@ -84,6 +84,16 @@ interface AnswerEditorProps {
     onChange(change: (value: Answering) => Answering): void;
 }
 
+/** The same answer has to fit everywhere. */
+function lowestMaxDecimals(values: readonly Answering[]): number | undefined {
+    const limits = values.flatMap(({ answerType }) =>
+        answerType.type === 'estimation' && answerType.maxDecimals !== undefined
+            ? [answerType.maxDecimals]
+            : [],
+    );
+    return limits.length > 0 ? Math.min(...limits) : undefined;
+}
+
 /** Answer, hint and answer type. Optional fields are left out if they are empty. */
 function AnswerEditor({ game, values, onChange }: AnswerEditorProps) {
     const t = useGameTexts();
@@ -115,6 +125,7 @@ function AnswerEditor({ game, values, onChange }: AnswerEditorProps) {
                     key={kind.value}
                     kind={kind.value}
                     {...answer}
+                    maxDecimals={lowestMaxDecimals(values)}
                     onChange={changeAnswer}
                 />
             )}

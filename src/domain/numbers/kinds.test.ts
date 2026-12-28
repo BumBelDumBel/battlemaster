@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colorDistance, fromHsv, normalizeColor, toHsv } from './colors.ts';
+import { colorDistance, fromHsv, normalizeColor, readableOn, toHsv } from './colors.ts';
 import { daysBetween, formatDate, isDate } from './dates.ts';
 import { countDecimals, editNumber, formatRounded } from './numberFormat.ts';
 import { convert, unitsOfSystem } from './units.ts';
@@ -33,6 +33,15 @@ describe('colors', () => {
     it('are compared by their euclidean distance', () => {
         expect(colorDistance('#000000', '#030400')).toBe(5);
         expect(colorDistance('#FFFFFF', '#000000')).toBeCloseTo(441.67);
+    });
+
+    it('have a text color that can be read', () => {
+        for (const color of ['#FFFFFF', '#FFFF00', '#00FF00', '#FF0000', '#808080']) {
+            expect(readableOn(color)).toBe('black');
+        }
+        for (const color of ['#000000', '#0000FF', '#663399', '#757575']) {
+            expect(readableOn(color)).toBe('white');
+        }
     });
 
     it('survive the conversion for the selector', () => {

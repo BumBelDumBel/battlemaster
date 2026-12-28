@@ -80,6 +80,16 @@
     color: var(--bm-color-correct);
 }
 
+/* The answer is a color. The border still shows the state. */
+.bubble[data-color][data-state] {
+    background: var(--answer-color);
+    color: var(--answer-text);
+}
+
+.bubble[data-color] .details {
+    color: inherit;
+}
+
 @keyframes pop {
     from {
         opacity: 0;

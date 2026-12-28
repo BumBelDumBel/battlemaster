@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import styles from './AnswerBubble.module.css';
-import { ColorSwatch } from './ColorField.tsx';
+import { answerColor } from './answerColor.ts';
 
 interface AnswerBubbleProps {
     /**
@@ -10,7 +10,7 @@ interface AnswerBubbleProps {
     state: 'empty' | 'draft' | 'hidden' | 'blank' | 'shown';
     isCorrect?: boolean;
     text?: string;
-    /** Shows this color next to the text. */
+    /** Shows this color behind the text. */
     color?: string | undefined;
     /** Additional information, e.g. how far an estimation is off. */
     details?: ReactNode;
@@ -38,9 +38,9 @@ export function AnswerBubble({
                     className={`${styles.bubble} bm-answer`}
                     data-state={state}
                     data-correct={isCorrect || undefined}
+                    {...answerColor(color)}
                 >
                     <span className={styles.text} data-long={(text?.length ?? 0) > LONG_TEXT || undefined}>
-                        {color && <ColorSwatch color={color} />}
                         {text}
                     </span>
                     {details && <span className={`${styles.details} bm-answer-details`}>{details}</span>}

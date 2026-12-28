@@ -84,6 +84,14 @@ test('the new answer types, live points, timers and match point', async ({ openA
     await expect(cleo.locator('.bm-countdown-number')).toBeVisible();
     await button(cleo, /Number 1/).click();
     await shot('choice');
+    await expect(cleo.locator('.bm-turn-glow')).toBeVisible();
+    await expect(cleo.locator('.bm-turn-glow[data-ticking]')).toBeVisible({ timeout: 15_000 });
+    await shot('ticking');
+    // For one second, everything is red and answers still count.
+    await expect(cleo.locator('.bm-time-up')).toBeAttached({ timeout: 15_000 });
+    await expect(host.locator('.bm-time-up')).toBeAttached();
+    await expect(cleo.locator('.bm-countdown[data-over]')).toBeVisible();
+    await shot('time-up');
     await expect(host.getByText('Answering is closed.')).toBeVisible({ timeout: 15_000 });
     await expect(answer(host, 'Cleo')).toHaveText('A');
     await button(host, 'Reveal solution').click();
@@ -100,6 +108,10 @@ test('the new answer types, live points, timers and match point', async ({ openA
     await button(host, 'Close answering').click();
     await button(host, 'Reveal solution').click();
     await expect(answer(cleo, 'Ben')).toContainText('Distance: 1');
+    await expect(answer(cleo, 'Ben')).toHaveCSS('background-color', 'rgb(254, 0, 0)');
+    await expect(cleo.locator('.bm-solution')).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+    await expect(cleo.locator('.bm-solution')).toHaveCSS('color', 'rgb(0, 0, 0)');
+    await shot('color-solved');
     await expectPoints(cleo, 'Ben', 2);
     await button(host, 'Next round').click();
 
@@ -117,6 +129,7 @@ test('the new answer types, live points, timers and match point', async ({ openA
 
     // Points change during the round, which only ends when the host closes it.
     await expect(tile(cleo, 'Ben')).toHaveAttribute('data-match-point', 'game');
+    await expect(tile(cleo, 'Ben').locator('.bm-match-point-glow')).toBeVisible();
     await button(cleo, 'Buzz').click();
     await shot('multibuzzer');
     await host.getByLabel('Venus').check();
@@ -180,6 +193,17 @@ test('rounds inherit points and timers, and everything can be edited', async ({ 
     await page.getByLabel('mi (miles)').uncheck();
     await expect(units).toHaveText('in, ft, yd');
     await page.screenshot({ path: testInfo.outputPath('creator-units.png') });
+    const solution = page.getByRole('textbox', { name: 'Answer', exact: true });
+    await solution.pressSequentially('1.255');
+    await expect(solution).toHaveValue('1.25');
+    await page.getByLabel('Maximum decimals').fill('1');
+    await expect(
+        page.getByText('The answer has more decimals than the maximum below.').first(),
+    ).toBeVisible();
+    await solution.press('End');
+    await solution.press('Backspace');
+    await expect(solution).toHaveValue('1.2');
+    await expect(page.getByText('The answer has more decimals than the maximum below.')).toHaveCount(0);
     await page.getByLabel('What is estimated').selectOption('Date');
     await expect(units).toBeHidden();
     await expect(page.getByLabel('Maximum decimals')).toBeHidden();

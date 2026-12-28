@@ -45,7 +45,7 @@ The host can **end the round** at any time until the solution is revealed. This 
 The host decides when to move on. The only thing that can end by itself is answering, see [Timer](#timer).
 
 ### Timer
-A timer takes 5, 10, 15, 20, 30 or 60 seconds. It can run while someone is answering after buzzing, or while answering is open for login types. Everyone sees it as a number that counts down. The last 5 seconds are ticks that light up one after another, and the glow of whoever is answering pulsates with them. Both turn red at the end.
+A timer takes 5, 10, 15, 20, 30 or 60 seconds. It can run while someone is answering after buzzing, or while answering is open for login types. Everyone sees it as a number that counts down. The last 5 seconds are ticks that light up one after another, and turn red at the end. The screen of whoever is answering glows, which pulsates with the ticks and also turns red. For login types, this applies to all players as long as the timer is running.
 
 | Setting | Buzzer types | Login types |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ A timer takes 5, 10, 15, 20, 30 or 60 seconds. It can run while someone is answe
 | Length (`seconds`) | 5 by default | 30 by default |
 | Auto-login (`autoLogin`) | | on by default |
 
-- With **auto-login**, answering is closed as soon as the timer runs out, as if the host had done it. Without it, and for buzzer types, nothing happens at the end.
+- With **auto-login**, the whole screen flashes red once when the timer runs out, also for the host. One second later, answering is closed as if the host had done it. Until then, answers can still be changed and logged in. Without it, and for buzzer types, nothing happens at the end.
 - The automatic start of login types happens at most once per round, and never replaces a running timer. Only connected players count, so it can also be caused by someone who disconnects. As soon as all of them have logged in, the timer disappears.
 - The host can start a timer at any time, with any length and with or without auto-login. The settings of the round are preselected. It replaces a running one, and the host can also stop it.
 - It disappears when the answer is judged, answering is closed, or the round ends.
@@ -139,6 +139,7 @@ Players choose one of two buttons and then log it in. The app knows who is right
 ### Color
 - Players choose a color with 6 hex digits, by hue, saturation and brightness, or by typing the code. It starts with a neutral gray, which only counts after something was changed.
 - The distance is the euclidean distance in the RGB color space, with values from 0 to 255. Everything else works like `estimation`.
+- Answers and solution are shown on a background with their color. The text is black or white, whichever has the higher contrast (WCAG).
 
 ## Units
 
@@ -168,7 +169,7 @@ This applies to players and to the Creator.
 - Thousands are separated by spaces automatically while typing: `1 234 567.89`. The cursor stays in the right place.
 - The decimal separator is a dot. A typed comma is not accepted, and a short hint points to the dot.
 - Negative numbers are allowed.
-- For players, the number of decimals can be limited with `maxDecimals`. More are not accepted, and a short hint explains why.
+- The number of decimals can be limited with `maxDecimals` (2 in new rounds), for players as well as for the solution. More are not accepted, and a short hint explains why. If the limit is lowered below the decimals of an existing solution, this is an error in the Creator.
 - Pasted text is accepted if it is a valid number after removing spaces, otherwise it is ignored.
 - Numbers are displayed the same way everywhere in the app.
 

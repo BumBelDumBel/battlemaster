@@ -72,6 +72,7 @@ function PlayerTile(props: PlayerTileProps) {
             title={matchPoint && t(`matchPoint.${matchPoint}`)}
             {...Object.fromEntries(marks.map((mark) => [`data-${mark}`, true]))}
         >
+            {matchPoint && <span className={`${styles.beam} bm-match-point-glow`} aria-hidden="true" />}
             {above}
             <div className={styles.figure}>
                 {host?.onRemove && (

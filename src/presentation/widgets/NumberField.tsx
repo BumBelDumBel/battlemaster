@@ -69,7 +69,10 @@ export function NumberField({
     });
 
     const edit = (newText: string, newCursor: number) => {
-        const result = editNumber(newText, newCursor, maxDecimals);
+        // A value from before the limit can have more. It has to be possible to shorten it step by step.
+        const existing = text.split('.')[1]?.length ?? 0;
+        const limit = maxDecimals === undefined ? undefined : Math.max(maxDecimals, existing);
+        const result = editNumber(newText, newCursor, limit);
         if (!result.accepted) {
             setRefused(result.reason);
             // The refused character was typed in front of the cursor. As the text of the component did not

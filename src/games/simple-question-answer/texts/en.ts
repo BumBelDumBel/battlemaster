@@ -9,7 +9,7 @@ export const en = {
         optionMissing: 'Every answer needs a text.',
         correctOptionMissing: 'Mark at least one answer as correct.',
         tooFewCorrectOptions: 'There are fewer correct answers than players have to choose.',
-        tooManyDecimals: 'The answer has more decimals than players can enter, so nobody can get the bonus.',
+        tooManyDecimals: 'The answer has more decimals than the maximum below.',
     },
     notEditable: {
         severalTexts: 'The question has several texts, but the Creator only supports one.',
@@ -240,7 +240,7 @@ export const en = {
             all: 'All units',
         },
         maxDecimals: 'Maximum decimals',
-        maxDecimalsHint: '0 only allows whole numbers. Leave it empty for no limit.',
+        maxDecimalsHint: 'Also for the answer above. 0 only allows whole numbers, empty means no limit.',
         maxDecimalsRange: 'Enter a number from 0 to {{max}}, or nothing.',
         customUnit: 'Label of the unit',
         customUnitHint: 'E.g. "Goals", "Jumps" or "People".',

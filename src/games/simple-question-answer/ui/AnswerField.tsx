@@ -9,12 +9,14 @@ interface AnswerFieldProps {
     /** Undefined if there is none yet. */
     value: Solution | undefined;
     isMixed: boolean;
+    /** Only for numbers. */
+    maxDecimals: number | undefined;
     /** Null removes the answer. */
     onChange(value: Solution | null): void;
 }
 
 /** The solution, in whatever way it is written for the answer type. */
-export function AnswerField({ kind, value, isMixed, onChange }: AnswerFieldProps) {
+export function AnswerField({ kind, value, isMixed, maxDecimals, onChange }: AnswerFieldProps) {
     const t = useGameTexts();
     const common = { name: 'answer', label: t('editor.answer'), isMixed };
     const text = typeof value === 'string' ? value : null;
@@ -26,6 +28,7 @@ export function AnswerField({ kind, value, isMixed, onChange }: AnswerFieldProps
                 <NumberField
                     {...common}
                     value={typeof value === 'number' ? value : null}
+                    maxDecimals={maxDecimals}
                     onChange={onChange}
                 />
             );

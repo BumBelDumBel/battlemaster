@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import type { PlayerRoundProps } from '@/presentation/gameModules/gameUi.ts';
 import { useNames } from '@/presentation/state/useNames.ts';
+import { answerColor } from '@/presentation/widgets/answerColor.ts';
 import { Buzzer } from '@/presentation/widgets/Buzzer.tsx';
 import { Countdown } from '@/presentation/widgets/Countdown.tsx';
 import { GameStage } from '@/presentation/widgets/GameStage.tsx';
+import { TimeUpFlash } from '@/presentation/widgets/TimeUpFlash.tsx';
 import { TurnGlow } from '@/presentation/widgets/TurnGlow.tsx';
 import { pickLimits } from '../logic/judging.ts';
 import type { GivenAnswer, PlayerAction, PlayerView } from '../logic/round.ts';
 import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { AnswerForm } from './AnswerForm.tsx';
-import { useAnswerFormat } from './formatAnswer.ts';
+import { colorOf, useAnswerFormat } from './formatAnswer.ts';
 import { PointWinners } from './PointWinners.tsx';
 import { Question } from './Question.tsx';
 import styles from './Round.module.css';
@@ -26,12 +28,13 @@ export function PlayerRound(props: Props) {
     const [choices, setChoices] = useState(() => choicesOf(view.ownAnswer ?? view.ownDraft));
     if (!round) return null;
     const isSolved = view.solution !== null;
+    // While answering is open, there is only a timer if everyone answers at the same time.
+    const isTurn = view.step === 'buzzed' ? view.buzzedBy === you : view.timer !== null;
     const canChoose = view.step === 'answering' && !view.ownAnswer;
     return (
         <>
-            {view.step === 'buzzed' && view.buzzedBy === you && (
-                <TurnGlow timer={view.timer} hostNow={hostNow} />
-            )}
+            {isTurn && <TurnGlow timer={view.timer} hostNow={hostNow} />}
+            <TimeUpFlash timer={view.timer?.autoLogin ? view.timer : null} hostNow={hostNow} />
             <GameStage
                 main={
                     <>
@@ -141,7 +144,10 @@ function AnswerPanel({ view, round, players, choices, act }: AnswerPanelProps) {
     }
     return (
         <>
-            <p className={`${styles.ownAnswer} bm-own-answer`}>
+            <p
+                className={`${styles.ownAnswer} bm-own-answer`}
+                {...answerColor(colorOf(ownAnswer ?? undefined, round.answerType))}
+            >
                 {ownAnswer
                     ? t('play.loggedIn', { answer: format.given(ownAnswer, round.answerType) })
                     : t('play.noAnswer')}

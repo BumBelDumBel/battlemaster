@@ -42,8 +42,8 @@ Games and battles use the same three win conditions. For a game, X counts round 
 A player has match point if they would win by getting the most points for a right answer in the current round, or by winning the game that is about to start, while everyone else gets nothing. Winning means that the game or battle is over, and that the player is alone in first place.
 - It exists for all win conditions, and several players can have it at once. For a round without a limit, a single right answer counts. Points for wrong answers of others do not count.
 - With a single player, it only exists for `firstToReach`.
-- **Game**: the score of the player pulsates from the start of the round until it is finished.
-- **Battle**: the announcement of the game names the players, and their tiles glow until the first round starts.
+- **Game**: a glow behind the player rises from the bottom of the screen and pulsates, from the start of the round until it is finished.
+- **Battle**: the announcement of the game names the players, and the same glow is behind them until the first round starts.
 
 ### Ties
 A game of any type can have tiebreaker rounds. They do not count as rounds for the win condition. If several players are tied for first place when the game ends, they are played in their fixed order:

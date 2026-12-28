@@ -188,7 +188,7 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 | `inheritance` | For each answer type an object with `points` and `timer`, both optional. If they are missing, the standard values are used. |
 | `answerType.unitType`, `answerType.unit` | Only for `estimation`. See [Units](simple-question-answer.md#units) for all values. `unit` is left out for `number`, and is the label for `custom`. |
 | `answerType.allowedUnits` | Only for `estimation`. The units players can choose from: `answerUnit`, `metric`, `imperial`, `all`, or a list of units. `all` if it is missing. |
-| `answerType.maxDecimals` | Only for `estimation`. A whole number from 0 to 10. No limit if it is missing. |
+| `answerType.maxDecimals` | Only for `estimation`. A whole number from 0 to 10, which also applies to `answer`. No limit if it is missing. |
 | `answerType.options` | Only for `multipleChoice`, required. 2 to 8 objects with `text` and `correct`. |
 | `answerType.pick`, `answerType.pickCount` | Only for `multipleChoice`. `pick` is required, and is `one`, `exactly` or `any`. `pickCount` is only used for `exactly`, and is 2 if it is missing. |
 | `answer` | A text for `buzzer` and `input`, a number for `estimation`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, which may be missing. Never there for `multipleChoice`. |

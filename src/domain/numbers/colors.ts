@@ -29,6 +29,16 @@ export function colorDistance(color: string, other: string): number {
     return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) : NaN;
 }
 
+/** Black or white, whichever has the higher contrast on this color according to WCAG. */
+export function readableOn(color: string): 'black' | 'white' {
+    const [red = 0, green = 0, blue = 0] = (parseColor(color) ?? []).map((part) => {
+        const share = part / 255;
+        return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    });
+    const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? 'black' : 'white';
+}
+
 /** Hue from 0 to 360, saturation and brightness from 0 to 1. */
 export interface Hsv {
     hue: number;

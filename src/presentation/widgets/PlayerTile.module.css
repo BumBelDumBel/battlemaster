@@ -22,6 +22,7 @@
 
 .tile {
     --tile-color: var(--bm-color-border);
+    position: relative;
     display: grid;
     /* Long names must not make a tile wider than the others. */
     grid-template-columns: minmax(0, 1fr);
@@ -245,40 +246,54 @@
     opacity: 0.45;
 }
 
-/* Could win the game next: only the score, as the tile itself shows what is happening in the round. */
-.tile[data-match-point='game'] :is(.points, .dots) {
-    color: var(--bm-color-match-point);
-    filter: drop-shadow(0 0 0.5rem var(--bm-color-match-point));
+/* Could win the game or the battle next. The tile itself still shows what is happening in the round. */
+.beam {
+    position: absolute;
+    /* Down to the edge of the screen. */
+    bottom: calc(-1 * var(--stage-padding));
+    left: 50%;
+    /* In front of the background, but behind everything else. */
+    z-index: -1;
+    /* Not wider than the space next to the outermost tiles. */
+    width: calc(100% + 2 * var(--stage-padding));
+    height: calc(100% + 10rem);
+    min-height: 26rem;
+    background: linear-gradient(
+        to top,
+        var(--bm-color-match-point),
+        rgb(from var(--bm-color-match-point) r g b / 60%) 45%,
+        transparent
+    );
+    mask-image: linear-gradient(to right, transparent, black 25% 75%, transparent);
+    transform: translateX(-50%);
+    transform-origin: bottom;
+    pointer-events: none;
     animation: match-point 900ms ease-in-out infinite alternate;
 }
 
 .tile[data-match-point='game'] .points {
-    box-shadow: inset 0 0 1rem rgb(from var(--bm-color-match-point) r g b / 55%);
+    color: var(--bm-color-match-point);
 }
 
 .tile[data-match-point='game'] .dot {
     box-shadow: 0 0 0 var(--bm-border-width) var(--bm-color-match-point);
 }
 
-/* Could win the battle with the game that is about to start. */
 .tile[data-match-point='battle'] {
     --tile-color: var(--bm-color-match-point);
     --plate-color: var(--bm-color-match-point);
 }
 
-.tile[data-match-point='battle'] .figure {
-    filter: drop-shadow(0 0 1.2rem rgb(from var(--bm-color-match-point) r g b / 70%));
-    animation: match-point 900ms ease-in-out infinite alternate;
-}
-
 @keyframes match-point {
     from {
-        filter: drop-shadow(0 0 0.1rem rgb(from var(--bm-color-match-point) r g b / 40%));
+        opacity: 0.35;
+        transform: translateX(-50%) scaleY(0.75);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .tile[data-match-point] :is(.points, .dots, .figure) {
+    .beam {
+        opacity: 0.8;
         animation: none;
     }
 }
