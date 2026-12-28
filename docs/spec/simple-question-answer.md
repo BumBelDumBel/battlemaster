@@ -93,7 +93,7 @@ Points and timer of a round are either its own or inherited from its game, indep
 | `openAgain: true`, `bannedAfterWrong: true` | Buzzers open again right away, except for players who already answered wrongly in this round. |
 | `openAgain: true`, `bannedAfterWrong: false` | Buzzers open again right away for everyone. |
 
-- `bannedAfterWrong` has no effect if `openAgain` is false. The Creator hides it in this case.
+- `bannedAfterWrong` has no effect if `openAgain` is false. The Creator grays it out in this case.
 - The [timer](#timer) can start as soon as the host has registered a buzz, also after the buzzers have been opened again.
 - A video or audio stopped by a buzz stays stopped until the host starts it again.
 - The host can ban any player from buzzing until the end of the round, or allow it again. Everyone can see who is banned. Whoever is answering at that moment can still finish.
@@ -208,9 +208,10 @@ The `answerHint` is never shown to players.
 The Creator shows these fields for a round, in this order:
 - **Short name** (optional): next to the number of the round in the title. Only used in the list of rounds in the Creator.
 - **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Their type is recognized by the file ending.
-- **Answer**: a text, or whatever fits to the answer type. When switching the answer type, the answer is kept if it is valid for the new type.
-- **Answer type**, with the options of that type, its points and its timer.
-- **Answer hint** (optional): only shown to the host.
+- **How it is answered**: first the answer type, as everything else depends on it. Then the answer, together with what belongs to it: what is estimated and its unit, or the options of a multiple choice question. When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
+- **Fine-tuning**: everything that has a useful default. These are the options of the buzzers, the units and decimals of an estimation, the points and the timer. For points and timer, a summary shows what is inherited, and the fields only appear for own values.
+
+Fields that have no effect because of another one are grayed out, e.g. the points for a wrong answer if it has no effect. Fields that make no sense for the answer type are hidden.
 
 Having only one text is a limitation of the Creator, not of the file format. Files that contain a question with several texts can be played, but the Creator refuses to open them.
 
@@ -224,5 +225,5 @@ The defaults have a button for creating one round for each of the chosen media f
 
 ### Editing several rounds
 If several rounds are selected, the same fields are shown for all of them (see [SPEC.md](../../SPEC.md)).
-- If the answer types are different, their options are hidden until a type is chosen for all rounds. If only some of them are estimations, the answer cannot be edited until then either.
+- If the answer types are different, their options and the fine-tuning are hidden until a type is chosen for all rounds. If only some of them are estimations, the answer cannot be edited until then either.
 - Media files that are the same in all rounds can be replaced, reordered and removed for all of them. Otherwise, they stay as they are, and files can only be added.

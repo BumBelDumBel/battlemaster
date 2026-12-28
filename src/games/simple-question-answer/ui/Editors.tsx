@@ -1,11 +1,22 @@
 import type { GameEditorProps, RoundEditorProps } from '@/presentation/gameModules/gameUi.ts';
+import { Card } from '@/presentation/widgets/Card.tsx';
 import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
 import { changeAnswerType } from '../logic/editing.ts';
-import { answerKindOf, type Answering, type Game, type Round, type Solution } from '../logic/schema.ts';
+import {
+    answerKindOf,
+    type Answering,
+    type AnswerType,
+    type Game,
+    type Round,
+    type Solution,
+} from '../logic/schema.ts';
 import { AnswerField } from './AnswerField.tsx';
-import { AnswerTypeEditor } from './AnswerTypeEditor.tsx';
+import { AnswerSettings } from './AnswerSettings.tsx';
+import { AnswerTypeChoice } from './AnswerTypeChoice.tsx';
 import { common } from './common.ts';
 import styles from './Editor.module.css';
+import { QuantityEditor } from './EstimationEditor.tsx';
+import { OptionsEditor } from './OptionsEditor.tsx';
 import { QuestionEditor } from './QuestionEditor.tsx';
 import { useGameTexts } from './texts.ts';
 
@@ -18,11 +29,15 @@ export function DefaultsEditor({ game, onChange }: GameEditorProps<Game>) {
     };
     return (
         <div className={styles.editor}>
-            <TextArea
-                label={t('editor.question')}
-                value={question ?? ''}
-                onChange={(text) => change(text, answering)}
-            />
+            <Card icon="question" title={t('editor.question')}>
+                <TextArea
+                    label={t('editor.question')}
+                    hidesLabel
+                    placeholder={t('editor.defaultQuestionExample')}
+                    value={question ?? ''}
+                    onChange={(text) => change(text, answering)}
+                />
+            </Card>
             <AnswerEditor
                 game={game}
                 values={[answering]}
@@ -94,7 +109,7 @@ function lowestMaxDecimals(values: readonly Answering[]): number | undefined {
     return limits.length > 0 ? Math.min(...limits) : undefined;
 }
 
-/** Answer, hint and answer type. Optional fields are left out if they are empty. */
+/** Answer type, answer, hint and settings. Optional fields are left out if they are empty. */
 function AnswerEditor({ game, values, onChange }: AnswerEditorProps) {
     const t = useGameTexts();
     const answer = common(values, (value) => value.answer);
@@ -105,42 +120,74 @@ function AnswerEditor({ game, values, onChange }: AnswerEditorProps) {
         onChange(({ answer: _old, ...rest }) => (changed === null ? rest : { ...rest, answer: changed }));
     const changeHint = (text: string) =>
         onChange(({ answerHint: _old, ...rest }) => (text === '' ? rest : { ...rest, answerHint: text }));
+    const answerTypes = values.map(({ answerType }) => answerType);
+    const changeType = (change: (value: AnswerType) => AnswerType) =>
+        onChange((value) => changeAnswerType(value, change(value.answerType)));
+    const type = common(answerTypes, (value) => value.type);
+    const estimations = answerTypes.filter((value) => value.type === 'estimation');
+    const choices = answerTypes.filter((value) => value.type === 'multipleChoice');
+
+    const answerField = kind.isMixed ? (
+        <TextField
+            name="answer"
+            label={t('editor.answer')}
+            hint={t('editor.answerNeedsType')}
+            // Some need a number, and others a text.
+            disabled
+            value=""
+            isMixed={answer.isMixed}
+            onChange={() => undefined}
+        />
+    ) : (
+        <AnswerField
+            // Dates and colors look the same as texts.
+            key={kind.value}
+            kind={kind.value}
+            {...answer}
+            maxDecimals={lowestMaxDecimals(values)}
+            onChange={changeAnswer}
+        />
+    );
 
     return (
         <>
-            {kind.isMixed ? (
-                <TextField
-                    name="answer"
-                    label={t('editor.answer')}
-                    hint={t('editor.answerNeedsType')}
-                    // Some need a number, and others a text.
-                    disabled
-                    value=""
-                    isMixed={answer.isMixed}
-                    onChange={() => undefined}
+            <Card icon="check" title={t('editor.answerCard')}>
+                <AnswerTypeChoice values={answerTypes} onChange={changeType} />
+                {!type.isMixed && type.value === 'estimation' ? (
+                    <QuantityEditor
+                        values={estimations}
+                        onChange={(change) =>
+                            changeType((value) => (value.type === 'estimation' ? change(value) : value))
+                        }
+                    >
+                        {answerField}
+                    </QuantityEditor>
+                ) : (
+                    answerField
+                )}
+                {!type.isMixed && type.value === 'multipleChoice' && (
+                    <OptionsEditor
+                        values={choices}
+                        onChange={(change) =>
+                            changeType((value) => (value.type === 'multipleChoice' ? change(value) : value))
+                        }
+                    />
+                )}
+                <TextArea
+                    label={t('editor.answerHint')}
+                    placeholder={t('editor.answerHintHint')}
+                    value={answerHint.value}
+                    isMixed={answerHint.isMixed}
+                    onChange={changeHint}
                 />
-            ) : (
-                <AnswerField
-                    // Dates and colors look the same as texts.
-                    key={kind.value}
-                    kind={kind.value}
-                    {...answer}
-                    maxDecimals={lowestMaxDecimals(values)}
-                    onChange={changeAnswer}
-                />
-            )}
-            <AnswerTypeEditor
-                game={game}
-                values={values.map(({ answerType }) => answerType)}
-                onChange={(change) => onChange((value) => changeAnswerType(value, change(value.answerType)))}
-            />
-            <TextArea
-                label={t('editor.answerHint')}
-                hint={t('editor.answerHintHint')}
-                value={answerHint.value}
-                isMixed={answerHint.isMixed}
-                onChange={changeHint}
-            />
+            </Card>
+            <Card
+                icon="settings"
+                title={t('editor.settingsCard')}
+                hint={type.isMixed ? t('editor.settingsNeedType') : t('editor.settingsHint')}
+            >
+                {!type.isMixed && <AnswerSettings game={game} values={answerTypes} onChange={changeType} />}
+            </Card>
         </>
     );
 }

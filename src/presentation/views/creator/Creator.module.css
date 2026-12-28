@@ -1,13 +1,39 @@
+/*
+ * The look of the Creator. It uses the same widgets as the rest of the app, but as a tool for long work:
+ * smaller, with thin lines, softer corners, and only a few raised buttons for what is important.
+ */
 .creator {
+    --bm-color-border: #2c3553;
+    --bm-border-width: 0.075rem;
+    --bm-radius-s: 0.5rem;
+    --bm-radius-m: 0.75rem;
+    --bm-radius-l: 1.15rem;
+    --bm-edge-depth: 0rem;
+    --bm-shadow-raised: none;
+    --control-height: 2.2rem;
+    font-size: 0.96rem;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     height: 100%;
 }
 
+/* The most important buttons can be pressed down, like everywhere else in the game. */
+.creator :global(.bm-button[data-look='primary']) {
+    --bm-edge-depth: 0.2rem;
+}
+
+.creator :global(.bm-button) {
+    border-radius: 2rem;
+}
+
+.creator :global(.bm-button:not([data-look='primary'])) {
+    border-color: transparent;
+}
+
 .columns {
     display: grid;
-    --narrow: 4.6rem;
-    --wide: 19rem;
+    --narrow: 4.4rem;
+    --wide: 18rem;
     /*
      * Texts always have the width of the wide column, no matter how wide it currently is. Otherwise, they would
      * wrap again and again during the animation, and everything below would jump. Leaves room for a scrollbar.
@@ -52,7 +78,7 @@
     display: flex;
     align-items: center;
     gap: var(--bm-space-s);
-    min-height: 2.6rem;
+    min-height: 2.3rem;
     padding: var(--bm-space-xs) var(--bm-space-s);
     border: var(--bm-border-width) solid transparent;
     border-radius: var(--bm-radius-s);
@@ -143,8 +169,11 @@
 }
 
 .tab[aria-current] {
-    border-color: var(--bm-color-accent);
-    background: var(--bm-color-surface-raised);
+    background: rgb(from var(--bm-color-accent) r g b / 15%);
+}
+
+.tab[aria-current] > svg {
+    color: var(--bm-color-accent);
 }
 
 .tab svg {
@@ -176,6 +205,31 @@
     padding: var(--bm-space-xs) var(--bm-space-s);
     font-size: 1.5rem;
     overflow-wrap: anywhere;
+}
+
+.listHead {
+    display: flex;
+    align-items: center;
+    height: 1.8rem;
+    overflow: hidden;
+}
+
+.listHead .listTitle {
+    flex: 1;
+}
+
+.columns[data-game-names] .listHead button {
+    visibility: hidden;
+}
+
+.roundIcon {
+    display: inline-flex;
+    flex: none;
+    font-size: 0.85rem;
+}
+
+.columns[data-game-names] .roundIcon {
+    display: none;
 }
 
 .listTitle {
@@ -234,15 +288,30 @@
 
 .editor {
     display: grid;
+    grid-template-columns: minmax(0, 58rem);
     align-content: start;
-    gap: var(--bm-space-l);
+    justify-content: center;
+    gap: var(--bm-space-m);
     padding: var(--bm-space-l) var(--bm-space-xl) var(--bm-space-xl);
     overflow: auto;
 }
 
-.editor > * {
-    width: 100%;
-    max-width: 56rem;
+.pageHint {
+    color: var(--bm-color-text-muted);
+}
+
+.pageActions {
+    display: flex;
+    gap: var(--bm-space-xs);
+}
+
+.pageActions button {
+    border-radius: 50%;
+}
+
+.pageActions .danger:hover {
+    background: rgb(from var(--bm-color-wrong) r g b / 20%);
+    color: var(--bm-color-wrong);
 }
 
 .header {
@@ -271,6 +340,7 @@
 
 .section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--bm-space-l);
 }
 
@@ -279,6 +349,15 @@
     grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
     align-items: start;
     gap: var(--bm-space-m);
+}
+
+/* The same height for both, so that the buttons below are in line. */
+.pair :global(.bm-media-field) > :nth-child(2) {
+    height: 13rem;
+}
+
+.pair :global(.bm-media-field) img {
+    max-height: 12rem;
 }
 
 .skinArea,
@@ -291,9 +370,13 @@
     gap: var(--bm-space-m);
 }
 
+.skinArea {
+    border-radius: var(--bm-radius-l);
+}
+
 .skinArea[data-drop] {
     outline: var(--bm-border-width) dashed var(--bm-color-accent);
-    outline-offset: var(--bm-space-s);
+    outline-offset: 0.15rem;
 }
 
 .skinFiles {
@@ -325,7 +408,14 @@
     padding-bottom: var(--bm-edge-depth);
 }
 .table {
-    border-collapse: collapse;
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-l);
+    border-spacing: 0;
+    background: var(--bm-color-surface);
+}
+
+.table tbody tr:last-child td {
+    border-bottom: 0;
 }
 
 .table th {
@@ -337,13 +427,12 @@
 
 .table th,
 .table td {
-    padding: var(--bm-space-s) var(--bm-space-m) var(--bm-space-s) 0;
+    padding: var(--bm-space-s) var(--bm-space-l);
     border-bottom: var(--bm-border-width) solid var(--bm-color-border);
     overflow-wrap: anywhere;
 }
 
 .table td:last-child {
-    padding-right: 0;
     text-align: right;
     white-space: nowrap;
 }
@@ -369,6 +458,16 @@
     white-space: nowrap;
 }
 
-.saveState[data-unsaved] {
-    color: var(--bm-color-accent);
+.saveState::before {
+    content: '';
+    display: inline-block;
+    width: 0.55em;
+    height: 0.55em;
+    margin-right: 0.5em;
+    border-radius: 50%;
+    background: var(--bm-color-correct);
+}
+
+.saveState[data-unsaved]::before {
+    background: var(--bm-color-accent);
 }

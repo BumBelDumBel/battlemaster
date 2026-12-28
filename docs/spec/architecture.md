@@ -82,6 +82,8 @@ Games should rely on a common widgets library, which also helps with full skinni
 - row of player tiles
 - top bar
 - buttons, popups, confirmation dialog, input fields, dropdown
+- choices: segments, chips and tiles for one of several options, switches and toggle chips for on and off
+- cards that group the fields of an editor
 - number field with automatic grouping
 - question text, image, video and audio controlled by the host
 - buzzer, timer, answer above an avatar, glow for whoever has to act

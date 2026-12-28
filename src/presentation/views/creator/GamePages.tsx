@@ -5,8 +5,10 @@ import type { AppTexts } from '../../i18n/en.ts';
 import { useTexts, type Translate } from '../../i18n/texts.ts';
 import { useGameModule } from '../../state/services.ts';
 import { useAutomaticRules } from '../../state/useGameRules.ts';
-import { Button } from '../../widgets/Button.tsx';
-import { Checkbox, TextArea, TextField } from '../../widgets/Fields.tsx';
+import { IconButton } from '../../widgets/Button.tsx';
+import { Card } from '../../widgets/Card.tsx';
+import { Switch } from '../../widgets/Choices.tsx';
+import { TextArea, TextField } from '../../widgets/Fields.tsx';
 import { MediaField } from '../../widgets/MediaField.tsx';
 import { ProblemArea } from '../../widgets/ProblemArea.tsx';
 import { createMediaImporter } from './createMediaImporter.ts';
@@ -25,6 +27,8 @@ interface PageProps {
     /** Shown behind the title. */
     titleField?: ReactNode;
     actions?: ReactNode;
+    /** What the page is for. */
+    hint?: string;
     children: ReactNode;
 }
 
@@ -32,14 +36,15 @@ function useGameMedia(editor: BattleEditor, gameKey: string) {
     return useMemo(() => createMediaImporter(editor, { type: 'game', key: gameKey }), [editor, gameKey]);
 }
 
-function Page({ title, titleField, actions, children }: PageProps) {
+function Page({ title, titleField, actions, hint, children }: PageProps) {
     return (
         <>
             <header className={styles.header}>
                 <h2>{title}</h2>
                 {titleField && <div className={styles.titleField}>{titleField}</div>}
-                <div className={styles.buttons}>{actions}</div>
+                {actions && <div className={styles.pageActions}>{actions}</div>}
             </header>
+            {hint && <p className={styles.pageHint}>{hint}</p>}
             <section className={styles.section}>{children}</section>
         </>
     );
@@ -57,6 +62,7 @@ export function GameSettings({ editor, selected, onDuplicate, onDelete }: GameSe
     const SettingsEditor = useGameModule(logic.type)?.ui.SettingsEditor;
     const automaticRules = useAutomaticRules(entry);
     const media = useGameMedia(editor, key);
+    const showsRules = game.showRules ?? true;
     const setBackground = (background: string | undefined) => {
         // The game might have been changed while the picture was imported.
         const current = editor.store.getState().draft.games.find((other) => other.key === key);
@@ -73,51 +79,58 @@ export function GameSettings({ editor, selected, onDuplicate, onDelete }: GameSe
             }
             actions={
                 <>
-                    <Button icon="duplicate" onClick={onDuplicate}>
-                        {t('creator.duplicateGame')}
-                    </Button>
-                    <Button icon="delete" look="wrong" onClick={onDelete}>
-                        {t('creator.deleteGame')}
-                    </Button>
+                    <IconButton icon="duplicate" label={t('creator.duplicateGame')} onClick={onDuplicate} />
+                    <IconButton
+                        icon="delete"
+                        className={styles.danger}
+                        label={t('creator.deleteGame')}
+                        onClick={onDelete}
+                    />
                 </>
             }
         >
-            <TextField
-                label={t('creator.name')}
-                name="name"
-                value={game.name}
-                onChange={(name) => editor.updateGame(key, { ...game, name })}
-            />
-            <WinConditionEditor
-                of="game"
-                value={game.winCondition}
-                onChange={(winCondition) => editor.updateGame(key, { ...game, winCondition })}
-            />
-            <Checkbox
-                label={t('creator.negativePoints')}
-                checked={game.negativePoints ?? false}
-                onChange={(negativePoints) => editor.updateGame(key, { ...game, negativePoints })}
-            />
-            <Checkbox
-                label={t('creator.showRules')}
-                checked={game.showRules ?? true}
-                onChange={(showRules) => editor.updateGame(key, { ...game, showRules })}
-            />
-            <TextArea
-                label={t('creator.rules')}
-                hint={t('creator.rulesHint')}
-                disabled={game.showRules === false}
-                value={game.rules ?? ''}
-                placeholder={automaticRules.join('\n')}
-                onChange={(rules) => {
-                    const { rules: _old, ...others } = game;
-                    editor.updateGame(key, rules === '' ? others : { ...others, rules });
-                }}
-            />
-            <ProblemArea name="rounds" />
+            <Card icon="trophy" title={t('creator.basics')}>
+                <TextField
+                    label={t('creator.name')}
+                    name="name"
+                    value={game.name}
+                    onChange={(name) => editor.updateGame(key, { ...game, name })}
+                />
+                <WinConditionEditor
+                    of="game"
+                    value={game.winCondition}
+                    onChange={(winCondition) => editor.updateGame(key, { ...game, winCondition })}
+                />
+                <Switch
+                    label={t('creator.negativePoints')}
+                    hint={t(game.negativePoints ? 'creator.negativePointsOn' : 'creator.negativePointsOff')}
+                    checked={game.negativePoints ?? false}
+                    onChange={(negativePoints) => editor.updateGame(key, { ...game, negativePoints })}
+                />
+                <ProblemArea name="rounds" />
+            </Card>
             {SettingsEditor && (
                 <SettingsEditor game={game} onChange={(changed) => editor.updateGame(key, changed)} />
             )}
+            <Card icon="list" title={t('creator.rulesCard')}>
+                <Switch
+                    label={t('creator.showRules')}
+                    hint={showsRules ? undefined : t('creator.showRulesOff')}
+                    checked={showsRules}
+                    onChange={(showRules) => editor.updateGame(key, { ...game, showRules })}
+                />
+                <TextArea
+                    label={t('creator.rules')}
+                    hint={t('creator.rulesHint')}
+                    disabled={!showsRules}
+                    value={game.rules ?? ''}
+                    placeholder={automaticRules.join('\n')}
+                    onChange={(rules) => {
+                        const { rules: _old, ...others } = game;
+                        editor.updateGame(key, rules === '' ? others : { ...others, rules });
+                    }}
+                />
+            </Card>
             <SkinEditor
                 key={key}
                 editor={editor}
@@ -135,15 +148,14 @@ export function GameSettings({ editor, selected, onDuplicate, onDelete }: GameSe
                     onRemove={() => setBackground(undefined)}
                 />
             </SkinEditor>
-            <hr className={styles.divider} />
-            <div>
-                <Checkbox
+            <Card icon="trophy" title={t('creator.tieCard')}>
+                <Switch
                     label={t('creator.isTiebreaker')}
+                    hint={t('creator.isTiebreakerGameHint')}
                     checked={isTiebreaker}
                     onChange={(checked) => editor.moveGame(key, checked)}
                 />
-                <p className={styles.hint}>{t('creator.isTiebreakerGameHint')}</p>
-            </div>
+            </Card>
         </Page>
     );
 }
@@ -154,8 +166,7 @@ export function GameDefaults({ editor, selected }: GamePageProps) {
     const { DefaultsEditor, RoundsFromMedia } = useGameModule(logic.type)?.ui ?? {};
     const media = useGameMedia(editor, key);
     return (
-        <Page title={t('creator.defaults')}>
-            <p className={styles.hint}>{t('creator.defaultsHint')}</p>
+        <Page title={t('creator.defaults')} hint={t('creator.defaultsHint')}>
             {DefaultsEditor && (
                 <DefaultsEditor game={game} onChange={(changed) => editor.updateGame(key, changed)} />
             )}
@@ -175,8 +186,7 @@ export function GameInheritance({ editor, selected }: GamePageProps) {
     const { game, key, logic } = selected.entry;
     const InheritanceEditor = useGameModule(logic.type)?.ui.InheritanceEditor;
     return (
-        <Page title={t('creator.inheritance')}>
-            <p className={styles.hint}>{t('creator.inheritanceHint')}</p>
+        <Page title={t('creator.inheritance')} hint={t('creator.inheritanceHint')}>
             {InheritanceEditor && (
                 <InheritanceEditor game={game} onChange={(changed) => editor.updateGame(key, changed)} />
             )}
@@ -226,12 +236,17 @@ export function RoundPage({ editor, selected, roundKeys, onDuplicate, onDelete }
             titleField={RoundNameEditor && <RoundNameEditor rounds={rounds} onChange={changeRounds} />}
             actions={
                 <>
-                    <Button icon="duplicate" onClick={onDuplicate}>
-                        {t('creator.duplicateRound', { count })}
-                    </Button>
-                    <Button icon="delete" look="wrong" onClick={onDelete}>
-                        {t('creator.deleteRound', { count })}
-                    </Button>
+                    <IconButton
+                        icon="duplicate"
+                        label={t('creator.duplicateRound', { count })}
+                        onClick={onDuplicate}
+                    />
+                    <IconButton
+                        icon="delete"
+                        className={styles.danger}
+                        label={t('creator.deleteRound', { count })}
+                        onClick={onDelete}
+                    />
                 </>
             }
         >
@@ -244,10 +259,10 @@ export function RoundPage({ editor, selected, roundKeys, onDuplicate, onDelete }
                     media={media}
                 />
             )}
-            <hr className={styles.divider} />
-            <div>
-                <Checkbox
+            <Card icon="trophy" title={t('creator.tieCard')}>
+                <Switch
                     label={t('creator.isTiebreaker')}
+                    hint={t('creator.isTiebreakerHint')}
                     checked={tiebreakers.length > 0}
                     isMixed={tiebreakers.length > 0 && tiebreakers.length < count}
                     onChange={(isTiebreaker) => {
@@ -256,8 +271,7 @@ export function RoundPage({ editor, selected, roundKeys, onDuplicate, onDelete }
                         editor.moveRounds(gameKey, moved, isTiebreaker);
                     }}
                 />
-                <p className={styles.hint}>{t('creator.isTiebreakerHint')}</p>
-            </div>
+            </Card>
         </Page>
     );
 }

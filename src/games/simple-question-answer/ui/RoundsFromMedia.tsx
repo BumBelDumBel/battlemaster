@@ -4,12 +4,16 @@ import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import type { RoundsFromMediaProps } from '@/presentation/gameModules/gameUi.ts';
 import { importAll, type ImportResult } from '@/presentation/state/useMediaImport.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
+import { Card } from '@/presentation/widgets/Card.tsx';
 import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
 import { ImportMessages } from '@/presentation/widgets/ImportMessages.tsx';
 import { Popup } from '@/presentation/widgets/Popup.tsx';
 import { createRoundFromMedia, TITLE_PLACEHOLDER, type RoundTemplate } from '../logic/editing.ts';
-import { answerKindOf, type AnswerKind, type Game, type Round } from '../logic/schema.ts';
-import { AnswerTypeEditor } from './AnswerTypeEditor.tsx';
+import { answerKindOf, type AnswerKind, type AnswerType, type Game, type Round } from '../logic/schema.ts';
+import { AnswerSettings } from './AnswerSettings.tsx';
+import { AnswerTypeChoice } from './AnswerTypeChoice.tsx';
+import { QuantityEditor } from './EstimationEditor.tsx';
+import { OptionsEditor } from './OptionsEditor.tsx';
 import { useGameTexts } from './texts.ts';
 
 const byName = new Intl.Collator(undefined, { numeric: true });
@@ -42,10 +46,12 @@ export function RoundsFromMedia({ game, media, onCreate }: RoundsFromMediaProps<
     };
 
     return (
-        <div>
-            <Button icon="plus" onClick={() => void choose()}>
-                {t('fromMedia.open')}
-            </Button>
+        <Card icon="image" title={t('fromMedia.card')} hint={t('fromMedia.cardHint')}>
+            <div>
+                <Button icon="plus" onClick={() => void choose()}>
+                    {t('fromMedia.open')}
+                </Button>
+            </div>
             {step.type === 'template' && (
                 <TemplatePopup
                     game={game}
@@ -74,7 +80,7 @@ export function RoundsFromMedia({ game, media, onCreate }: RoundsFromMediaProps<
                     <ImportMessages results={step.results} accepts="media" />
                 </Popup>
             )}
-        </div>
+        </Card>
     );
 }
 
@@ -105,7 +111,16 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
     });
     const change = (changes: Partial<RoundTemplate>) => setTemplate({ ...template, ...changes });
     const placeholder = { placeholder: TITLE_PLACEHOLDER };
-    const kind = answerKindOf(template.answerType);
+    const { answerType } = template;
+    const changeType = (changed: (value: AnswerType) => AnswerType) =>
+        change({ answerType: changed(answerType) });
+    const answerField = (
+        <TemplateAnswer
+            kind={answerKindOf(answerType)}
+            value={template.answer}
+            onChange={(answer) => change({ answer })}
+        />
+    );
 
     const submit = () => {
         if (isCreating) return;
@@ -141,17 +156,30 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
                 value={template.question}
                 onChange={(question) => change({ question })}
             />
-            <TemplateAnswer kind={kind} value={template.answer} onChange={(answer) => change({ answer })} />
-            <AnswerTypeEditor
-                game={game}
-                values={[template.answerType]}
-                onChange={(changeType) => change({ answerType: changeType(template.answerType) })}
-            />
+            <AnswerTypeChoice values={[answerType]} onChange={changeType} />
+            {answerType.type === 'estimation' ? (
+                <QuantityEditor
+                    values={[answerType]}
+                    onChange={(changeEstimation) => change({ answerType: changeEstimation(answerType) })}
+                >
+                    {answerField}
+                </QuantityEditor>
+            ) : (
+                answerField
+            )}
+            {answerType.type === 'multipleChoice' && (
+                <OptionsEditor
+                    values={[answerType]}
+                    onChange={(changeOptions) => change({ answerType: changeOptions(answerType) })}
+                />
+            )}
             <TextArea
                 label={t('editor.answerHint')}
+                placeholder={t('editor.answerHintHint')}
                 value={template.answerHint}
                 onChange={(answerHint) => change({ answerHint })}
             />
+            <AnswerSettings game={game} values={[answerType]} onChange={changeType} />
         </Popup>
     );
 }

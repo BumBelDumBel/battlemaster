@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
-import { Checkbox, Dropdown } from '@/presentation/widgets/Fields.tsx';
+import { FieldRow } from '@/presentation/widgets/Card.tsx';
+import { ChoiceField, Switch, Tags } from '@/presentation/widgets/Choices.tsx';
+import { Dropdown } from '@/presentation/widgets/Fields.tsx';
+import { Icon, type IconName } from '@/presentation/widgets/Icon.tsx';
 import { IntegerField } from '@/presentation/widgets/NumberField.tsx';
-import type { Translate } from '@/presentation/i18n/texts.ts';
 import type { AnswerType, Game } from '../logic/schema.ts';
 import {
     BUZZER_STARTS,
@@ -20,12 +22,9 @@ import {
     type LoginTimer,
     type TimerSeconds,
 } from '../logic/settings.ts';
-import type { en } from '../texts/en.ts';
 import { common, type CommonValue } from './common.ts';
 import styles from './Editor.module.css';
 import { useGameTexts } from './texts.ts';
-
-type Texts = Translate<typeof en>;
 
 interface FieldsProps<Value> {
     /** More than one if several rounds are edited together. All of them are for the same answer type. */
@@ -35,6 +34,7 @@ interface FieldsProps<Value> {
 
 interface PointsFieldProps extends CommonValue<number> {
     label: string;
+    disabled?: boolean;
     onChange(value: number): void;
 }
 
@@ -85,9 +85,9 @@ function BuzzerPointsFields({ values, onChange }: FieldsProps<BuzzerPoints>) {
     const t = useGameTexts();
     const effect = common(values, ({ wrongEffect }) => wrongEffect);
     return (
-        <div className={styles.columns}>
+        <FieldRow>
             <CorrectField values={values} onChange={onChange} />
-            <Dropdown
+            <ChoiceField
                 label={t('settings.wrongEffect')}
                 value={effect.value}
                 isMixed={effect.isMixed}
@@ -97,14 +97,13 @@ function BuzzerPointsFields({ values, onChange }: FieldsProps<BuzzerPoints>) {
                 }))}
                 onChange={(wrongEffect) => onChange((value) => ({ ...value, wrongEffect }))}
             />
-            {(effect.isMixed || effect.value !== 'none') && (
-                <PointsField
-                    label={t('settings.wrong')}
-                    {...common(values, ({ wrong }) => wrong)}
-                    onChange={(wrong) => onChange((value) => ({ ...value, wrong }))}
-                />
-            )}
-        </div>
+            <PointsField
+                label={t('settings.wrong')}
+                disabled={!effect.isMixed && effect.value === 'none'}
+                {...common(values, ({ wrong }) => wrong)}
+                onChange={(wrong) => onChange((value) => ({ ...value, wrong }))}
+            />
+        </FieldRow>
     );
 }
 
@@ -112,39 +111,41 @@ function DistancePointsFields({ values, onChange }: FieldsProps<DistancePoints>)
     const t = useGameTexts();
     const strategy = common(values, (value) => value.strategy);
     return (
-        <div className={styles.columns}>
-            <Dropdown
+        <FieldRow>
+            <ChoiceField
                 label={t('settings.strategy')}
-                hint={strategy.isMixed ? undefined : t(`settings.strategyHints.${strategy.value}`)}
+                hint={t(`settings.strategyHints.${strategy.value}`)}
                 value={strategy.value}
                 isMixed={strategy.isMixed}
                 options={STRATEGIES.map((value) => ({ value, label: t(`settings.strategies.${value}`) }))}
                 onChange={(chosen) => onChange((value) => ({ ...value, strategy: chosen }))}
             />
-            {(strategy.isMixed || strategy.value === 'closest') && (
-                <PointsField
-                    label={t('settings.closest')}
-                    {...common(values, ({ closest }) => closest)}
-                    onChange={(closest) => onChange((value) => ({ ...value, closest }))}
-                />
-            )}
+            <PointsField
+                label={t('settings.closest')}
+                disabled={!strategy.isMixed && strategy.value === 'ranked'}
+                {...common(values, ({ closest }) => closest)}
+                onChange={(closest) => onChange((value) => ({ ...value, closest }))}
+            />
             <PointsField
                 label={t('settings.bonus')}
                 {...common(values, ({ bonus }) => bonus)}
                 onChange={(bonus) => onChange((value) => ({ ...value, bonus }))}
             />
-        </div>
+        </FieldRow>
     );
 }
 
-interface SecondsDropdownProps {
+interface SecondsProps {
     label: string;
     value: TimerSeconds;
     isMixed?: boolean;
     onChange(value: TimerSeconds): void;
 }
 
-export function SecondsDropdown({ value, onChange, ...rest }: SecondsDropdownProps) {
+const findSeconds = (text: string) => TIMER_SECONDS.find((count) => String(count) === text);
+
+/** For the host, who has little space. */
+export function SecondsDropdown({ value, onChange, ...rest }: SecondsProps) {
     const t = useGameTexts();
     return (
         <Dropdown
@@ -155,7 +156,26 @@ export function SecondsDropdown({ value, onChange, ...rest }: SecondsDropdownPro
                 label: t('settings.secondsValue', { count }),
             }))}
             onChange={(chosen) => {
-                const seconds = TIMER_SECONDS.find((count) => String(count) === chosen);
+                const seconds = findSeconds(chosen);
+                if (seconds) onChange(seconds);
+            }}
+        />
+    );
+}
+
+function SecondsChoice({ value, onChange, ...rest }: SecondsProps) {
+    const t = useGameTexts();
+    return (
+        <ChoiceField
+            {...rest}
+            look="chips"
+            value={String(value)}
+            options={TIMER_SECONDS.map((count) => ({
+                value: String(count),
+                label: t('settings.secondsShort', { count }),
+            }))}
+            onChange={(chosen) => {
+                const seconds = findSeconds(chosen);
                 if (seconds) onChange(seconds);
             }}
         />
@@ -171,23 +191,29 @@ export function TimerFields({ values, onChange }: FieldsProps<AnyTimer>) {
     const starts = logins.length > 0 ? LOGIN_STARTS : BUZZER_STARTS;
     return (
         <>
-            <div className={styles.columns}>
-                <Dropdown
+            <FieldRow>
+                <ChoiceField
                     label={t('settings.start')}
+                    hint={start.value === 'manual' ? t('settings.manualHint') : undefined}
                     value={start.value}
                     isMixed={start.isMixed}
                     options={starts.map((value) => ({ value, label: t(`settings.starts.${value}`) }))}
                     onChange={(chosen) => onChange((value) => ({ ...value, start: chosen }) as AnyTimer)}
                 />
-                <SecondsDropdown
+                <SecondsChoice
                     label={t('settings.seconds')}
                     {...seconds}
                     onChange={(chosen) => onChange((value) => ({ ...value, seconds: chosen }))}
                 />
-            </div>
+            </FieldRow>
             {logins.length > 0 && (
-                <Checkbox
+                <Switch
                     label={t('settings.autoLogin')}
+                    hint={
+                        autoLogin.isMixed
+                            ? undefined
+                            : t(autoLogin.value ? 'settings.autoLoginOn' : 'settings.autoLoginOff')
+                    }
                     checked={autoLogin.value}
                     isMixed={autoLogin.isMixed}
                     onChange={(checked) => onChange((value) => ({ ...value, autoLogin: checked }))}
@@ -197,31 +223,37 @@ export function TimerFields({ values, onChange }: FieldsProps<AnyTimer>) {
     );
 }
 
-function describePoints(t: Texts, points: AnyPoints): string {
-    if ('strategy' in points) {
-        const { strategy, closest, bonus } = points;
-        return [
-            strategy === 'ranked'
-                ? t('settings.strategies.ranked')
-                : `${t('settings.closest')}: ${formatNumber(closest)}`,
-            `${t('settings.bonus')}: ${formatNumber(bonus)}`,
-        ].join(', ');
-    }
-    const correct = `${t('settings.correct')}: ${formatNumber(points.correct)}`;
-    if (!('wrongEffect' in points)) return correct;
-    const { wrongEffect, wrong } = points;
-    const effect = t(`settings.wrongEffects.${wrongEffect}`);
-    return `${correct}, ${t('settings.wrongEffect')}: ${effect}${wrongEffect === 'none' ? '' : ` (${formatNumber(wrong)})`}`;
-}
-
-function describeTimer(t: Texts, timer: AnyTimer): string {
-    return [
-        `${t('settings.start')}: ${t(`settings.starts.${timer.start}`)}`,
-        t('settings.secondsValue', { count: timer.seconds }),
-        ...('autoLogin' in timer
-            ? [t(timer.autoLogin ? 'settings.withAutoLogin' : 'settings.withoutAutoLogin')]
-            : []),
-    ].join(', ');
+/** Describes settings in a few words, so that nobody has to open them. */
+export function useSettingTags() {
+    const t = useGameTexts();
+    const signed = (value: number) => (value === 0 ? '0' : `+${formatNumber(value)}`);
+    return {
+        points: (points: AnyPoints): string[] => {
+            if ('strategy' in points) {
+                const { strategy, closest, bonus } = points;
+                return [
+                    strategy === 'ranked'
+                        ? t('settings.tags.ranked')
+                        : t('settings.tags.closest', { points: signed(closest) }),
+                    ...(bonus > 0 ? [t('settings.tags.bonus', { points: signed(bonus) })] : []),
+                ];
+            }
+            const correct = t('settings.tags.correct', { points: signed(points.correct) });
+            if (!('wrongEffect' in points) || points.wrongEffect === 'none') return [correct];
+            const { wrongEffect, wrong } = points;
+            return [
+                correct,
+                wrongEffect === 'lose'
+                    ? t('settings.tags.lose', { points: wrong === 0 ? '0' : `−${formatNumber(wrong)}` })
+                    : t('settings.tags.others', { points: signed(wrong) }),
+            ];
+        },
+        timer: (timer: AnyTimer): string[] => [
+            t('settings.secondsShort', { count: timer.seconds }),
+            t(`settings.tags.${timer.start}`),
+            ...('autoLogin' in timer && !timer.autoLogin ? [t('settings.tags.noAutoLogin')] : []),
+        ],
+    };
 }
 
 interface InheritableSettingsProps {
@@ -234,32 +266,43 @@ interface InheritableSettingsProps {
 /** Points and timer of a round, which are either its own or those of the game. */
 export function InheritableSettings({ game, values, onChange }: InheritableSettingsProps) {
     const t = useGameTexts();
+    const describe = useSettingTags();
     const [first] = values;
     if (!first) return null;
     const inherited = inheritedSettings(game, first.type);
 
-    const group = (key: 'points' | 'timer', summary: string, fields: ReactNode) => {
+    const group = (key: 'points' | 'timer', icon: IconName, tags: string[], fields: ReactNode) => {
         const isOwn = common(values, (value) => value[key] !== undefined);
+        const inherits = !isOwn.isMixed && !isOwn.value;
         return (
-            <div className={styles.settings}>
-                <Dropdown
-                    label={t(`settings.${key}`)}
-                    hint={isOwn.isMixed || isOwn.value ? undefined : summary}
-                    value={isOwn.value ? 'own' : 'inherit'}
-                    isMixed={isOwn.isMixed}
-                    options={(['inherit', 'own'] as const).map((value) => ({
-                        value,
-                        label: t(`settings.${value}`),
-                    }))}
-                    onChange={(chosen) =>
-                        chosen === 'inherit'
-                            ? onChange((value) => {
-                                  const { [key]: _own, ...rest } = value;
-                                  return rest;
-                              })
-                            : onChange((value) => ({ ...value, [key]: value[key] ?? inherited[key] }))
-                    }
-                />
+            <div className={styles.group}>
+                <div className={styles.groupHead}>
+                    <Icon name={icon} />
+                    <strong>{t(`settings.${key}`)}</strong>
+                    {inherits && <Tags items={tags} />}
+                    <div className={styles.groupChoice}>
+                        <ChoiceField
+                            label={t(`settings.${key}`)}
+                            hidesLabel
+                            value={isOwn.value ? 'own' : 'inherit'}
+                            isMixed={isOwn.isMixed}
+                            options={(['inherit', 'own'] as const).map((value) => ({
+                                value,
+                                label: t(`settings.${value}`),
+                                // Only what is different from the rest of the game should stand out.
+                                ...(value === 'inherit' && { color: 'var(--bm-color-text-muted)' }),
+                            }))}
+                            onChange={(chosen) =>
+                                chosen === 'inherit'
+                                    ? onChange((value) => {
+                                          const { [key]: _own, ...rest } = value;
+                                          return rest;
+                                      })
+                                    : onChange((value) => ({ ...value, [key]: value[key] ?? inherited[key] }))
+                            }
+                        />
+                    </div>
+                </div>
                 {isOwn.value && !isOwn.isMixed && fields}
             </div>
         );
@@ -269,7 +312,8 @@ export function InheritableSettings({ game, values, onChange }: InheritableSetti
         <>
             {group(
                 'points',
-                describePoints(t, inherited.points),
+                'star',
+                describe.points(inherited.points),
                 <PointsFields
                     values={values.map(({ points }) => points ?? inherited.points)}
                     onChange={(changePoints) =>
@@ -285,7 +329,8 @@ export function InheritableSettings({ game, values, onChange }: InheritableSetti
             )}
             {group(
                 'timer',
-                describeTimer(t, inherited.timer),
+                'clock',
+                describe.timer(inherited.timer),
                 <TimerFields
                     values={values.map(({ timer }) => timer ?? inherited.timer)}
                     onChange={(changeTimer) =>

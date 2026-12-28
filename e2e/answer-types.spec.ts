@@ -158,7 +158,7 @@ test('rounds inherit points and timers, and everything can be edited', async ({ 
     await page.getByLabel('Show the rules before the game').uncheck();
     await expect(page.getByLabel('Rules (optional)')).toBeDisabled();
     await button(page, 'Add round').click();
-    await page.getByLabel('Answer type').selectOption('Multiple choice');
+    await page.getByRole('radio', { name: 'Multiple choice' }).check();
     await page.getByRole('textbox', { name: 'Answer A' }).fill('Right');
     await page.getByRole('textbox', { name: 'Answer B' }).fill('Wrong');
     await page.getByRole('checkbox', { name: 'Correct' }).first().check();
@@ -166,37 +166,52 @@ test('rounds inherit points and timers, and everything can be edited', async ({ 
     await button(page, 'Move answer C up').click();
     await expect(page.getByRole('textbox', { name: 'Answer C' })).toHaveValue('Wrong');
     await button(page, 'Remove answer B').click();
-    const points = page.getByRole('combobox', { name: 'Points' });
-    await expect(points).toHaveValue('inherit');
-    await expect(page.getByText('Correct answer: 1', { exact: true })).toBeVisible();
+    const points = page.getByRole('radiogroup', { name: 'Points' });
+    await expect(points.getByRole('radio', { name: 'Inherit' })).toBeChecked();
+    await expect(page.getByText('Correct +1')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('creator-options.png') });
 
+    // The types that are used are open.
     await button(page, 'Inheritance').click();
     const section = page.getByRole('region', { name: 'Multiple choice' });
+    await expect(page.getByRole('region', { name: 'Color' }).getByLabel('Bonus if exact')).toBeHidden();
     await section.getByLabel('Correct answer').fill('5');
     await page.screenshot({ path: testInfo.outputPath('creator-inheritance.png') });
     await page.getByRole('button', { name: /^Round 1/ }).click();
-    await expect(page.getByText('Correct answer: 5', { exact: true })).toBeVisible();
+    await expect(page.getByText('Correct +5')).toBeVisible();
     await page.keyboard.press('Control+z');
     await expect(page.getByRole('heading', { name: 'Inheritance' })).toBeVisible();
     await expect(section.getByLabel('Correct answer')).toHaveValue('1');
 
-    // Units: a filter becomes an own selection as soon as a single unit is changed.
+    // Own values start with the inherited ones, and what has no effect cannot be changed.
     await button(page, 'Add round').click();
-    await page.getByLabel('Answer type').selectOption('Estimation');
+    await points.getByRole('radio', { name: 'Own values' }).check();
+    await expect(page.getByLabel('Correct answer')).toHaveValue('1');
+    await expect(page.getByLabel('How many points')).toBeDisabled();
+    await page.getByRole('radio', { name: 'Player loses points' }).check();
+    await expect(page.getByLabel('How many points')).toBeEnabled();
+    const banned = page.getByRole('checkbox', { name: 'Whoever answered wrongly may not buzz again' });
+    await expect(banned).toBeEnabled();
+    await page.getByRole('checkbox', { name: 'Open the buzzers again after a wrong answer' }).uncheck();
+    await expect(banned).toBeDisabled();
+
+    // Units: a filter becomes an own selection as soon as a single unit is changed.
+    await page.getByRole('radio', { name: 'Estimation' }).check();
     await page.getByLabel('What is estimated').selectOption('Length');
-    const units = page.getByRole('button', { name: 'Units for players' });
-    await expect(units).toHaveText('Only answer unit');
-    await units.click();
-    await page.getByLabel('Only imperial units').check();
-    await expect(page.getByLabel('mi (miles)')).toBeChecked();
-    await page.getByLabel('mi (miles)').uncheck();
-    await expect(units).toHaveText('in, ft, yd');
+    const units = page.getByRole('radiogroup', { name: 'Units for players' });
+    await expect(units.getByRole('radio', { name: 'Only answer unit' })).toBeChecked();
+    await units.getByRole('radio', { name: 'Imperial' }).check();
+    const miles = page.getByRole('checkbox', { name: 'mi (miles)' });
+    await expect(miles).toBeChecked();
+    await miles.uncheck();
+    await expect(units.getByRole('radio', { name: 'Own selection' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'ft (feet)' })).toBeChecked();
     await page.screenshot({ path: testInfo.outputPath('creator-units.png') });
     const solution = page.getByRole('textbox', { name: 'Answer', exact: true });
     await solution.pressSequentially('1.255');
     await expect(solution).toHaveValue('1.25');
-    await page.getByLabel('Maximum decimals').fill('1');
+    await solution.blur();
+    await page.getByLabel('Maximum decimals').selectOption('Up to 1 decimal');
     await expect(
         page.getByText('The answer has more decimals than the maximum below.').first(),
     ).toBeVisible();
@@ -208,4 +223,7 @@ test('rounds inherit points and timers, and everything can be edited', async ({ 
     await expect(units).toBeHidden();
     await expect(page.getByLabel('Maximum decimals')).toBeHidden();
     await page.getByLabel('Answer', { exact: true }).fill('1969-07-20');
+    await page.getByRole('radio', { name: 'Yes / No' }).check();
+    await page.getByRole('radio', { name: 'No', exact: true }).check();
+    await expect(page.getByRole('radio', { name: 'No', exact: true })).toBeChecked();
 });

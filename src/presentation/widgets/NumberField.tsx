@@ -10,6 +10,7 @@ import { editNumber, formatNumber, parseNumber, type NumberEdit } from '@/domain
 import { useTexts } from '../i18n/texts.ts';
 import { classNames } from './classNames.ts';
 import { Field } from './Fields.tsx';
+import { Icon } from './Icon.tsx';
 import styles from './Fields.module.css';
 
 type RefusedEdit = Extract<NumberEdit, { accepted: false }>['reason'];
@@ -32,6 +33,8 @@ interface NumberFieldProps {
     refusedText?: string;
     disabled?: boolean;
     placeholder?: string;
+    /** Adds buttons, and lets the arrow keys change the number. */
+    steps?: { min: number; max: number };
 }
 
 /** A field for numbers that groups thousands automatically while typing, e.g. `1 234 567.89`. */
@@ -47,6 +50,7 @@ export function NumberField({
     maxDecimals,
     disabled,
     placeholder,
+    steps,
 }: NumberFieldProps) {
     const t = useTexts();
     const value = isMixed ? null : commonValue;
@@ -129,27 +133,68 @@ export function NumberField({
         return isUntouched || accepts(parseNumber(text)) ? null : refusedText;
     };
 
+    const step = (by: number) => {
+        if (!steps || value === null || disabled) return;
+        const next = Math.min(steps.max, Math.max(steps.min, value + by));
+        if (next === value) return;
+        setRefused(null);
+        setKnownValue(next);
+        setText(formatNumber(next));
+        onChange(next);
+    };
+    // Screen readers can use the arrow keys instead, so the field stays a single element for them.
+    const stepButton = (icon: 'minus' | 'plus', by: number, limit: number) => (
+        <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            disabled={disabled === true || value === null || value === limit}
+            onClick={() => step(by)}
+        >
+            <Icon name={icon} />
+        </button>
+    );
+
     return (
-        <Field label={label} hint={hint} error={error()} name={name}>
-            {({ id, describedBy, invalid }) => (
-                <input
-                    ref={input}
-                    id={id}
-                    className={classNames(styles.input, styles.number, 'bm-input', 'bm-number-field')}
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    value={text}
-                    disabled={disabled}
-                    placeholder={isMixed ? t('common.multiple') : placeholder}
-                    aria-describedby={describedBy}
-                    aria-invalid={invalid}
-                    onChange={change}
-                    onPaste={paste}
-                    onKeyDown={skipSpaces}
-                    onBlur={leave}
-                />
-            )}
+        <Field label={label} hint={hint} error={error()} name={name} isCompact={steps !== undefined}>
+            {({ id, describedBy, invalid }) => {
+                const field = (
+                    <input
+                        ref={input}
+                        id={id}
+                        className={classNames(styles.input, styles.number, 'bm-input', 'bm-number-field')}
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        value={text}
+                        disabled={disabled}
+                        placeholder={isMixed ? t('common.multiple') : placeholder}
+                        aria-describedby={describedBy}
+                        aria-invalid={invalid}
+                        onChange={change}
+                        onPaste={paste}
+                        onKeyDown={(event) => {
+                            const by = { ArrowUp: 1, ArrowDown: -1 }[event.key];
+                            if (!steps || by === undefined) {
+                                skipSpaces(event);
+                                return;
+                            }
+                            event.preventDefault();
+                            step(by);
+                        }}
+                        onBlur={leave}
+                    />
+                );
+                return steps ? (
+                    <div className={styles.stepper}>
+                        {field}
+                        {stepButton('minus', -1, steps.min)}
+                        {stepButton('plus', 1, steps.max)}
+                    </div>
+                ) : (
+                    field
+                );
+            }}
         </Field>
     );
 }
@@ -162,11 +207,21 @@ interface IntegerFieldProps {
     isMixed?: boolean;
     min: number;
     max?: number;
+    disabled?: boolean;
     onChange(value: number): void;
 }
 
 /** For whole numbers that must always have a value. */
-export function IntegerField({ label, name, value, isMixed, min, max, onChange }: IntegerFieldProps) {
+export function IntegerField({
+    label,
+    name,
+    value,
+    isMixed,
+    min,
+    max,
+    disabled,
+    onChange,
+}: IntegerFieldProps) {
     const t = useTexts();
     return (
         <NumberField
@@ -179,6 +234,8 @@ export function IntegerField({ label, name, value, isMixed, min, max, onChange }
             }
             value={value}
             isMixed={isMixed ?? false}
+            {...(disabled !== undefined && { disabled })}
+            steps={{ min, max: max ?? Infinity }}
             accepts={(number) =>
                 number !== null && Number.isInteger(number) && number >= min && number <= (max ?? Infinity)
             }

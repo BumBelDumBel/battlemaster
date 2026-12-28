@@ -1,5 +1,6 @@
+import { ChoiceField } from '@/presentation/widgets/Choices.tsx';
 import { ColorField } from '@/presentation/widgets/ColorField.tsx';
-import { DateField, Dropdown, TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
+import { DateField, TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
 import { NumberField } from '@/presentation/widgets/NumberField.tsx';
 import type { AnswerKind, Solution } from '../logic/schema.ts';
 import { useGameTexts } from './texts.ts';
@@ -38,15 +39,24 @@ export function AnswerField({ kind, value, isMixed, maxDecimals, onChange }: Ans
             return <ColorField {...common} value={text} onChange={onChange} />;
         case 'yesNo':
             return (
-                <Dropdown
+                <ChoiceField
                     {...common}
-                    value={text ?? ''}
+                    value={text}
                     options={[
-                        ...(text === null ? [{ value: '', label: t('editor.chooseAnswer') }] : []),
-                        { value: 'yes', label: t('answers.yes') },
-                        { value: 'no', label: t('answers.no') },
+                        {
+                            value: 'yes',
+                            label: t('answers.yes'),
+                            icon: 'check',
+                            color: 'var(--bm-color-correct)',
+                        },
+                        {
+                            value: 'no',
+                            label: t('answers.no'),
+                            icon: 'close',
+                            color: 'var(--bm-color-wrong)',
+                        },
                     ]}
-                    onChange={(chosen) => onChange(chosen === '' ? null : chosen)}
+                    onChange={onChange}
                 />
             );
         case 'list':

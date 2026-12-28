@@ -4,15 +4,13 @@
 }
 
 .question {
-    display: grid;
-    gap: var(--bm-space-m);
-    border-radius: var(--bm-radius-m);
+    border-radius: var(--bm-radius-l);
 }
 
 /* Files are being dragged over it. */
 .question[data-drop] {
     outline: 0.2rem dashed var(--bm-color-accent);
-    outline-offset: var(--bm-space-s);
+    outline-offset: 0.15rem;
 }
 
 .addHint {
@@ -34,9 +32,8 @@
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--bm-space-m);
     padding: var(--bm-space-m);
-    border: var(--bm-border-width) solid var(--bm-color-border);
     border-radius: var(--bm-radius-m);
-    background: var(--bm-color-surface);
+    background: rgb(from var(--bm-color-surface-sunken) r g b / 45%);
 }
 
 .partActions {
@@ -52,32 +49,126 @@
     padding-bottom: var(--bm-edge-depth);
 }
 
-.options {
-    display: grid;
-    gap: var(--bm-space-m);
-}
-
-.columns {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-    align-items: start;
-    gap: var(--bm-space-m);
-}
-
 .settings {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--bm-space-l);
+}
+
+.switches,
+.units {
+    display: grid;
+    gap: var(--bm-space-s);
+}
+
+/* Only matters if the switch above is on. */
+.dependent {
+    padding-left: calc(2.5rem + var(--bm-space-m));
+}
+
+.narrow {
+    max-width: 20rem;
+}
+
+/* Points or timer: a line that says it all, and the fields only if the round has its own values. */
+.group {
+    display: grid;
+    gap: var(--bm-space-l);
+    padding: var(--bm-space-m);
+    border-radius: var(--bm-radius-m);
+    background: rgb(from var(--bm-color-surface-sunken) r g b / 45%);
+}
+
+.groupHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--bm-space-s) var(--bm-space-m);
+}
+
+.groupHead > svg {
+    color: var(--bm-color-accent);
+}
+
+.groupChoice {
+    margin-left: auto;
+}
+
+.inheritance {
+    display: grid;
     gap: var(--bm-space-m);
-    padding-left: var(--bm-space-m);
-    border-left: 0.2rem solid var(--bm-color-border);
 }
 
 .inherited {
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-l);
+    background: var(--bm-color-surface);
+}
+
+.inherited summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--bm-space-s) var(--bm-space-m);
+    padding: var(--bm-space-m) var(--bm-space-l);
+    border-radius: inherit;
+    list-style: none;
+    cursor: pointer;
+}
+
+.inherited summary::-webkit-details-marker {
+    display: none;
+}
+
+.inherited summary:hover {
+    background: rgb(from var(--bm-color-surface-raised) r g b / 55%);
+}
+
+.typeIcon {
+    display: inline-flex;
+    font-size: 1.15rem;
+}
+
+.usage {
+    flex: 1;
+    color: var(--bm-color-text-muted);
+    font-size: 0.85rem;
+}
+
+/* The fields say the same. */
+.inherited[open] summary ul {
+    display: none;
+}
+
+.arrow {
+    color: var(--bm-color-text-muted);
+    transition: transform 160ms;
+}
+
+.inherited[open] .arrow {
+    transform: rotate(180deg);
+}
+
+.inheritedFields {
     display: grid;
     gap: var(--bm-space-m);
-    padding: var(--bm-space-m);
-    border: var(--bm-border-width) solid var(--bm-color-border);
-    border-radius: var(--bm-radius-m);
-    background: var(--bm-color-surface);
+    padding: var(--bm-space-s) var(--bm-space-l) var(--bm-space-l);
+}
+
+.inheritedFields h4 {
+    display: flex;
+    align-items: center;
+    gap: var(--bm-space-s);
+    margin: 0;
+    font-size: 1rem;
+}
+
+.inheritedFields h4 svg {
+    color: var(--bm-color-accent);
+}
+
+.inheritedFields h4:not(:first-child) {
+    margin-top: var(--bm-space-s);
 }
 
 .optionList {
@@ -87,15 +178,34 @@
 
 .option {
     display: grid;
-    grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
+    grid-template-columns: 2rem minmax(0, 1fr) auto auto;
     align-items: center;
     gap: var(--bm-space-m);
 }
 
+.option[data-correct] {
+    --bm-color-accent: var(--bm-color-correct);
+}
+
 .letter {
-    color: var(--bm-color-accent);
-    font-weight: 700;
-    text-align: center;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--bm-color-surface-raised);
+    color: var(--bm-color-text-muted);
+    font-family: var(--bm-font-display);
+    font-size: 1.2rem;
+    font-weight: var(--bm-font-weight-display);
+    transition:
+        background 160ms,
+        color 160ms;
+}
+
+.option[data-correct] .letter {
+    background: var(--bm-color-correct);
+    color: var(--bm-color-correct-text);
 }
 
 .optionActions {

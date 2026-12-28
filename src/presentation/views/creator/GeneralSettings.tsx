@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import type { BattleEditor, EditorState } from '@/application/editing/BattleEditor.ts';
 import type { PointAllocation } from '@/domain/battle/pointAllocation.ts';
 import { useTexts } from '../../i18n/texts.ts';
-import { Dropdown, TextArea, TextField } from '../../widgets/Fields.tsx';
+import { Card, FieldRow } from '../../widgets/Card.tsx';
+import { ChoiceField } from '../../widgets/Choices.tsx';
+import { TextArea, TextField } from '../../widgets/Fields.tsx';
 import { MediaField } from '../../widgets/MediaField.tsx';
 import { IntegerField } from '../../widgets/NumberField.tsx';
 import { createMediaImporter } from './createMediaImporter.ts';
@@ -30,52 +32,59 @@ export function GeneralSettings({ editor, state }: { editor: BattleEditor; state
                 <h2>{t('creator.general')}</h2>
             </header>
             <section className={styles.section}>
-                <TextField
-                    label={t('creator.name')}
-                    name="name"
-                    value={battle.name}
-                    onChange={(name) => editor.updateBattle({ name })}
-                />
-                <TextArea
-                    label={t('creator.description')}
-                    value={battle.description}
-                    onChange={(description) => editor.updateBattle({ description })}
-                />
-                <div className={styles.pair}>
-                    <IntegerField
-                        label={t('creator.playersMin')}
-                        name="playersMin"
-                        min={1}
-                        value={battle.playersMin}
-                        onChange={(playersMin) =>
-                            editor.updateBattle({
-                                playersMin,
-                                playersMax: Math.max(playersMin, battle.playersMax),
-                            })
-                        }
+                <Card icon="trophy" title={t('creator.aboutBattle')}>
+                    <TextField
+                        label={t('creator.name')}
+                        name="name"
+                        value={battle.name}
+                        onChange={(name) => editor.updateBattle({ name })}
                     />
-                    <IntegerField
-                        label={t('creator.playersMax')}
-                        name="playersMax"
-                        min={battle.playersMin}
-                        value={battle.playersMax}
-                        onChange={(playersMax) => editor.updateBattle({ playersMax })}
+                    <TextArea
+                        label={t('creator.description')}
+                        hint={t('creator.descriptionHint')}
+                        value={battle.description}
+                        onChange={(description) => editor.updateBattle({ description })}
                     />
-                </div>
-                <WinConditionEditor
-                    of="battle"
-                    value={battle.winCondition}
-                    onChange={(winCondition) => editor.updateBattle({ winCondition })}
-                />
-                <Dropdown
-                    label={t('creator.pointAllocation')}
-                    value={battle.pointAllocation}
-                    options={POINT_ALLOCATIONS.map((value) => ({
-                        value,
-                        label: t(`creator.pointAllocations.${value}`),
-                    }))}
-                    onChange={(pointAllocation) => editor.updateBattle({ pointAllocation })}
-                />
+                </Card>
+                <Card icon="players" title={t('creator.playersCard')} hint={t('creator.playersHint')}>
+                    <FieldRow>
+                        <IntegerField
+                            label={t('creator.playersMin')}
+                            name="playersMin"
+                            min={1}
+                            value={battle.playersMin}
+                            onChange={(playersMin) =>
+                                editor.updateBattle({
+                                    playersMin,
+                                    playersMax: Math.max(playersMin, battle.playersMax),
+                                })
+                            }
+                        />
+                        <IntegerField
+                            label={t('creator.playersMax')}
+                            name="playersMax"
+                            min={battle.playersMin}
+                            value={battle.playersMax}
+                            onChange={(playersMax) => editor.updateBattle({ playersMax })}
+                        />
+                    </FieldRow>
+                </Card>
+                <Card icon="star" title={t('creator.winningBattle')}>
+                    <WinConditionEditor
+                        of="battle"
+                        value={battle.winCondition}
+                        onChange={(winCondition) => editor.updateBattle({ winCondition })}
+                    />
+                    <ChoiceField
+                        label={t('creator.pointAllocation')}
+                        value={battle.pointAllocation}
+                        options={POINT_ALLOCATIONS.map((value) => ({
+                            value,
+                            label: t(`creator.pointAllocations.${value}`),
+                        }))}
+                        onChange={(pointAllocation) => editor.updateBattle({ pointAllocation })}
+                    />
+                </Card>
                 <SkinEditor editor={editor} target={BATTLE} skinCss={skinCss} assets={state.draft.assets}>
                     <div className={styles.pair}>
                         {(['logo', 'background'] as const).map((name) => (

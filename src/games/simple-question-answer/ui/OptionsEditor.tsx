@@ -1,5 +1,7 @@
 import { Button, IconButton } from '@/presentation/widgets/Button.tsx';
-import { Checkbox, Dropdown, TextField } from '@/presentation/widgets/Fields.tsx';
+import { FieldRow } from '@/presentation/widgets/Card.tsx';
+import { ChoiceField, ToggleChip } from '@/presentation/widgets/Choices.tsx';
+import { TextField } from '@/presentation/widgets/Fields.tsx';
 import { IntegerField } from '@/presentation/widgets/NumberField.tsx';
 import { ProblemArea } from '@/presentation/widgets/ProblemArea.tsx';
 import { MAX_OPTIONS, MIN_OPTIONS, MIN_PICKS, type MultipleChoiceType } from '../logic/schema.ts';
@@ -51,7 +53,7 @@ export function OptionsEditor({ values, onChange }: OptionsEditorProps) {
                         {options.value.map(({ text, correct }, index) => {
                             const letter = optionLetter(index);
                             return (
-                                <li key={index} className={styles.option}>
+                                <li key={index} className={styles.option} data-correct={correct || undefined}>
                                     <span className={styles.letter}>{letter}</span>
                                     <TextField
                                         label={t('options.text', { letter })}
@@ -59,7 +61,8 @@ export function OptionsEditor({ values, onChange }: OptionsEditorProps) {
                                         value={text}
                                         onChange={(changed) => changeOption(index, { text: changed })}
                                     />
-                                    <Checkbox
+                                    <ToggleChip
+                                        icon="check"
                                         label={t('options.correct')}
                                         checked={correct}
                                         onChange={(checked) => changeOption(index, { correct: checked })}
@@ -99,9 +102,10 @@ export function OptionsEditor({ values, onChange }: OptionsEditorProps) {
                     </div>
                 </ProblemArea>
             )}
-            <div className={styles.columns}>
-                <Dropdown
+            <FieldRow>
+                <ChoiceField
                     label={t('options.pick')}
+                    hint={t(`options.pickHints.${pick.value}`)}
                     value={pick.value}
                     isMixed={pick.isMixed}
                     options={PICKS.map((value) => ({ value, label: t(`options.picks.${value}`) }))}
@@ -117,7 +121,7 @@ export function OptionsEditor({ values, onChange }: OptionsEditorProps) {
                         onChange={(changed) => onChange((value) => ({ ...value, pickCount: changed }))}
                     />
                 )}
-            </div>
+            </FieldRow>
         </>
     );
 }

@@ -4,8 +4,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--bm-space-s);
-    min-height: 2.5rem;
-    padding: 0.35rem var(--bm-space-l);
+    min-height: var(--control-height, 2.5rem);
+    padding: 0.3rem var(--bm-space-l);
     border: var(--bm-border-width) solid var(--bm-color-border);
     border-radius: var(--bm-radius-m);
     background: var(--bm-color-surface-raised);

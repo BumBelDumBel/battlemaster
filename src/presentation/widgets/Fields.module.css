@@ -7,7 +7,7 @@
 
 .label {
     color: var(--bm-color-text-muted);
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 600;
 }
 
@@ -21,8 +21,8 @@
 
 .input {
     width: 100%;
-    min-height: 2.5rem;
-    padding: 0.4rem var(--bm-space-m);
+    min-height: var(--control-height, 2.5rem);
+    padding: 0.3rem var(--bm-space-m);
     border: var(--bm-border-width) solid var(--bm-color-border);
     border-radius: var(--bm-radius-s);
     background: var(--bm-color-surface-sunken);
@@ -40,6 +40,7 @@
 
 .input:disabled {
     opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .input::placeholder {
@@ -48,7 +49,8 @@
 }
 
 textarea.input {
-    min-height: 4.6rem;
+    min-height: 4.2rem;
+    padding-block: 0.5rem;
     resize: vertical;
     field-sizing: content;
 }
@@ -142,6 +144,10 @@ select.input[data-short] option {
     outline: 0;
 }
 
+.area:empty {
+    display: none;
+}
+
 .area[data-invalid] {
     padding-left: var(--bm-space-m);
     border-left: 0.3rem solid var(--bm-color-accent);
@@ -164,39 +170,53 @@ select.input[data-short] option {
     accent-color: var(--bm-color-accent);
 }
 
-.checklistButton {
-    padding-right: 2.2rem;
-    overflow: hidden;
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.checklistArrow {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.6rem;
-    pointer-events: none;
-    color: var(--bm-color-text-muted);
-}
-
-/* Part of the page, so that it is never cut off by a popup. */
-.checklist {
-    max-height: 20rem;
-    margin-top: var(--bm-space-xs);
-    padding: 0 var(--bm-space-m);
-    border: var(--bm-border-width) solid var(--bm-color-border);
-    border-radius: var(--bm-radius-s);
-    background: var(--bm-color-surface-raised);
-    overflow: auto;
-}
-
-.checklistGroup {
+/* A number with a button on each side. */
+.stepper {
     display: grid;
-    gap: var(--bm-space-s);
-    padding: var(--bm-space-m) 0;
+    grid-template-columns: var(--control-height, 2.5rem) minmax(0, 1fr) var(--control-height, 2.5rem);
+    width: 9rem;
+    max-width: 100%;
+    border-radius: var(--bm-radius-s);
 }
 
-.checklistGroup + .checklistGroup {
-    border-top: var(--bm-border-width) solid var(--bm-color-border);
+.stepper .input {
+    grid-area: 1 / 1 / auto / -1;
+    padding-inline: var(--control-height, 2.5rem);
+    font-weight: 700;
+    text-align: center;
+}
+
+.stepper button {
+    z-index: 1;
+    grid-row: 1;
+    display: grid;
+    place-items: center;
+    margin: 0.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--bm-radius-s) - 0.15rem);
+    background: var(--bm-color-surface-raised);
+    font-size: 0.7rem;
+    cursor: pointer;
+}
+
+.stepper button:first-of-type {
+    grid-column: 1;
+}
+
+.stepper button:last-of-type {
+    grid-column: 3;
+}
+
+.stepper button:hover:not(:disabled) {
+    background: var(--bm-color-border);
+}
+
+.stepper button:active:not(:disabled) {
+    transform: scale(0.88);
+}
+
+.stepper button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
     isMeasured,
     preselectedUnit,
@@ -6,9 +7,9 @@ import {
     UNIT_TYPES,
     type UnitType,
 } from '@/domain/numbers/units.ts';
-import { ChecklistDropdown, Dropdown, TextField } from '@/presentation/widgets/Fields.tsx';
-import { NumberField } from '@/presentation/widgets/NumberField.tsx';
-import { useTexts } from '@/presentation/i18n/texts.ts';
+import { FieldRow } from '@/presentation/widgets/Card.tsx';
+import { ChipGroup, ChoiceField, ToggleChip } from '@/presentation/widgets/Choices.tsx';
+import { Dropdown, TextField } from '@/presentation/widgets/Fields.tsx';
 import { allowedUnitsOf, unitsOfFilter } from '../logic/judging.ts';
 import { MAX_DECIMALS, UNIT_FILTERS, type EstimationType, type UnitFilter } from '../logic/schema.ts';
 import { common } from './common.ts';
@@ -22,12 +23,16 @@ interface EstimationEditorProps {
     onChange(change: (value: EstimationType) => EstimationType): void;
 }
 
-/** What is estimated, and how players can write it. */
-export function EstimationEditor({ values, onChange }: EstimationEditorProps) {
+interface QuantityEditorProps extends EstimationEditorProps {
+    /** The field for the answer, as its unit is chosen here. */
+    children: ReactNode;
+}
+
+/** What is estimated, and the unit of the answer. */
+export function QuantityEditor({ values, onChange, children }: QuantityEditorProps) {
     const t = useGameTexts();
     const unitType = common(values, (value) => value.unitType);
     const unit = common(values, (value) => value.unit ?? '');
-    const maxDecimals = common(values, (value) => value.maxDecimals ?? null);
     const options = useUnitOptions(unitsOf(unitType.value));
 
     const changeUnitType = (chosen: UnitType) => {
@@ -45,7 +50,7 @@ export function EstimationEditor({ values, onChange }: EstimationEditorProps) {
     const changeUnit = (changed: string) => onChange((value) => ({ ...value, unit: changed }));
 
     return (
-        <div className={styles.columns}>
+        <FieldRow>
             <Dropdown
                 label={t('editor.unitType')}
                 value={unitType.value}
@@ -54,99 +59,116 @@ export function EstimationEditor({ values, onChange }: EstimationEditorProps) {
                 onChange={changeUnitType}
             />
             {!unitType.isMixed && isMeasured(unitType.value) && (
-                <>
-                    <Dropdown
-                        label={t('editor.unit')}
-                        value={unit.value}
-                        isMixed={unit.isMixed}
-                        options={options}
-                        onChange={changeUnit}
-                    />
-                    <AllowedUnits values={values} options={options} onChange={onChange} />
-                </>
+                <Dropdown
+                    label={t('editor.unit')}
+                    value={unit.value}
+                    isMixed={unit.isMixed}
+                    options={options}
+                    onChange={changeUnit}
+                />
             )}
             {!unitType.isMixed && unitType.value === 'custom' && (
                 <TextField
                     name="unit"
                     label={t('editor.customUnit')}
-                    hint={t('editor.customUnitHint')}
+                    placeholder={t('editor.customUnitExample')}
                     value={unit.value}
                     isMixed={unit.isMixed}
                     onChange={changeUnit}
                 />
             )}
-            {(unitType.isMixed || unitType.value !== 'date') && (
-                <NumberField
-                    name="maxDecimals"
-                    label={t('editor.maxDecimals')}
-                    hint={t('editor.maxDecimalsHint')}
-                    value={maxDecimals.value}
-                    isMixed={maxDecimals.isMixed}
-                    maxDecimals={0}
-                    accepts={(value) => value === null || (value >= 0 && value <= MAX_DECIMALS)}
-                    refusedText={t('editor.maxDecimalsRange', { max: MAX_DECIMALS })}
-                    onChange={(changed) =>
-                        onChange(({ maxDecimals: _old, ...value }) =>
-                            changed === null ? value : { ...value, maxDecimals: changed },
-                        )
-                    }
-                />
-            )}
-        </div>
+            {children}
+        </FieldRow>
     );
 }
 
-interface AllowedUnitsProps extends EstimationEditorProps {
-    options: readonly { value: string; label: string }[];
+const NO_LIMIT = 'none';
+
+/** What players can enter. Dates have nothing to choose from. */
+export function EstimationInputEditor({ values, onChange }: EstimationEditorProps) {
+    const t = useGameTexts();
+    const unitType = common(values, (value) => value.unitType);
+    const maxDecimals = common(values, (value) => value.maxDecimals ?? null);
+    if (!unitType.isMixed && unitType.value === 'date') return null;
+    return (
+        <>
+            {!unitType.isMixed && isMeasured(unitType.value) && (
+                <AllowedUnits values={values} onChange={onChange} />
+            )}
+            <div className={styles.narrow}>
+                <Dropdown
+                    name="maxDecimals"
+                    label={t('editor.maxDecimals')}
+                    hint={t('editor.maxDecimalsHint')}
+                    value={maxDecimals.value === null ? NO_LIMIT : String(maxDecimals.value)}
+                    isMixed={maxDecimals.isMixed}
+                    options={[
+                        ...Array.from({ length: MAX_DECIMALS + 1 }, (_, count) => ({
+                            value: String(count),
+                            label: t('editor.decimals', { count }),
+                        })),
+                        { value: NO_LIMIT, label: t('editor.anyDecimals') },
+                    ]}
+                    onChange={(chosen) =>
+                        onChange(({ maxDecimals: _old, ...value }) =>
+                            chosen === NO_LIMIT ? value : { ...value, maxDecimals: Number(chosen) },
+                        )
+                    }
+                />
+            </div>
+        </>
+    );
 }
 
-const isFilter = (value: string): value is UnitFilter => (UNIT_FILTERS as readonly string[]).includes(value);
+/** Units that are chosen one by one, instead of by a filter. */
+const OWN = 'own';
 
 /** A filter chooses its units, also if they change later. Changing a single unit replaces the filter. */
-function AllowedUnits({ values, options, onChange }: AllowedUnitsProps) {
+function AllowedUnits({ values, onChange }: EstimationEditorProps) {
     const t = useGameTexts();
-    const appTexts = useTexts();
     const [first] = values;
+    const options = useUnitOptions(unitsOf(first?.unitType ?? 'number'));
     const { isMixed } = common(values, (value) => value.allowedUnits ?? 'all');
     if (!first) return null;
     const { allowedUnits = 'all', unitType } = first;
     const allowed = allowedUnitsOf(first);
-
-    const change = (chosen: string, isChecked: boolean) => {
-        if (isFilter(chosen)) {
-            // Without the filter, its units stay selected.
-            onChange((value) => ({ ...value, allowedUnits: isChecked ? chosen : allowedUnitsOf(value) }));
-            return;
-        }
-        onChange((value) => {
-            const others = allowedUnitsOf(value).filter((unit) => unit !== chosen);
-            return { ...value, allowedUnits: isChecked ? [...others, chosen] : others };
-        });
-    };
-    const text = isMixed
-        ? appTexts('common.multiple')
-        : Array.isArray(allowedUnits)
-          ? allowed.map((unit) => unitSymbol(unitType, unit)).join(', ') || t('editor.noUnits')
-          : t(`editor.unitFilters.${allowedUnits}`);
+    const filters = UNIT_FILTERS.filter((filter) => unitsOfFilter(first, filter).length > 0);
 
     return (
-        <ChecklistDropdown
-            name="allowedUnits"
-            label={t('editor.allowedUnits')}
-            text={text}
-            groups={[
-                UNIT_FILTERS.filter((filter) => unitsOfFilter(first, filter).length > 0).map((filter) => ({
-                    value: filter,
-                    label: t(`editor.unitFilters.${filter}`),
-                    checked: !isMixed && allowedUnits === filter,
-                })),
-                options.map(({ value, label }) => ({
-                    value,
-                    label,
-                    checked: !isMixed && allowed.includes(value),
-                })),
-            ]}
-            onChange={change}
-        />
+        <div className={styles.units}>
+            <ChoiceField<UnitFilter | typeof OWN>
+                name="allowedUnits"
+                label={t('editor.allowedUnits')}
+                value={Array.isArray(allowedUnits) ? OWN : allowedUnits}
+                isMixed={isMixed}
+                options={[...filters, OWN].map((value) => ({
+                    value: value as UnitFilter | typeof OWN,
+                    label: t(`editor.unitFilters.${value as UnitFilter | typeof OWN}`),
+                }))}
+                onChange={(chosen) =>
+                    onChange((value) => ({
+                        ...value,
+                        // Without a filter, its units stay selected.
+                        allowedUnits: chosen === OWN ? allowedUnitsOf(value) : chosen,
+                    }))
+                }
+            />
+            <ChipGroup label={t('editor.allowedUnits')}>
+                {options.map(({ value: unit, label }) => (
+                    <ToggleChip
+                        key={unit}
+                        label={label}
+                        text={unitSymbol(unitType, unit)}
+                        checked={!isMixed && allowed.includes(unit)}
+                        onChange={(isChecked) =>
+                            onChange((value) => {
+                                const others = allowedUnitsOf(value).filter((other) => other !== unit);
+                                return { ...value, allowedUnits: isChecked ? [...others, unit] : others };
+                            })
+                        }
+                    />
+                ))}
+            </ChipGroup>
+        </div>
     );
 }

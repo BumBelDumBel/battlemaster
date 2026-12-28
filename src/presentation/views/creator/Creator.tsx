@@ -3,6 +3,7 @@ import { useStore } from 'zustand';
 import type { BattleEditor, SaveOutcome } from '@/application/editing/BattleEditor.ts';
 import { regularRoundCount } from '@/application/battle/loadBattle.ts';
 import type { Problem } from '@/application/battle/findProblems.ts';
+import type { RoundLook } from '../../gameModules/gameUi.ts';
 import { useGameText, useTexts } from '../../i18n/texts.ts';
 import type { Draft } from '@/application/editing/draft.ts';
 import type { ChangedPlace } from '@/application/editing/findChangedPlace.ts';
@@ -386,7 +387,7 @@ export function Creator({ editor, onLeave }: CreatorProps) {
 function isChoice(target: EventTarget): boolean {
     return (
         target instanceof HTMLSelectElement ||
-        (target instanceof HTMLInputElement && target.type === 'checkbox')
+        (target instanceof HTMLInputElement && ['checkbox', 'radio'].includes(target.type))
     );
 }
 
@@ -413,7 +414,8 @@ function pageOf(place: ChangedPlace, current: Selection): Selection {
 }
 
 /** Everything where Ctrl+A already selects the text. */
-const TEXT_FIELDS = 'textarea, select, input:not([type="checkbox"], [type="range"]), [contenteditable]';
+const TEXT_FIELDS =
+    'textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"]), [contenteditable]';
 
 type Shortcuts = Record<'save' | 'undo' | 'redo' | 'selectAll', () => void>;
 
@@ -482,6 +484,15 @@ function ProblemBadge({ problems }: { problems: readonly Problem[] }) {
     );
 }
 
+function RoundIcon({ look }: { look: RoundLook | undefined }) {
+    if (!look) return null;
+    return (
+        <span className={styles.roundIcon} style={{ color: look.color }}>
+            <Icon name={look.icon} />
+        </span>
+    );
+}
+
 interface GameColumnProps {
     editor: BattleEditor;
     draft: Draft;
@@ -508,7 +519,8 @@ function GameColumn({
     const t = useTexts();
     const { key: gameKey, logic, game, roundKeys } = selected.entry;
     const rounds = logic.getRounds(game);
-    const canInherit = useGameModule(logic.type)?.ui.InheritanceEditor !== undefined;
+    const { InheritanceEditor, roundLook } = useGameModule(logic.type)?.ui ?? {};
+    const canInherit = InheritanceEditor !== undefined;
     const pages = (['settings', 'defaults', 'inheritance'] as const).filter(
         (page) => page !== 'inheritance' || canInherit,
     );
@@ -540,6 +552,18 @@ function GameColumn({
                     {
                         label: t('creator.rounds'),
                         items: roundKeys.slice(0, regularCount),
+                        header: (
+                            <div className={styles.listHead}>
+                                <h3 className={styles.listTitle}>{t('creator.rounds')}</h3>
+                                <IconButton
+                                    icon="shuffle"
+                                    small
+                                    label={t('creator.shuffle')}
+                                    disabled={regularCount < 2}
+                                    onClick={() => editor.shuffleRounds(gameKey)}
+                                />
+                            </div>
+                        ),
                         emptyHint: game.tiebreakerCount > 0 ? t('creator.roundsEmpty') : undefined,
                         footer: (
                             <div className={styles.listActions}>
@@ -556,13 +580,6 @@ function GameColumn({
                                     {t('creator.addRound')}
                                 </Button>
                                 {roundsProblem && <ProblemMessages problem={roundsProblem} />}
-                                <Button
-                                    icon="shuffle"
-                                    disabled={regularCount < 2}
-                                    onClick={() => editor.shuffleRounds(gameKey)}
-                                >
-                                    {t('creator.shuffle')}
-                                </Button>
                             </div>
                         ),
                     },
@@ -602,6 +619,7 @@ function GameColumn({
                                 ? t('creator.tiebreakerShort', { number: position.index + 1 })
                                 : position.index + 1}
                         </span>
+                        <RoundIcon look={roundLook?.(rounds[indexOf(position)])} />
                         <span className={styles.roundName} data-empty={!labelOf(position) || undefined}>
                             {labelOf(position) || t('creator.emptyRound')}
                         </span>

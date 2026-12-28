@@ -1,4 +1,4 @@
-import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 import { FIRST_DATE, isDate, LAST_DATE } from '@/domain/numbers/dates.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useFieldProblem } from '../state/fieldProblems.ts';
@@ -7,7 +7,7 @@ import styles from './Fields.module.css';
 import { Icon } from './Icon.tsx';
 import { ProblemMessages } from './ProblemArea.tsx';
 
-interface FieldProps {
+export interface FieldProps {
     label: string;
     /** Only screen readers get the label. */
     hidesLabel?: boolean | undefined;
@@ -15,12 +15,32 @@ interface FieldProps {
     error?: string | null | undefined;
     /** In an editor, the field shows the problems with this name. */
     name?: string | undefined;
-    children(ids: { id: string; describedBy: string | undefined; invalid: true | undefined }): ReactNode;
+    /** Consists of several inputs, so that a label cannot belong to one of them. */
+    isGroup?: boolean;
+    /** Does not grow to fill a row. */
+    isCompact?: boolean;
+    children(ids: {
+        id: string;
+        labelId: string;
+        describedBy: string | undefined;
+        invalid: true | undefined;
+    }): ReactNode;
 }
 
 /** Label, hint and error of any kind of input. */
-export function Field({ label, hidesLabel, hint, error, name, children }: FieldProps) {
+export function Field({
+    label,
+    hidesLabel,
+    hint,
+    error,
+    name,
+    isGroup = false,
+    isCompact = false,
+    children,
+}: FieldProps) {
     const id = useId();
+    const labelId = `${id}-label`;
+    const Label = isGroup ? 'span' : 'label';
     const messageId = `${id}-message`;
     const { problem, attributes } = useFieldProblem(name);
     const message = error ?? hint;
@@ -28,15 +48,22 @@ export function Field({ label, hidesLabel, hint, error, name, children }: FieldP
     const showsProblem = problem !== null && !error;
     const hasMessage = Boolean(message) || problem !== null;
     return (
-        <div className={`${styles.field} bm-field`} {...attributes} data-invalid={severity}>
-            <label
+        <div
+            className={`${styles.field} bm-field`}
+            {...attributes}
+            data-invalid={severity}
+            data-compact={isCompact || undefined}
+        >
+            <Label
+                id={labelId}
                 className={classNames(styles.label, 'bm-field-label', hidesLabel && styles.hidden)}
-                htmlFor={id}
+                {...(!isGroup && { htmlFor: id })}
             >
                 {label}
-            </label>
+            </Label>
             {children({
                 id,
+                labelId,
                 describedBy: hasMessage ? messageId : undefined,
                 invalid: severity === 'error' || undefined,
             })}
@@ -106,10 +133,20 @@ interface TextAreaProps
     onChange(value: string): void;
 }
 
-export function TextArea({ label, hint, error, name, value, isMixed, onChange, ...rest }: TextAreaProps) {
+export function TextArea({
+    label,
+    hidesLabel,
+    hint,
+    error,
+    name,
+    value,
+    isMixed,
+    onChange,
+    ...rest
+}: TextAreaProps) {
     const t = useTexts();
     return (
-        <Field label={label} hint={hint} error={error} name={name}>
+        <Field label={label} hidesLabel={hidesLabel} hint={hint} error={error} name={name}>
             {({ id, describedBy, invalid }) => (
                 <textarea
                     id={id}
@@ -179,81 +216,6 @@ export function Dropdown<Value extends string>({
                         </span>
                     )}
                     <Icon name="down" className={styles.selectArrow} />
-                </div>
-            )}
-        </Field>
-    );
-}
-
-interface ChecklistOption<Value extends string> {
-    value: Value;
-    label: string;
-    checked: boolean;
-}
-
-interface ChecklistDropdownProps<Value extends string> extends Extra {
-    /** What is chosen, shown while the list is closed. */
-    text: string;
-    /** Each group is separated by a line. */
-    groups: readonly (readonly ChecklistOption<Value>[])[];
-    onChange(value: Value, checked: boolean): void;
-}
-
-/** A dropdown whose list has checkboxes, so that several options can be chosen. */
-export function ChecklistDropdown<Value extends string>({
-    text,
-    groups,
-    onChange,
-    ...field
-}: ChecklistDropdownProps<Value>) {
-    const [isOpen, setIsOpen] = useState(false);
-    return (
-        <Field {...field}>
-            {({ id, describedBy, invalid }) => (
-                <div
-                    className={styles.selectBox}
-                    onBlur={({ currentTarget, relatedTarget }) => {
-                        if (relatedTarget && !currentTarget.contains(relatedTarget)) setIsOpen(false);
-                    }}
-                    onKeyDown={(event) => {
-                        if (event.key !== 'Escape' || !isOpen) return;
-                        // A popup around it stays open.
-                        event.preventDefault();
-                        setIsOpen(false);
-                    }}
-                >
-                    <button
-                        id={id}
-                        type="button"
-                        className={`${styles.input} ${styles.checklistButton} bm-input bm-dropdown`}
-                        aria-expanded={isOpen}
-                        aria-describedby={describedBy}
-                        aria-invalid={invalid}
-                        onClick={() => setIsOpen(!isOpen)}
-                    >
-                        {text}
-                    </button>
-                    <Icon name="down" className={styles.checklistArrow} />
-                    {isOpen && (
-                        <div
-                            className={`${styles.checklist} bm-checklist`}
-                            role="group"
-                            aria-label={field.label}
-                        >
-                            {groups.map((options, index) => (
-                                <div key={index} className={styles.checklistGroup}>
-                                    {options.map(({ value, label, checked }) => (
-                                        <Checkbox
-                                            key={value}
-                                            label={label}
-                                            checked={checked}
-                                            onChange={(isChecked) => onChange(value, isChecked)}
-                                        />
-                                    ))}
-                                </div>
-                            ))}
-                        </div>
-                    )}
                 </div>
             )}
         </Field>

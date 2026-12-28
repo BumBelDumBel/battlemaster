@@ -6,6 +6,7 @@ import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { BaseGame } from '@/domain/files/battleFile.ts';
 import type { AcceptedMedia } from '@/domain/media/mediaFormats.ts';
 import type { Language, TextTree } from '../i18n/texts.ts';
+import type { IconName } from '../widgets/Icon.tsx';
 
 /** Loads the files that belong to a game or battle. */
 export interface AssetSource {
@@ -74,6 +75,13 @@ export interface RoundsFromMediaProps<Game, Round> {
     onCreate(rounds: Round[]): void;
 }
 
+/** Lets the creator of a battle recognize different kinds of rounds. */
+export interface RoundLook {
+    icon: IconName;
+    /** As in CSS. */
+    color: string;
+}
+
 /** The part of a game module that belongs to the user interface. */
 export interface GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView> {
     /** Needs at least `name`, `description`, `problems` with a text for each code, and `rules`. */
@@ -101,6 +109,8 @@ export interface GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView
     RoundEditor: ComponentType<RoundEditorProps<Game, Round>>;
     /** Shown in the title of the page, next to the number of the round. */
     RoundNameEditor?: ComponentType<Omit<RoundEditorProps<Game, Round>, 'media' | 'game'>>;
+    /** Shown in the list of rounds. */
+    roundLook?(round: Round): RoundLook;
     /** Shown below the defaults. */
     RoundsFromMedia?: ComponentType<RoundsFromMediaProps<Game, Round>>;
 }

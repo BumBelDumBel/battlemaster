@@ -6,6 +6,7 @@ import { listSkinAssets } from '@/domain/files/skin.ts';
 import { useTexts } from '../../i18n/texts.ts';
 import { useFileDrop } from '../../state/useFileDrop.ts';
 import { Button } from '../../widgets/Button.tsx';
+import { Card } from '../../widgets/Card.tsx';
 import { Icon } from '../../widgets/Icon.tsx';
 import { Notice } from '../../widgets/Notice.tsx';
 import { ProblemArea } from '../../widgets/ProblemArea.tsx';
@@ -42,57 +43,63 @@ export function SkinEditor({ editor, target, skinCss, assets, children }: SkinEd
 
     return (
         <div className={styles.skinArea} role="group" aria-label={t('creator.skin')} {...dropArea}>
-            <h3>{t('creator.skin')}</h3>
-            {children}
-            <ProblemArea name="skin" className={styles.skin}>
-                <p className={styles.hint}>{t(`creator.skinHints.${of}`)}</p>
-                <div className={styles.buttons}>
-                    <Button icon="file" onClick={() => replace(() => void editor.importSkin(target))}>
-                        {t('creator.importSkin')}
-                    </Button>
-                    {skinCss !== null && (
-                        <Button icon="delete" onClick={() => replace(() => editor.setSkin(target, null))}>
-                            {t('common.remove')}
+            <Card icon="image" title={t('creator.skin')} hint={t(`creator.lookHints.${of}`)}>
+                {children}
+                <ProblemArea name="skin" className={styles.skin}>
+                    <div className={styles.buttons}>
+                        <Button icon="file" onClick={() => replace(() => void editor.importSkin(target))}>
+                            {t('creator.importSkin')}
                         </Button>
-                    )}
-                    <span>{t(skinCss === null ? `creator.skinNone.${of}` : `creator.skinSet.${of}`)}</span>
-                </div>
-                {paths.length > 0 && (
-                    <>
-                        <ul className={styles.skinFiles} aria-label={t('creator.skinFiles')}>
-                            {paths.map((path) => {
-                                const isThere = assets.has(path);
-                                return (
-                                    <li key={path} data-missing={!isThere || undefined}>
-                                        <Icon name={isThere ? 'check' : 'warning'} />
-                                        <span>{path}</span>
-                                        <span className={styles.hint}>
-                                            {t(isThere ? 'creator.skinFileThere' : 'creator.skinFileMissing')}
-                                        </span>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                        <div className={styles.buttons}>
-                            <Button
-                                icon="plus"
-                                onClick={() => void editor.chooseSkinFiles().then((files) => add(files))}
-                            >
-                                {t('creator.addSkinFiles')}
+                        {skinCss !== null && (
+                            <Button icon="delete" onClick={() => replace(() => editor.setSkin(target, null))}>
+                                {t('common.remove')}
                             </Button>
-                            <span className={styles.hint}>{t('creator.addSkinFilesHint')}</span>
-                        </div>
-                    </>
+                        )}
+                        <span className={styles.hint}>
+                            {t(skinCss === null ? `creator.skinHints.${of}` : `creator.skinSet.${of}`)}
+                        </span>
+                    </div>
+                    {paths.length > 0 && (
+                        <>
+                            <ul className={styles.skinFiles} aria-label={t('creator.skinFiles')}>
+                                {paths.map((path) => {
+                                    const isThere = assets.has(path);
+                                    return (
+                                        <li key={path} data-missing={!isThere || undefined}>
+                                            <Icon name={isThere ? 'check' : 'warning'} />
+                                            <span>{path}</span>
+                                            <span className={styles.hint}>
+                                                {t(
+                                                    isThere
+                                                        ? 'creator.skinFileThere'
+                                                        : 'creator.skinFileMissing',
+                                                )}
+                                            </span>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                            <div className={styles.buttons}>
+                                <Button
+                                    icon="plus"
+                                    onClick={() => void editor.chooseSkinFiles().then((files) => add(files))}
+                                >
+                                    {t('creator.addSkinFiles')}
+                                </Button>
+                                <span className={styles.hint}>{t('creator.addSkinFilesHint')}</span>
+                            </div>
+                        </>
+                    )}
+                </ProblemArea>
+                {results.map(
+                    ({ name, outcome }, index) =>
+                        outcome !== 'added' && (
+                            <Notice key={index} tone="warning">
+                                <strong>{name}</strong>: {t(`creator.skinFileResults.${outcome}`)}
+                            </Notice>
+                        ),
                 )}
-            </ProblemArea>
-            {results.map(
-                ({ name, outcome }, index) =>
-                    outcome !== 'added' && (
-                        <Notice key={index} tone="warning">
-                            <strong>{name}</strong>: {t(`creator.skinFileResults.${outcome}`)}
-                        </Notice>
-                    ),
-            )}
+            </Card>
         </div>
     );
 }

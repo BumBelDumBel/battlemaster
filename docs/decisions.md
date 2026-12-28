@@ -57,6 +57,17 @@ What was added, interpreted or done differently while implementing the first ver
 - Numbers have at most 15 significant digits. More cannot be represented exactly.
 - After a clip has ended, "play" starts it from the beginning.
 
+## Look of the Creator
+
+- The Creator overrides the CSS variables of the app in one place (`.creator` in _Creator.module.css_): smaller, with thin lines and rounder corners. The look of the game itself is not affected.
+- What a control looks like depends on what it does:
+    - Tiles for the one decision everything else depends on, segments for a few short options, chips for a row of values, and a dropdown only for long lists.
+    - Switches for on and off, and chips for several things that can be combined.
+    - Numbers have buttons for one more and one less.
+- All of them are normal radio buttons and checkboxes for the browser, so keyboard and screen readers work as usual.
+- Pages go from what is needed to what is optional. Settings without an effect are grayed out if they only depend on another one next to them, and hidden if they belong to something else.
+- Every answer type has its own icon and color, also in the list of rounds.
+
 ## Security
 
 - The built website has a Content Security Policy: no scripts from elsewhere, and connections only to the configured PeerServer. Skins cannot load anything from the internet. The development server does not have it.
