@@ -1,48 +1,30 @@
 import {
+    addProtocol,
     LngLat,
     Map as LibraryMap,
     Marker,
     setWorkerUrl,
+    type ExpressionSpecification,
     type PaddingOptions,
     type StyleSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import type { MapData } from './mapData.ts';
+import { isInside, PRESETS, type Bounds } from '@/domain/geo/bounds.ts';
+import { boundsOfSection, type MapSettings } from '@/domain/geo/mapSettings.ts';
+import type { Place } from '@/domain/geo/targets.ts';
+import { RELIEF_MAX_ZOOM, RELIEF_TILE_SIZE, reliefTile, type MapData } from './mapData.ts';
 import {
     fitSection,
     isInCountry,
-    isInside,
     limitCamera,
-    limitsOf,
     outsideOf,
-    PRESETS,
     sectionOfCountry,
-    type Bounds,
     type Camera,
-    type MapShape,
-    type PresetName,
 } from './sections.ts';
 
 setWorkerUrl(workerUrl);
-
-export type MapSection =
-    | { type: 'preset'; name: PresetName }
-    | { type: 'bounds'; bounds: Bounds }
-    | { type: 'country'; code: string };
-export type MapBorders = 'none' | 'countries' | 'states';
-
-export interface MapSettings {
-    shape: MapShape;
-    section: MapSection;
-    borders: MapBorders;
-    canMove: boolean;
-}
-
-export interface Place {
-    lat: number;
-    lng: number;
-}
+addProtocol('relief', ({ url }) => Promise.resolve({ data: reliefTile(url) }));
 
 /** What is covered by other components at each side, in pixels. */
 export type Covered = Required<PaddingOptions>;
@@ -76,13 +58,12 @@ export class MapView {
                 : null;
         this.bounds = this.#country
             ? sectionOfCountry(this.#country)
-            : section.type === 'preset'
-              ? PRESETS[section.name]
-              : section.type === 'bounds'
-                ? section.bounds
-                : PRESETS.world;
+            : (boundsOfSection(section) ?? PRESETS.world);
 
         // The library draws nothing beyond the poles of the flat map.
+        // The surroundings of the map have to fit to the picture of the relief.
+        if (settings.look === 'physical') container.style.setProperty('--bm-map-water', RELIEF_SEA);
+        else container.style.removeProperty('--bm-map-water');
         container.toggleAttribute('data-limited', outsideOf(this.bounds, this.#country) !== null);
         const start = fitSection(shape, this.bounds, this.#playableSize());
         this.map = new LibraryMap({
@@ -133,9 +114,7 @@ export class MapView {
 
     /** Whether a pin is possible here. */
     canPlace({ lat, lng }: Place): boolean {
-        return this.#country
-            ? isInCountry(lng, lat, this.#country)
-            : isInside(lng, lat, limitsOf(this.bounds));
+        return this.#country ? isInCountry(lng, lat, this.#country) : isInside(lng, lat, this.bounds);
     }
 
     setCovered(covered: Covered) {
@@ -186,10 +165,13 @@ export class MapView {
         return limitCamera(this.#settings.shape, this.bounds, this.#playableSize(), camera);
     }
 
-    #style({ countries, countryBorders, stateBorders }: MapData): StyleSpecification {
-        const { shape, borders } = this.#settings;
+    #style({ countries, countryBorders, stateBorders, lakes, rivers }: MapData): StyleSpecification {
+        const { shape, borders, look } = this.#settings;
+        const isPhysical = look === 'physical';
         const variables = getComputedStyle(this.#container);
         const color = (name: string) => variables.getPropertyValue(`--bm-map-${name}`).trim();
+        // The closer, the more of them. The largest ones have the lowest rank.
+        const byRank: ExpressionSpecification = ['<=', ['get', 'rank'], ['+', ['zoom'], 2]];
         const outside = outsideOf(this.bounds, this.#country);
         const empty = { type: 'FeatureCollection' as const, features: [] };
         const source = (data: GeoJSON.GeoJSON) => ({
@@ -205,15 +187,63 @@ export class MapView {
                 countryBorders: source(borders === 'none' ? empty : countryBorders),
                 stateBorders: source(borders === 'states' ? stateBorders : empty),
                 outside: source(outside ?? empty),
+                lakes: source(lakes),
+                ...(isPhysical && {
+                    rivers: source(rivers),
+                    relief: {
+                        type: 'raster',
+                        tiles: ['relief://{z}/{x}/{y}'],
+                        tileSize: RELIEF_TILE_SIZE,
+                        maxzoom: RELIEF_MAX_ZOOM,
+                    },
+                }),
             },
             layers: [
-                { id: 'water', type: 'background', paint: { 'background-color': color('water') } },
-                { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': color('land') } },
+                {
+                    id: 'water',
+                    type: 'background',
+                    paint: { 'background-color': color('water') },
+                },
+                ...(isPhysical
+                    ? [
+                          {
+                              id: 'relief',
+                              type: 'raster' as const,
+                              source: 'relief',
+                              paint: { 'raster-fade-duration': 0 },
+                          },
+                          {
+                              id: 'rivers',
+                              type: 'line' as const,
+                              source: 'rivers',
+                              filter: byRank,
+                              paint: { 'line-color': RELIEF_RIVER, 'line-width': 1.1 },
+                          },
+                      ]
+                    : [
+                          {
+                              id: 'land',
+                              type: 'fill' as const,
+                              source: 'land',
+                              paint: { 'fill-color': color('land') },
+                          },
+                      ]),
+                {
+                    id: 'lakes',
+                    type: 'fill',
+                    source: 'lakes',
+                    filter: byRank,
+                    paint: { 'fill-color': color('water') },
+                },
                 {
                     id: 'stateBorders',
                     type: 'line',
                     source: 'stateBorders',
-                    paint: { 'line-color': color('state-border'), 'line-width': 0.7 },
+                    paint: {
+                        'line-color': color(isPhysical ? 'border' : 'state-border'),
+                        'line-width': 0.7,
+                        'line-opacity': isPhysical ? 0.5 : 1,
+                    },
                 },
                 {
                     id: 'countryBorders',
@@ -234,3 +264,7 @@ export class MapView {
 
 /** Closer views use the same tiles, as they already contain every detail. */
 const MAX_TILE_ZOOM = 6;
+
+/** The relief is a picture, so its colors cannot be changed. This is the one of its sea. */
+const RELIEF_SEA = '#78a6cd';
+const RELIEF_RIVER = '#4a7fae';

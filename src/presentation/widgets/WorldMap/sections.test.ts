@@ -1,16 +1,14 @@
 import type { MultiPolygon, Position } from 'geojson';
 import { describe, expect, it } from 'vitest';
+import { isInside, PRESETS, unwrap } from '@/domain/geo/bounds.ts';
 import {
     fitSection,
     isInCountry,
-    isInside,
     limitCamera,
     MAX_LATITUDE,
     MAX_ZOOM,
     outsideOf,
-    PRESETS,
     sectionOfCountry,
-    unwrap,
 } from './sections.ts';
 
 const size = { width: 1200, height: 700, cameraDistance: 1600 };

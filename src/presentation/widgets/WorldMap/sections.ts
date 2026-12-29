@@ -1,14 +1,8 @@
 import type { MultiPolygon, Polygon, Position } from 'geojson';
+import { isWholeWorld, PRESETS, unwrap, type Bounds } from '@/domain/geo/bounds.ts';
+import type { MapShape } from '@/domain/geo/mapSettings.ts';
 
-/** Which part of the world a map shows. All angles are in degrees. */
-
-export interface Bounds {
-    west: number;
-    south: number;
-    /** More than 180 if the section crosses the date line. */
-    east: number;
-    north: number;
-}
+/** What the camera has to show, and where it can go. All angles are in degrees. */
 
 export interface Size {
     width: number;
@@ -16,20 +10,6 @@ export interface Size {
     /** From the camera to the map in pixels. Only matters for the globe, as it is seen in perspective. */
     cameraDistance: number;
 }
-
-export type MapShape = 'flat' | 'globe';
-
-export const PRESETS = {
-    world: { west: -180, south: -58, east: 180, north: 84 },
-    europe: { west: -25, south: 34, east: 45, north: 72 },
-    germany: { west: 5, south: 47, east: 16, north: 55.5 },
-    asia: { west: 25, south: -11, east: 190, north: 78 },
-    africa: { west: -20, south: -36, east: 53, north: 38 },
-    northAmerica: { west: -170, south: 7, east: -50, north: 75 },
-    southAmerica: { west: -83, south: -56, east: -33, north: 14 },
-    oceania: { west: 110, south: -50, east: 215, north: 22 },
-} as const satisfies Record<string, Bounds>;
-export type PresetName = keyof typeof PRESETS;
 
 /** The poles are infinitely far away on a flat map. */
 export const MAX_LATITUDE = 85;
@@ -56,28 +36,9 @@ function latitudeOf(y: number): number {
     return (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
 }
 
-export function isWholeWorld({ west, east }: Bounds): boolean {
-    return east - west >= 360;
-}
-
 /** How far one can move. The start of the world map leaves out the Antarctic, but it can be reached. */
 export function limitsOf(bounds: Bounds): Bounds {
     return isWholeWorld(bounds) ? { ...bounds, south: -MAX_LATITUDE, north: MAX_LATITUDE } : bounds;
-}
-
-/** Turns the longitude by whole circles until it is in the section, or as close as possible to it. */
-export function unwrap(longitude: number, { west, east }: Bounds): number {
-    const middle = (west + east) / 2;
-    return longitude - 360 * Math.round((longitude - middle) / 360);
-}
-
-export function isInside(longitude: number, latitude: number, bounds: Bounds): boolean {
-    if (latitude < bounds.south || latitude > bounds.north) return false;
-    return (
-        isWholeWorld(bounds) ||
-        Math.abs(unwrap(longitude, bounds) - (bounds.west + bounds.east) / 2) <=
-            (bounds.east - bounds.west) / 2
-    );
 }
 
 export interface Camera {

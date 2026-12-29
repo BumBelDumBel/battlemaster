@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
+import type { MapSettings } from '@/domain/geo/mapSettings.ts';
 import type { MapData } from './mapData.ts';
-import { MapView, type Covered, type MapSettings, type Place } from './MapView.ts';
+import { MapView, type Covered } from './MapView.ts';
+import type { Place } from '@/domain/geo/targets.ts';
 import styles from './WorldMap.module.css';
 
 interface WorldMapProps {
