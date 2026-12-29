@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Target } from '@/domain/geo/targets.ts';
 import type { GameEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
 import {
     changeAnswerType,
@@ -11,13 +12,21 @@ import {
 import { logic } from './index.ts';
 import { limitsOf } from './judging.ts';
 import {
+    revealedSolution,
     totalPoints,
     type GivenAnswer,
     type HostAction,
     type PlayerAction,
     type RoundState,
 } from './round.ts';
-import { gameSchema, type AnswerType, type Game, type MultipleChoiceType, type Round } from './schema.ts';
+import {
+    gameSchema,
+    type AnswerType,
+    type Game,
+    type MapType,
+    type MultipleChoiceType,
+    type Round,
+} from './schema.ts';
 import type { DistancePoints } from './settings.ts';
 
 type Event = GameEvent<PlayerAction, HostAction>;
@@ -145,6 +154,126 @@ describe('color and date', () => {
             host({ type: 'confirm' }),
         );
         expect(totalPoints(state)).toEqual({ a: 6, c: 2 });
+    });
+});
+
+describe('map', () => {
+    const type = (changes: Partial<MapType> = {}): MapType => ({ ...DEFAULT_ANSWER_TYPES.map, ...changes });
+    const petra: Target = { type: 'point', lat: 30.3285, lng: 35.4444 };
+    const nearPetra: Target = { ...petra, radius: 50 };
+    const square: Target = {
+        type: 'area',
+        polygons: [
+            [
+                [
+                    [0, 0],
+                    [10, 0],
+                    [10, 10],
+                    [0, 10],
+                    [0, 0],
+                ],
+            ],
+        ],
+    };
+    const pin = (lat: number, lng: number) => ({ lat, lng });
+    const points = (strategy: DistancePoints['strategy']): DistancePoints => ({
+        strategy,
+        closest: 2,
+        bonus: 3,
+    });
+
+    it('gives points to everyone who hits, without the host', () => {
+        const context = contextFor(type({ points: points('closest') }), square);
+        const state = play(
+            context,
+            give('a', pin(5, 5)),
+            give('b', pin(1, 9)),
+            give('c', pin(11, 5)),
+            ...solve,
+        );
+        expect(state.step).toBe('finished');
+        expect(totalPoints(state)).toEqual({ a: 5, b: 5 });
+    });
+
+    it('gives points to the closest player if nobody hits', () => {
+        const context = contextFor(type({ points: points('closest') }), nearPetra);
+        const state = play(context, give('a', pin(35, 35)), give('b', pin(33, 35)), ...solve);
+        expect(state.step).toBe('finished');
+        expect(totalPoints(state)).toEqual({ b: 2 });
+    });
+
+    it('asks the host if nobody hits and several are equally close, or if nobody has answered', () => {
+        const tied = [give('a', pin(-1, 5)), give('b', pin(-1, 6))];
+        expect(play(contextFor(type(), square), ...tied, ...solve)).toMatchObject({
+            step: 'solution',
+            correct: ['a', 'b'],
+        });
+        expect(play(contextFor(type(), square), ...solve).step).toBe('solution');
+    });
+
+    it('ranks by distance, and hits share the first place', () => {
+        const context = contextFor(type({ points: points('ranked') }), square);
+        const events = [
+            give('a', pin(5, 5)),
+            give('b', pin(6, 6)),
+            give('c', pin(12, 5)),
+            give('d', pin(20, 5)),
+        ];
+        expect(totalPoints(play(context, ...events, ...solve))).toEqual({ a: 6, b: 6, c: 1 });
+    });
+
+    it('uses the distance on the globe and not the one on the flat map', () => {
+        const target: Target = { type: 'point', lat: 70, lng: 0 };
+        // 20 degrees to the east look further away than 12 to the south, but are not.
+        const state = play(
+            contextFor(type(), target),
+            give('a', pin(70, 20)),
+            give('b', pin(58, 0)),
+            ...solve,
+        );
+        expect(state.correct).toEqual(['a']);
+    });
+
+    it('only accepts pins in the section', () => {
+        const europe = contextFor(type({ section: { type: 'preset', name: 'europe' } }), square);
+        const state = play(europe, give('a', pin(50, 10)), give('b', pin(0, 10)), give('c', { text: 'x' }));
+        expect(Object.keys(state.answers)).toEqual(['a']);
+    });
+
+    it('does not send the solution, as an outline can be very large', () => {
+        const context = contextFor(type(), square);
+        const state = play(context, give('a', pin(5, 5)), ...solve);
+        const view = logic.viewFor(state, 'a', context);
+        expect(view.solution).toBe('');
+        expect(logic.playerViewSchema.safeParse(view).success).toBe(true);
+        const [round] = context.game.rounds;
+        expect(round && revealedSolution(round, view)).toEqual(square);
+        const early = logic.viewFor(logic.startRound(context), 'a', context);
+        expect(round && revealedSolution(round, early)).toBeNull();
+    });
+
+    it('checks the solution in the Creator', () => {
+        const codes = (changes: Partial<MapType>, answer?: Target) =>
+            findProblems(contextFor(type(changes), answer).game).map(({ code }) => code);
+        const germany = { type: 'preset', name: 'germany' } as const;
+        expect(codes({})).toEqual(['answerMissing']);
+        expect(codes({}, petra)).toEqual([]);
+        expect(codes({ section: germany }, petra)).toEqual(['targetOutside']);
+        expect(codes({ canMove: false }, petra)).toEqual(['targetTooSmall']);
+        expect(codes({ canMove: false }, square)).toEqual([]);
+        expect(codes({ canMove: false, section: germany }, { type: 'point', lat: 50, lng: 9 })).toEqual([]);
+        expect(codes({ points: points('closest') }, petra)).toEqual(['bonusWithoutRadius']);
+        expect(codes({ points: points('closest') }, nearPetra)).toEqual([]);
+    });
+
+    it('is saved with its settings, and does not keep places for other answer types', () => {
+        const { game } = contextFor(type({ section: { type: 'country', code: 'JOR' } }), nearPetra);
+        expect(gameSchema.parse(JSON.parse(JSON.stringify(game)))).toEqual(game);
+        const answering = { answerType: type(), answer: petra };
+        expect(changeAnswerType(answering, { type: 'input' })).toEqual({ answerType: { type: 'input' } });
+        expect(changeAnswerType({ answerType: { type: 'input' }, answer: 'Petra' }, type())).toEqual({
+            answerType: type(),
+        });
     });
 });
 

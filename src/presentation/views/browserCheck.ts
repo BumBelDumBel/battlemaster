@@ -29,7 +29,7 @@ function result(
 
 /** What works in this browser, and what does not. */
 export function describeFeatures(features: BrowserFeatures, t: T): CheckResult[] {
-    const { isSecure, canConnect, canWriteFiles, canStore, unplayableFormats } = features;
+    const { isSecure, canConnect, canWriteFiles, canStore, canShowMaps, unplayableFormats } = features;
     const connection = () => {
         if (!isSecure) return result(t, 'battles', 'failed', t('check.features.battles.insecure'));
         if (!canConnect) {
@@ -55,6 +55,7 @@ export function describeFeatures(features: BrowserFeatures, t: T): CheckResult[]
     return [
         connection(),
         media,
+        result(t, 'maps', state(canShowMaps), t(`check.features.maps.${state(canShowMaps)}`)),
         result(t, 'progress', state(canWriteFiles), t(`check.features.progress.${state(canWriteFiles)}`)),
         result(t, 'creator', state(canWriteFiles), t(`check.features.creator.${state(canWriteFiles)}`)),
         result(t, 'storage', state(canStore), t(`check.features.storage.${state(canStore)}`)),

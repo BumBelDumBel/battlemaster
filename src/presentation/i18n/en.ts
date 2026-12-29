@@ -126,6 +126,12 @@ export const en = {
                 ok: 'All supported formats can be played.',
                 limited: 'Questions with these files cannot be played: {{formats}}.',
             },
+            maps: {
+                title: 'Maps in games',
+                ok: 'The browser can draw them.',
+                limited:
+                    'Questions with a map cannot be played, because WebGL 2 is missing. Turning on hardware acceleration in the settings of the browser might help.',
+            },
             progress: {
                 title: 'Saving the progress of a battle (for hosts)',
                 ok: 'The .bpg file is updated automatically after every round.',
@@ -392,6 +398,11 @@ export const en = {
                 'Not added, because a file with this name is already used outside of the skin. Rename it, also in the skin.css.',
         },
     },
+    map: {
+        failed: 'The map could not be loaded. Reload the page to try it again.',
+        unsupported:
+            'This browser cannot show maps, because it needs WebGL 2. Turn on hardware acceleration in its settings, or use another browser.',
+    },
     media: {
         image: 'Picture',
         enlarge: 'Enlarge',
@@ -487,6 +498,8 @@ export const en = {
         endQuestion: 'End the session for everyone?',
         endText: 'The progress is saved, so you can resume the battle later.',
         endConfirm: 'End session',
+        notPrepared:
+            'Maps cannot be shown. Reload the page, turn on hardware acceleration in the settings of the browser, or use another one.',
         connectionLost: 'The connection to the host was lost. Trying to reconnect…',
         unreachable:
             'The connection server cannot be reached. The battle continues, but nobody can join or come back right now.',

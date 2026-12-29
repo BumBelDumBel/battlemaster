@@ -10,6 +10,7 @@ import tseslint from 'typescript-eslint';
  */
 const libraries = {
     react: ['react', 'react/*', 'react-dom', 'react-dom/*', 'react-i18next', 'i18next'],
+    map: ['maplibre-gl', 'maplibre-gl/**'],
     infrastructure: ['peerjs', '@zip.js/*', '@zip.js/**'],
     state: ['zustand', 'zustand/*'],
 };
@@ -56,6 +57,7 @@ export default tseslint.config(
         ['src/domain/**'],
         [
             ...libraries.react,
+            ...libraries.map,
             ...libraries.infrastructure,
             ...libraries.state,
             ...layer('application', 'infrastructure', 'presentation', 'games', 'app'),
@@ -66,6 +68,7 @@ export default tseslint.config(
         ['src/application/**'],
         [
             ...libraries.react,
+            ...libraries.map,
             ...libraries.infrastructure,
             ...layer('infrastructure', 'presentation', 'games', 'app'),
         ],
@@ -73,17 +76,23 @@ export default tseslint.config(
     ),
     forbid(
         ['src/infrastructure/**'],
-        [...libraries.react, ...layer('presentation', 'games', 'app')],
+        [...libraries.react, ...libraries.map, ...layer('presentation', 'games', 'app')],
         'The infrastructure may only use application and domain.',
     ),
     forbid(
         ['src/presentation/**'],
+        [...libraries.infrastructure, ...libraries.map, ...layer('infrastructure', 'games', 'app')],
+        'The presentation may only use application and domain, and only the widget `WorldMap` the map library.',
+        ['src/presentation/widgets/WorldMap/**'],
+    ),
+    forbid(
+        ['src/presentation/widgets/WorldMap/**'],
         [...libraries.infrastructure, ...layer('infrastructure', 'games', 'app')],
         'The presentation may only use application and domain.',
     ),
     forbid(
         ['src/games/*/**'],
-        [...libraries.infrastructure, ...layer('infrastructure', 'games', 'app')],
+        [...libraries.infrastructure, ...libraries.map, ...layer('infrastructure', 'games', 'app')],
         'A game may only use domain, application and the common widgets, and no code of other games.',
         ['src/games/*/logic/**'],
     ),
@@ -91,6 +100,7 @@ export default tseslint.config(
         ['src/games/*/logic/**'],
         [
             ...libraries.react,
+            ...libraries.map,
             ...libraries.infrastructure,
             ...libraries.state,
             ...layer('infrastructure', 'presentation', 'games', 'app'),

@@ -4,16 +4,19 @@ import type { AnswerTypeOf } from '../logic/schema.ts';
 import type { AnswerTypeEditorProps } from './AnswerTypeChoice.tsx';
 import { common } from './common.ts';
 import { EstimationEditor } from './EstimationEditor.tsx';
+import { MapEditor, type MapAnswer } from './MapEditor.tsx';
 import { OptionsEditor } from './OptionsEditor.tsx';
 import { useGameTexts } from './texts.ts';
 
 interface AnswerDetailsProps extends AnswerTypeEditorProps {
+    /** For places, which are chosen on the map with these settings. */
+    mapAnswer?: MapAnswer;
     /** The field for the answer. */
     children: ReactNode;
 }
 
 /** The answer, together with everything that belongs to the answer type. */
-export function AnswerDetails({ values, onChange, children }: AnswerDetailsProps) {
+export function AnswerDetails({ values, onChange, mapAnswer, children }: AnswerDetailsProps) {
     const type = common(values, (value) => value.type);
     if (type.isMixed) return children;
 
@@ -26,6 +29,8 @@ export function AnswerDetails({ values, onChange, children }: AnswerDetailsProps
     switch (type.value) {
         case 'estimation':
             return <EstimationEditor {...editorOf('estimation')}>{children}</EstimationEditor>;
+        case 'map':
+            return <MapEditor {...editorOf('map')} answer={mapAnswer} />;
         case 'multipleChoice':
             return <OptionsEditor {...editorOf('multipleChoice')} />;
         case 'buzzer':

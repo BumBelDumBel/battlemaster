@@ -13,6 +13,8 @@ interface Servers {
  * `blob:` is needed for media and skin files that come out of a .battle file.
  */
 export function contentSecurityPolicy({ host, port, secure }: Servers): Plugin {
+    // For finding places in the Creator.
+    const placeSearch = 'https://nominatim.openstreetmap.org';
     const suffix = secure ? 's' : '';
     const policy = [
         `default-src 'none'`,
@@ -21,7 +23,7 @@ export function contentSecurityPolicy({ host, port, secure }: Servers): Plugin {
         `img-src 'self' blob: data:`,
         `media-src 'self' blob: data:`,
         `font-src 'self' blob: data:`,
-        `connect-src 'self' http${suffix}://${host}:${port} ws${suffix}://${host}:${port}`,
+        `connect-src 'self' http${suffix}://${host}:${port} ws${suffix}://${host}:${port} ${placeSearch}`,
         `base-uri 'none'`,
         `form-action 'none'`,
     ].join('; ');

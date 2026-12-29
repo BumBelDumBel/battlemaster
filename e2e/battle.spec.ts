@@ -398,7 +398,7 @@ test('joining with a wrong code explains what to do', async ({ openApp }) => {
 });
 
 test('eight players play the example battle', async ({ openApp }, testInfo) => {
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     const file = await exampleBattle();
     const names = ['Ada', 'Ben', 'Cleo', 'Dimitri', 'Esra', 'Finn', 'Greta', 'Maximilian the First'];
     const [host, ...players] = await Promise.all(['Quizmaster', ...names].map((name) => openApp(name)));
@@ -572,6 +572,30 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     await screenshot('17-multibuzzer');
     await button(host, 'Close round').click();
     await host.getByRole('dialog').getByRole('button', { name: 'Close round' }).click();
+    await button(host, 'Finish game').click();
+    // Without a graphics card, nine large maps are too much for the computers that run the checks.
+    const others = players.filter((page) => page !== ada);
+    await inParallel(others, (page) => page.setViewportSize({ width: 480, height: 270 }));
+    await button(host, 'Start next game').click();
+    await startFirstRound(host);
+
+    // With eight players, the map has the least space. Only Ada answers, and is the closest.
+    await expect(ada.getByRole('region', { name: 'Map' })).toBeVisible();
+    await expect(async () => {
+        await ada.mouse.click(800, 330);
+        await expect(button(ada, 'Log in answer')).toBeEnabled({ timeout: 500 });
+    }).toPass();
+    await button(ada, 'Log in answer').click();
+    await screenshot('18-map');
+    await button(host, 'Close answering').click();
+    await button(host, 'Reveal solution').click();
+    await expectPoints(ada, 'Ada', 1);
+    await screenshot('19-map-solution');
+    for (const next of ['Next round', 'Next round']) {
+        await button(host, next).click();
+        await expect(ada.getByRole('region', { name: 'Map' })).toBeVisible();
+        await endRound(host);
+    }
     await button(host, 'Finish game').click();
     await inParallel([host, ...players], (page) =>
         expect(page.getByText('Ada wins the battle!')).toBeVisible(),

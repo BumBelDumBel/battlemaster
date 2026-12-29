@@ -15,6 +15,7 @@ import {
     TIMER_SECONDS,
     WRONG_EFFECTS,
     type AnyPoints,
+    type AnswerTypeName,
     type AnyTimer,
     type BuzzerPoints,
     type CorrectPoints,
@@ -42,13 +43,21 @@ function PointsField(props: PointsFieldProps) {
     return <IntegerField min={0} max={MAX_POINTS} {...props} />;
 }
 
-export function PointsFields({ values, onChange }: FieldsProps<AnyPoints>) {
+interface PointsFieldsProps extends FieldsProps<AnyPoints> {
+    type: AnswerTypeName;
+    /** The bonus is only for a hit, which some solutions on a map do not have. */
+    hasNoBonus?: boolean;
+}
+
+export function PointsFields({ type, hasNoBonus = false, values, onChange }: PointsFieldsProps) {
     const [first] = values;
     if (!first) return null;
     // Rounds with the same answer type have the same kind of points.
     if ('strategy' in first) {
         return (
             <DistancePointsFields
+                isMap={type === 'map'}
+                hasNoBonus={hasNoBonus}
                 values={values as DistancePoints[]}
                 onChange={(change) => onChange((value) => change(value as DistancePoints))}
             />
@@ -107,9 +116,16 @@ function BuzzerPointsFields({ values, onChange }: FieldsProps<BuzzerPoints>) {
     );
 }
 
-function DistancePointsFields({ values, onChange }: FieldsProps<DistancePoints>) {
+interface DistancePointsFieldsProps extends FieldsProps<DistancePoints> {
+    isMap: boolean;
+    hasNoBonus: boolean;
+}
+
+function DistancePointsFields({ isMap, hasNoBonus, values, onChange }: DistancePointsFieldsProps) {
     const t = useGameTexts();
     const strategy = common(values, (value) => value.strategy);
+    const bonusPoints = common(values, ({ bonus }) => bonus);
+    const hints = isMap ? 'mapStrategyHints' : 'strategyHints';
     return (
         <FieldRow>
             <ChoiceField
@@ -119,19 +135,21 @@ function DistancePointsFields({ values, onChange }: FieldsProps<DistancePoints>)
                 options={STRATEGIES.map((value) => ({
                     value,
                     label: t(`settings.strategies.${value}`),
-                    hint: t(`settings.strategyHints.${value}`),
+                    hint: t(`settings.${hints}.${value}`),
                 }))}
                 onChange={(chosen) => onChange((value) => ({ ...value, strategy: chosen }))}
             />
             <PointsField
-                label={t('settings.closest')}
+                label={t(isMap ? 'settings.mapClosest' : 'settings.closest')}
                 disabled={!strategy.isMixed && strategy.value === 'ranked'}
                 {...common(values, ({ closest }) => closest)}
                 onChange={(closest) => onChange((value) => ({ ...value, closest }))}
             />
             <PointsField
-                label={t('settings.bonus')}
-                {...common(values, ({ bonus }) => bonus)}
+                label={t(isMap ? 'settings.mapBonus' : 'settings.bonus')}
+                // One that has no effect can still be removed.
+                disabled={hasNoBonus && !bonusPoints.isMixed && bonusPoints.value === 0}
+                {...bonusPoints}
                 onChange={(bonus) => onChange((value) => ({ ...value, bonus }))}
             />
         </FieldRow>
@@ -211,14 +229,20 @@ export function useSettingTags() {
     const t = useGameTexts();
     const signed = (value: number) => (value === 0 ? '0' : `+${formatNumber(value)}`);
     return {
-        points: (points: AnyPoints): string[] => {
+        points: (points: AnyPoints, type: AnswerTypeName): string[] => {
             if ('strategy' in points) {
                 const { strategy, closest, bonus } = points;
                 return [
                     strategy === 'ranked'
                         ? t('settings.tags.ranked')
                         : t('settings.tags.closest', { points: signed(closest) }),
-                    ...(bonus > 0 ? [t('settings.tags.bonus', { points: signed(bonus) })] : []),
+                    ...(bonus > 0
+                        ? [
+                              t(type === 'map' ? 'settings.tags.mapBonus' : 'settings.tags.bonus', {
+                                  points: signed(bonus),
+                              }),
+                          ]
+                        : []),
                 ];
             }
             const correct = t('settings.tags.correct', { points: signed(points.correct) });
@@ -243,11 +267,12 @@ interface InheritableSettingsProps {
     game: Game;
     /** Of the same type. */
     values: readonly AnswerType[];
+    hasNoBonus?: boolean;
     onChange(change: (value: AnswerType) => AnswerType): void;
 }
 
 /** Points and timer of a round, which are either its own or those of the game. */
-export function InheritableSettings({ game, values, onChange }: InheritableSettingsProps) {
+export function InheritableSettings({ game, values, hasNoBonus, onChange }: InheritableSettingsProps) {
     const t = useGameTexts();
     const app = useTexts();
     const describe = useSettingTags();
@@ -298,8 +323,10 @@ export function InheritableSettings({ game, values, onChange }: InheritableSetti
             {group(
                 'points',
                 'star',
-                describe.points(inherited.points),
+                describe.points(inherited.points, first.type),
                 <PointsFields
+                    type={first.type}
+                    hasNoBonus={hasNoBonus ?? false}
                     values={values.map(({ points }) => points ?? inherited.points)}
                     onChange={(changePoints) =>
                         onChange(

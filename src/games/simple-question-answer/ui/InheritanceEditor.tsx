@@ -1,7 +1,7 @@
 import type { GameEditorProps } from '@/presentation/gameModules/gameUi.ts';
 import { Tags } from '@/presentation/widgets/Choices.tsx';
 import { Icon } from '@/presentation/widgets/Icon.tsx';
-import { DEFAULT_ANSWER_TYPES } from '../logic/editing.ts';
+import { ANSWER_TYPES } from '../logic/editing.ts';
 import type { Game } from '../logic/schema.ts';
 import { inheritedSettings, type AnswerTypeName, type Settings } from '../logic/settings.ts';
 import { ANSWER_TYPE_LOOK } from './answerTypeLook.ts';
@@ -15,9 +15,8 @@ export function InheritanceEditor({ game, onChange }: GameEditorProps<Game>) {
     const describe = useSettingTags();
     const countOf = (type: AnswerTypeName) =>
         game.rounds.filter(({ answerType }) => answerType.type === type).length;
-    const types = Object.keys(DEFAULT_ANSWER_TYPES) as AnswerTypeName[];
     // Editing does not change which types are used, so nothing moves meanwhile.
-    const sorted = types.toSorted((a, b) => Number(countOf(b) > 0) - Number(countOf(a) > 0));
+    const sorted = ANSWER_TYPES.toSorted((a, b) => Number(countOf(b) > 0) - Number(countOf(a) > 0));
     const change = (type: AnswerTypeName, changes: Partial<Settings>) => {
         // Points and timer always belong to the type, but the compiler cannot know that.
         const inheritance = {
@@ -41,7 +40,7 @@ export function InheritanceEditor({ game, onChange }: GameEditorProps<Game>) {
                                 </span>
                                 <h3>{t(`answerTypes.${type}`)}</h3>
                                 <span className={styles.usage}>{t('settings.usedBy', { count })}</span>
-                                <Tags items={[...describe.points(points), ...describe.timer(timer)]} />
+                                <Tags items={[...describe.points(points, type), ...describe.timer(timer)]} />
                                 <Icon name="down" className={styles.arrow} />
                             </summary>
                             <div className={styles.inheritedFields}>
@@ -50,6 +49,7 @@ export function InheritanceEditor({ game, onChange }: GameEditorProps<Game>) {
                                     {t('settings.points')}
                                 </h4>
                                 <PointsFields
+                                    type={type}
                                     values={[points]}
                                     onChange={(changePoints) =>
                                         change(type, { points: changePoints(points) })

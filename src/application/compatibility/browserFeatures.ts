@@ -9,6 +9,8 @@ export interface BrowserFeatures {
     canWriteFiles: boolean;
     /** Battle files and backups survive a reload of the page. */
     canStore: boolean;
+    /** Maps are drawn by the graphics card. */
+    canShowMaps: boolean;
     /** Endings of media files that cannot be played, e.g. "mp4". */
     unplayableFormats: string[];
 }

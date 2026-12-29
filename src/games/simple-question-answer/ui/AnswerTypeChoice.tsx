@@ -1,5 +1,5 @@
 import { ChoiceField } from '@/presentation/widgets/Choices.tsx';
-import { DEFAULT_ANSWER_TYPES } from '../logic/editing.ts';
+import { DEFAULT_ANSWER_TYPES, ANSWER_TYPES } from '../logic/editing.ts';
 import type { AnswerType } from '../logic/schema.ts';
 import { ANSWER_TYPE_LOOK } from './answerTypeLook.ts';
 import { common } from './common.ts';
@@ -15,7 +15,6 @@ export interface AnswerTypeEditorProps {
 /** The first decision, as everything else depends on it. */
 export function AnswerTypeChoice({ values, onChange }: AnswerTypeEditorProps) {
     const t = useGameTexts();
-    const types = Object.keys(DEFAULT_ANSWER_TYPES) as AnswerType['type'][];
     const { value, isMixed } = common(values, ({ type }) => type);
     return (
         <ChoiceField
@@ -23,7 +22,7 @@ export function AnswerTypeChoice({ values, onChange }: AnswerTypeEditorProps) {
             label={t('editor.answerType')}
             value={value}
             isMixed={isMixed}
-            options={types.map((type) => ({
+            options={ANSWER_TYPES.map((type) => ({
                 value: type,
                 label: t(`answerTypes.${type}`),
                 hint: t(`answerTypeHints.${type}`),

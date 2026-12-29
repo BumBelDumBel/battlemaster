@@ -14,6 +14,7 @@ Battlemaster is a React app written in TypeScript for type safety. It is a stati
 | WebRTC | PeerJS |
 | Validation of files and messages | Zod. Types are derived from the schemas. |
 | Zip | zip.js, as it can read single files from a large zip without loading everything |
+| Maps | MapLibre GL JS with data of Natural Earth. Only loaded if a battle has a map. |
 | Texts | i18next with react-i18next |
 | Browser storage | IndexedDB for files and backups, localStorage for username, player id and volume |
 | Tests | Vitest, Testing Library, Playwright |
@@ -42,6 +43,7 @@ src/
         network/      the one communication module
         files/
         storage/
+        places/       search in OpenStreetMap for the Creator
     presentation/
         views/        MainMenu, Creator, Lobby, GameResults, ...
         widgets/      common widgets library
@@ -71,6 +73,7 @@ A game module provides:
 | Player view of the state | Removes everything a player is not supposed to see yet |
 | Result of a round | Which players get how many round points, and how many a player can get at most per round (needed for `bestOf`) |
 | Module state | Optional, what has to be saved between rounds in the .bpg file |
+| Preparation | Optional, loads what is needed in addition to the file before a player can get ready, e.g. maps |
 | Rules | Short texts that explain the game in the GameIntro |
 | React components | Player view, host view, optionally what is shown above each avatar, and editors for settings, defaults and rounds |
 
@@ -89,13 +92,14 @@ Games should rely on a common widgets library, which also helps with full skinni
 - buzzer, timer, answer above an avatar, glow for whoever has to act
 - edit menu of the host
 - standings
+- map with pins, areas and lines, the only code that uses the map library
 
 All widgets only use CSS variables for their look, and have the stable class names described in [Skins](file-formats.md#skins).
 
 ## Errors and logging
 - Errors that concern the user are shown in understandable language, together with what they can do.
 - There is a small logger with levels (trace, info, warn, error). In the production version, only warn and error are printed to the console. Nothing is sent anywhere.
-- A Content Security Policy only allows files of the app itself and connections to the configured servers.
+- A Content Security Policy only allows files of the app itself and connections to the configured servers and to the place search of OpenStreetMap.
 
 ## Tests
 - **Unit tests** for the domain and the host logic of each game: win conditions including ties and early end of `bestOf`, both point allocations, all buzzer options, closest estimation, unit conversion, number field, reading of old and broken files.

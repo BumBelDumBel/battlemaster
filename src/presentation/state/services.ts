@@ -6,6 +6,7 @@ import type { BattleEditor } from '@/application/editing/BattleEditor.ts';
 import type { HostOptions, HostSession } from '@/application/hosting/HostSession.ts';
 import type { PlayerOptions, PlayerSession } from '@/application/playing/PlayerSession.ts';
 import type { FileAccess, PickedFile } from '@/application/ports/files.ts';
+import type { PlaceSearch } from '@/application/ports/places.ts';
 import type { Preferences } from '@/application/ports/storage.ts';
 import type { Logger } from '@/application/ports/system.ts';
 import type { ConnectionReport } from '@/domain/compatibility/connectionReport.ts';
@@ -17,6 +18,8 @@ export interface Services {
     appVersion: string;
     games: readonly GameModule[];
     files: FileAccess;
+    /** Only for the Creator. */
+    places: PlaceSearch;
     preferences: Preferences;
     logger: Logger;
     /** Both fail with a FileFormatError if the file cannot be used. */

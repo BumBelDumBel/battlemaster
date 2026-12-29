@@ -7,6 +7,7 @@ import {
     type ClipCommand,
     type Clips,
 } from '@/domain/media/clips.ts';
+import { placeSchema } from '@/domain/geo/targets.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
 import {
     isClear,
@@ -16,7 +17,7 @@ import {
     suggestCorrect,
     type Answers,
 } from './judging.ts';
-import type { Game, Round, Solution } from './schema.ts';
+import { targetOf, type Game, type Round, type Solution } from './schema.ts';
 import { resolveSettings, timerSecondsSchema, type TimerSeconds } from './settings.ts';
 
 /** The course of a single round, see the chart in docs/spec/simple-question-answer.md. */
@@ -29,6 +30,8 @@ const givenAnswerSchema = z.union([
     z.object({ value: z.number(), unit: z.string().optional() }),
     /** The positions of the chosen options, in ascending order. */
     z.object({ choices: z.array(z.int().min(0)) }),
+    /** A pin on a map. */
+    placeSchema,
 ]);
 export type GivenAnswer = z.infer<typeof givenAnswerSchema>;
 
@@ -145,6 +148,7 @@ export function isSameAnswer(a: GivenAnswer | null, b: GivenAnswer | null): bool
     if (a === null || b === null) return a === b;
     if ('text' in a) return 'text' in b && a.text === b.text;
     if ('choices' in a) return 'choices' in b && a.choices.join() === b.choices.join();
+    if ('lat' in a) return 'lat' in b && a.lat === b.lat && a.lng === b.lng;
     return 'value' in b && a.value === b.value && a.unit === b.unit;
 }
 
@@ -381,7 +385,7 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
             if (step !== 'closed') return state;
             const correct = suggestCorrect(round, state.answers);
             const solved = { ...state, shown: Object.keys(state.answers), correct };
-            return isClear(context.game, round, correct)
+            return isClear(context.game, round, correct, state.answers)
                 ? finish(solved, context)
                 : { ...solved, step: 'solution' };
         }
@@ -467,9 +471,23 @@ export const playerViewSchema = z.object({
 });
 export type PlayerView = z.infer<typeof playerViewSchema>;
 
-/** Empty for a multiple choice question. The correct options are known from the file. */
-function solutionOf(context: Context): Solution {
-    return roundOf(context).answer ?? '';
+type SentSolution = z.infer<typeof solutionSchema>;
+
+/**
+ * Empty for a multiple choice question and for a map. Both are known from the file, and an outline would be
+ * too large to send it with every change.
+ */
+function solutionOf(context: Context): SentSolution {
+    const { answer = '' } = roundOf(context);
+    return targetOf(answer) ? '' : (answer as SentSolution);
+}
+
+/** What players see as the solution. The one of the host counts, unless it is not sent. */
+export function revealedSolution(
+    { answer, answerType }: Round,
+    { solution }: Pick<PlayerView, 'solution'>,
+): Solution | null {
+    return solution !== null && answerType.type === 'map' ? (answer ?? '') : solution;
 }
 
 export function viewFor(state: RoundState, playerId: string, context: Context): PlayerView {

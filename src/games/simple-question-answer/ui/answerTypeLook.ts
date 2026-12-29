@@ -9,5 +9,6 @@ export const ANSWER_TYPE_LOOK: Record<AnswerType['type'], RoundLook> = {
     estimation: { icon: 'ruler', color: 'var(--bm-color-avatar-5)' },
     yesNo: { icon: 'yesNo', color: 'var(--bm-color-avatar-3)' },
     multipleChoice: { icon: 'list', color: 'var(--bm-color-avatar-7)' },
+    map: { icon: 'map', color: 'var(--bm-color-avatar-6)' },
     color: { icon: 'color', color: 'var(--bm-color-avatar-4)' },
 };

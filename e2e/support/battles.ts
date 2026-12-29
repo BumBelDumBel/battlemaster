@@ -14,13 +14,18 @@ interface TestRound {
     question: string;
     /** Can be played, but not edited. */
     secondText?: string;
-    answer?: string | number | string[];
+    /** The file gets a simple picture for each name. */
+    pictures?: string[];
+    answer?: string | number | string[] | object;
     answerType: Record<string, unknown>;
 }
 
 export const BUZZER = { type: 'buzzer', openAgain: true, bannedAfterWrong: true };
 export const INPUT = { type: 'input' };
 export const METERS = { type: 'estimation', unitType: 'length', unit: 'meter' };
+
+const PICTURE =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#b5483a"/></svg>';
 
 /** Creates a .battle file that is independent of the Creator. */
 export async function battleFile(
@@ -53,11 +58,19 @@ export async function battleFile(
             winCondition: { type: 'playAll' },
             tiebreakerCount,
             defaults: { answerType: BUZZER },
-            rounds: rounds.map(({ question, secondText, ...round }) => ({
-                question: [question, secondText ?? []].flat().map((value) => ({ type: 'text', value })),
+            rounds: rounds.map(({ question, secondText, pictures = [], ...round }) => ({
+                question: [
+                    ...[question, secondText ?? []].flat().map((value) => ({ type: 'text', value })),
+                    ...pictures.map((value) => ({ type: 'image', value })),
+                ],
                 ...round,
             })),
         });
+    }
+    for (const [index, rounds] of games.entries()) {
+        for (const name of new Set(rounds.flatMap(({ pictures = [] }) => pictures))) {
+            await zip.add(`${index}/assets/${name}`, new TextReader(PICTURE));
+        }
     }
     const blob = await zip.close();
     return { name: fileName, mimeType: 'application/zip', buffer: Buffer.from(await blob.arrayBuffer()) };

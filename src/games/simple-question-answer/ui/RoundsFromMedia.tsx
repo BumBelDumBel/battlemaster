@@ -104,7 +104,9 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
                     ? formatNumber(answer)
                     : Array.isArray(answer)
                       ? answer.join('\n')
-                      : answer,
+                      : typeof answer === 'object'
+                        ? ''
+                        : answer,
             answerHint,
             answerType,
         };
@@ -177,7 +179,7 @@ interface TemplateAnswerProps {
 /** Always a text, so that it can contain the placeholder. */
 function TemplateAnswer({ kind, value, onChange }: TemplateAnswerProps) {
     const t = useGameTexts();
-    if (kind === 'none') return null;
+    if (kind === 'none' || kind === 'map') return null;
     if (kind === 'list') {
         return (
             <TextArea

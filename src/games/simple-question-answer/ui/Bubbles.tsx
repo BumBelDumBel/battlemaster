@@ -1,7 +1,13 @@
 import type { HostBubbleProps, PlayerBubbleProps } from '@/presentation/gameModules/gameUi.ts';
 import { AnswerBubble } from '@/presentation/widgets/AnswerBubble.tsx';
 import { Button } from '@/presentation/widgets/Button.tsx';
-import { type GivenAnswer, type HostAction, type PlayerView, type RoundState } from '../logic/round.ts';
+import {
+    revealedSolution,
+    type GivenAnswer,
+    type HostAction,
+    type PlayerView,
+    type RoundState,
+} from '../logic/round.ts';
 import { rankAnswers } from '../logic/judging.ts';
 import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
 import { colorOf, formatConverted, useAnswerFormat } from './formatAnswer.ts';
@@ -9,6 +15,17 @@ import { useGameTexts } from './texts.ts';
 
 const isAboutDistance = ({ answerType }: Round) =>
     answerType.type === 'estimation' || answerType.type === 'color';
+
+/** For a pin on a map, the distance says more than its coordinates. Before the solution, there is none. */
+function usePinText() {
+    const t = useGameTexts();
+    const format = useAnswerFormat();
+    return (round: Round, answer: GivenAnswer, isSolved: boolean) => {
+        if (round.answerType.type !== 'map') return null;
+        const [ranked] = isSolved ? rankAnswers(round, { player: answer }) : [];
+        return ranked ? format.difference(ranked.difference, round.answerType) : t('play.pinPlaced');
+    };
+}
 
 /** How far an answer is off, and what it is in the unit of the solution. */
 function Distance({ round, answer }: { round: Round; answer: GivenAnswer }) {
@@ -30,22 +47,22 @@ function Distance({ round, answer }: { round: Round; answer: GivenAnswer }) {
 export function PlayerBubble({ game, roundIndex, player, view }: PlayerBubbleProps<Game, PlayerView>) {
     const t = useGameTexts();
     const format = useAnswerFormat();
+    const pinText = usePinText();
     const round = game.rounds[roundIndex];
     if (!round || hasBuzzer(round.answerType)) return null;
+    const solution = revealedSolution(round, view);
     const shown = view.shown[player.id];
     if (shown) {
         return (
             <AnswerBubble
                 state="shown"
-                text={format.given(shown, round.answerType)}
+                text={pinText(round, shown, solution !== null) ?? format.given(shown, round.answerType)}
                 color={colorOf(shown, round.answerType)}
                 isCorrect={view.correct?.includes(player.id) ?? false}
                 details={
                     // The solution of the host counts, just like for everything else.
                     isAboutDistance(round) &&
-                    view.solution !== null && (
-                        <Distance round={{ ...round, answer: view.solution }} answer={shown} />
-                    )
+                    solution !== null && <Distance round={{ ...round, answer: solution }} answer={shown} />
                 }
             />
         );
@@ -67,6 +84,7 @@ export function HostBubble({
 }: HostBubbleProps<Game, RoundState, HostAction>) {
     const t = useGameTexts();
     const format = useAnswerFormat();
+    const pinText = usePinText();
     const round = game.rounds[roundIndex];
     if (!round || hasBuzzer(round.answerType)) return null;
     const { step } = state;
@@ -110,7 +128,7 @@ export function HostBubble({
             state={!answer ? 'empty' : !logged ? 'draft' : isShown ? 'shown' : 'hidden'}
             text={
                 answer
-                    ? format.given(answer, round.answerType)
+                    ? (pinText(round, answer, true) ?? format.given(answer, round.answerType))
                     : step === 'answering'
                       ? undefined
                       : t('play.nothing')

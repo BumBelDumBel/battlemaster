@@ -13,6 +13,7 @@ const chrome: BrowserFeatures = {
     canConnect: true,
     canWriteFiles: true,
     canStore: true,
+    canShowMaps: true,
     unplayableFormats: [],
 };
 const fine: ConnectionReport = {
@@ -31,11 +32,12 @@ describe('describeFeatures', () => {
     });
 
     it('names the limitations of other browsers', () => {
-        const firefox = { ...chrome, canWriteFiles: false, unplayableFormats: ['mp4'] };
+        const firefox = { ...chrome, canWriteFiles: false, canShowMaps: false, unplayableFormats: ['mp4'] };
         const results = describeFeatures(firefox, t);
         expect(statuses(results)).toEqual({
             battles: 'ok',
             media: 'limited',
+            maps: 'limited',
             progress: 'limited',
             creator: 'limited',
             storage: 'ok',

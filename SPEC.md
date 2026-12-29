@@ -253,7 +253,7 @@ Progress is saved when the battle starts, after each finished round and game, af
 A resumed battle continues at the start of the round that was interrupted, after the announcement and intro of the game. Points of all finished rounds and all corrections are kept, but not those that were already given in the interrupted round. If the battle was interrupted on a GameResults screen, it continues there.
 
 ## First Game
-The first game to be implemented is a simple question-answer game. The host asks a question and players answer, either by buzzer, by typing, by choosing or by estimating. See [docs/spec/simple-question-answer.md](docs/spec/simple-question-answer.md).
+The first game to be implemented is a simple question-answer game. The host asks a question and players answer, either by buzzer, by typing, by choosing, by estimating or on a map. See [docs/spec/simple-question-answer.md](docs/spec/simple-question-answer.md).
 
 ## Out-of-scope and considerations
 These things will be implemented at a later date, but it might be helpful to keep them in mind when making architectural decisions:
@@ -276,4 +276,6 @@ These details are easy to overlook or could be mistaken for an oversight. They a
 5. The unit dropdown of estimation questions does not preselect the unit of the solution, as this would be a hint. With the setting "Same unit", players do see it, which is intended.
 6. Numbers are always grouped by thousands, which also applies to years ("1 990"). Only the year of a date is not grouped.
 7. A player who lost their browser data can take back their place by using the same username, if the host confirms it.
-8. The libraries listed in [architecture.md](docs/spec/architecture.md) beyond React, TypeScript and PeerJS.
+8. On a flat map, a pin that looks closer does not have to be closer, as distances are those on the globe.
+9. The Creator sends the text of a search to OpenStreetMap, but only when clicking the button. During a battle, nothing is requested from other services.
+10. The libraries listed in [architecture.md](docs/spec/architecture.md) beyond React, TypeScript and PeerJS.

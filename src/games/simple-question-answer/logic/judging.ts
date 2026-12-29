@@ -1,5 +1,8 @@
 import type { RoundLimits } from '@/domain/battle/battle.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
+import { isInside } from '@/domain/geo/bounds.ts';
+import { boundsOfSection } from '@/domain/geo/mapSettings.ts';
+import { measureTo } from '@/domain/geo/targets.ts';
 import { colorDistance, normalizeColor } from '@/domain/numbers/colors.ts';
 import { daysBetween, isDate } from '@/domain/numbers/dates.ts';
 import { countDecimals } from '@/domain/numbers/numberFormat.ts';
@@ -16,6 +19,7 @@ import {
     answerKindOf,
     isYesNo,
     MIN_PICKS,
+    targetOf,
     type EstimationType,
     type Game,
     type MultipleChoiceType,
@@ -66,6 +70,12 @@ export function isValidAnswer({ answerType }: Pick<Round, 'answerType'>, answer:
             choices.length <= max
         );
     }
+    if ('lat' in answer) {
+        if (answerType.type !== 'map') return false;
+        // Whether it is inside of a country is only known by the map of the player.
+        const bounds = boundsOfSection(answerType.section);
+        return bounds === null || isInside(answer.lng, answer.lat, bounds);
+    }
     const kind = answerKindOf(answerType);
     if ('value' in answer) {
         if (answerType.type !== 'estimation' || kind !== 'number') return false;
@@ -103,7 +113,7 @@ function isRight({ answerType, answer: solution }: Round, given: GivenAnswer): b
         const correctCount = options.filter(({ correct }) => correct).length;
         return hasOnlyCorrect && (pick !== 'any' || given.choices.length === correctCount);
     }
-    return 'text' in given && normalize(given.text) === normalize(String(solution ?? ''));
+    return 'text' in given && typeof solution === 'string' && normalize(given.text) === normalize(solution);
 }
 
 export interface RankedAnswer {
@@ -111,8 +121,8 @@ export interface RankedAnswer {
     /** The value in the unit of the solution, or null if this is the unit used by the player. */
     converted: number | null;
     /**
-     * How far it is off, in the unit of the solution, in days, or as the distance of two colors. Negative
-     * if it is too low or too early.
+     * How far it is off, in the unit of the solution, in days, in kilometers, or as the distance of two
+     * colors. Negative if it is too low or too early.
      */
     difference: number;
     /** How many players are closer. */
@@ -127,6 +137,12 @@ function measure(
     if (answerType.type === 'color' && typeof solution === 'string' && 'text' in given) {
         const difference = colorDistance(given.text, solution);
         return { distance: difference, difference, converted: null };
+    }
+    if (answerType.type === 'map') {
+        const target = targetOf(solution);
+        if (!target || !('lat' in given)) return null;
+        const { distance: off } = measureTo(target, given);
+        return { distance: off, difference: off, converted: null };
     }
     if (answerType.type !== 'estimation') return null;
     if (typeof solution === 'string' && 'text' in given) {
@@ -166,7 +182,7 @@ export function rankAnswers(round: Round, answers: Answers): RankedAnswer[] {
 /** Everyone who should get points, according to the app. */
 export function suggestCorrect(round: Round, answers: Answers): string[] {
     const { type } = round.answerType;
-    if (type === 'estimation' || type === 'color') {
+    if (type === 'estimation' || type === 'color' || type === 'map') {
         return rankAnswers(round, answers)
             .filter(({ betterCount }) => betterCount === 0)
             .map(({ playerId }) => playerId);
@@ -177,8 +193,8 @@ export function suggestCorrect(round: Round, answers: Answers): string[] {
 }
 
 /** Whether the app knows for sure who gets points. Otherwise, the host decides. */
-export function isClear(game: Game, { answerType }: Round, correct: readonly string[]): boolean {
-    const resolved = resolveSettings(game, answerType);
+export function isClear(game: Game, round: Round, correct: readonly string[], answers: Answers): boolean {
+    const resolved = resolveSettings(game, round.answerType);
     switch (resolved.type) {
         case 'yesNo':
         case 'multipleChoice':
@@ -186,6 +202,13 @@ export function isClear(game: Game, { answerType }: Round, correct: readonly str
         case 'estimation':
         case 'color':
             return resolved.points.strategy === 'ranked' || correct.length === 1;
+        case 'map':
+            // Everyone who has hit the area gets points.
+            return (
+                resolved.points.strategy === 'ranked' ||
+                correct.length === 1 ||
+                rankAnswers(round, answers)[0]?.difference === 0
+            );
         default:
             return false;
     }
@@ -236,7 +259,8 @@ export function pointsForAnswers(
         case 'multibuzzer':
             return null;
         case 'estimation':
-        case 'color': {
+        case 'color':
+        case 'map': {
             const { strategy, closest, bonus } = resolved.points;
             const ranking = rankAnswers(round, answers);
             const bonusOf = (playerId: string) =>
@@ -285,7 +309,8 @@ export function limitsOf(game: Game, { answerType }: Round, playerCount: number)
             };
         }
         case 'estimation':
-        case 'color': {
+        case 'color':
+        case 'map': {
             const { strategy, closest, bonus } = resolved.points;
             const best = (strategy === 'ranked' ? playerCount - 1 : closest) + bonus;
             return { maxGain: best, maxLoss: 0, rightAnswer: best };
