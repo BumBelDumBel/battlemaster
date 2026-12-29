@@ -1,0 +1,19 @@
+.map {
+    position: absolute;
+    inset: 0;
+    background: var(--bm-map-water);
+}
+
+/* The same color as in the part outside of the section. */
+.map[data-limited] {
+    background: color-mix(in srgb, var(--bm-map-outside) 72%, var(--bm-map-water));
+}
+
+/* Around the globe is space, and around the flat map is more water. */
+.map[data-shape='globe'] {
+    background: var(--bm-color-background);
+}
+
+.map canvas {
+    cursor: crosshair;
+}

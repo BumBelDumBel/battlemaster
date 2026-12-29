@@ -65,6 +65,16 @@ Many skins only need to change these. The defaults are in [variables.css](../src
 | `--bm-color-focus`                                                                                 | Outline of the element that is focused by keyboard                            |
 | `--bm-color-avatar-1` to `--bm-color-avatar-8`, `--bm-color-avatar-host`                           | Avatars, by position of the player. They repeat after 8 players.              |
 
+### Maps
+
+These are prepared for maps as answers, and have no effect yet. Only plain colors are possible.
+
+| Variable                                   | Used for                                          |
+| ------------------------------------------ | ------------------------------------------------- |
+| `--bm-map-water`, `--bm-map-land`          | Water and land                                    |
+| `--bm-map-border`, `--bm-map-state-border` | Borders of countries and of their states          |
+| `--bm-map-outside`                         | Covers everything outside of the playable section |
+
 ### Fonts
 
 | Variable                                                     | Used for                                                                  |
@@ -166,6 +176,7 @@ Data attributes in the last column only exist while they apply, e.g. `.bm-player
 | `bm-enlarge`                                                             | Invisible button on top of a picture or video, which enlarges it                                                                        | `aria-pressed`                                                                                                                                                       |
 | `bm-clip-controls`, `bm-clip-progress`, `bm-video-cover`                 | Controls below a video or audio (only the volume for players), progress bar, black area instead of a stopped video                      |                                                                                                                                                                      |
 | `bm-buzzer`                                                              | The buzzer                                                                                                                              | `data-pressed`: pressed, but not confirmed yet; `data-buzzed`: this player was the first                                                                             |
+| `bm-map`                                                                 | The map behind everything else (prepared, not used yet)                                                                                 | `data-shape`: `flat` or `globe`; `data-limited`: only a section can be used                                                                                          |
 | `bm-center`                                                              | Area between the players with the buzzer or answer field, only for players                                                              |                                                                                                                                                                      |
 | `bm-own-answer`                                                          | The own answer after logging in                                                                                                         |                                                                                                                                                                      |
 | `bm-visualizer`, `bm-visualizer-bar`                                     | Moving bars of an audio                                                                                                                 |                                                                                                                                                                      |
