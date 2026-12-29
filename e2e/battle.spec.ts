@@ -343,8 +343,11 @@ test('the host can resume the battle from the progress file after a reload', asy
     await buzz(host, ben, 'Correct');
     await button(host, 'Next round').click();
     await expect(ben.getByText('Second?')).toBeVisible();
-    const saved = JSON.parse((await readFile(host, 'Test battle.bpg')).toString()) as Record<string, unknown>;
-    expect(saved).toMatchObject({ formatVersion: 2, currentGame: { index: 0, roundIndex: 1 } });
+    // It is saved in the background, and cannot be read while the browser replaces the file.
+    await expect(async () => {
+        const saved: unknown = JSON.parse((await readFile(host, 'Test battle.bpg')).toString());
+        expect(saved).toMatchObject({ formatVersion: 2, currentGame: { index: 0, roundIndex: 1 } });
+    }).toPass({ timeout: 10_000 });
 
     host.once('dialog', (dialog) => void dialog.accept());
     await host.reload();
