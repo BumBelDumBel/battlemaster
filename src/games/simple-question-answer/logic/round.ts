@@ -21,7 +21,7 @@ import {
     suggestCorrect,
     type Answers,
 } from './judging.ts';
-import { mediaRules, type MediaRules } from './media.ts';
+import { answerMediaId, mediaRules, startsWithSolution, type MediaRules } from './media.ts';
 import { targetOf, type Game, type Round, type Solution } from './schema.ts';
 import { resolveSettings, timerSecondsSchema, type TimerSeconds } from './settings.ts';
 
@@ -65,7 +65,7 @@ const endOf = ({ since, seconds }: RunningTimer) => since + seconds * 1000;
 /** The complete state, as the host knows it. */
 export interface RoundState {
     step: Step;
-    /** Media files are identified by their position in the question. */
+    /** Media files are identified by their position in the question, and those of the answer by `answerMediaId`. */
     clips: Clips;
     /** The images and videos that only the host can see at the moment. */
     covered: readonly string[];
@@ -334,6 +334,8 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
     const isBuzzer = answerType.type === 'buzzer' || answerType.type === 'multibuzzer';
     switch (action.type) {
         case 'clip':
+            // The answer must not be given away.
+            if (!isSolved(state) && isAnswerMedia(round, action.id)) return state;
             return withClips(
                 action.command === 'play' || action.command === 'restart'
                     ? setCovered(state, action.id, false)
@@ -519,7 +521,22 @@ export function reduce(
     context: Context,
 ): RoundState {
     const next = reduceEvent(state, event, context);
-    // There is nothing to hide anymore.
+    if (isSolved(state) || !isSolved(next)) return withoutCovers(next);
+    return withoutCovers(startAnswerMedia(next, context));
+}
+
+const isAnswerMedia = ({ answerMedia = [] }: Round, id: string) =>
+    answerMedia.some((_, index) => answerMediaId(index) === id);
+
+/** Only the first one, as only one can play at a time. Then, it also stops whatever was still playing. */
+function startAnswerMedia(state: RoundState, context: Context): RoundState {
+    const index = roundOf(context).answerMedia?.findIndex(startsWithSolution) ?? -1;
+    if (index < 0) return state;
+    return { ...state, clips: controlClip(state.clips, answerMediaId(index), 'play', context.now) };
+}
+
+/** As soon as the solution is revealed, there is nothing to hide anymore. */
+function withoutCovers(next: RoundState): RoundState {
     return isSolved(next) && next.covered.length > 0 ? { ...next, covered: [] } : next;
 }
 

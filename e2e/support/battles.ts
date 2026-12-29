@@ -18,6 +18,7 @@ interface TestRound {
     pictures?: string[];
     /** Parts of the question, after the pictures. Videos are always the one of the example battle. */
     media?: { type: 'image' | 'video'; value: string; playback?: object; effects?: object[] }[];
+    answerMedia?: { type: 'image' | 'video'; value: string; autoStart?: boolean }[];
     answer?: string | number | string[] | object;
     answerType: Record<string, unknown>;
 }
@@ -76,7 +77,7 @@ export async function battleFile(
         });
     }
     for (const [index, rounds] of games.entries()) {
-        const media = rounds.flatMap((round) => round.media ?? []);
+        const media = rounds.flatMap((round) => [...(round.media ?? []), ...(round.answerMedia ?? [])]);
         const images = media.filter(({ type }) => type === 'image').map(({ value }) => value);
         for (const name of new Set([...rounds.flatMap(({ pictures = [] }) => pictures), ...images])) {
             await zip.add(`${index}/assets/${name}`, new TextReader(PICTURE));

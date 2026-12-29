@@ -100,6 +100,7 @@
         :global(.bm-map),
         :global(.bm-question),
         :global(.bm-question-media) > *,
+        :global(.bm-answer-media) > *,
         :global(.bm-solution),
         :global(.bm-own-answer),
         :global(.bm-player-tile),

@@ -62,6 +62,7 @@ What was added, interpreted or done differently while implementing the first ver
 - After a clip has ended, "play" starts it from the beginning.
 - Hidden images are not part of the page of a player, and not only covered.
 - Which media are hidden is part of the state of the round, and not calculated from the settings. So the host can overrule them, and nothing else has to know the rules.
+- Media of the answer have ids of their own (`a0`, `a1`, ...) next to those of the question. Every app ignores them until the solution is revealed.
 
 ## Maps
 

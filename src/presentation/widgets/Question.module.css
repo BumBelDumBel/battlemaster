@@ -93,6 +93,14 @@
     min-width: 0;
 }
 
+/* E.g. a video of the question next to that of the answer. */
+@container (max-width: 18rem) {
+    .controls > .time,
+    .controls > :last-child:not(:only-child) {
+        display: none;
+    }
+}
+
 .progress {
     flex: 1;
     width: 100%;

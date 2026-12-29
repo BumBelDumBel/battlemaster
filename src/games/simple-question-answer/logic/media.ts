@@ -151,3 +151,11 @@ export function mediaRules(game: WithMedia, part: Part): MediaRules {
         ...(kind === 'animatedImage' && { length: effectsLength(effectsOf(game, part)) }),
     };
 }
+
+/** The media of the answer have ids of their own, as those of the question are only numbers. */
+export const answerMediaId = (index: number) => `a${index}`;
+
+/** Images are there anyway. */
+export function startsWithSolution(part: { type: string; autoStart?: boolean | undefined }): boolean {
+    return part.type !== 'image' && part.autoStart === true;
+}

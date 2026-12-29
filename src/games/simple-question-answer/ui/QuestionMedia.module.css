@@ -1,0 +1,89 @@
+/* As if it did not exist, as long as there are only media of the question. */
+.media {
+    display: contents;
+}
+
+.media[data-layout='single'],
+.media[data-layout='strip'] {
+    display: grid;
+    flex: 1 1 0;
+    gap: var(--bm-space-m);
+    width: 100%;
+    min-height: 8rem;
+}
+
+/* The answer is large, and the question is still visible next to it. */
+.media[data-layout='strip'] {
+    grid-template-columns: minmax(0, 1fr) clamp(9rem, 24%, 17rem);
+}
+
+.media[data-layout='single'] > *,
+.media[data-layout='strip'] > * {
+    min-height: 0;
+}
+
+.media[data-layout='strip'] > :global(.bm-question-media),
+.media[data-layout='column'] > * {
+    /* All below each other, no matter how many there are. */
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.media[data-layout='strip'] > :global(.bm-question-media) {
+    grid-auto-rows: minmax(5rem, 1fr);
+    overflow: auto;
+}
+
+/* Next to a map, see `MapScene.module.css`. */
+.media[data-layout='column'] {
+    display: grid;
+    grid-area: media;
+    align-content: start;
+    gap: var(--bm-space-m);
+    width: 14rem;
+    min-height: 0;
+    overflow: auto;
+}
+
+.media[data-layout='column'] > * {
+    grid-auto-rows: 9.5rem;
+    /* If there are too many, the whole column scrolls. */
+    height: max-content;
+    min-height: max-content;
+}
+
+/* An enlarged picture must not be cut off. */
+.media:has([data-enlarged]),
+.media > :has([data-enlarged]) {
+    overflow: visible;
+}
+
+.media :global(.bm-answer-media) {
+    /* Must not have an effect afterwards, as an enlarged picture could not be in front of the solution then. */
+    animation: appear 350ms ease-out;
+}
+
+/* Without a movement, as an enlarged picture depends on the position of all elements around it. */
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .media :global(.bm-answer-media) {
+        animation: none;
+    }
+}
+
+@media (max-aspect-ratio: 1/1) {
+    .media[data-layout='strip'] {
+        grid-template: minmax(0, 1fr) minmax(6.5rem, 28%) / minmax(0, 1fr);
+    }
+
+    .media[data-layout='strip'] > :global(.bm-question-media) {
+        grid-template-columns: none !important;
+        grid-auto-columns: minmax(8rem, 1fr);
+        grid-auto-rows: minmax(0, 1fr);
+        grid-auto-flow: column;
+    }
+}

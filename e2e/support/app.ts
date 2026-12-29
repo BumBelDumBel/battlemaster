@@ -96,11 +96,11 @@ export async function chooseFile(page: Page, button: string, file: TestFile | st
     if (typeof file === 'string') {
         // It was put on the "disk" before.
         await page.evaluate((name) => localStorage.setItem('test-file', name), file);
-        await page.getByRole('button', { name: button }).click();
+        await page.getByRole('button', { name: button, exact: true }).click();
         return;
     }
     const dialog = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: button }).click();
+    await page.getByRole('button', { name: button, exact: true }).click();
     await (await dialog).setFiles(file);
 }
 
@@ -160,4 +160,10 @@ export async function endRound(host: Page): Promise<void> {
 export async function buzz(host: Page, player: Page, verdict: 'Correct' | 'Wrong'): Promise<void> {
     await button(player, 'Buzz').click();
     await button(host, verdict).click();
+}
+
+export async function createBattle(page: Page, name: string): Promise<void> {
+    await button(page, /^Create/).click();
+    await page.getByLabel('Name of the new battle').fill(name);
+    await button(page, 'Create new battle').click();
 }

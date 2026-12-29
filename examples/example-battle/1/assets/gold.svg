@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="600" height="600">
+    <rect width="300" height="300" rx="18" fill="#e9b93a" />
+    <rect x="9" y="9" width="282" height="282" rx="12" fill="none" stroke="#6b4a00" stroke-width="4" />
+    <g fill="#3d2a00" font-family="sans-serif" text-anchor="middle">
+        <text x="48" y="62" font-size="38">79</text>
+        <text x="150" y="190" font-size="130" font-weight="bold">Au</text>
+        <text x="150" y="246" font-size="38">Gold</text>
+    </g>
+</svg>

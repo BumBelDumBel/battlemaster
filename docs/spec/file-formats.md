@@ -49,7 +49,7 @@ The Creator checks when importing whether the browser can play the file. Not eve
 ### The battle.json
 ```json
 {
-    "formatVersion": 5,
+    "formatVersion": 6,
     "appVersion": "0.1.0",
     "id": "3f0c8f3e-6a56-4c0e-9d0b-5b8a4b7f1c22",
     "lastEdited": "2026-12-24T18:30:00Z",
@@ -131,7 +131,8 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
                 "bannedAfterWrong": false
             },
             "answer": "Russia",
-            "answerHint": "also accept USSR"
+            "answerHint": "also accept USSR",
+            "answerMedia": [{ "type": "video", "value": "person1.mp4", "autoStart": true }]
         },
         {
             "question": [
@@ -184,7 +185,7 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 | `question` | At least one part. `type` is `text`, `image`, `video` or `audio`. `value` is the text, or the file name of the asset. Text is plain text, line breaks are kept. |
 | `question[].playback` | Optional, for media files. All settings of its kind, see [Media](simple-question-answer.md#media). If it is missing, they are inherited: `{ "coverBefore", "coverOnBuzz" }` for `image`, `{ "autoStart", "coverBefore", "coverStopped" }` for `video`, `{ "autoStart", "stopOnBuzz" }` for `audio`. |
 | `question[].animatedPlayback` | Optional, for images. Used instead of `playback` as long as the image has effects, and structured as that of a `video`. |
-| `question[].effects` | Optional, for images. A list of up to 12 [effects](simple-question-answer.md#effects-for-images), e.g. `{ "type": "puzzle", "offset": 0, "length": 10, "strength": 100, "curve": 30, "shape": "jigsaw", "pieces": "medium", "outline": true }`. Inherited if it is missing. An empty list means no effects. |
+| `question[].effects` | Optional, for images. A list of up to 12 [effects](simple-question-answer.md#effects-for-images), e.g. `{ "type": "puzzle", "offset": 0, "length": 30, "strength": 100, "curve": 30, "shape": "jigsaw", "pieces": "medium", "outline": true }`. Inherited if it is missing. An empty list means no effects. |
 | `question[].seed` | Optional, for images. A whole number for everything random in the effects. Calculated from the name of the file if it is missing. |
 | `media` | What media files inherit: an object with `effects` (for all images), and `image`, `animatedImage`, `video` and `audio`, structured as `playback`. All of them are optional, and the standard values are used if they are missing. |
 | `answerType` | See [Answer types](simple-question-answer.md#answer-types) for the options. The ones below are optional, if nothing else is mentioned. |
@@ -200,6 +201,7 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 | `answerType.section` | Only for `map`, required. See [Maps](#maps). |
 | `answer` | A text for `buzzer` and `input`, a number for `estimation`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, with at least one that is not empty. Never there for `multipleChoice`. A place for `map`, see [Maps](#maps). |
 | `answerHint` | Optional. Only shown to the host, contains more info about the answer if it is a bit more complicated. |
+| `answerMedia` | Optional. Media files that are shown with the solution, each with `type` (`image`, `video` or `audio`) and `value` as in `question`. Videos and audios can have `autoStart`, which is false if it is missing. See [Media of the answer](simple-question-answer.md#media-of-the-answer). |
 
 Points and timers have a different structure for each answer type:
 
@@ -295,6 +297,7 @@ If the `battleId` fits but the `fingerprint` does not, the .battle file was edit
 The fingerprint is used for the .bpg file and to check whether a player has loaded the same .battle file as the host. It is the SHA-256 hash of the sorted list of all files in the zip, each with path, uncompressed size and CRC-32 checksum. All of these can be read from the directory of the zip, so that large files do not have to be loaded completely.
 
 ## Versions
+- **Version 6** of the .battle file added media in answers. Older files are used as they are.
 - **Version 5** of the .battle file added effects for images. Older files are used as they are.
 - **Version 4** of the .battle file added settings for media. The standard values are what the app did before, so older files are used as they are.
 - **Version 3** of the .battle file added maps as answers. Nothing else has changed, so older files are used as they are.

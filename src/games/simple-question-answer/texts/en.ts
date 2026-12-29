@@ -4,6 +4,8 @@ export const en = {
     problems: {
         questionMissing: 'The question needs a text or a media file.',
         severalAutoStarts: 'Several files start automatically, but only the first one will.',
+        severalAnswerAutoStarts:
+            'Several files of the answer start with the solution, but only the first one will.',
         movingImageWithEffects: 'A GIF does not move until its effects are over.',
         answerMissing: 'There is no answer.',
         unitMissing: 'The custom unit has no label.',
@@ -191,6 +193,7 @@ export const en = {
         hidden: 'Logged in',
     },
     host: {
+        answerMedia: 'Shown with the solution',
         solution: 'Solution',
         waitForBuzz: 'Waiting for someone to buzz.',
         nobodyLeft: 'Nobody is left who could answer. You can end the round.',
@@ -270,6 +273,11 @@ export const en = {
         moveUp: 'Move up',
         moveDown: 'Move down',
         remove: 'Remove from the question',
+        answerMedia: 'Shown with the solution (optional)',
+        addAnswerMedia: 'Add media to the answer',
+        removeAnswerMedia: 'Remove from the answer',
+        startsWithSolution: 'Start with the solution',
+        startsWithSolutionHint: 'Stops whatever is still playing. Only one can play at a time.',
         answerType: 'Answer type',
         afterWrong: 'After a wrong answer',
         openAgain: 'Buzzers reopen',

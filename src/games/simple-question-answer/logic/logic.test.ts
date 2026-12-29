@@ -231,6 +231,54 @@ describe('media', () => {
         expect(play(context, buzz('a')).clips['0']?.playing).toBe(true);
     });
 
+    describe('of the answer', () => {
+        const answerMedia = [
+            { type: 'image', value: 'd.png' },
+            { type: 'video', value: 'e.mp4', autoStart: true },
+            { type: 'audio', value: 'f.mp3', autoStart: true },
+        ] as Round['answerMedia'];
+
+        it('starts with the solution, and stops a clip of the question', () => {
+            const context = contextFor({ question: [audio], answerMedia, answerType });
+            const playing = play(context, clip('0', 'play'));
+            const solved = logic.reduce(playing, host({ type: 'endRound' }), context);
+            expect(solved.clips).toMatchObject({ 0: { playing: false }, a1: { playing: true } });
+            expect(solved.clips).not.toHaveProperty('a2');
+            // Not again with the points.
+            const stopped = logic.reduce(solved, clip('a1', 'stop'), context);
+            expect(logic.reduce(stopped, host({ type: 'confirm' }), context).clips.a1?.playing).toBe(false);
+            expect(logic.findProblems(context.game)).toMatchObject([
+                { code: 'severalAnswerAutoStarts', field: 'answerMedia', severity: 'warning' },
+            ]);
+            expect(logic.listAssets(context.game)).toEqual(['c.mp3', 'd.png', 'e.mp4', 'f.mp3']);
+        });
+
+        it('starts only once if the host still has to confirm the points', () => {
+            const context = contextFor({ answer: 'x', answerMedia });
+            const solution = play(
+                context,
+                write('a', 'y'),
+                host({ type: 'closeAnswering' }),
+                host({ type: 'showSolution' }),
+            );
+            expect(solution.clips.a1?.playing).toBe(true);
+            const stopped = logic.reduce(solution, clip('a1', 'stop'), context);
+            expect(logic.reduce(stopped, host({ type: 'confirm' }), context).clips.a1?.playing).toBe(false);
+        });
+
+        it('cannot be played, scrubbed or covered before the solution', () => {
+            const context = contextFor({ question: [image], answerMedia, answerType });
+            const open = play(context);
+            for (const event of [
+                clip('a1', 'play'),
+                cover('a1', true),
+                host({ type: 'seek', id: 'a1', position: 3 }),
+            ]) {
+                expect(logic.reduce(open, event, context)).toBe(open);
+            }
+        });
+    });
+
     describe('with effects', () => {
         const at = (state: RoundState, event: Event, context: RoundContext<Game>, now: number) =>
             logic.reduce(state, event, { ...context, now });

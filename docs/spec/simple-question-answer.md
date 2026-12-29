@@ -228,7 +228,7 @@ An image can be distorted and get clearer over time, e.g. for "Who is this?". Ef
 | `move` | Turns slower and slower and stops upright, or swings to both sides less and less far | one turn per second, or 45° to each side | `motion`: `rotateRight`, `rotateLeft`, `wiggle` |
 | `shredder` | Strips move to their place. Whatever leaves on one side comes back on the other one | up to 88 % of the height or width | `direction`: `vertical`, `horizontal`. `strips`: 8, 16, 32, 48, 64 |
 
-- Every effect has an **offset**, a **length** (both in seconds) and a **strength**. From the beginning until the offset, it has its full strength. Then it decreases, and is gone after its length.
+- Every effect has an **offset**, a **length** (both in seconds) and a **strength**. From the beginning until the offset, it has its full strength. Then it decreases, and is gone after its length. New effects last 30 seconds.
 - The **curve** decides when it gets clearer: evenly (0), mostly at the beginning (up to 100, "early"), or mostly at the end (down to -100, "late"). The strength is `(remaining time) ^ (4 ^ (curve / 100))`. The standard value is 30. Combined effects should be rather early, as they are hard until shortly before the end otherwise, and then easy at once. The timeline of the preview shows all curves.
 - Some things do not feel even although their strength is. The blocks of `pixelate`, the radius of `blur` and the circle of `flashlight` therefore change by the same factor every second with a curve of 0, e.g. 4, 9, 20, 45 and 100 blocks. In the end, the blocks shrink to the size of pixels. They are never translucent, as the original would shine through. `deform` has a weaker version of this.
 - The blend modes are those of common image editors: `normal`, `darken`, `multiply`, `colorBurn`, `linearBurn`, `darkerColor`, `lighten`, `screen`, `colorDodge`, `linearDodge`, `lighterColor`, `overlay`, `softLight`, `hardLight`, `vividLight`, `linearLight`, `pinLight`, `hardMix`, `difference`, `exclusion`, `negation`, `subtract`, `divide`, `hue`, `saturation`, `color` and `luminosity`. Some of them do nothing with certain colors, e.g. `overlay` with a medium gray.
@@ -251,7 +251,16 @@ Only the host controls video and audio, always for everyone at once: play, stop 
 - Everyone can enlarge a picture or video with a click, only for themselves. Another click or Escape makes it small again, and so does the solution. For players, the buzzer or answer field stays visible below it, for the host the right side. Everything behind it is darkened, but not for the host.
 - An audio is shown as bars that move with the sound, and a progress bar. The bars do not depend on the volume of the user.
 - Only one clip can play at a time, including images with effects. Starting another one stops the current one.
-- When the solution is revealed, a running clip continues. It stops when the host moves on to the next round.
+- When the solution is revealed, a running clip continues, unless one of the [answer](#media-of-the-answer) starts. It stops when the host moves on to the next round.
+
+### Media of the answer
+The solution can contain any number of images, videos and audios, in addition to the normal answer. The answer itself is still needed, as the host has to know what is correct.
+
+- They appear for everyone as soon as the solution is revealed. Before that, only the host knows about them.
+- They take the main space, and the media of the question move into a small strip next to them. In portrait format, the strip is below. Everything can still be enlarged. In rounds with a map, the map keeps its space, and they are at the top of the narrow column with the media of the question.
+- Videos and audios can **start with the solution** (`autoStart`, off by default), which stops whatever is still playing. Only the first file with this setting starts, and the Creator warns if there are several.
+- The host controls them like all others, and can go to any position from the beginning.
+- They have no effects and are never hidden.
 
 ## Views
 The question is at the top. Host and players are arranged as described in [SPEC.md](../../SPEC.md#in-game). Points are shown as dots if the game is won by `firstToReach` with up to 8 points, otherwise as a number.
@@ -268,7 +277,7 @@ The `answerHint` is never shown to players.
 
 **The host sees**
 - the question, with controls for video and audio,
-- the solution and the hint, if it exists, during the whole round,
+- the solution and the hint, if it exists, during the whole round, with small previews of the media of the answer,
 - no buzzer or answer field, but the answers above the avatars of the players,
 - the buttons fitting the current step: timer, correct / wrong, close answering, reveal, confirm, next round / finish game,
 - the buttons for ending the round and for editing (points, bans, freeing answers, reopening),
@@ -279,6 +288,7 @@ The Creator shows these fields for a round, in this order:
 - **Short name** (optional): next to the number of the round in the title. Only used in the list of rounds in the Creator.
 - **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Below each of them are its [settings](#media). Their type is recognized by the file ending.
 - **Answer**: first the answer type, as everything else depends on it. Then the answer, together with everything that belongs to the type: what happens after a wrong answer (`buzzer`), the quantity, the units and the decimals of an estimation, or the options of a multiple choice question, which are reordered by dragging their letter. A map has [its own editor](#map-editor). When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
+- **Shown with the solution** (optional): any number of [media of the answer](#media-of-the-answer), below the answer. They are edited like those of the question.
 - **Fine-tuning**: points and timer. A summary shows what is inherited, and the fields only appear for own values.
 
 Fields that have no effect because of another one are grayed out, e.g. the points for a wrong answer if it has no effect. Fields that make no sense for the answer type are hidden.
