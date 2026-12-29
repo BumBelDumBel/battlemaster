@@ -133,7 +133,7 @@ export type Effect = z.infer<typeof effectUnion>;
 export type EffectType = Effect['type'];
 type EffectOf<T extends EffectType> = Extract<Effect, { type: T }>;
 
-const NEW = { offset: 0, length: 10, strength: 100, curve: STANDARD_CURVE } as const;
+const NEW = { offset: 0, length: 30, strength: 100, curve: STANDARD_CURVE } as const;
 /** The order of the list, with the values of a new one. */
 export const NEW_EFFECTS: { [T in EffectType]: EffectOf<T> } = {
     pixelate: { type: 'pixelate', ...NEW, blocks: 'whole' },

@@ -4,11 +4,16 @@ import {
     effectsLength,
     PIECE_SHAPES,
     framesAt,
-    NEW_EFFECTS,
+    NEW_EFFECTS as STANDARD_EFFECTS,
     seedOf,
     strengthAt,
     type Effect,
 } from './effects.ts';
+
+/** All with a length of 10 seconds, which is easier to calculate with. */
+const NEW_EFFECTS = Object.fromEntries(
+    Object.entries(STANDARD_EFFECTS).map(([type, effect]) => [type, { ...effect, length: 10 }]),
+) as typeof STANDARD_EFFECTS;
 
 const frame = (effect: Effect, position: number, seed = 1, ratio = 1.5) =>
     framesAt([effect], position, seed, ratio)[0];

@@ -127,7 +127,7 @@ test(
         await effects.nth(0).getByLabel('Effect', { exact: true }).selectOption('Shredder');
         await effects.nth(0).getByLabel('Strips').selectOption('32');
         await effects.nth(1).getByLabel('Starts after (s)').fill('5');
-        await expect(section.getByText('0:00 / 0:15')).toBeVisible();
+        await expect(section.getByText('0:00 / 0:35')).toBeVisible();
 
         const preview = section.getByRole('group', { name: 'Preview' });
         const pixels = () =>
@@ -136,7 +136,7 @@ test(
         await preview.getByRole('slider', { name: 'Position' }).fill('8');
         await expect.poll(pixels).not.toBe(atStart);
         await button(preview, 'Play').click();
-        await expect(preview.getByText('0:09 / 0:15')).toBeVisible();
+        await expect(preview.getByText('0:09 / 0:35')).toBeVisible();
         await button(preview, 'Stop').click();
         await page.screenshot({ path: testInfo.outputPath('inheritance.png') });
         // Reordering with the keyboard.
