@@ -20,6 +20,16 @@ export default defineConfig({
         actionTimeout: 15_000,
         trace: 'retain-on-failure',
     },
+    projects: [
+        {
+            // Maps and effects are drawn without a graphics card there. Several of these tests at the same time
+            // are too much, so that single clicks take too long.
+            name: 'graphics',
+            grep: /@graphics/,
+            ...(isCi && { workers: 1 }),
+        },
+        { name: 'app', grepInvert: /@graphics/ },
+    ],
     webServer: [
         {
             // The real build instead of the dev server, so that the content security policy is tested too.

@@ -400,7 +400,7 @@ test('joining with a wrong code explains what to do', async ({ openApp }) => {
     await expect(page.getByText('There is no battle with this code.')).toBeVisible({ timeout: 20_000 });
 });
 
-test('eight players play the example battle', async ({ openApp }, testInfo) => {
+test('eight players play the example battle', { tag: '@graphics' }, async ({ openApp }, testInfo) => {
     test.setTimeout(240_000);
     const file = await exampleBattle();
     const names = ['Ada', 'Ben', 'Cleo', 'Dimitri', 'Esra', 'Finn', 'Greta', 'Maximilian the First'];

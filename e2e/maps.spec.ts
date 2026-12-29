@@ -52,7 +52,7 @@ async function placePin(page: Page, x: number, y: number): Promise<void> {
     }).toPass();
 }
 
-test('a round on the map', async ({ openApp }, testInfo) => {
+test('a round on the map', { tag: '@graphics' }, async ({ openApp }, testInfo) => {
     // Drawing the maps without a graphics card can take long.
     test.setTimeout(180_000);
     const requests: string[] = [];
@@ -127,77 +127,81 @@ test('a round on the map', async ({ openApp }, testInfo) => {
     expect(requests).toEqual([]);
 });
 
-test('pictures, a timer, reloading and other sizes of the screen', async ({ openApp }, testInfo) => {
-    const file = await battleFile('sizes.battle', [
-        [
-            {
-                question: 'Where is this?',
-                pictures: ['a.svg', 'b.svg'],
-                answer: { type: 'point', lat: 52.52, lng: 13.405, radius: 100, name: 'Berlin' },
-                answerType: {
-                    ...MAP,
-                    section: { type: 'country', code: 'DEU' },
-                    borders: 'states',
-                    canMove: false,
-                    timer: { start: 'first', seconds: 60, autoLogin: true },
+test(
+    'pictures, a timer, reloading and other sizes of the screen',
+    { tag: '@graphics' },
+    async ({ openApp }, testInfo) => {
+        const file = await battleFile('sizes.battle', [
+            [
+                {
+                    question: 'Where is this?',
+                    pictures: ['a.svg', 'b.svg'],
+                    answer: { type: 'point', lat: 52.52, lng: 13.405, radius: 100, name: 'Berlin' },
+                    answerType: {
+                        ...MAP,
+                        section: { type: 'country', code: 'DEU' },
+                        borders: 'states',
+                        canMove: false,
+                        timer: { start: 'first', seconds: 60, autoLogin: true },
+                    },
                 },
-            },
-        ],
-    ]);
-    const [host, ben, cleo] = await Promise.all([openApp('Host'), openApp('Ben'), openApp('Cleo')]);
-    const code = await openLobby(host, file);
-    for (const page of [ben, cleo]) {
-        await join(page, code, file);
-        await getReady(page);
-    }
-    await button(host, 'Start battle').click();
-    await startFirstRound(host);
+            ],
+        ]);
+        const [host, ben, cleo] = await Promise.all([openApp('Host'), openApp('Ben'), openApp('Cleo')]);
+        const code = await openLobby(host, file);
+        for (const page of [ben, cleo]) {
+            await join(page, code, file);
+            await getReady(page);
+        }
+        await button(host, 'Start battle').click();
+        await startFirstRound(host);
 
-    // Outside of the country, nothing happens.
-    await expect(canvas(ben)).toBeVisible();
-    await ben.waitForTimeout(500);
-    const box = await ben.locator('.bm-map').boundingBox();
-    await ben.mouse.click((box?.width ?? 0) * 0.3, (box?.height ?? 0) * 0.45);
-    await expect(ben.locator('.bm-map-pin')).toHaveCount(0);
-    await placePin(ben, 0.5, 0.5);
+        // Outside of the country, nothing happens.
+        await expect(canvas(ben)).toBeVisible();
+        await ben.waitForTimeout(500);
+        const box = await ben.locator('.bm-map').boundingBox();
+        await ben.mouse.click((box?.width ?? 0) * 0.3, (box?.height ?? 0) * 0.45);
+        await expect(ben.locator('.bm-map-pin')).toHaveCount(0);
+        await placePin(ben, 0.5, 0.5);
 
-    // An enlarged picture covers the map, and can be put back.
-    await ben.getByRole('button', { name: 'Enlarge' }).first().click();
-    await ben.waitForTimeout(300);
-    await ben.screenshot({ path: testInfo.outputPath('enlarged-player.png') });
-    await ben.keyboard.press('Escape');
+        // An enlarged picture covers the map, and can be put back.
+        await ben.getByRole('button', { name: 'Enlarge' }).first().click();
+        await ben.waitForTimeout(300);
+        await ben.screenshot({ path: testInfo.outputPath('enlarged-player.png') });
+        await ben.keyboard.press('Escape');
 
-    // The arrow keys move the pin, and it is still there after reloading.
-    const pin = ben.locator('.bm-map-pin');
-    const before = await pin.boundingBox();
-    await canvas(ben).focus();
-    await ben.keyboard.press('Shift+ArrowRight');
-    await expect.poll(async () => (await pin.boundingBox())?.x).toBeGreaterThan((before?.x ?? 0) + 15);
-    const moved = await pin.boundingBox();
-    await expect(answer(host, 'Ben')).toContainText('km off');
-    await ben.waitForTimeout(500);
-    await ben.reload();
-    await button(ben, /^Join/).click();
-    await button(ben, 'Join').click();
-    await expect(pin).toBeVisible({ timeout: 20_000 });
-    await expect
-        .poll(async () => Math.abs(((await pin.boundingBox())?.x ?? 0) - (moved?.x ?? 0)))
-        .toBeLessThan(3);
+        // The arrow keys move the pin, and it is still there after reloading.
+        const pin = ben.locator('.bm-map-pin');
+        const before = await pin.boundingBox();
+        await canvas(ben).focus();
+        await ben.keyboard.press('Shift+ArrowRight');
+        await expect.poll(async () => (await pin.boundingBox())?.x).toBeGreaterThan((before?.x ?? 0) + 15);
+        const moved = await pin.boundingBox();
+        await expect(answer(host, 'Ben')).toContainText('km off');
+        await ben.waitForTimeout(500);
+        await ben.reload();
+        await button(ben, /^Join/).click();
+        await button(ben, 'Join').click();
+        await expect(pin).toBeVisible({ timeout: 20_000 });
+        await expect
+            .poll(async () => Math.abs(((await pin.boundingBox())?.x ?? 0) - (moved?.x ?? 0)))
+            .toBeLessThan(3);
 
-    await placePin(cleo, 0.6, 0.3);
-    await button(cleo, 'Log in answer').click();
-    await expect(ben.locator('.bm-countdown')).toBeVisible();
-    await ben.screenshot({ path: testInfo.outputPath('timer-player.png') });
-    await host.screenshot({ path: testInfo.outputPath('timer-host.png') });
+        await placePin(cleo, 0.6, 0.3);
+        await button(cleo, 'Log in answer').click();
+        await expect(ben.locator('.bm-countdown')).toBeVisible();
+        await ben.screenshot({ path: testInfo.outputPath('timer-player.png') });
+        await host.screenshot({ path: testInfo.outputPath('timer-host.png') });
 
-    await ben.setViewportSize({ width: 800, height: 1200 });
-    await ben.waitForTimeout(500);
-    await ben.screenshot({ path: testInfo.outputPath('portrait-player.png') });
-    await ben.setViewportSize({ width: 1100, height: 700 });
-    await ben.waitForTimeout(500);
-    await ben.screenshot({ path: testInfo.outputPath('small-player.png') });
-    await button(host, 'Close answering').click();
-    await button(host, 'Reveal solution').click();
-    await ben.waitForTimeout(1200);
-    await ben.screenshot({ path: testInfo.outputPath('small-solution-player.png') });
-});
+        await ben.setViewportSize({ width: 800, height: 1200 });
+        await ben.waitForTimeout(500);
+        await ben.screenshot({ path: testInfo.outputPath('portrait-player.png') });
+        await ben.setViewportSize({ width: 1100, height: 700 });
+        await ben.waitForTimeout(500);
+        await ben.screenshot({ path: testInfo.outputPath('small-player.png') });
+        await button(host, 'Close answering').click();
+        await button(host, 'Reveal solution').click();
+        await ben.waitForTimeout(1200);
+        await ben.screenshot({ path: testInfo.outputPath('small-solution-player.png') });
+    },
+);
