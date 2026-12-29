@@ -83,6 +83,15 @@
     object-fit: contain;
 }
 
+/*
+ * Firefox draws videos behind the page and cuts a hole for them. With a second video in the background, it puts an
+ * enlarged one behind everything else, depending on the size of the window. A filter prevents that. The change is
+ * too small to be visible, but without any, the browser would ignore it.
+ */
+.space[data-enlarged] video {
+    filter: brightness(1.0001);
+}
+
 .zoom {
     position: absolute;
     inset: 0;

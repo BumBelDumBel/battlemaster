@@ -61,6 +61,7 @@ What was added, interpreted or done differently while implementing the first ver
 - Numbers have at most 15 significant digits. More cannot be represented exactly.
 - After a clip has ended, "play" starts it from the beginning.
 - Hidden images are not part of the page of a player, and not only covered.
+- An enlarged video has a filter that changes nothing visible. Otherwise, Firefox draws it behind the page if there is a second video, depending on the size of the window. Tests cannot find this, as it only happens in a real window with a graphics card.
 - Which media are hidden is part of the state of the round, and not calculated from the settings. So the host can overrule them, and nothing else has to know the rules.
 - Media of the answer have ids of their own (`a0`, `a1`, ...) next to those of the question. Every app ignores them until the solution is revealed.
 
