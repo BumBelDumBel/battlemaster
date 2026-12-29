@@ -38,6 +38,9 @@ export function AnswerForm({ answerType, choices, ...rest }: AnswerFormProps) {
             return <DateForm {...rest} />;
         case 'color':
             return <ColorForm {...rest} />;
+        // The pin is placed on the map.
+        case 'map':
+            return null;
         case 'yesNo':
             return <YesNoForm {...rest} />;
         default:

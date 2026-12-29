@@ -10,6 +10,9 @@ export const en = {
         correctOptionMissing: 'Mark at least one answer as correct.',
         tooFewCorrectOptions: 'There are fewer correct answers than players have to choose.',
         tooManyDecimals: 'The answer has more decimals than the maximum.',
+        targetOutside: 'The answer is outside of the section of the map.',
+        targetTooSmall: 'The answer is tiny on a map that cannot be moved.',
+        bonusWithoutRadius: 'A single point cannot be hit, so nobody gets the bonus. Add a radius.',
     },
     notEditable: {
         severalTexts: 'The question has several texts, but the Creator only supports one.',
@@ -26,6 +29,10 @@ export const en = {
         multipleChoice: 'Multiple choice: choose from the given answers. Whoever is right gets the point.',
         color: 'Color: everyone chooses a color. The closest one gets the point.',
         colorRanked: 'Color: everyone chooses a color. The closer you are, the more points you get.',
+        map: 'Map: everyone places a pin. Whoever hits gets the point. If nobody does, the closest one gets it.',
+        mapRanked: 'Map: everyone places a pin. The closer you are, the more points you get.',
+        flatMap:
+            'On the flat map, distances are still those on the globe. What looks closer does not have to be closer.',
     },
     answerTypes: {
         buzzer: 'Buzzer',
@@ -35,6 +42,7 @@ export const en = {
         yesNo: 'Yes / No',
         multipleChoice: 'Multiple choice',
         color: 'Color',
+        map: 'Map',
     },
     answerTypeHints: {
         buzzer: 'The first player to buzz says the answer aloud, and you decide.',
@@ -44,6 +52,7 @@ export const en = {
         yesNo: 'Everyone chooses yes or no.',
         multipleChoice: 'Everyone chooses from up to 8 given answers.',
         color: 'Everyone chooses a color. The closest player wins.',
+        map: 'Everyone places a pin on a map. Whoever hits or is the closest wins.',
     },
     answers: {
         yes: 'Yes',
@@ -166,6 +175,8 @@ export const en = {
         chooseAny: 'Choose all that are correct.',
         converted: '= {{value}}',
         exact: 'Exactly right',
+        hit: 'Hit',
+        area: 'Marked area',
         off: '{{value}} off',
         nothing: 'No answer',
         hidden: 'Logged in',

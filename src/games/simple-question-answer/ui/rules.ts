@@ -7,7 +7,7 @@ type Rule = keyof typeof en.rules;
 
 function ruleFor(game: Game, answerType: AnswerType): Rule {
     const resolved = resolveSettings(game, answerType);
-    if (resolved.type === 'estimation' || resolved.type === 'color') {
+    if (resolved.type === 'estimation' || resolved.type === 'color' || resolved.type === 'map') {
         return resolved.points.strategy === 'ranked' ? `${resolved.type}Ranked` : resolved.type;
     }
     return resolved.type;
@@ -19,5 +19,10 @@ export function rules(game: Game): readonly Rule[] {
     const types = game.rounds
         .map(({ answerType }) => answerType)
         .sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
-    return [...new Set(types.map((answerType) => ruleFor(game, answerType)))];
+    // On such a map, a pin that looks closer is not always closer.
+    const hasFlatMap = types.some((answerType) => answerType.type === 'map' && answerType.shape === 'flat');
+    return [
+        ...new Set(types.map((answerType) => ruleFor(game, answerType))),
+        ...(hasFlatMap ? ['flatMap' as const] : []),
+    ];
 }

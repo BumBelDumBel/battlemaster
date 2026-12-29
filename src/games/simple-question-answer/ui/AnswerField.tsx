@@ -22,6 +22,8 @@ export function AnswerField({ kind, value, isMixed, maxDecimals, onChange }: Ans
     const common = { name: 'answer', label: t('editor.answer'), isMixed };
     const text = typeof value === 'string' ? value : null;
     switch (kind) {
+        // Has its own editor.
+        case 'map':
         case 'none':
             return null;
         case 'number':

@@ -1,7 +1,7 @@
 import type { GameEditorProps } from '@/presentation/gameModules/gameUi.ts';
 import { Tags } from '@/presentation/widgets/Choices.tsx';
 import { Icon } from '@/presentation/widgets/Icon.tsx';
-import { DEFAULT_ANSWER_TYPES } from '../logic/editing.ts';
+import { OFFERED_ANSWER_TYPES } from '../logic/editing.ts';
 import type { Game } from '../logic/schema.ts';
 import { inheritedSettings, type AnswerTypeName, type Settings } from '../logic/settings.ts';
 import { ANSWER_TYPE_LOOK } from './answerTypeLook.ts';
@@ -15,9 +15,8 @@ export function InheritanceEditor({ game, onChange }: GameEditorProps<Game>) {
     const describe = useSettingTags();
     const countOf = (type: AnswerTypeName) =>
         game.rounds.filter(({ answerType }) => answerType.type === type).length;
-    const types = Object.keys(DEFAULT_ANSWER_TYPES) as AnswerTypeName[];
     // Editing does not change which types are used, so nothing moves meanwhile.
-    const sorted = types.toSorted((a, b) => Number(countOf(b) > 0) - Number(countOf(a) > 0));
+    const sorted = OFFERED_ANSWER_TYPES.toSorted((a, b) => Number(countOf(b) > 0) - Number(countOf(a) > 0));
     const change = (type: AnswerTypeName, changes: Partial<Settings>) => {
         // Points and timer always belong to the type, but the compiler cannot know that.
         const inheritance = {

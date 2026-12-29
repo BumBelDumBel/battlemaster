@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { assetPathSchema, baseGameShape } from '@/domain/files/battleFile.ts';
+import { mapSettingsShape } from '@/domain/geo/mapSettings.ts';
+import { targetSchema, type Target } from '@/domain/geo/targets.ts';
 import { normalizeColor } from '@/domain/numbers/colors.ts';
 import { isDate } from '@/domain/numbers/dates.ts';
 import { isMeasured, isUnitOf, UNIT_TYPES } from '@/domain/numbers/units.ts';
@@ -67,6 +69,7 @@ const answerTypeUnion = z.discriminatedUnion('type', [
         ...choiceSettingsShape,
     }),
     z.object({ type: z.literal('color'), ...distanceSettingsShape }),
+    z.object({ type: z.literal('map'), ...mapSettingsShape, ...distanceSettingsShape }),
 ]);
 
 /** Until version 2 of the file format, a timer could only be started automatically, for 5 seconds. */
@@ -83,16 +86,16 @@ const answeringShape = {
     answerType: answerTypeSchema,
     /**
      * Missing as long as the round is unfinished. A list for `multibuzzer`. Never there for
-     * `multipleChoice`, where it is part of the options.
+     * `multipleChoice`, where it is part of the options. A place or an area for `map`.
      */
-    answer: z.union([z.string(), z.number(), z.array(z.string())]).optional(),
+    answer: z.union([z.string(), z.number(), z.array(z.string()), targetSchema]).optional(),
     answerHint: z.string().optional(),
 };
 export type Answering = z.infer<z.ZodObject<typeof answeringShape>>;
 export type Solution = NonNullable<Answering['answer']>;
 
 /** What the solution looks like. */
-export type AnswerKind = 'text' | 'number' | 'date' | 'yesNo' | 'color' | 'list' | 'none';
+export type AnswerKind = 'text' | 'number' | 'date' | 'yesNo' | 'color' | 'map' | 'list' | 'none';
 
 export function answerKindOf(answerType: AnswerType): AnswerKind {
     switch (answerType.type) {
@@ -107,6 +110,7 @@ export function answerKindOf(answerType: AnswerType): AnswerKind {
             return 'none';
         case 'yesNo':
         case 'color':
+        case 'map':
             return answerType.type;
     }
 }
@@ -115,9 +119,15 @@ export function isYesNo(text: string): text is 'yes' | 'no' {
     return text === 'yes' || text === 'no';
 }
 
+/** What players have to find on a map, if the answer is one. */
+export function targetOf(answer: Solution | undefined): Target | null {
+    return typeof answer === 'object' && !Array.isArray(answer) ? answer : null;
+}
+
 export function isAnswerOfKind(kind: AnswerKind, answer: Solution): boolean {
     if (kind === 'number') return typeof answer === 'number';
     if (kind === 'list') return Array.isArray(answer);
+    if (kind === 'map') return targetOf(answer) !== null;
     if (typeof answer !== 'string') return false;
     switch (kind) {
         case 'text':
@@ -166,6 +176,7 @@ export function hasBuzzer({ type }: AnswerType): boolean {
 
 export type AnswerTypeOf<T extends AnswerType['type']> = Extract<AnswerType, { type: T }>;
 export type EstimationType = AnswerTypeOf<'estimation'>;
+export type MapType = AnswerTypeOf<'map'>;
 export type MultipleChoiceType = AnswerTypeOf<'multipleChoice'>;
 export type Round = z.infer<typeof roundSchema>;
 export type Game = z.infer<typeof gameSchema>;

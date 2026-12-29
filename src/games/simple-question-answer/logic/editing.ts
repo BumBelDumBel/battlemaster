@@ -1,4 +1,7 @@
 import type { GameProblem } from '@/application/gameModules/gameLogic.ts';
+import { isInside, type Bounds } from '@/domain/geo/bounds.ts';
+import { boundsOfSection } from '@/domain/geo/mapSettings.ts';
+import { distanceBetween, isInArea, sizeOf, type Target } from '@/domain/geo/targets.ts';
 import { normalizeColor } from '@/domain/numbers/colors.ts';
 import { isDate } from '@/domain/numbers/dates.ts';
 import { countDecimals, parseNumber } from '@/domain/numbers/numberFormat.ts';
@@ -7,16 +10,19 @@ import { allowedUnitsOf, pickLimits } from './judging.ts';
 import {
     answerKindOf,
     isYesNo,
+    targetOf,
     type AnswerKind,
     type Answering,
     type AnswerType,
     type AnswerTypeOf,
     type Game,
+    type MapType,
     type MediaPart,
     type QuestionPart,
     type Round,
     type Solution,
 } from './schema.ts';
+import { resolveSettings } from './settings.ts';
 
 /** The order of the list. Points and timer are inherited. */
 export const DEFAULT_ANSWER_TYPES: { [T in AnswerType['type']]: AnswerTypeOf<T> } = {
@@ -34,7 +40,20 @@ export const DEFAULT_ANSWER_TYPES: { [T in AnswerType['type']]: AnswerTypeOf<T> 
         ],
     },
     color: { type: 'color' },
+    map: {
+        type: 'map',
+        shape: 'flat',
+        section: { type: 'preset', name: 'world' },
+        borders: 'countries',
+        look: 'basic',
+        canMove: true,
+    },
 };
+
+/** The ones that are offered. Maps can only be played, but not be created yet. */
+export const OFFERED_ANSWER_TYPES = (Object.keys(DEFAULT_ANSWER_TYPES) as AnswerType['type'][]).filter(
+    (type) => type !== 'map',
+);
 
 export function createGame(name: string): Game {
     return {
@@ -127,6 +146,8 @@ function readAnswer(kind: AnswerKind, text: string): Solution | null {
             const lower = trimmed.toLowerCase();
             return isYesNo(lower) ? lower : null;
         }
+        // A text is not turned into a place.
+        case 'map':
         case 'none':
             return null;
     }
@@ -146,8 +167,12 @@ export function changeAnswerType(answering: Answering, answerType: AnswerType): 
     if (answer === undefined || kind === answerKindOf(answering.answerType)) {
         return { ...answering, answerType };
     }
-    // Several answers cannot become a single one.
-    const texts = Array.isArray(answer) ? filledAnswers(answer) : [String(answer)];
+    // Several answers cannot become a single one, and a place has no equivalent.
+    const texts = Array.isArray(answer)
+        ? filledAnswers(answer)
+        : typeof answer === 'object'
+          ? []
+          : [String(answer)];
     const converted = texts.length === 1 ? readAnswer(kind, texts[0] ?? '') : null;
     return { ...rest, answerType, ...(converted !== null && { answer: converted }) };
 }
@@ -162,11 +187,55 @@ const PROBLEMS = {
     correctOptionMissing: { field: 'options', unfilled: true },
     tooFewCorrectOptions: { field: 'options', unfilled: false },
     tooManyDecimals: { field: 'answer', unfilled: false },
+    targetOutside: { field: 'answer', unfilled: false },
+    targetTooSmall: { field: 'answer', unfilled: false, severity: 'warning' },
+    bonusWithoutRadius: { field: 'answer', unfilled: false, severity: 'warning' },
 } as const satisfies Record<string, Omit<GameProblem, 'code' | 'roundIndex'>>;
 type ProblemCode = keyof typeof PROBLEMS;
 
+/** Roughly how much space the section has on a usual screen, in pixels. */
+const MAP_SPACE = { width: 1000, height: 600 };
+/** Smaller targets, in pixels, can hardly be hit on a map that cannot be moved. */
+const MIN_TARGET = 10;
+/** From this many kilometers per pixel, a single point can only be guessed. */
+const MAX_COARSENESS = 10;
+
+function kilometersPerPixel({ west, south, east, north }: Bounds): number {
+    const lat = (south + north) / 2;
+    const height = distanceBetween({ lat: south, lng: west }, { lat: north, lng: west });
+    // In two parts, as the shortest way is in the other direction from 180 degrees on.
+    const width = 4 * distanceBetween({ lat, lng: 0 }, { lat, lng: (east - west) / 4 });
+    return Math.max(width / MAP_SPACE.width, height / MAP_SPACE.height);
+}
+
+/** An area only has to be partly inside. */
+function isTargetInside(target: Target, bounds: Bounds): boolean {
+    if (target.type === 'point') return isInside(target.lng, target.lat, bounds);
+    const center = { lat: (bounds.south + bounds.north) / 2, lng: (bounds.west + bounds.east) / 2 };
+    return (
+        isInArea(center, target) || target.polygons.flat(2).some(([lng, lat]) => isInside(lng, lat, bounds))
+    );
+}
+
+/** Whether it is inside of a country can only be checked by the map. */
+function problemsOfMap(game: Game, target: Target | null, answerType: MapType): ProblemCode[] {
+    if (!target) return [];
+    const bounds = boundsOfSection(answerType.section);
+    const { bonus } = resolveSettings(game, answerType).points;
+    const size = sizeOf(target);
+    const scale = bounds && !answerType.canMove ? kilometersPerPixel(bounds) : 0;
+    return [
+        ...(bounds && !isTargetInside(target, bounds) ? ['targetOutside' as const] : []),
+        ...((size === 0 ? scale > MAX_COARSENESS : size < scale * MIN_TARGET)
+            ? ['targetTooSmall' as const]
+            : []),
+        ...(size === 0 && bonus > 0 ? ['bonusWithoutRadius' as const] : []),
+    ];
+}
+
 /** Problems that are only possible for certain answer types. */
-function problemsOfType({ answer, answerType }: Round): ProblemCode[] {
+function problemsOfType(game: Game, { answer, answerType }: Round): ProblemCode[] {
+    if (answerType.type === 'map') return problemsOfMap(game, targetOf(answer), answerType);
     if (answerType.type === 'multipleChoice') {
         const { options } = answerType;
         const correctCount = options.filter(({ correct }) => correct).length;
@@ -192,7 +261,7 @@ function problemsOfType({ answer, answerType }: Round): ProblemCode[] {
     ];
 }
 
-function problemsOfRound(round: Round): ProblemCode[] {
+function problemsOfRound(game: Game, round: Round): ProblemCode[] {
     const { question, answer, answerType } = round;
     const kind = answerKindOf(answerType);
     const hasAnswer = Array.isArray(answer)
@@ -203,13 +272,13 @@ function problemsOfRound(round: Round): ProblemCode[] {
     return [
         ...(question.some(({ value }) => value.trim()) ? [] : ['questionMissing' as const]),
         ...(kind !== 'none' && !hasAnswer ? ['answerMissing' as const] : []),
-        ...problemsOfType(round),
+        ...problemsOfType(game, round),
     ];
 }
 
 export function findProblems(game: Game): GameProblem[] {
     return game.rounds.flatMap((round, roundIndex) =>
-        problemsOfRound(round).map((code) => ({ code, roundIndex, ...PROBLEMS[code] })),
+        problemsOfRound(game, round).map((code) => ({ code, roundIndex, ...PROBLEMS[code] })),
     );
 }
 

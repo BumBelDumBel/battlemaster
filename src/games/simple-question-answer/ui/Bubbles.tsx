@@ -1,14 +1,20 @@
 import type { HostBubbleProps, PlayerBubbleProps } from '@/presentation/gameModules/gameUi.ts';
 import { AnswerBubble } from '@/presentation/widgets/AnswerBubble.tsx';
 import { Button } from '@/presentation/widgets/Button.tsx';
-import { type GivenAnswer, type HostAction, type PlayerView, type RoundState } from '../logic/round.ts';
+import {
+    revealedSolution,
+    type GivenAnswer,
+    type HostAction,
+    type PlayerView,
+    type RoundState,
+} from '../logic/round.ts';
 import { rankAnswers } from '../logic/judging.ts';
 import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
 import { colorOf, formatConverted, useAnswerFormat } from './formatAnswer.ts';
 import { useGameTexts } from './texts.ts';
 
 const isAboutDistance = ({ answerType }: Round) =>
-    answerType.type === 'estimation' || answerType.type === 'color';
+    answerType.type === 'estimation' || answerType.type === 'color' || answerType.type === 'map';
 
 /** How far an answer is off, and what it is in the unit of the solution. */
 function Distance({ round, answer }: { round: Round; answer: GivenAnswer }) {
@@ -32,6 +38,7 @@ export function PlayerBubble({ game, roundIndex, player, view }: PlayerBubblePro
     const format = useAnswerFormat();
     const round = game.rounds[roundIndex];
     if (!round || hasBuzzer(round.answerType)) return null;
+    const solution = revealedSolution(round, view);
     const shown = view.shown[player.id];
     if (shown) {
         return (
@@ -43,9 +50,7 @@ export function PlayerBubble({ game, roundIndex, player, view }: PlayerBubblePro
                 details={
                     // The solution of the host counts, just like for everything else.
                     isAboutDistance(round) &&
-                    view.solution !== null && (
-                        <Distance round={{ ...round, answer: view.solution }} answer={shown} />
-                    )
+                    solution !== null && <Distance round={{ ...round, answer: solution }} answer={shown} />
                 }
             />
         );

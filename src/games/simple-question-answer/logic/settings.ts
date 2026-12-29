@@ -71,6 +71,7 @@ export const inheritanceSchema = z.object({
     yesNo: choiceSettings,
     multipleChoice: choiceSettings,
     color: distanceSettings,
+    map: distanceSettings,
 });
 export type Inheritance = z.infer<typeof inheritanceSchema>;
 export type AnswerTypeName = keyof Inheritance;
@@ -99,6 +100,7 @@ export const STANDARD_SETTINGS = {
     yesNo: CHOICE,
     multipleChoice: CHOICE,
     color: DISTANCE,
+    map: DISTANCE,
 } as const satisfies Record<AnswerTypeName, Settings>;
 
 interface WithInheritance {

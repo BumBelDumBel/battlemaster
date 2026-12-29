@@ -7,7 +7,7 @@ import { Countdown } from '@/presentation/widgets/Countdown.tsx';
 import { GameStage } from '@/presentation/widgets/GameStage.tsx';
 import { TurnGlow } from '@/presentation/widgets/TurnGlow.tsx';
 import { pickLimits } from '../logic/judging.ts';
-import type { GivenAnswer, PlayerAction, PlayerView } from '../logic/round.ts';
+import { revealedSolution, type GivenAnswer, type PlayerAction, type PlayerView } from '../logic/round.ts';
 import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { AnswerForm } from './AnswerForm.tsx';
@@ -26,7 +26,8 @@ export function PlayerRound(props: Props) {
     // They are chosen on the board, but logged in below it.
     const [choices, setChoices] = useState(() => choicesOf(view.ownAnswer ?? view.ownDraft));
     if (!round) return null;
-    const isSolved = view.solution !== null;
+    const solution = revealedSolution(round, view);
+    const isSolved = solution !== null;
     // While answering is open, there is only a timer if everyone answers at the same time.
     const isTurn = view.step === 'buzzed' ? view.buzzedBy === you : view.timer !== null;
     const canChoose = view.step === 'answering' && !view.ownAnswer;
@@ -54,8 +55,8 @@ export function PlayerRound(props: Props) {
                                     : undefined
                             }
                         />
-                        {view.solution !== null && (
-                            <SolutionBanner answerType={round.answerType} answer={view.solution} />
+                        {solution !== null && (
+                            <SolutionBanner answerType={round.answerType} answer={solution} />
                         )}
                     </>
                 }
