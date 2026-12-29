@@ -29,12 +29,17 @@ type StepProps = Props & { round: Round };
 export function HostRound(props: Props) {
     const t = useGameTexts();
     const { game, roundIndex, state, assets, hostNow, act } = props;
+    const [isReopening, setIsReopening] = useState(false);
     const round = game.rounds[roundIndex];
     if (!round) return null;
     const { step } = state;
     const isBuzzer = hasBuzzer(round.answerType);
     const isSolved = step === 'solution' || step === 'finished';
     const { answerType } = round;
+    const reopen = () => {
+        act({ type: 'reopen' });
+        setIsReopening(false);
+    };
     const main = (
         <>
             <Question
@@ -50,59 +55,78 @@ export function HostRound(props: Props) {
         </>
     );
     return (
-        <GameStage
-            main={
-                answerType.type === 'map' ? (
-                    <HostMap
-                        round={round}
-                        answerType={answerType}
-                        state={state}
-                        players={props.players}
-                        isSolved={isSolved}
-                    >
-                        {main}
-                    </HostMap>
-                ) : (
-                    main
-                )
-            }
-            hostButtons={<EndRound {...props} round={round} isDisabled={isSolved} />}
-            side={
-                <>
-                    <SolutionCard {...props} round={round} />
-                    {step === 'finished' ? (
-                        <PointWinners points={totalPoints(state)} players={props.players} />
-                    ) : isBuzzer ? (
-                        <BuzzerControls {...props} round={round} />
+        <>
+            <GameStage
+                main={
+                    answerType.type === 'map' ? (
+                        <HostMap
+                            round={round}
+                            answerType={answerType}
+                            state={state}
+                            players={props.players}
+                            isSolved={isSolved}
+                        >
+                            {main}
+                        </HostMap>
                     ) : (
-                        <AnswerControls {...props} round={round} />
-                    )}
-                </>
-            }
-            editControls={(player) =>
-                isBuzzer ? (
-                    <BanControl {...props} player={player} />
-                ) : (
-                    <Button
-                        disabled={step !== 'answering' || !state.answers[player.id]}
-                        aria-label={t('host.freeOne', { name: player.name })}
-                        onClick={() => act({ type: 'free', playerIds: [player.id] })}
-                    >
-                        {t('host.free')}
-                    </Button>
-                )
-            }
-            editFooter={
-                !isBuzzer && (
-                    <Button
-                        disabled={step !== 'answering' || Object.keys(state.answers).length === 0}
-                        onClick={() => act({ type: 'free', playerIds: Object.keys(state.answers) })}
-                    >
-                        {t('host.freeAll')}
-                    </Button>
-                )
-            }
-        />
+                        main
+                    )
+                }
+                hostButtons={<EndRound {...props} round={round} isDisabled={isSolved} />}
+                side={
+                    <>
+                        <SolutionCard {...props} round={round} />
+                        {step === 'finished' ? (
+                            <PointWinners points={totalPoints(state)} players={props.players} />
+                        ) : isBuzzer ? (
+                            <BuzzerControls {...props} round={round} />
+                        ) : (
+                            <AnswerControls {...props} round={round} />
+                        )}
+                    </>
+                }
+                editControls={(player) =>
+                    isBuzzer ? (
+                        <BanControl {...props} player={player} />
+                    ) : (
+                        <Button
+                            disabled={step !== 'answering' || !state.answers[player.id]}
+                            aria-label={t('host.freeOne', { name: player.name })}
+                            onClick={() => act({ type: 'free', playerIds: [player.id] })}
+                        >
+                            {t('host.free')}
+                        </Button>
+                    )
+                }
+                editFooter={
+                    !isBuzzer && (
+                        <>
+                            <Button
+                                disabled={step !== 'closed'}
+                                onClick={() => (state.shown.length > 0 ? setIsReopening(true) : reopen())}
+                            >
+                                {t('host.reopen')}
+                            </Button>
+                            <Button
+                                disabled={step !== 'answering' || Object.keys(state.answers).length === 0}
+                                onClick={() => act({ type: 'free', playerIds: Object.keys(state.answers) })}
+                            >
+                                {t('host.freeAll')}
+                            </Button>
+                        </>
+                    )
+                }
+            />
+            {isReopening && (
+                <ConfirmDialog
+                    title={t('host.reopenQuestion')}
+                    text={t('host.reopenText')}
+                    confirmLabel={t('host.reopen')}
+                    onConfirm={reopen}
+                    onCancel={() => setIsReopening(false)}
+                />
+            )}
+        </>
     );
 }
 

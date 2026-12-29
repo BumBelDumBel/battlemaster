@@ -27,6 +27,7 @@ stateDiagram
     Buzzed --> Finished: correct, or wrong and not open again
     Answering --> Closed: host closes answering, or the timer runs out (login types)
     Closed --> Closed: host reveals the answer of a player
+    Closed --> Answering: host reopens answering
     Closed --> Solution: host reveals the solution
     Closed --> Finished: host reveals the solution, and it is clear who gets points
     Solution --> Finished: host confirms who gets points
@@ -112,6 +113,7 @@ For questions with many correct answers. It works like `buzzer`, with these diff
 - Everyone sees which players have logged in an answer (their avatars glow, and a covered answer appears above them), but not what they wrote. Only the host sees the answers, already while they are being typed.
 - As long as answering is open, the host can **free** the answer of one or all players. They keep their text and can change it.
 - The host closes answering at any time. If all connected players have answered, the host gets a hint, but answering does not close by itself. Whatever has been typed until then is logged in automatically.
+- If answering was closed by accident, the host can **reopen** it in the edit menu until the solution is revealed. Everyone keeps their text, but has to log in again. Answers that were already revealed are hidden again, which has to be confirmed. The timer and stopped clips do not start again.
 - **Closed**: the host reveals the answers one by one, in any order. Everyone then sees them above the avatars.
 - **Solution**: the host reveals the solution at any time, which also reveals all remaining answers. The app suggests a point for each answer that is the same as the solution, ignoring upper and lower case as well as surrounding and repeated spaces. The host can change this for every player, also for those without an answer, and then confirms. Players do not see the suggestion.
 
@@ -224,7 +226,8 @@ The `answerHint` is never shown to players.
 - the solution and the hint, if it exists, during the whole round,
 - no buzzer or answer field, but the answers above the avatars of the players,
 - the buttons fitting the current step: timer, correct / wrong, close answering, reveal, confirm, next round / finish game,
-- the buttons for ending the round and for editing (points, bans, freeing answers).
+- the buttons for ending the round and for editing (points, bans, freeing answers, reopening),
+- a menu when right-clicking a player: points, and banning for buzzer types, or freeing and revealing the answer and giving the point for login types.
 
 ## Editor
 The Creator shows these fields for a round, in this order:

@@ -1,4 +1,11 @@
-import { useEffect, useEffectEvent, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+    useEffect,
+    useEffectEvent,
+    useState,
+    type CSSProperties,
+    type MouseEvent,
+    type ReactNode,
+} from 'react';
 import { useTexts } from '../i18n/texts.ts';
 import styles from './MediaFrame.module.css';
 
@@ -16,6 +23,7 @@ interface MediaFrameProps {
     overlay?: ReactNode;
     /** Shown below. */
     bar?: ReactNode;
+    onContextMenu?: ((event: MouseEvent) => void) | undefined;
 }
 
 /**
@@ -31,13 +39,16 @@ export function MediaFrame({
     children,
     overlay,
     bar,
+    onContextMenu,
 }: MediaFrameProps) {
     const t = useTexts();
     const [enlargedIn, setEnlargedIn] = useState<string | null>(null);
     const isEnlarged = enlargedIn === phase;
 
     const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-        if (event.key === 'Escape' && !document.querySelector('dialog[open]')) setEnlargedIn(null);
+        if (event.key === 'Escape' && !document.querySelector('dialog[open], :popover-open')) {
+            setEnlargedIn(null);
+        }
     });
     useEffect(() => {
         if (!isEnlarged) return;
@@ -59,6 +70,7 @@ export function MediaFrame({
                 className={`${styles.frame} ${className ?? ''}`}
                 style={ratio === null ? undefined : ({ '--ratio': ratio } as CSSProperties)}
                 data-kind={kind}
+                onContextMenu={onContextMenu}
                 data-playing={isPlaying ? true : undefined}
             >
                 <div className={styles.screen}>

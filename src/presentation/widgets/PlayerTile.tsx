@@ -6,6 +6,7 @@ import { useTexts } from '../i18n/texts.ts';
 import { Avatar } from './Avatar.tsx';
 import { avatarColor } from './avatarColor.ts';
 import { IconButton } from './Button.tsx';
+import { ContextMenu, useMenuAnchor, type MenuContent } from './ContextMenu.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 import styles from './PlayerTile.module.css';
 
@@ -13,6 +14,10 @@ import styles from './PlayerTile.module.css';
 export interface HostControls {
     pings: Readonly<Record<string, number | null>>;
     onRemove?(player: PlayerInfo): void;
+    /** For a right click on a player. Null if there is nothing to do. */
+    menuOf(player: PlayerInfo): MenuContent | null;
+    /** An open menu disappears as soon as this changes, e.g. with the next round. */
+    menuScope: string;
 }
 
 /** How round points are shown: as a number, or as one dot for each point that is needed. */
@@ -57,6 +62,9 @@ function PlayerTile(props: PlayerTileProps) {
     const { player, index, isOwn, pointsLook, matchPoint, host, above } = props;
     const t = useTexts();
     const state = stateOf(props);
+    const { anchor, openAt, close } = useMenuAnchor();
+    const menu = host?.menuOf(player) ?? null;
+    const scope = host?.menuScope ?? '';
     // Being disconnected is more important for the text, but the look still shows who has buzzed.
     const marks = [state, props.mark].filter((mark) => mark !== null && mark !== undefined);
     const icon = state && STATE_ICONS[state];
@@ -71,8 +79,14 @@ function PlayerTile(props: PlayerTileProps) {
             data-own={isOwn || undefined}
             data-match-point={matchPoint}
             title={matchPoint && t(`matchPoint.${matchPoint}`)}
+            // The menu can also be opened with the keyboard.
+            tabIndex={menu ? 0 : undefined}
+            onContextMenu={menu ? (event) => openAt(event, scope) : undefined}
             {...Object.fromEntries(marks.map((mark) => [`data-${mark}`, true]))}
         >
+            {menu && anchor?.target === scope && (
+                <ContextMenu key={anchor.id} anchor={anchor} onClose={close} {...menu} />
+            )}
             {matchPoint && <span className={`${styles.beam} bm-match-point-glow`} aria-hidden="true" />}
             {above}
             <div className={styles.figure}>

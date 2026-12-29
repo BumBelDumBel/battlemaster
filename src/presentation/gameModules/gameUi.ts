@@ -6,6 +6,7 @@ import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { BaseGame } from '@/domain/files/battleFile.ts';
 import type { AcceptedMedia } from '@/domain/media/mediaFormats.ts';
 import type { Language, TextTree } from '../i18n/texts.ts';
+import type { MenuEntry } from '../widgets/ContextMenu.tsx';
 import type { IconName } from '../widgets/Icon.tsx';
 
 /** Loads the files that belong to a game or battle. */
@@ -55,6 +56,9 @@ export interface HostBubbleProps<Game, State, HostAction> extends HostRoundProps
     player: PlayerInfo;
 }
 
+/** The label is a key of the texts of the game. */
+export type PlayerMenuEntry = MenuEntry;
+
 export interface GameEditorProps<Game> {
     game: Game;
     onChange(game: Game): void;
@@ -101,6 +105,13 @@ export interface GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView
     /** What is shown above the avatar of each player during a round, e.g. an answer. */
     PlayerBubble?: ComponentType<PlayerBubbleProps<Game, PlayerView>>;
     HostBubble?: ComponentType<HostBubbleProps<Game, State, HostAction>>;
+    /**
+     * What the host can do with a player by right-clicking on the tile or answer. Points are added by the
+     * battle. Everything should also be possible in another way.
+     */
+    playerMenu?(
+        props: Omit<HostBubbleProps<Game, State, HostAction>, 'assets' | 'hostNow' | 'players'>,
+    ): readonly PlayerMenuEntry[];
     /**
      * How many dots show the round points. Only for games that are won with a small, fixed number of
      * points. All others show a number.

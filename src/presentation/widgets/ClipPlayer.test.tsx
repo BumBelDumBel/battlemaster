@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import type { Clip } from '@/domain/media/clips.ts';
@@ -51,6 +51,24 @@ async function show(clip: Clip, onCommand?: () => void) {
 }
 
 describe('ClipPlayer', () => {
+    it('has a menu for the host, but not for players', async () => {
+        // jsdom does not know popovers, and always hides them.
+        HTMLElement.prototype.showPopover = vi.fn();
+        const onCommand = vi.fn();
+        const { video, change } = await show(playing, onCommand);
+        fireEvent.contextMenu(video);
+        await userEvent.click(screen.getByRole('menuitem', { name: 'Stop', hidden: true }));
+        expect(onCommand).toHaveBeenCalledWith('stop');
+        expect(screen.queryByRole('menu', { hidden: true })).not.toBeInTheDocument();
+        await change(stopped);
+        fireEvent.contextMenu(video);
+        expect(screen.getByRole('menuitem', { name: 'Play', hidden: true })).toBeInTheDocument();
+        cleanup();
+        const { video: ofPlayer } = await show(playing);
+        fireEvent.contextMenu(ofPlayer);
+        expect(screen.queryByRole('menu', { hidden: true })).not.toBeInTheDocument();
+    });
+
     it('hides a stopped video from players', async () => {
         const { change } = await show(stopped);
         expect(screen.getByTestId('video-cover')).toBeInTheDocument();

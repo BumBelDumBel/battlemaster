@@ -9,6 +9,7 @@ import { useFileDrop } from '../state/useFileDrop.ts';
 import { useMediaImport, type ImportedFile } from '../state/useMediaImport.ts';
 import { applyVolume, useVolume } from '../state/volume.ts';
 import { Button } from './Button.tsx';
+import { ContextMenu, useMenuAnchor, type MenuEntry } from './ContextMenu.tsx';
 import { ImportMessages } from './ImportMessages.tsx';
 import styles from './MediaField.module.css';
 import { ProblemMessages } from './ProblemArea.tsx';
@@ -24,15 +25,27 @@ interface MediaFieldProps {
     media: MediaImporter;
     onChange(file: ImportedFile): void;
     onRemove?: (() => void) | undefined;
+    /** Additions for a right click. */
+    menuEntries?: readonly MenuEntry[];
 }
 
 /** Chooses a media file in the Creator and shows a preview. */
-export function MediaField({ kind, accepts, label, path, media, onChange, onRemove }: MediaFieldProps) {
+export function MediaField({
+    kind,
+    accepts,
+    label,
+    path,
+    media,
+    onChange,
+    onRemove,
+    menuEntries = [],
+}: MediaFieldProps) {
     const t = useTexts();
     const { problem, attributes } = useFieldProblem(path === undefined ? undefined : assetField(path));
     const { results, isImporting, importFiles, choose } = useMediaImport(media, accepts, ([file]) => {
         if (file) onChange(file);
     });
+    const { anchor, openAt, close } = useMenuAnchor();
     const dropArea = useFileDrop((files) => {
         // Only one file can replace another one. The surrounding editor might have a use for several.
         if (files.length !== 1) return false;
@@ -47,7 +60,28 @@ export function MediaField({ kind, accepts, label, path, media, onChange, onRemo
             aria-label={label}
             {...attributes}
             {...dropArea}
+            onContextMenu={openAt}
         >
+            {anchor && (
+                <ContextMenu
+                    key={anchor.id}
+                    anchor={anchor}
+                    onClose={close}
+                    title={path ?? label}
+                    entries={[
+                        {
+                            icon: 'file',
+                            label: path === undefined ? t('media.choose') : t('media.replace'),
+                            disabled: isImporting,
+                            onSelect: () => void choose(false),
+                        },
+                        ...menuEntries,
+                        ...(onRemove && path !== undefined
+                            ? [{ icon: 'delete', label: t('common.remove'), onSelect: onRemove } as const]
+                            : []),
+                    ]}
+                />
+            )}
             <span className={styles.label}>{label}</span>
             <div className={styles.preview}>
                 {path === undefined ? (

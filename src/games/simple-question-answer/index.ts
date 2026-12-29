@@ -11,6 +11,7 @@ import { InheritanceEditor } from './ui/InheritanceEditor.tsx';
 import { ANSWER_TYPE_LOOK } from './ui/answerTypeLook.ts';
 import { HostRound } from './ui/HostRound.tsx';
 import { marksForHost, marksForPlayer } from './ui/marks.ts';
+import { playerMenu } from './ui/playerMenu.ts';
 import { PlayerRound } from './ui/PlayerRound.tsx';
 
 export const simpleQuestionAnswer = defineGame(logic, {
@@ -23,6 +24,7 @@ export const simpleQuestionAnswer = defineGame(logic, {
     marksForHost,
     PlayerBubble,
     HostBubble,
+    playerMenu,
     pointDots,
     DefaultsEditor,
     InheritanceEditor,
