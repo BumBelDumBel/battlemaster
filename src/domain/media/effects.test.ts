@@ -15,11 +15,30 @@ const frame = (effect: Effect, position: number, seed = 1, ratio = 1.5) =>
 
 describe('effects', () => {
     it('have their full strength until the offset, and then decrease linearly', () => {
-        const effect: Effect = { type: 'blur', offset: 5, length: 10, strength: 80 };
+        const effect: Effect = { type: 'blur', offset: 5, length: 10, strength: 80, curve: 0 };
         const at = (position: number) => strengthAt(effect, position);
         expect([0, 5, 10, 15, 20].map(at)).toEqual([0.8, 0.8, 0.4, 0, 0]);
         expect(effectsLength([effect, NEW_EFFECTS.puzzle])).toBe(15);
         expect(effectsLength([])).toBe(0);
+    });
+
+    it('get clearer earlier or later with a curve, but start and end at the same time', () => {
+        const at = (curve: number) =>
+            [0, 5, 10].map((position) => strengthAt({ ...NEW_EFFECTS.blur, curve }, position));
+        expect(at(100)).toEqual([1, 0.0625, 0]);
+        expect(at(0)).toEqual([1, 0.5, 0]);
+        expect(at(-100)[1]).toBeCloseTo(0.841);
+    });
+
+    it('fit whole blocks into the image, as square as possible', () => {
+        for (const ratio of [0.5, 1.5, 1.78]) {
+            for (let position = 0; position < 10; position += 0.5) {
+                const found = frame(NEW_EFFECTS.pixelate, position, 1, ratio);
+                if (found?.type !== 'pixelate' || found.rows === null) throw new Error('No whole blocks');
+                expect(Number.isInteger(found.columns) && Number.isInteger(found.rows)).toBe(true);
+                expect(Math.abs((ratio * found.rows) / found.columns - 1)).toBeLessThan(0.35);
+            }
+        }
     });
 
     it('keep their order, and are left out as soon as they are gone', () => {
@@ -29,22 +48,26 @@ describe('effects', () => {
         expect(framesAt(effects, 10, 1, 1)).toEqual([]);
     });
 
-    it('rotate slower and slower, and end upright', () => {
-        const angle = (position: number) => {
-            const found = frame({ ...NEW_EFFECTS.move, offset: 2 }, position);
-            return found?.type === 'turn' ? found.angle : 0;
-        };
-        const speeds = [0, 1, 2, 5, 8, 11.8].map((at) => (angle(at) - angle(at + 0.1)) / 0.1 / (2 * Math.PI));
-        // One turn per second while waiting.
-        expect(speeds[0]).toBeCloseTo(1);
-        expect(speeds[1]).toBeCloseTo(1);
-        for (let i = 2; i < speeds.length; i++) expect(speeds[i]).toBeLessThan(speeds[i - 1]!);
-        expect(angle(11.999)).toBeCloseTo(0, 4);
+    it('rotate slower and slower, and end upright with any curve', () => {
+        for (const curve of [-60, 0, 60]) {
+            const angle = (position: number) => {
+                const found = frame({ ...NEW_EFFECTS.move, offset: 2, curve }, position);
+                return found?.type === 'turn' ? found.angle : 0;
+            };
+            const speeds = [0, 1, 2, 5, 8, 11.8].map(
+                (at) => (angle(at) - angle(at + 0.1)) / 0.1 / (2 * Math.PI),
+            );
+            // One turn per second while waiting.
+            expect(speeds[0]).toBeCloseTo(1);
+            expect(speeds[1]).toBeCloseTo(1);
+            for (let i = 2; i < speeds.length; i++) expect(speeds[i]).toBeLessThan(speeds[i - 1]!);
+            expect(angle(11.999)).toBeCloseTo(0, 3);
+        }
     });
 
     it('uncover one piece after the other, and never cover one again', () => {
         const covered = (position: number) => {
-            const found = frame(NEW_EFFECTS.puzzle, position);
+            const found = frame({ ...NEW_EFFECTS.puzzle, curve: 0 }, position);
             return found?.type === 'puzzle' ? found.pieces.covered : [];
         };
         const count = covered(0).length;
@@ -57,13 +80,16 @@ describe('effects', () => {
     });
 
     it('get clearer by the same factor every second, if a linear change would not feel linear', () => {
-        const blocks = [0, 2.5, 5, 7.5].map((position) => {
-            const found = frame(NEW_EFFECTS.pixelate, position);
-            return found?.type === 'pixelate' ? Math.round(found.blocks) : 0;
-        });
-        expect(blocks).toEqual([4, 9, 20, 45]);
+        const columns = (blocks: 'whole' | 'smooth') =>
+            [0, 2.5, 5, 7.5].map((position) => {
+                const found = frame({ ...NEW_EFFECTS.pixelate, curve: 0, blocks }, position);
+                return found?.type === 'pixelate' ? Math.round(found.columns) : 0;
+            });
+        expect(columns('smooth')).toEqual([4, 9, 20, 45]);
+        // Never more than what a smooth change would have.
+        expect(columns('whole')).toEqual([4, 8, 17, 43]);
         const radius = (position: number) => {
-            const found = frame(NEW_EFFECTS.blur, position);
+            const found = frame({ ...NEW_EFFECTS.blur, curve: 0 }, position);
             return found?.type === 'blur' ? found.radius : 0;
         };
         expect(radius(0)).toBeCloseTo(0.2);

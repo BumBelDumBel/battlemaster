@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState, type CSSProperties } from 'react';
-import { effectsLength, hasRandomness, type Effect } from '@/domain/media/effects.ts';
+import { effectsLength, hasRandomness, strengthAt, type Effect } from '@/domain/media/effects.ts';
 import type { AssetSource } from '../../gameModules/gameUi.ts';
 import { useTexts } from '../../i18n/texts.ts';
 import { useAssetUrl } from '../../state/useAssetUrl.ts';
@@ -12,6 +12,17 @@ import { useEffectNames } from './useEffectNames.ts';
 import { useEffectSource } from './useEffectSource.ts';
 
 const TIME_INTERVAL_MS = 50;
+
+const CURVE_STEPS = 100;
+
+/** The area below the strength over time. */
+function curvePoints(effect: Effect, duration: number): string {
+    const heights = Array.from({ length: CURVE_STEPS + 1 }, (_, step) => {
+        const strength = strengthAt(effect, (step / CURVE_STEPS) * duration);
+        return `${step},${(1 - strength).toFixed(3)}`;
+    });
+    return `0,1 ${heights.join(' ')} ${CURVE_STEPS},1`;
+}
 
 interface EffectPreviewProps {
     /** An example is shown without a path. */
@@ -107,18 +118,16 @@ export function EffectPreview({ path, assets, effects, seed, onRoll }: EffectPre
             </div>
             {effects.length > 0 && (
                 <div className={styles.timeline} aria-hidden="true">
-                    {effects.map(({ type, offset, length }, index) => (
+                    {effects.map((effect, index) => (
                         <div key={index} className={styles.track}>
-                            <span
-                                className={styles.bar}
-                                style={
-                                    {
-                                        width: percent(offset + length),
-                                        '--full': `${(offset / (offset + length)) * 100}%`,
-                                    } as CSSProperties
-                                }
-                            />
-                            <span className={styles.name}>{nameOf(type)}</span>
+                            <svg
+                                className={styles.strength}
+                                viewBox={`0 0 ${CURVE_STEPS} 1`}
+                                preserveAspectRatio="none"
+                            >
+                                <polygon points={curvePoints(effect, duration)} />
+                            </svg>
+                            <span className={styles.name}>{nameOf(effect.type)}</span>
                         </div>
                     ))}
                     <span className={styles.marker} style={{ left: percent(shown) }} />

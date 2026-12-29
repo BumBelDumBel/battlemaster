@@ -134,7 +134,7 @@ class EffectRenderer {
         gl.uniform1f(strength, frame?.strength ?? 0);
         switch (frame?.type) {
             case 'pixelate':
-                gl.uniform4f(params, frame.blocks, 0, 0, 0);
+                gl.uniform4f(params, frame.columns, frame.rows ?? 0, 0, 0);
                 break;
             case 'blur':
                 gl.uniform4f(params, frame.radius, 0, 0, 0);

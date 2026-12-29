@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import {
     BLEND_MODES,
+    BLOCKS,
     DIRECTIONS,
     EFFECT_TYPES,
+    MAX_CURVE,
     MAX_EFFECT_SECONDS,
     MAX_EFFECTS,
     NEW_EFFECTS,
@@ -19,7 +21,7 @@ import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import { useTexts } from '../../i18n/texts.ts';
 import { Button, IconButton } from '../Button.tsx';
 import { ColorField } from '../ColorField.tsx';
-import { Dropdown } from '../Fields.tsx';
+import { Dropdown, Field } from '../Fields.tsx';
 import { NumberField } from '../NumberField.tsx';
 import { useDragOrder } from '../useDragOrder.ts';
 import styles from './EffectsEditor.module.css';
@@ -67,8 +69,14 @@ export function EffectsEditor({ effects, onChange, children }: EffectsEditorProp
                                     value={effect.type}
                                     options={EFFECT_TYPES.map((value) => ({ value, label: nameOf(value) }))}
                                     onChange={(type) => {
-                                        const { offset, length, strength } = effect;
-                                        change(index, { ...NEW_EFFECTS[type], offset, length, strength });
+                                        const { offset, length, strength, curve } = effect;
+                                        change(index, {
+                                            ...NEW_EFFECTS[type],
+                                            curve,
+                                            offset,
+                                            length,
+                                            strength,
+                                        });
                                     }}
                                 />
                                 <OptionFields
@@ -117,6 +125,35 @@ export function EffectsEditor({ effects, onChange, children }: EffectsEditorProp
                                     value={effect.strength}
                                     onChange={(strength) => change(index, { ...effect, strength })}
                                 />
+                            </div>
+                            <div className={styles.curve}>
+                                <Field label={t('effects.curve')}>
+                                    {({ id }) => (
+                                        <div className={styles.curveSlider}>
+                                            <span>{t('effects.late')}</span>
+                                            <input
+                                                id={id}
+                                                type="range"
+                                                min={-MAX_CURVE}
+                                                max={MAX_CURVE}
+                                                step={5}
+                                                value={effect.curve}
+                                                aria-valuetext={t(
+                                                    effect.curve === 0
+                                                        ? 'effects.even'
+                                                        : effect.curve > 0
+                                                          ? 'effects.earlyBy'
+                                                          : 'effects.lateBy',
+                                                    { percent: Math.abs(effect.curve) },
+                                                )}
+                                                onChange={({ target }) =>
+                                                    change(index, { ...effect, curve: Number(target.value) })
+                                                }
+                                            />
+                                            <span>{t('effects.early')}</span>
+                                        </div>
+                                    )}
+                                </Field>
                             </div>
                         </li>
                     ))}
@@ -193,6 +230,15 @@ function OptionFields({ effect, onChange }: { effect: Effect; onChange(effect: E
     const t = useTexts();
     switch (effect.type) {
         case 'pixelate':
+            return (
+                <Option
+                    label={t('effects.blocks')}
+                    value={effect.blocks}
+                    values={BLOCKS}
+                    nameOf={(blocks) => t(`effects.blockKinds.${blocks}`)}
+                    onChange={(blocks) => onChange({ ...effect, blocks })}
+                />
+            );
         case 'desaturate':
         case 'blur':
             return null;

@@ -218,7 +218,7 @@ An image can be distorted and get clearer over time, e.g. for "Who is this?". Ef
 
 | Effect | What it does | 100 % means | Option |
 | --- | --- | --- | --- |
-| `pixelate` | Blocks of a single color, which get smaller | 4 blocks in a row | |
+| `pixelate` | Blocks of a single color, which get smaller | 4 blocks in a row | `blocks`: `whole` (always fit into the image, in steps), `smooth` (shrink continuously, cut off at the edges) |
 | `desaturate` | Black and white, until the colors come back | no color | |
 | `blur` | Gets sharper | only areas of color | |
 | `blend` | A layer with a color, which gets more and more transparent | the layer is opaque | `mode`: how it is blended with the image, `color` |
@@ -228,8 +228,9 @@ An image can be distorted and get clearer over time, e.g. for "Who is this?". Ef
 | `move` | Turns slower and slower and stops upright, or swings to both sides less and less far | one turn per second, or 45° to each side | `motion`: `rotateRight`, `rotateLeft`, `wiggle` |
 | `shredder` | Strips move to their place. Whatever leaves on one side comes back on the other one | up to 88 % of the height or width | `direction`: `vertical`, `horizontal`. `strips`: 8, 16, 32, 48, 64 |
 
-- Every effect has an **offset**, a **length** (both in seconds) and a **strength**. From the beginning until the offset, it has its full strength. Then it decreases linearly, and is gone after its length.
-- Some things do not feel linear although they are. The blocks of `pixelate`, the radius of `blur` and the circle of `flashlight` therefore change by the same factor every second, e.g. 4, 9, 20, 45 and 100 blocks. `deform` has a weaker curve. All others change evenly.
+- Every effect has an **offset**, a **length** (both in seconds) and a **strength**. From the beginning until the offset, it has its full strength. Then it decreases, and is gone after its length.
+- The **curve** decides when it gets clearer: evenly (0), mostly at the beginning (up to 100, "early"), or mostly at the end (down to -100, "late"). The strength is `(remaining time) ^ (4 ^ (curve / 100))`. The standard value is 30. Combined effects should be rather early, as they are hard until shortly before the end otherwise, and then easy at once. The timeline of the preview shows all curves.
+- Some things do not feel even although their strength is. The blocks of `pixelate`, the radius of `blur` and the circle of `flashlight` therefore change by the same factor every second with a curve of 0, e.g. 4, 9, 20, 45 and 100 blocks. `deform` has a weaker version of this.
 - The blend modes are those of common image editors: `normal`, `darken`, `multiply`, `colorBurn`, `linearBurn`, `darkerColor`, `lighten`, `screen`, `colorDodge`, `linearDodge`, `lighterColor`, `overlay`, `softLight`, `hardLight`, `vividLight`, `linearLight`, `pinLight`, `hardMix`, `difference`, `exclusion`, `negation`, `subtract`, `divide`, `hue`, `saturation`, `color` and `luminosity`. Some of them do nothing with certain colors, e.g. `overlay` with a medium gray.
 - `lorenz` and `roessler` are paths of chaotic systems, a butterfly and a spiral. They never repeat, and every image has its own part of them.
 - They are applied in the order of the list, each one to the result of the one before. The same effect can be used several times.

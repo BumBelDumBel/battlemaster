@@ -188,6 +188,11 @@ test('every option of an effect changes the preview', async ({ openApp }, testIn
         await section.getByLabel(label, { exact: true }).selectOption(option);
         await expect.poll(pixels, `${label}: ${option}`).not.toBe(before);
     };
+    await choose('Blocks', 'Smooth zoom');
+    const evenly = await pixels();
+    await section.getByRole('slider', { name: 'Gets clearer' }).fill('-50');
+    await expect.poll(pixels).not.toBe(evenly);
+    await page.screenshot({ path: testInfo.outputPath('curve.png') });
     await choose('Effect', 'Puzzle');
     for (const shape of ['Squares', 'Triangles', 'Hexagons']) await choose('Shape', shape);
     await choose('Size', 'Tiny');

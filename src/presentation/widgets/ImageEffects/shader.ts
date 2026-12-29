@@ -100,9 +100,14 @@ vec4 mirrored(vec2 at) {
 
 vec4 pixelate() {
     float block = max(1.0, size.x / params.x);
-    // From the center, so that the blocks shrink evenly to all sides.
-    vec2 cell = floor((uv - 0.5) * size / block + 0.5);
-    vec2 at = clamp(cell * block / size + 0.5, 0.5 / size, 1.0 - 0.5 / size);
+    vec2 at;
+    if (params.y > 0.5) {
+        at = (floor(uv * params.xy) + 0.5) / params.xy;
+    } else {
+        // From the center, so that the blocks shrink evenly to all sides.
+        vec2 cell = floor((uv - 0.5) * size / block + 0.5);
+        at = clamp(cell * block / size + 0.5, 0.5 / size, 1.0 - 0.5 / size);
+    }
     // The smaller versions of the image contain the average color.
     vec4 average = textureLod(image, at, sharpest() + max(0.0, log2(block) - 0.5));
     return mix(textureLod(image, uv, sharpest()), average, strength);

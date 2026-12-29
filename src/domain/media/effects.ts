@@ -7,6 +7,9 @@ import { chaosAt } from './chaos.ts';
  */
 
 export const MAX_EFFECT_SECONDS = 600;
+export const MAX_CURVE = 100;
+/** Slightly early. Otherwise, combined effects are hard until shortly before the end, and then easy at once. */
+const STANDARD_CURVE = 30;
 
 const timing = {
     /** Seconds until it starts to decrease. Until then, it has its full strength. */
@@ -15,8 +18,15 @@ const timing = {
     length: z.number().positive().max(MAX_EFFECT_SECONDS),
     /** In percent, at the beginning. */
     strength: z.number().min(1).max(100),
+    /**
+     * When it gets clearer: evenly (0), mostly at the beginning (up to 100), or mostly at the end (down to
+     * -100). See `remainingPart`.
+     */
+    curve: z.number().min(-MAX_CURVE).max(MAX_CURVE).default(STANDARD_CURVE),
 };
 
+/** `whole` blocks always fit into the image, `smooth` ones shrink continuously and are cut off at the edges. */
+export const BLOCKS = ['whole', 'smooth'] as const;
 export const PIECE_SHAPES = ['jigsaw', 'square', 'triangle', 'hexagon'] as const;
 export const PIECES = ['tiny', 'small', 'medium', 'large'] as const;
 export const PATHS = ['random', 'lorenz', 'roessler'] as const;
@@ -66,7 +76,11 @@ export const BLEND_MODES = [
 export type BlendMode = (typeof BLEND_MODES)[number];
 
 const effectUnion = z.discriminatedUnion('type', [
-    z.object({ type: z.literal('pixelate'), ...timing }),
+    z.object({
+        type: z.literal('pixelate'),
+        ...timing,
+        blocks: z.enum(BLOCKS).default('whole'),
+    }),
     z.object({ type: z.literal('desaturate'), ...timing }),
     z.object({ type: z.literal('blur'), ...timing }),
     z.object({
@@ -117,10 +131,10 @@ export type Effect = z.infer<typeof effectUnion>;
 export type EffectType = Effect['type'];
 type EffectOf<T extends EffectType> = Extract<Effect, { type: T }>;
 
-const NEW = { offset: 0, length: 10, strength: 100 } as const;
+const NEW = { offset: 0, length: 10, strength: 100, curve: STANDARD_CURVE } as const;
 /** The order of the list, with the values of a new one. */
 export const NEW_EFFECTS: { [T in EffectType]: EffectOf<T> } = {
-    pixelate: { type: 'pixelate', ...NEW },
+    pixelate: { type: 'pixelate', ...NEW, blocks: 'whole' },
     desaturate: { type: 'desaturate', ...NEW },
     blur: { type: 'blur', ...NEW },
     blend: { type: 'blend', ...NEW, mode: 'hardMix', color: '#808080' },
@@ -141,12 +155,20 @@ export function effectsLength(effects: readonly Effect[]): number {
     return Math.max(0, ...effects.map(({ offset, length }) => offset + length));
 }
 
-/** From 1 to 0, without the strength. */
-function remainingPart({ offset, length }: Effect, position: number): number {
+/** From 1 to 0. Always linear. */
+function remainingTime({ offset, length }: Effect, position: number): number {
     return Math.min(1, Math.max(0, 1 - (position - offset) / length));
 }
 
-/** From 1 (100 %) to 0 (gone). Always linear, see "How strong it looks" for what this means for each effect. */
+/** From 1/4 (late) over 1 (even) to 4 (early). */
+const exponentOf = ({ curve }: Effect) => 4 ** (curve / MAX_CURVE);
+
+/** From 1 to 0, without the strength. */
+function remainingPart(effect: Effect, position: number): number {
+    return remainingTime(effect, position) ** exponentOf(effect);
+}
+
+/** From 1 (100 %) to 0 (gone). See "How strong it looks" for what this means for each effect. */
 export function strengthAt(effect: Effect, position: number): number {
     return (effect.strength / 100) * remainingPart(effect, position);
 }
@@ -194,8 +216,10 @@ const eased = (strength: number) => strength ** 1.6;
 function rotationAt(effect: EffectOf<'move'>, position: number): number {
     const speed = (effect.strength / 100) * 2 * Math.PI;
     const waiting = Math.max(0, effect.offset - position);
-    const left = effect.length * remainingPart(effect, position);
-    return speed * (waiting + left ** 2 / (2 * effect.length));
+    // The integral of the speed until the end, which decreases along the curve.
+    const exponent = exponentOf(effect) + 1;
+    const left = (effect.length * remainingTime(effect, position) ** exponent) / exponent;
+    return speed * (waiting + left);
 }
 
 const WIGGLES_PER_SECOND = 0.6;
@@ -320,8 +344,8 @@ function stripOffsetsAt(effect: EffectOf<'shredder'>, position: number, seed: nu
 /** Everything that is needed to draw an effect. */
 export type EffectFrame = { strength: number } & (
     | { type: 'desaturate' }
-    /** How many blocks are next to each other. */
-    | { type: 'pixelate'; blocks: number }
+    /** How many blocks are next to each other. Without `rows`, they start in the center and can be cut off. */
+    | { type: 'pixelate'; columns: number; rows: number | null }
     /** The radius is a part of the width. */
     | { type: 'blur'; radius: number }
     /** Red, green and blue from 0 to 1. */
@@ -332,6 +356,20 @@ export type EffectFrame = { strength: number } & (
     | { type: 'deform'; shape: (typeof SHAPES)[number]; time: number }
     | { type: 'shredder'; isHorizontal: boolean; offsets: readonly number[] }
 );
+
+const FEWEST_BLOCKS = 4;
+const MOST_BLOCKS = 100;
+/** Between two levels of whole blocks. With every possible number, it would only flicker towards the end. */
+const LEVEL_FACTOR = 1.2;
+
+function blocksAt(effect: EffectOf<'pixelate'>, strength: number, ratio: number) {
+    const columns = byFactor(FEWEST_BLOCKS, MOST_BLOCKS, strength);
+    if (effect.blocks === 'smooth') return { columns, rows: null };
+    const level = Math.floor(Math.log(columns / FEWEST_BLOCKS) / Math.log(LEVEL_FACTOR) + 1e-9);
+    const whole = Math.round(FEWEST_BLOCKS * LEVEL_FACTOR ** level);
+    // As square as possible.
+    return { columns: whole, rows: Math.max(1, Math.round(whole / ratio)) };
+}
 
 /** All effects that are still visible, in the order they are applied. */
 export function framesAt(
@@ -353,7 +391,7 @@ export function framesAt(
                 return [
                     {
                         type: 'pixelate',
-                        blocks: byFactor(4, 100, strength),
+                        ...blocksAt(effect, strength, ratio),
                         // Of the blocks on top of the original.
                         strength: fadeOut(strength, 0.08),
                     },
