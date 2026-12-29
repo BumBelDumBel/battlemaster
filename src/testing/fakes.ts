@@ -83,11 +83,13 @@ class FakeConnection implements Connection {
     /** Simulates a broken line: nothing arrives anymore, but nobody notices. */
     isSilent = false;
     readonly received: string[] = [];
+    /** How something gets to the other side. */
+    deliver: (run: () => void) => void = queueMicrotask;
 
     send(text: string): void {
         const { other } = this;
         if (this.#isClosed || this.isSilent || !other) return;
-        queueMicrotask(() => {
+        this.deliver(() => {
             other.received.push(text);
             other.#messageListener?.(text);
         });
@@ -102,7 +104,7 @@ class FakeConnection implements Connection {
         if (this.#isClosed) return;
         this.#isClosed = true;
         this.#closeListener?.();
-        if (!this.isSilent) queueMicrotask(() => this.other?.close());
+        if (!this.isSilent) this.deliver(() => this.other?.close());
     }
 }
 
@@ -112,6 +114,14 @@ export class FakeNetwork implements Network {
     /** The connections as seen by the players, in the order they were created. */
     readonly connections: FakeConnection[] = [];
     readonly takenCodes = new Set<string>();
+    /** Simulates a slow host: new connections and everything sent through them only arrive with `deliverLate`. */
+    isSlow = false;
+    #late: (() => void)[] = [];
+
+    async deliverLate(): Promise<void> {
+        for (const deliver of this.#late.splice(0)) deliver();
+        await settle();
+    }
 
     async host(joinCode: string): Promise<HostEndpoint> {
         await Promise.resolve();
@@ -133,7 +143,12 @@ export class FakeNetwork implements Network {
         player.other = host;
         host.other = player;
         this.connections.push(player);
-        accept(host);
+        if (this.isSlow) {
+            player.deliver = (run) => this.#late.push(run);
+            this.#late.push(() => accept(host));
+        } else {
+            accept(host);
+        }
         return player;
     }
 
