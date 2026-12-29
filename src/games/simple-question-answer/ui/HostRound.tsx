@@ -13,6 +13,7 @@ import { filledAnswers } from '../logic/editing.ts';
 import { totalPoints, type HostAction, type RoundState } from '../logic/round.ts';
 import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
 import { resolveSettings } from '../logic/settings.ts';
+import { AnswerPreviews } from './AnswerPreviews.tsx';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
 import { HostMap } from './HostMap.tsx';
@@ -53,6 +54,7 @@ export function HostRound(props: Props) {
                 control={{
                     command: (id, command) => act({ type: 'clip', id, command }),
                     seek: (id, position) => act({ type: 'seek', id, position }),
+                    forward: (id) => act({ type: 'forward', id }),
                     cover: (id, covered) => act({ type: 'setCovered', id, covered }),
                 }}
             />
@@ -182,7 +184,7 @@ function EndRound({ round, state, players, act, isDisabled }: StepProps & { isDi
 }
 
 function SolutionCard(props: StepProps) {
-    const { round } = props;
+    const { round, assets } = props;
     const t = useGameTexts();
     const format = useAnswerFormat();
     const color = colorOf(round.answer, round.answerType);
@@ -198,6 +200,7 @@ function SolutionCard(props: StepProps) {
                 </p>
             )}
             {round.answerHint?.trim() && <p className={styles.cardHint}>{round.answerHint}</p>}
+            <AnswerPreviews media={round.answerMedia ?? []} assets={assets} />
         </section>
     );
 }

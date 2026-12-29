@@ -150,10 +150,22 @@ function hasFittingAnswer({ answer, answerType }: Answering): boolean {
     return answer === undefined || isAnswerOfKind(answerKindOf(answerType), answer);
 }
 
+/** Shown together with the solution. They have no effects, and are never hidden. */
+const answerMediaSchema = z.discriminatedUnion('type', [
+    z.object({ type: z.literal('image'), value: assetPathSchema }),
+    z.object({
+        type: z.enum(['video', 'audio']),
+        value: assetPathSchema,
+        /** Together with the solution. */
+        autoStart: z.boolean().optional(),
+    }),
+]);
+
 const roundSchema = z
     .object({
         shortName: z.string().optional(),
         question: z.array(questionPartSchema),
+        answerMedia: z.array(answerMediaSchema).optional(),
         ...answeringShape,
     })
     .refine(hasFittingAnswer, { path: ['answer'] });
@@ -173,6 +185,7 @@ export const gameSchema = z.object({
 
 export type QuestionPart = z.infer<typeof questionPartSchema>;
 export type MediaPart = Exclude<QuestionPart, { type: 'text' }>;
+export type AnswerMedia = z.infer<typeof answerMediaSchema>;
 export type AnswerType = z.infer<typeof answerTypeUnion>;
 /** Players answer aloud, one after another. */
 export function hasBuzzer({ type }: AnswerType): boolean {

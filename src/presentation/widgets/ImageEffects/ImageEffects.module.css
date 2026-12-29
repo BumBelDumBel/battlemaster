@@ -1,0 +1,106 @@
+.canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* The original, as soon as there are no effects anymore. */
+.original {
+    position: absolute;
+    inset: 0;
+}
+
+.message {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--bm-space-m);
+    background: #000;
+    color: #fff;
+    text-align: center;
+}
+
+.preview {
+    display: grid;
+    align-content: start;
+    gap: var(--bm-space-s);
+    min-width: 0;
+}
+
+.screen {
+    justify-self: center;
+    position: relative;
+    width: min(100%, 18rem * var(--ratio));
+    aspect-ratio: var(--ratio);
+    border-radius: var(--bm-radius-m);
+    overflow: hidden;
+}
+
+.controls {
+    display: flex;
+    align-items: center;
+    gap: var(--bm-space-s);
+}
+
+.controls input {
+    flex: 1;
+    min-width: 4rem;
+    margin: 0;
+    accent-color: var(--bm-color-accent);
+    cursor: pointer;
+}
+
+.time {
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.roll {
+    justify-self: start;
+}
+
+.timeline {
+    position: relative;
+    display: grid;
+    gap: var(--bm-space-xs);
+}
+
+.track {
+    position: relative;
+    height: 2rem;
+    border-radius: var(--bm-radius-s);
+    background: var(--bm-color-surface-sunken);
+    overflow: hidden;
+}
+
+/* The higher, the stronger the effect. */
+.strength {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--bm-color-accent);
+    opacity: 0.55;
+}
+
+.name {
+    position: absolute;
+    inset: 0 var(--bm-space-s);
+    overflow: hidden;
+    font-size: 0.8rem;
+    line-height: 2rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0.12rem;
+    background: var(--bm-color-text);
+    pointer-events: none;
+}

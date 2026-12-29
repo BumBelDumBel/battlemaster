@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { battleFile, INPUT } from './support/battles.ts';
-import { button, chooseFile, expect, putFile, readFile, test } from './support/app.ts';
+import { button, chooseFile, createBattle, expect, putFile, readFile, test } from './support/app.ts';
 
 const PICTURE = {
     name: 'dot.png',
@@ -10,12 +10,6 @@ const PICTURE = {
         'base64',
     ),
 };
-
-async function createBattle(page: Page, name: string): Promise<void> {
-    await button(page, /^Create/).click();
-    await page.getByLabel('Name of the new battle').fill(name);
-    await button(page, 'Create new battle').click();
-}
 
 async function expectPictureLoaded(page: Page): Promise<void> {
     const picture = page.getByRole('img', { name: 'Picture' });

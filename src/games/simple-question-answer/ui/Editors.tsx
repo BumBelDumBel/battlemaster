@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { GameEditorProps, RoundEditorProps } from '@/presentation/gameModules/gameUi.ts';
 import { Card } from '@/presentation/widgets/Card.tsx';
 import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
@@ -14,6 +15,7 @@ import {
 } from '../logic/schema.ts';
 import { AnswerDetails } from './AnswerDetails.tsx';
 import { AnswerField } from './AnswerField.tsx';
+import { AnswerMediaEditor } from './AnswerMediaEditor.tsx';
 import { AnswerTypeChoice } from './AnswerTypeChoice.tsx';
 import { common } from './common.ts';
 import styles from './Editor.module.css';
@@ -62,13 +64,25 @@ export function RoundEditor({ game, rounds, onChange, media }: RoundEditorProps<
                 game={game}
                 values={rounds}
                 onChange={(change) =>
-                    onChange(({ shortName, question, ...answering }) => ({
+                    onChange(({ shortName, question, answerMedia, ...answering }) => ({
                         ...(shortName !== undefined && { shortName }),
                         question,
+                        ...(answerMedia && { answerMedia }),
                         ...change(answering),
                     }))
                 }
-            />
+            >
+                <AnswerMediaEditor
+                    lists={rounds.map(({ answerMedia = [] }) => answerMedia)}
+                    onChange={(change) =>
+                        onChange(({ answerMedia = [], ...round }) => {
+                            const changed = change(answerMedia);
+                            return changed.length > 0 ? { ...round, answerMedia: changed } : round;
+                        })
+                    }
+                    media={media}
+                />
+            </AnswerEditor>
         </div>
     );
 }
@@ -100,6 +114,8 @@ interface AnswerEditorProps {
     values: readonly Answering[];
     /** The change applies to every value. */
     onChange(change: (value: Answering) => Answering): void;
+    /** Shown below the answer. */
+    children?: ReactNode;
 }
 
 /** The same answer has to fit everywhere. */
@@ -113,7 +129,7 @@ function lowestMaxDecimals(values: readonly Answering[]): number | undefined {
 }
 
 /** Answer type, answer, hint and settings. Optional fields are left out if they are empty. */
-function AnswerEditor({ game, values, onChange }: AnswerEditorProps) {
+function AnswerEditor({ game, values, onChange, children }: AnswerEditorProps) {
     const t = useGameTexts();
     const answer = common(values, (value) => value.answer);
     const answerHint = common(values, (value) => value.answerHint ?? '');
@@ -170,6 +186,7 @@ function AnswerEditor({ game, values, onChange }: AnswerEditorProps) {
                     isMixed={answerHint.isMixed}
                     onChange={changeHint}
                 />
+                {children}
             </Card>
             <Card
                 icon="settings"

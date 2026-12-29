@@ -231,6 +231,120 @@ describe('media', () => {
         expect(play(context, buzz('a')).clips['0']?.playing).toBe(true);
     });
 
+    describe('of the answer', () => {
+        const answerMedia = [
+            { type: 'image', value: 'd.png' },
+            { type: 'video', value: 'e.mp4', autoStart: true },
+            { type: 'audio', value: 'f.mp3', autoStart: true },
+        ] as Round['answerMedia'];
+
+        it('starts with the solution, and stops a clip of the question', () => {
+            const context = contextFor({ question: [audio], answerMedia, answerType });
+            const playing = play(context, clip('0', 'play'));
+            const solved = logic.reduce(playing, host({ type: 'endRound' }), context);
+            expect(solved.clips).toMatchObject({ 0: { playing: false }, a1: { playing: true } });
+            expect(solved.clips).not.toHaveProperty('a2');
+            // Not again with the points.
+            const stopped = logic.reduce(solved, clip('a1', 'stop'), context);
+            expect(logic.reduce(stopped, host({ type: 'confirm' }), context).clips.a1?.playing).toBe(false);
+            expect(logic.findProblems(context.game)).toMatchObject([
+                { code: 'severalAnswerAutoStarts', field: 'answerMedia', severity: 'warning' },
+            ]);
+            expect(logic.listAssets(context.game)).toEqual(['c.mp3', 'd.png', 'e.mp4', 'f.mp3']);
+        });
+
+        it('starts only once if the host still has to confirm the points', () => {
+            const context = contextFor({ answer: 'x', answerMedia });
+            const solution = play(
+                context,
+                write('a', 'y'),
+                host({ type: 'closeAnswering' }),
+                host({ type: 'showSolution' }),
+            );
+            expect(solution.clips.a1?.playing).toBe(true);
+            const stopped = logic.reduce(solution, clip('a1', 'stop'), context);
+            expect(logic.reduce(stopped, host({ type: 'confirm' }), context).clips.a1?.playing).toBe(false);
+        });
+
+        it('cannot be played, scrubbed or covered before the solution', () => {
+            const context = contextFor({ question: [image], answerMedia, answerType });
+            const open = play(context);
+            for (const event of [
+                clip('a1', 'play'),
+                cover('a1', true),
+                host({ type: 'seek', id: 'a1', position: 3 }),
+            ]) {
+                expect(logic.reduce(open, event, context)).toBe(open);
+            }
+        });
+    });
+
+    describe('with effects', () => {
+        const at = (state: RoundState, event: Event, context: RoundContext<Game>, now: number) =>
+            logic.reduce(state, event, { ...context, now });
+        const time: Event = { from: 'system' };
+        const effects = [
+            { type: 'blur', offset: 2, length: 8, strength: 100, curve: 0 },
+            { type: 'move', offset: 0, length: 5, strength: 50, curve: 0, motion: 'wiggle' },
+        ] as const;
+
+        it('ends an image by itself, and does not cover it then', () => {
+            const context = contextFor({ question: [image, audio], answerType });
+            context.game.media = { effects: [...effects] };
+            const playing = play(context, clip('0', 'play'));
+            expect(logic.nextEventAt?.(playing)).toBe(11_000);
+            expect(at(playing, time, context, 10_999)).toBe(playing);
+            const over = at(playing, time, context, 11_000);
+            expect(over).toMatchObject({ covered: [], clips: { 0: { ended: true, position: 10 } } });
+            expect(logic.nextEventAt?.(over)).toBeNull();
+            // Every other stop does.
+            for (const stop of [buzz('a'), clip('0', 'stop'), clip('1', 'play')]) {
+                expect(at(playing, stop, context, 5000)).toMatchObject({
+                    covered: ['0'],
+                    clips: { 0: { playing: false, position: 4 } },
+                });
+            }
+            // Even if the buzz is faster than the timer.
+            expect(at(playing, buzz('a'), context, 11_500).covered).toEqual([]);
+        });
+
+        it('lets the rest run out quickly after the solution', () => {
+            const context = contextFor({ question: [{ ...image, effects: [...effects] }], answerType });
+            const forward = host({ type: 'forward', id: '0' });
+            const stopped = at(play(context, clip('0', 'play')), buzz('a'), context, 5000);
+            expect(at(stopped, forward, context, 5000)).toBe(stopped);
+            const solved = at(stopped, host({ type: 'judgeBuzz', correct: true }), context, 6000);
+            expect(solved.covered).toEqual([]);
+            const fast = at(solved, forward, context, 7000);
+            expect(logic.nextEventAt?.(fast)).toBe(8500);
+            expect(at(fast, time, context, 8500).clips['0']).toMatchObject({ ended: true, position: 10 });
+            // Images cannot be scrubbed.
+            expect(at(solved, host({ type: 'seek', id: '0', position: 1 }), context, 7000)).toBe(solved);
+        });
+
+        it('stops images when answering is closed, but no videos', () => {
+            const context = contextFor({ question: [{ ...image, effects: [...effects] }, video] });
+            const close = host({ type: 'closeAnswering' });
+            expect(play(context, clip('0', 'play'), close)).toMatchObject({
+                covered: ['1', '0'],
+                clips: { 0: { playing: false } },
+            });
+            expect(play(context, clip('1', 'play'), close).clips['1']?.playing).toBe(true);
+        });
+
+        it('can be turned off for a single image, which then has the settings of normal ones', () => {
+            const context = contextFor({
+                question: [{ ...image, effects: [], playback: { coverBefore: true, coverOnBuzz: false } }],
+                answerType,
+            });
+            context.game.media = {
+                effects: [...effects],
+                animatedImage: { autoStart: true, coverBefore: false, coverStopped: false },
+            };
+            expect(play(context)).toMatchObject({ covered: ['0'], clips: {} });
+        });
+    });
+
     it('can only go to another position after the solution was revealed', () => {
         const context = contextFor({ question: [video], answerType });
         const seek = host({ type: 'seek', id: '0', position: 4 });

@@ -64,6 +64,11 @@ export interface GameEditorProps<Game> {
     onChange(game: Game): void;
 }
 
+export interface InheritanceEditorProps<Game> extends GameEditorProps<Game> {
+    /** For previews. */
+    assets: AssetSource;
+}
+
 export interface RoundEditorProps<Game, Round> {
     game: Game;
     /** More than one if several rounds are edited together. */
@@ -121,7 +126,7 @@ export interface GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView
     SettingsEditor?: ComponentType<GameEditorProps<Game>>;
     DefaultsEditor: ComponentType<GameEditorProps<Game>>;
     /** Only if rounds can inherit something from their game, see `inheritance` in the game.json. */
-    InheritanceEditor?: ComponentType<GameEditorProps<Game>>;
+    InheritanceEditor?: ComponentType<InheritanceEditorProps<Game>>;
     RoundEditor: ComponentType<RoundEditorProps<Game, Round>>;
     /** Shown in the title of the page, next to the number of the round. */
     RoundNameEditor?: ComponentType<Omit<RoundEditorProps<Game, Round>, 'media' | 'game'>>;

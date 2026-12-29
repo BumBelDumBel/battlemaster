@@ -1,11 +1,14 @@
-import type { GameEditorProps } from '@/presentation/gameModules/gameUi.ts';
+import type { InheritanceEditorProps } from '@/presentation/gameModules/gameUi.ts';
 import { Tags } from '@/presentation/widgets/Choices.tsx';
 import { Icon } from '@/presentation/widgets/Icon.tsx';
 import { ANSWER_TYPES } from '../logic/editing.ts';
 import type { Game } from '../logic/schema.ts';
 import { inheritedSettings, type AnswerTypeName, type Settings } from '../logic/settings.ts';
-import { MEDIA_KINDS } from '@/domain/media/mediaFormats.ts';
-import { inheritedPlayback } from '../logic/media.ts';
+import { EffectPreview } from '@/presentation/widgets/ImageEffects/EffectPreview.tsx';
+import { EffectsEditor } from '@/presentation/widgets/ImageEffects/EffectsEditor.tsx';
+import { useEffectNames } from '@/presentation/widgets/ImageEffects/useEffectNames.ts';
+import { inheritedPlayback, MEDIA_KINDS, mediaKindOf, seedFor } from '../logic/media.ts';
+import { mediaOf } from '../logic/editing.ts';
 import { PlaybackFields, usePlaybackTags } from './PlaybackFields.tsx';
 import { ANSWER_TYPE_LOOK } from './answerTypeLook.ts';
 import styles from './Editor.module.css';
@@ -13,10 +16,14 @@ import { PointsFields, TimerFields, useSettingTags } from './SettingsFields.tsx'
 import { useGameTexts } from './texts.ts';
 
 /** Points, timers and media settings for everything that does not have its own. The types that are used come first. */
-export function InheritanceEditor({ game, onChange }: GameEditorProps<Game>) {
+export function InheritanceEditor({ game, assets, onChange }: InheritanceEditorProps<Game>) {
     const t = useGameTexts();
     const describe = useSettingTags();
     const describePlayback = usePlaybackTags();
+    const { describe: describeEffects } = useEffectNames();
+    const effects = game.media?.effects ?? [];
+    const parts = game.rounds.flatMap(({ question }) => mediaOf(question));
+    const withoutOwnEffects = parts.filter((part) => part.type === 'image' && !part.effects);
     const countOf = (type: AnswerTypeName) =>
         game.rounds.filter(({ answerType }) => answerType.type === type).length;
     // Editing does not change which types are used, so nothing moves meanwhile.
@@ -74,17 +81,45 @@ export function InheritanceEditor({ game, onChange }: GameEditorProps<Game>) {
                 );
             })}
             <h2 className={styles.heading}>{t('playback.media')}</h2>
+            <section aria-label={t('playback.allEffects')}>
+                <details className={styles.inherited} open={effects.length > 0}>
+                    <summary>
+                        <span className={styles.typeIcon}>
+                            <Icon name="star" />
+                        </span>
+                        <h3>{t('playback.allEffects')}</h3>
+                        <span className={styles.usage}>
+                            {t('playback.usedBy', { count: withoutOwnEffects.length })}
+                        </span>
+                        <Tags items={describeEffects(effects)} />
+                        <Icon name="down" className={styles.arrow} />
+                    </summary>
+                    <div className={styles.inheritedFields}>
+                        <EffectsEditor
+                            effects={effects}
+                            onChange={(changed) =>
+                                onChange({ ...game, media: { ...game.media, effects: changed } })
+                            }
+                        >
+                            <EffectPreview
+                                path={withoutOwnEffects[0]?.value}
+                                assets={assets}
+                                effects={effects}
+                                seed={withoutOwnEffects[0] ? seedFor(withoutOwnEffects[0]) : 0}
+                            />
+                        </EffectsEditor>
+                    </div>
+                </details>
+            </section>
             {MEDIA_KINDS.map((kind) => {
                 const playback = inheritedPlayback(game, kind);
-                const count = game.rounds.flatMap(({ question }) =>
-                    question.filter(({ type }) => type === kind),
-                ).length;
+                const count = parts.filter((part) => mediaKindOf(game, part) === kind).length;
                 return (
                     <section key={kind} aria-label={t(`playback.kinds.${kind}`)}>
                         <details className={styles.inherited} open={count > 0}>
                             <summary>
                                 <span className={styles.typeIcon}>
-                                    <Icon name={kind} />
+                                    <Icon name={kind === 'animatedImage' ? 'image' : kind} />
                                 </span>
                                 <h3>{t(`playback.kinds.${kind}`)}</h3>
                                 <span className={styles.usage}>{t('playback.usedBy', { count })}</span>

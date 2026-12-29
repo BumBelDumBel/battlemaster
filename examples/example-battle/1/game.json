@@ -21,7 +21,8 @@
         {
             "question": [{ "type": "text", "value": "What is the chemical symbol of gold?" }],
             "answerType": { "type": "input" },
-            "answer": "Au"
+            "answer": "Au",
+            "answerMedia": [{ "type": "image", "value": "gold.svg" }]
         }
     ]
 }

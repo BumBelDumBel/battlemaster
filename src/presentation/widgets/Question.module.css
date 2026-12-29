@@ -80,7 +80,7 @@
     background: #000;
 }
 
-.controls > :last-child {
+.controls > :last-child:not(.time) {
     flex: 0 1 9rem;
     min-width: 4.5rem;
     margin-left: auto;
@@ -91,6 +91,14 @@
     align-items: center;
     gap: var(--bm-space-s);
     min-width: 0;
+}
+
+/* E.g. a video of the question next to that of the answer. */
+@container (max-width: 18rem) {
+    .controls > .time,
+    .controls > :last-child:not(:only-child) {
+        display: none;
+    }
 }
 
 .progress {

@@ -13,13 +13,18 @@ export function QuestionBlock({ children }: { children: ReactNode }) {
     return <section className={`${styles.question} bm-question`}>{children}</section>;
 }
 
-/** Pictures and clips of a question. They share the space between the question and the players. */
-export function MediaArea({ children }: { children: ReactNode }) {
+interface MediaAreaProps {
+    of: 'question' | 'answer';
+    children: ReactNode;
+}
+
+/** Pictures and clips. They share the space between the question and the players. */
+export function MediaArea({ of, children }: MediaAreaProps) {
     const count = Children.count(children);
     const columns = count > 3 ? Math.ceil(count / 2) : count;
     return (
         <div
-            className={`${styles.area} bm-question-media`}
+            className={`${styles.area} ${of === 'answer' ? 'bm-answer-media' : 'bm-question-media'}`}
             style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
         >
             {children}

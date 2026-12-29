@@ -199,19 +199,47 @@ This applies to players and to the Creator.
 
 ## Media
 
-| Setting | Image | Video | Audio |
-| --- | --- | --- | --- |
-| Start automatically (`autoStart`) | | off | off |
-| Hidden before the start (`coverBefore`) | off | on | |
-| Hidden while stopped (`coverStopped`) | | on | |
-| Hidden after a buzz (`coverOnBuzz`) | off | | |
-| Stop when someone buzzes (`stopOnBuzz`) | | always | on |
+| Setting | Image | Image with effects | Video | Audio |
+| --- | --- | --- | --- | --- |
+| Start automatically (`autoStart`) | | off | off | off |
+| Hidden before the start (`coverBefore`) | off | off | on | |
+| Hidden while stopped (`coverStopped`) | | on | on | |
+| Hidden after a buzz (`coverOnBuzz`) | off | | | |
+| Stop when someone buzzes (`stopOnBuzz`) | | always | always | on |
 
 - The table shows the standard values. Each file has its own settings, or inherits those of its kind from the page "Inheritance" of the game.
 - **Start automatically**: together with the round. Only the first file with this setting starts, as only one can play at a time. The Creator warns if there are several.
 - **Hidden**: players see a black area of the same size. The host still sees everything, with the note "Hidden for players", and can hide and show each image or video with a right click. Images that can be hidden also have a button for it.
-- "Hidden while stopped" applies to every stop, and to the end of the video. Otherwise, the current frame stays visible.
+- "Hidden while stopped" applies to every stop, and to the end of a video, but not to an image whose effects are over. Otherwise, the current frame stays visible.
 - As soon as the solution is revealed, everything is visible, and stays visible while stopped.
+
+### Effects for images
+An image can be distorted and get clearer over time, e.g. for "Who is this?". Effects are either set for a single image, or for all images of the game that do not have their own. An image can also have no effects although the game has some.
+
+| Effect | What it does | 100 % means | Option |
+| --- | --- | --- | --- |
+| `pixelate` | Blocks of a single color, which get smaller | 4 blocks in a row | `blocks`: `whole` (always fit into the image, in steps), `smooth` (shrink continuously, cut off at the edges) |
+| `desaturate` | Black and white, until the colors come back | no color | |
+| `blur` | Gets sharper | only areas of color | |
+| `blend` | A layer with a color, which gets more and more transparent | the layer is opaque | `mode`: how it is blended with the image, `color` |
+| `puzzle` | Pieces are uncovered one after another, in random order | everything is covered | `shape`: `jigsaw`, `square`, `triangle`, `hexagon`. `pieces`: `tiny`, `small`, `medium`, `large`. `outline`: whether borders between covered pieces are visible |
+| `flashlight` | Only a circle is visible, which wanders around and grows | 1/9 of the width | `path`: `random`, `lorenz`, `roessler`. `speed`: `slow`, `medium`, `fast` |
+| `deform` | Bends the image | barely recognizable | `shape`: `spiral`, `zigzag` (both directions), `zigzagHorizontal`, `zigzagVertical`, `wobble`, `fisheye`, `pinch` (the opposite) |
+| `move` | Turns slower and slower and stops upright, or swings to both sides less and less far | one turn per second, or 45° to each side | `motion`: `rotateRight`, `rotateLeft`, `wiggle` |
+| `shredder` | Strips move to their place. Whatever leaves on one side comes back on the other one | up to 88 % of the height or width | `direction`: `vertical`, `horizontal`. `strips`: 8, 16, 32, 48, 64 |
+
+- Every effect has an **offset**, a **length** (both in seconds) and a **strength**. From the beginning until the offset, it has its full strength. Then it decreases, and is gone after its length. New effects last 30 seconds.
+- The **curve** decides when it gets clearer: evenly (0), mostly at the beginning (up to 100, "early"), or mostly at the end (down to -100, "late"). The strength is `(remaining time) ^ (4 ^ (curve / 100))`. The standard value is 30, and -15 for `pixelate`. Combined effects should be rather early, as they are hard until shortly before the end otherwise, and then easy at once. The middle of the slider is marked, as the strength decreases linearly there. The timeline of the preview shows all curves.
+- Some things do not feel even although their strength is. The blocks of `pixelate`, the radius of `blur` and the circle of `flashlight` therefore change by the same factor every second with a curve of 0, e.g. 4, 13, 40, 126 and 400 blocks. After 400 blocks, the original follows, which is hardly visible. The blocks are never translucent, as it would shine through. `deform` has a weaker version of this.
+- The blend modes are those of common image editors: `normal`, `darken`, `multiply`, `colorBurn`, `linearBurn`, `darkerColor`, `lighten`, `screen`, `colorDodge`, `linearDodge`, `lighterColor`, `overlay`, `softLight`, `hardLight`, `vividLight`, `linearLight`, `pinLight`, `hardMix`, `difference`, `exclusion`, `negation`, `subtract`, `divide`, `hue`, `saturation`, `color` and `luminosity`. Some of them do nothing with certain colors, e.g. `overlay` with a medium gray.
+- `lorenz` and `roessler` are paths of chaotic systems, a butterfly and a spiral. They never repeat, and every image has its own part of them.
+- They are applied in the order of the list, each one to the result of the one before. The same effect can be used several times.
+- The host plays, stops and restarts it like a video. It ends by itself after the last effect, and the original image is shown.
+- It stops with a buzz, and when answering is closed, as it would otherwise get clearer while the answers are being revealed.
+- After the solution was revealed, the host can let the remaining effects run out within 1.5 seconds.
+- **Random** things depend on a number that is calculated from the name of the file, or saved after "Change random order" in the Creator. So everyone sees the same as in the preview.
+- An animated GIF does not move until its effects are over. The Creator warns about that.
+- A browser without WebGL 2 cannot show effects. Players then see a message instead of the image until the solution, as the original would be an unfair advantage. They are warned before they get ready.
 
 ### Video and audio
 Only the host controls video and audio, always for everyone at once: play, stop and restart. Players have no controls. Everyone can change their own volume directly at the video or audio, which is the same value as in the settings.
@@ -222,8 +250,17 @@ Only the host controls video and audio, always for everyone at once: play, stop 
 - The host sees which part of the clip is reached, and a preview of the video even if it is stopped.
 - Everyone can enlarge a picture or video with a click, only for themselves. Another click or Escape makes it small again, and so does the solution. For players, the buzzer or answer field stays visible below it, for the host the right side. Everything behind it is darkened, but not for the host.
 - An audio is shown as bars that move with the sound, and a progress bar. The bars do not depend on the volume of the user.
-- Only one clip can play at a time. Starting another one stops the current one.
-- When the solution is revealed, a running clip continues. It stops when the host moves on to the next round.
+- Only one clip can play at a time, including images with effects. Starting another one stops the current one.
+- When the solution is revealed, a running clip continues, unless one of the [answer](#media-of-the-answer) starts. It stops when the host moves on to the next round.
+
+### Media of the answer
+The solution can contain any number of images, videos and audios, in addition to the normal answer. The answer itself is still needed, as the host has to know what is correct.
+
+- They appear for everyone as soon as the solution is revealed. Before that, only the host knows about them.
+- They take the main space, and the media of the question move into a small strip on the left. For players, it is in the empty column next to the question. In portrait format, the strip is below. Everything can still be enlarged. In rounds with a map, the map keeps its space, and they are at the top of the narrow column with the media of the question.
+- Videos and audios can **start with the solution** (`autoStart`, off by default), which stops whatever is still playing. Only the first file with this setting starts, and the Creator warns if there are several.
+- The host controls them like all others, and can go to any position from the beginning.
+- They have no effects and are never hidden.
 
 ## Views
 The question is at the top. Host and players are arranged as described in [SPEC.md](../../SPEC.md#in-game). Points are shown as dots if the game is won by `firstToReach` with up to 8 points, otherwise as a number.
@@ -240,7 +277,7 @@ The `answerHint` is never shown to players.
 
 **The host sees**
 - the question, with controls for video and audio,
-- the solution and the hint, if it exists, during the whole round,
+- the solution and the hint, if it exists, during the whole round, with small previews of the media of the answer,
 - no buzzer or answer field, but the answers above the avatars of the players,
 - the buttons fitting the current step: timer, correct / wrong, close answering, reveal, confirm, next round / finish game,
 - the buttons for ending the round and for editing (points, bans, freeing answers, reopening),
@@ -251,6 +288,7 @@ The Creator shows these fields for a round, in this order:
 - **Short name** (optional): next to the number of the round in the title. Only used in the list of rounds in the Creator.
 - **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Below each of them are its [settings](#media). Their type is recognized by the file ending.
 - **Answer**: first the answer type, as everything else depends on it. Then the answer, together with everything that belongs to the type: what happens after a wrong answer (`buzzer`), the quantity, the units and the decimals of an estimation, or the options of a multiple choice question, which are reordered by dragging their letter. A map has [its own editor](#map-editor). When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
+- **Shown with the solution** (optional): any number of [media of the answer](#media-of-the-answer), below the answer. They are edited like those of the question.
 - **Fine-tuning**: points and timer. A summary shows what is inherited, and the fields only appear for own values.
 
 Fields that have no effect because of another one are grayed out, e.g. the points for a wrong answer if it has no effect. Fields that make no sense for the answer type are hidden.

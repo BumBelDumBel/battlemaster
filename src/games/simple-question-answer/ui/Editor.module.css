@@ -40,6 +40,23 @@
     grid-column: 1 / -1;
 }
 
+.answerMedia {
+    display: grid;
+    gap: var(--bm-space-m);
+}
+
+.answerMediaTitle {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--bm-color-text-muted);
+}
+
+.mediaSettings {
+    display: grid;
+    gap: var(--bm-space-m);
+    min-width: 0;
+}
+
 .switches {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));

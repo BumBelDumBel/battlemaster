@@ -43,14 +43,14 @@ describe('battle.json', () => {
     it('refuses broken files and newer versions', () => {
         expect(errorOf(() => readBattleJson('{'))).toMatchObject({ code: 'notJson', file: 'battle.json' });
         expect(errorOf(() => readBattleJson('null')).code).toBe('invalidField');
-        const newer = JSON.stringify({ ...battleJson, formatVersion: 5 });
+        const newer = JSON.stringify({ ...battleJson, formatVersion: 7 });
         expect(errorOf(() => readBattleJson(newer)).code).toBe('newerVersion');
     });
 
     it('still opens files of version 1', () => {
         const { battle, formatVersion } = readBattleJson(JSON.stringify(battleJson));
         expect(formatVersion).toBe(1);
-        expect(battle).toMatchObject({ formatVersion: 4, name: 'Battle' });
+        expect(battle).toMatchObject({ formatVersion: 6, name: 'Battle' });
     });
 
     it('converts old versions step by step', () => {

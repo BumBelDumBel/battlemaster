@@ -70,7 +70,7 @@ The protocol version is increased whenever messages change in an incompatible wa
 - After that, the host ignores all other buzzes until the buzzers are open again. Each opening has its own number that a buzz has to contain, so that a late buzz does not count for the next opening.
 
 ## Media sync
-- The state contains for each clip whether it is playing, from which position, and since when. It also contains which images and videos are hidden.
+- The state contains for each clip whether it is playing, from which position, and since when. It also contains which images and videos are hidden. Images with effects are clips as well, whose length is known, so the app of the host ends them itself.
 - While the host drags the progress bar, the position is sent up to 5 times per second.
 - Players start the clip as soon as the message arrives. The small offset between players is accepted.
 - While a clip is playing, differences of up to 0.3 seconds are not corrected, because this would be audible. Whenever it stops, everyone goes exactly to the position of the host, so that the offsets of several starts do not add up.

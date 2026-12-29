@@ -1,4 +1,4 @@
-/* The media are next to the playable area, so that they never cover it. */
+/* The media are next to the playable area, so that they never cover it, see `QuestionMedia.module.css`. */
 .scene {
     position: relative;
     display: grid;
@@ -32,21 +32,6 @@
 
 .scene :global(.bm-question-text) {
     font-size: 1.6rem;
-}
-
-.scene > :global(.bm-question-media) {
-    /* All below each other, no matter how many there are. */
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-area: media;
-    grid-auto-rows: 9.5rem;
-    align-content: start;
-    width: 14rem;
-    overflow: auto;
-}
-
-/* An enlarged picture must not be cut off. */
-.scene > :global(.bm-question-media):has([data-enlarged]) {
-    overflow: visible;
 }
 
 .scene > :global(.bm-solution) {

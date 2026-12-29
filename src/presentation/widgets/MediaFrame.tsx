@@ -10,12 +10,13 @@ import { useTexts } from '../i18n/texts.ts';
 import styles from './MediaFrame.module.css';
 
 interface MediaFrameProps {
-    kind: 'image' | 'video';
+    /** `animation` is an image that can be played. */
+    kind: 'image' | 'animation' | 'video';
     /** Width divided by height. Null as long as it is not known. */
     ratio: number | null;
     /** An enlarged picture gets small again as soon as this changes, e.g. to show the solution. */
     phase: string;
-    /** Only for videos. */
+    /** Not for normal images. */
     isPlaying?: boolean;
     className?: string;
     children: ReactNode;

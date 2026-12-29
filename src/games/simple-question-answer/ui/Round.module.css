@@ -178,6 +178,36 @@
     white-space: pre-line;
 }
 
+.previews {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--bm-space-s);
+    padding: 0 var(--bm-space-m) var(--bm-space-m);
+}
+
+.previews li {
+    min-width: 0;
+}
+
+.previews :is(img, video) {
+    display: block;
+    max-width: 8rem;
+    height: 3.4rem;
+    border-radius: var(--bm-radius-s);
+    object-fit: contain;
+}
+
+.previews span {
+    display: flex;
+    align-items: center;
+    gap: var(--bm-space-xs);
+    min-height: 3.4rem;
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
 .panel {
     display: grid;
     gap: var(--bm-space-l);

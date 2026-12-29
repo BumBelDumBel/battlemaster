@@ -61,7 +61,9 @@ What was added, interpreted or done differently while implementing the first ver
 - Numbers have at most 15 significant digits. More cannot be represented exactly.
 - After a clip has ended, "play" starts it from the beginning.
 - Hidden images are not part of the page of a player, and not only covered.
+- An enlarged video has a filter that changes nothing visible. Otherwise, Firefox draws it behind the page if there is a second video, depending on the size of the window. Tests cannot find this, as it only happens in a real window with a graphics card.
 - Which media are hidden is part of the state of the round, and not calculated from the settings. So the host can overrule them, and nothing else has to know the rules.
+- Media of the answer have ids of their own (`a0`, `a1`, ...) next to those of the question. Every app ignores them until the solution is revealed.
 
 ## Maps
 
@@ -70,6 +72,15 @@ What was added, interpreted or done differently while implementing the first ver
 - **Players take the solution from their file** when it is revealed, as an outline can have thousands of corners. Whether a pin is inside of a country is only checked by the app of the player, as the logic does not know any borders.
 - **The search in OpenStreetMap** uses the public server of Nominatim, whose [rules](https://operations.osmfoundation.org/policies/nominatim/) allow one request per second for all users of an app together, and forbid searching while typing. So it needs a click, waits between requests, and remembers results. If the app gets many users, it needs an own server. Everything else in the Creator works without it.
 - If maps cannot be loaded or shown, players can still get ready, and are warned instead. The rest of the battle works.
+
+## Effects for images
+
+- **Own shaders with WebGL 2** instead of CSS filters or a library. Filters do not have all effects and cannot be combined in any order, and a library would be large for nine short functions. WebGL 2 is already needed for maps.
+- **Everything is calculated from the position in seconds** and a random number, without any state from picture to picture. So stopping, reconnecting and the preview need nothing special, and everyone sees the same.
+- One WebGL context draws all images and copies them into normal canvases, as browsers only allow a few contexts at once.
+- What the strength means depends on the effect. With evenly shrinking blocks, a pixelated face was only recognized in the last quarter and then all at once, so blocks, blur and flashlight change by the same factor every second. The blocks end at 400 instead of the size of pixels: a faster last part would be noticed with any curve, and with a steady change to pixels, the image would be clear long before the end. With 200, the jump to the original was too visible. In addition, every effect has a curve, as no fixed one fits for all combinations. The preview draws it, so that it can be judged.
+- **The chaotic paths of the flashlight only use basic arithmetic**, whose results are the same in every browser. Functions like the sine may differ slightly, which would grow until everyone sees something else.
+- The settings of an image with effects are separate from those of a normal one, as it might change from one to the other through its game.
 
 ## Look of the app
 

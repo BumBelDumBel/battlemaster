@@ -1,0 +1,153 @@
+.editor {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+    gap: var(--bm-space-l);
+}
+
+.effects {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--bm-space-m);
+    min-width: 0;
+}
+
+.empty {
+    color: var(--bm-color-text-muted);
+}
+
+.list {
+    display: grid;
+    gap: var(--bm-space-m);
+    width: 100%;
+}
+
+.list:empty {
+    display: none;
+}
+
+.effect {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--bm-space-s) var(--bm-space-m);
+    padding: var(--bm-space-m);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+}
+
+.kind {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    gap: var(--bm-space-m);
+}
+
+.color {
+    grid-column: 2 / -1;
+}
+
+.curve {
+    grid-column: 2 / -1;
+}
+
+.curveSlider {
+    display: flex;
+    align-items: start;
+    gap: var(--bm-space-s);
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
+}
+
+/* Marks the middle, which is where the thumb is with a value of 0. */
+.curveTrack {
+    position: relative;
+    display: grid;
+    flex: 1;
+    min-width: 4rem;
+    padding-bottom: 1.5rem;
+}
+
+.curveTrack span {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    padding-top: 0.45rem;
+    font-size: 0.8rem;
+    line-height: 1.1;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.curveTrack span::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 0.4rem;
+    border-radius: 1px;
+    background: currentcolor;
+}
+
+.curveSlider input {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--bm-color-accent);
+    cursor: pointer;
+}
+
+.numbers {
+    display: grid;
+    grid-column: 2 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--bm-space-m);
+}
+
+.handle {
+    display: grid;
+    place-items: center;
+    align-self: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--bm-color-surface-raised);
+    color: var(--bm-color-text-muted);
+    font-family: var(--bm-font-display);
+    font-size: 1.2rem;
+    font-weight: var(--bm-font-weight-display);
+    cursor: grab;
+    user-select: none;
+}
+
+.handle:hover {
+    box-shadow: 0 0 0 0.15rem var(--bm-color-border);
+}
+
+.handle:active {
+    cursor: grabbing;
+}
+
+.effect[data-dragged] {
+    opacity: 0.4;
+}
+
+/* Shows where the dragged effect will be inserted. */
+.effect[data-target]::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 0.2rem;
+    border-radius: 1rem;
+    background: var(--bm-color-focus);
+}
+
+.effect[data-target='before']::after {
+    top: -0.6rem;
+}
+
+.effect[data-target='after']::after {
+    bottom: -0.6rem;
+}

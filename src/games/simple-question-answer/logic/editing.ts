@@ -22,7 +22,7 @@ import {
     type Round,
     type Solution,
 } from './schema.ts';
-import { mediaRules } from './media.ts';
+import { effectsOf, mediaRules, startsWithSolution } from './media.ts';
 import { resolveSettings } from './settings.ts';
 
 /** The order of the list. Points and timer are inherited. */
@@ -179,6 +179,8 @@ export function changeAnswerType(answering: Answering, answerType: AnswerType): 
 const PROBLEMS = {
     questionMissing: { field: 'question', unfilled: true },
     severalAutoStarts: { field: 'question', unfilled: false, severity: 'warning' },
+    severalAnswerAutoStarts: { field: 'answerMedia', unfilled: false, severity: 'warning' },
+    movingImageWithEffects: { field: 'question', unfilled: false, severity: 'warning' },
     answerMissing: { field: 'answer', unfilled: true },
     unitMissing: { field: 'unit', unfilled: true },
     noAllowedUnits: { field: 'allowedUnits', unfilled: false },
@@ -261,7 +263,7 @@ function problemsOfType(game: Game, { answer, answerType }: Round): ProblemCode[
 }
 
 function problemsOfRound(game: Game, round: Round): ProblemCode[] {
-    const { question, answer, answerType } = round;
+    const { question, answer, answerMedia = [], answerType } = round;
     const kind = answerKindOf(answerType);
     const hasAnswer = Array.isArray(answer)
         ? filledAnswers(answer).length > 0
@@ -272,6 +274,10 @@ function problemsOfRound(game: Game, round: Round): ProblemCode[] {
         ...(question.some(({ value }) => value.trim()) ? [] : ['questionMissing' as const]),
         ...(question.filter((part) => mediaRules(game, part).autoStart).length > 1
             ? ['severalAutoStarts' as const]
+            : []),
+        ...(answerMedia.filter(startsWithSolution).length > 1 ? ['severalAnswerAutoStarts' as const] : []),
+        ...(question.some((part) => /\.gif$/i.test(part.value) && effectsOf(game, part).length > 0)
+            ? ['movingImageWithEffects' as const]
             : []),
         ...(kind !== 'none' && !hasAnswer ? ['answerMissing' as const] : []),
         ...problemsOfType(game, round),
@@ -285,6 +291,9 @@ export function findProblems(game: Game): GameProblem[] {
 }
 
 export function listAssets(game: Game): string[] {
-    const media = game.rounds.flatMap(({ question }) => question.filter(({ type }) => type !== 'text'));
+    const media = game.rounds.flatMap(({ question, answerMedia = [] }) => [
+        ...question.filter(({ type }) => type !== 'text'),
+        ...answerMedia,
+    ]);
     return [...new Set(media.map(({ value }) => value))];
 }

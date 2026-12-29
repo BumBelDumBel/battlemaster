@@ -60,15 +60,19 @@
     min-height: 44rem;
 }
 
-/* The empty column on the left keeps the question in the center of the screen. */
+/*
+ * The column on the left keeps the question in the center of the screen. It is empty, except for media of the
+ * question next to a map or next to those of the answer.
+ */
 /* An enlarged picture ends above the buzzer. */
 .stage[data-round='player'] {
+    --side-width: max(13rem, 0.17 * (100vw - 2 * var(--stage-padding)));
     --enlarged-bottom: 14.5rem;
     grid-template:
         '. main host' auto
         '. main side' minmax(0, 1fr)
         'players players players' auto
-        / minmax(13rem, 17%) minmax(0, 1fr) minmax(13rem, 17%);
+        / var(--side-width) minmax(0, 1fr) var(--side-width);
 }
 
 /* The host needs the whole right side, so the players are only below the question. */
@@ -100,6 +104,7 @@
         :global(.bm-map),
         :global(.bm-question),
         :global(.bm-question-media) > *,
+        :global(.bm-answer-media) > *,
         :global(.bm-solution),
         :global(.bm-own-answer),
         :global(.bm-player-tile),

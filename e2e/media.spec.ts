@@ -143,7 +143,7 @@ test('media settings are inherited or set for a single file', async ({ openApp }
     await expect(page.getByText('always visible')).toBeVisible();
 
     await button(page, 'Inheritance').click();
-    const pictures = page.getByRole('region', { name: 'Pictures' });
+    const pictures = page.getByRole('region', { name: 'Pictures', exact: true });
     await expect(pictures).toContainText('1 file');
     await pictures.getByRole('checkbox', { name: 'Hidden before the start' }).check();
     await page.screenshot({ path: testInfo.outputPath('inheritance.png'), fullPage: true });
