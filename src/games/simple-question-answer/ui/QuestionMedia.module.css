@@ -14,7 +14,15 @@
 
 /* The answer is large, and the question is still visible next to it. */
 .media[data-layout='strip'] {
-    grid-template-columns: minmax(0, 1fr) clamp(9rem, 24%, 17rem);
+    grid-template-columns: clamp(9rem, 24%, 17rem) minmax(0, 1fr);
+}
+
+.media[data-layout='strip'] > :global(.bm-question-media) {
+    grid-area: 1 / 1;
+}
+
+.media[data-layout='strip'] > :global(.bm-answer-media) {
+    grid-area: 1 / 2;
 }
 
 .media[data-layout='single'] > *,
@@ -31,6 +39,28 @@
 .media[data-layout='strip'] > :global(.bm-question-media) {
     grid-auto-rows: minmax(5rem, 1fr);
     overflow: auto;
+}
+
+/* Players have an empty column on the left, so the answer gets the whole width. See `BattleScreen.module.css`. */
+@media not (max-aspect-ratio: 1/1) {
+    [data-round='player'] .media[data-layout='strip'] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    [data-round='player'] .media[data-layout='strip'] > :global(.bm-answer-media) {
+        grid-area: 1 / 1;
+    }
+
+    /* Relative to the whole round, so that it starts next to the text of the question. */
+    [data-round='player'] .media[data-layout='strip'] > :global(.bm-question-media) {
+        position: absolute;
+        top: 0;
+        right: calc(100% + var(--bm-space-l));
+        bottom: 0;
+        grid-auto-rows: minmax(5rem, 10.5rem);
+        align-content: start;
+        width: var(--side-width);
+    }
 }
 
 /* Next to a map, see `MapScene.module.css`. */
@@ -80,7 +110,12 @@
         grid-template: minmax(0, 1fr) minmax(6.5rem, 28%) / minmax(0, 1fr);
     }
 
+    .media[data-layout='strip'] > :global(.bm-answer-media) {
+        grid-area: 1 / 1;
+    }
+
     .media[data-layout='strip'] > :global(.bm-question-media) {
+        grid-area: 2 / 1;
         grid-template-columns: none !important;
         grid-auto-columns: minmax(8rem, 1fr);
         grid-auto-rows: minmax(0, 1fr);

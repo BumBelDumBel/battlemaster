@@ -92,9 +92,16 @@ test('media of the answer appear with the solution', { tag: '@graphics' }, async
     await expect(button(answerMedia(ben), 'Stop')).toHaveCount(0);
     await expect(answerMedia(host).getByRole('slider', { name: 'Position' })).toBeVisible();
     await shot('strip');
-    const [large, strip] = [await boxOf(ben, '.bm-answer-media'), await boxOf(ben, '.bm-question-media')];
-    expect(large.width).toBeGreaterThan(strip.width * 2);
-    expect(strip.x).toBeGreaterThanOrEqual(large.x + large.width);
+    for (const page of [host, ben]) {
+        const large = await boxOf(page, '.bm-answer-media');
+        const strip = await boxOf(page, '.bm-question-media');
+        expect(large.width).toBeGreaterThan(strip.width * 2);
+        expect(strip.x).toBeGreaterThan(0);
+        expect(strip.x + strip.width).toBeLessThanOrEqual(large.x);
+    }
+    // For players, the strip is in the empty column, so the answer is as wide as the question.
+    const [text, large] = [await boxOf(ben, '.bm-question'), await boxOf(ben, '.bm-answer-media')];
+    expect(large.width).toBeCloseTo(text.width, 0);
 
     // Those of the question can still be played.
     await button(questionMedia(host), 'Play').click();
