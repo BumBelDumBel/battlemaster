@@ -55,12 +55,12 @@ describe('effects', () => {
             const effect = { ...NEW_EFFECTS.pixelate, curve };
             for (let position = 0; position < 10; position += 0.1) {
                 // Only the strength decides, without a faster part at the end.
-                const steady = 4 * 50 ** (1 - strengthAt(effect, position));
+                const steady = 4 * 100 ** (1 - strengthAt(effect, position));
                 expect(columnsAt('smooth', position)).toBeCloseTo(steady);
                 expect(Math.abs(Math.log(columnsAt('whole', position) / steady))).toBeLessThan(0.25);
             }
             expect(columnsAt('whole', 0)).toBe(4);
-            expect(columnsAt('whole', 9.9999999)).toBe(200);
+            expect(columnsAt('whole', 9.9999999)).toBe(400);
         }
     });
 
@@ -108,8 +108,8 @@ describe('effects', () => {
                 const found = frame({ ...NEW_EFFECTS.pixelate, curve: 0, blocks }, position);
                 return found?.type === 'pixelate' ? Math.round(found.columns) : 0;
             });
-        expect(columns('smooth')).toEqual([4, 11, 28, 75]);
-        expect(columns('whole')).toEqual([4, 10, 31, 79]);
+        expect(columns('smooth')).toEqual([4, 13, 40, 126]);
+        expect(columns('whole')).toEqual([4, 12, 44, 132]);
         const radius = (position: number) => {
             const found = frame({ ...NEW_EFFECTS.blur, curve: 0 }, position);
             return found?.type === 'blur' ? found.radius : 0;

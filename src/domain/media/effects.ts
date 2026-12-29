@@ -136,8 +136,8 @@ type EffectOf<T extends EffectType> = Extract<Effect, { type: T }>;
 const NEW = { offset: 0, length: 30, strength: 100, curve: STANDARD_CURVE } as const;
 /** The order of the list, with the values of a new one. */
 export const NEW_EFFECTS: { [T in EffectType]: EffectOf<T> } = {
-    // Already gets clearer evenly.
-    pixelate: { type: 'pixelate', ...NEW, curve: 0, blocks: 'whole' },
+    // A bit later, as there is hardly anything left to recognize in the last third.
+    pixelate: { type: 'pixelate', ...NEW, curve: -15, blocks: 'whole' },
     desaturate: { type: 'desaturate', ...NEW },
     blur: { type: 'blur', ...NEW },
     blend: { type: 'blend', ...NEW, mode: 'hardMix', color: '#808080' },
@@ -366,10 +366,10 @@ export type EffectFrame = { strength: number } & (
 );
 
 const FEWEST_BLOCKS = 4;
-/** Fine enough that the original can follow. Any finer, and there would hardly be a difference for a long time. */
-const MOST_BLOCKS = 200;
+/** So fine that the change to the original is hardly visible. */
+const MOST_BLOCKS = 400;
 /** Of whole blocks. With every possible number, it would only flicker towards the end. */
-const LEVELS = 22;
+const LEVELS = 26;
 
 function blocksAt(effect: EffectOf<'pixelate'>, strength: number, ratio: number) {
     if (effect.blocks === 'smooth')
