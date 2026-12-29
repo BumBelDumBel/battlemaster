@@ -277,6 +277,25 @@ describe('input', () => {
         });
     });
 
+    it('can be reopened until the solution is revealed, and everyone has to log in again', () => {
+        const reopen = host({ type: 'reopen' });
+        const closed = play(context, write('a', 'one'), draft('b', 'two'), close, show('a'));
+        const open = logic.reduce(closed, reopen, context);
+        expect(open).toMatchObject({
+            step: 'answering',
+            drafts: { a: { text: 'one' }, b: { text: 'two' } },
+            answers: {},
+            awaited: [],
+            shown: [],
+            timer: null,
+        });
+        expect(logic.viewFor(open, 'b', context)).toMatchObject({ shown: {}, ownDraft: { text: 'two' } });
+        expect(logic.reduce(open, write('a', 'better'), context).answers).toEqual({ a: { text: 'better' } });
+        expect(logic.reduce(open, reopen, context)).toBe(open);
+        const solved = logic.reduce(closed, solve, context);
+        expect(logic.reduce(solved, reopen, context)).toBe(solved);
+    });
+
     it('can be ended without a point, until the solution is revealed', () => {
         const end = host({ type: 'endRound' });
         const state = play(context, write('a', 'New York'), draft('b', 'typed'), end);

@@ -18,8 +18,9 @@ import { SortableSections, type Position } from '../../widgets/SortableList.tsx'
 import { TopBar } from '../../widgets/TopBar.tsx';
 import { Errors, Overview } from './BattlePages.tsx';
 import styles from './Creator.module.css';
+import { gameActions, roundActions, type Deletion } from './creatorActions.ts';
 import { DeleteDialog } from './DeleteDialog.tsx';
-import { GameDefaults, GameInheritance, GameSettings, RoundPage, roundTitle } from './GamePages.tsx';
+import { GameDefaults, GameInheritance, GameSettings, RoundPage } from './GamePages.tsx';
 import { GeneralSettings } from './GeneralSettings.tsx';
 import { focusField, pageId, placeOf } from './problemPlaces.ts';
 import {
@@ -43,13 +44,6 @@ const GAME_PAGE_ICONS = { settings: 'settings', defaults: 'copy', inheritance: '
 interface CreatorProps {
     editor: BattleEditor;
     onLeave(): void;
-}
-
-interface Deletion {
-    of: 'game' | 'round';
-    title: string;
-    text: string;
-    run(): void;
 }
 
 type Dialog = { type: 'leave' } | { type: 'addGame' } | ({ type: 'delete' } & Deletion);
@@ -225,6 +219,17 @@ export function Creator({ editor, onLeave }: CreatorProps) {
                         onMove={([key = ''], { section, before }) =>
                             editor.moveGame(key, section === 1, before)
                         }
+                        menu={
+                            selected &&
+                            gameActions({
+                                t,
+                                editor,
+                                selected,
+                                title: nameOfGame(selected.index),
+                                onSelect: setSelection,
+                                onDelete: requestDeletion,
+                            }).menu
+                        }
                     >
                         {({ game }, position) => {
                             const index = indexOfGame(position);
@@ -255,6 +260,7 @@ export function Creator({ editor, onLeave }: CreatorProps) {
                         fields={fieldsOf({ page: 'settings', gameKey: selected.entry.key })}
                         title={nameOfGame(selected.index)}
                         onSelect={setSelection}
+                        onDelete={requestDeletion}
                     />
                 ) : (
                     <nav className={styles.rounds} aria-label={t('creator.generalSettings')}>
@@ -505,6 +511,7 @@ interface GameColumnProps {
     fields: FieldProblems;
     title: string;
     onSelect(selection: Selection): void;
+    onDelete(deletion: Deletion): void;
 }
 
 /** The middle column: settings, defaults and rounds of the current game. */
@@ -517,6 +524,7 @@ function GameColumn({
     fields,
     title,
     onSelect,
+    onDelete,
 }: GameColumnProps) {
     const t = useTexts();
     const { key: gameKey, logic, game, roundKeys } = selected.entry;
@@ -613,6 +621,18 @@ function GameColumn({
                     onSelect({ page: 'round', gameKey, ...rounds });
                 }}
                 onMove={(moved, to) => editor.moveRounds(gameKey, moved, isTiebreaker(to), to.before)}
+                menu={
+                    selection.page === 'round'
+                        ? roundActions({
+                              t,
+                              editor,
+                              selected,
+                              roundKeys: selection.roundKeys,
+                              onSelect,
+                              onDelete,
+                          }).menu
+                        : null
+                }
             >
                 {(_, position) => (
                     <>
@@ -633,77 +653,22 @@ function GameColumn({
     );
 }
 
-interface GamePageProps extends Omit<GameColumnProps, 'draft' | 'problems' | 'fields'> {
-    onDelete(deletion: Deletion): void;
-}
+type GamePageProps = Omit<GameColumnProps, 'draft' | 'problems' | 'fields'>;
 
 /** The right side for everything that belongs to a game. */
 function GamePage({ editor, selected, selection, title, onSelect, onDelete }: GamePageProps) {
     const t = useTexts();
-    const { key: gameKey, roundKeys: allKeys, logic, game } = selected.entry;
     const common = { editor, selected };
+    const options = { t, editor, selected, onSelect, onDelete };
 
     if (selection.page === 'defaults') return <GameDefaults {...common} />;
     if (selection.page === 'inheritance') return <GameInheritance {...common} />;
 
     if (selection.page === 'round') {
         const { roundKeys } = selection;
-        const count = roundKeys.length;
-        const index = allKeys.indexOf(roundKeys[0] ?? '');
-        const label = logic.roundLabel(logic.getRounds(game)[index]);
-        const run = () => {
-            const last = allKeys.findLastIndex((key) => roundKeys.includes(key));
-            const neighbor = allKeys[last + 1] ?? allKeys.findLast((key) => !roundKeys.includes(key)) ?? null;
-            onSelect(
-                neighbor === null
-                    ? { page: 'settings', gameKey }
-                    : { page: 'round', gameKey, roundKeys: [neighbor] },
-            );
-            editor.deleteRounds(gameKey, roundKeys);
-        };
-        const question =
-            count === 1
-                ? {
-                      title: t('creator.deleteRoundQuestion'),
-                      text: t('creator.deleteRoundText', {
-                          name: label || roundTitle(t, selected.entry, index),
-                      }),
-                  }
-                : {
-                      title: t('creator.deleteRoundsQuestion', { count }),
-                      text: t('creator.deleteRoundsText', { count }),
-                  };
-        return (
-            <RoundPage
-                {...common}
-                roundKeys={roundKeys}
-                onDuplicate={() =>
-                    onSelect({
-                        page: 'round',
-                        gameKey,
-                        roundKeys: editor.duplicateRounds(gameKey, roundKeys),
-                    })
-                }
-                onDelete={() => onDelete({ of: 'round', ...question, run })}
-            />
-        );
+        const { duplicate, remove } = roundActions({ ...options, roundKeys });
+        return <RoundPage {...common} roundKeys={roundKeys} onDuplicate={duplicate} onDelete={remove} />;
     }
-
-    return (
-        <GameSettings
-            {...common}
-            onDuplicate={() => onSelect({ page: 'settings', gameKey: editor.duplicateGame(gameKey) })}
-            onDelete={() =>
-                onDelete({
-                    of: 'game',
-                    title: t('creator.deleteGameQuestion'),
-                    text: t('creator.deleteGameText', { name: title }),
-                    run: () => {
-                        editor.deleteGame(gameKey);
-                        onSelect({ page: 'general' });
-                    },
-                })
-            }
-        />
-    );
+    const { duplicate, remove } = gameActions({ ...options, title });
+    return <GameSettings {...common} onDuplicate={duplicate} onDelete={remove} />;
 }

@@ -37,6 +37,10 @@ What was added, interpreted or done differently while implementing the first ver
     - The name of the host is also taken.
     - Removed players cannot join the same lobby again. In the lobby of a resumed battle, nobody can be removed.
     - After resuming, all connected players have to get ready again. A resumed round starts with the announcement and the intro of the game, so nobody is thrown right back into a question.
+- Right click
+    - A game describes what the host can do with a player as a list (`playerMenu`), and the battle adds the points. So every game gets the menu without knowing about it.
+    - Menus are popovers of the browser, so that they are on top of enlarged pictures. They close on their own terms (`manual`), as some browsers open them when the mouse button is pressed, and would close them when it is released.
+    - Firefox always shows its own menu with Shift. Blocking it is no real protection anyway, as players have the file.
 - Results
     - After the last game, the battle goes directly to the BattleResults, unless it is tied. Then the results of the game stay until the host finishes the battle.
     - If a battle is resumed after a tie, but before its tiebreaker round, the host still has the choice between playing it and deciding directly.

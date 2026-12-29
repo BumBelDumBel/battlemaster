@@ -300,6 +300,12 @@ export const en = {
         isTiebreaker: 'Tiebreaker',
         isTiebreakerHint: 'Only played if players are tied for first place at the end of the game.',
         shuffle: 'Randomize order',
+        makeTiebreaker_one: 'Make it a tiebreaker',
+        makeTiebreaker_other: 'Make them tiebreakers',
+        makeRegularRound_one: 'Make it a regular round',
+        makeRegularRound_other: 'Make them regular rounds',
+        makeTiebreakerGame: 'Make it the tiebreaker game',
+        makeRegularGame: 'Make it a regular game',
         duplicateGame: 'Duplicate game',
         deleteGame: 'Delete game',
         duplicateRound_one: 'Duplicate round',
@@ -405,6 +411,8 @@ export const en = {
     },
     media: {
         image: 'Picture',
+        video: 'Video',
+        audio: 'Audio',
         enlarge: 'Enlarge',
         shrink: 'Make smaller again',
         none: 'No file chosen',
@@ -440,6 +448,17 @@ export const en = {
         lower: {
             roundPoints: 'One round point less for {{name}}',
             battlePoints: 'One battle point less for {{name}}',
+        },
+    },
+    rightClick: {
+        points: '{{name}}: {{points}}',
+        raise: {
+            roundPoints: 'One more round point',
+            battlePoints: 'One more battle point',
+        },
+        lower: {
+            roundPoints: 'One round point less',
+            battlePoints: 'One battle point less',
         },
     },
     lobby: {

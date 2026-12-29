@@ -1,12 +1,15 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useStore } from 'zustand';
 import type { HostSession, HostState } from '@/application/hosting/HostSession.ts';
 import type { PlayerInfo } from '@/application/protocol/battleView.ts';
-import { useTexts } from '../i18n/texts.ts';
+import type { PointKind } from '@/domain/battle/battle.ts';
+import { formatNumber } from '@/domain/numbers/numberFormat.ts';
+import { useGameText, useTexts } from '../i18n/texts.ts';
 import { useServices } from '../state/services.ts';
 import { usePreparation } from '../state/usePreparation.ts';
 import { useBattleAssets } from '../state/useBattleAssets.ts';
 import { Button } from '../widgets/Button.tsx';
+import type { MenuContent, MenuEntry } from '../widgets/ContextMenu.tsx';
 import { Notice } from '../widgets/Notice.tsx';
 import type { HostControls } from '../widgets/PlayerTile.tsx';
 import type { CorrectPoints } from '../widgets/PointButtons.tsx';
@@ -36,14 +39,18 @@ export function HostScreen({ session, onLeave }: HostScreenProps) {
     const isLobby = view.phase === 'lobby';
     const round = useCurrentRound(session.battle, view, state.round);
     const preparation = usePreparation(session.battle);
-    const host: HostControls = useMemo(
-        () => (isLobby && !view.resumed ? { pings, onRemove: setRemoving } : { pings }),
-        [pings, isLobby, view.resumed],
-    );
     const onCorrect: CorrectPoints = useCallback(
         (kind, playerId, change) => session.correctPoints(kind, playerId, change),
         [session],
     );
+
+    const playerMenu = usePlayerMenu(session, view, round, onCorrect, setRemoving);
+    const host: HostControls = {
+        pings,
+        ...(canRemove(view) && { onRemove: setRemoving }),
+        menuOf: playerMenu,
+        menuScope: [view.phase, view.game?.index, view.game?.roundIndex].join(),
+    };
 
     const leave = () => {
         session.close();
@@ -114,6 +121,73 @@ export function HostScreen({ session, onLeave }: HostScreenProps) {
             )}
         </>
     );
+}
+
+/** Everyone who was part of an interrupted battle keeps their place. */
+const canRemove = ({ phase, resumed }: HostState['view']) => phase === 'lobby' && !resumed;
+
+/** What the host can do by right-clicking on a player. */
+function usePlayerMenu(
+    session: HostSession,
+    view: HostState['view'],
+    round: CurrentRound | null,
+    onCorrect: CorrectPoints,
+    onRemove: (player: PlayerInfo) => void,
+): (player: PlayerInfo) => MenuContent | null {
+    const t = useTexts();
+    const gameText = useGameText();
+
+    const withPoints = (
+        player: PlayerInfo,
+        kind: PointKind,
+        canBeNegative: boolean,
+        others: readonly MenuEntry[] = [],
+    ): MenuContent => ({
+        title: t('rightClick.points', { name: player.name, points: formatNumber(player[kind]) }),
+        entries: [
+            {
+                icon: 'plus',
+                label: t(`rightClick.raise.${kind}`),
+                keepsOpen: true,
+                onSelect: () => onCorrect(kind, player.id, 1),
+            },
+            {
+                icon: 'minus',
+                label: t(`rightClick.lower.${kind}`),
+                disabled: player[kind] === 0 && !canBeNegative,
+                keepsOpen: true,
+                onSelect: () => onCorrect(kind, player.id, -1),
+            },
+            ...others,
+        ],
+    });
+
+    return (player) => {
+        if (canRemove(view)) {
+            const remove = {
+                icon: 'close',
+                label: t('common.remove'),
+                onSelect: () => onRemove(player),
+            } as const;
+            return { title: player.name, entries: [remove] };
+        }
+        if (view.phase === 'gameResults') return withPoints(player, 'battlePoints', false);
+        if (view.phase !== 'round') return null;
+        const entries = round?.module.ui.playerMenu?.({
+            game: round.game.game,
+            roundIndex: round.roundIndex,
+            state: round.state,
+            player,
+            act: (action) => session.gameAction(action),
+        });
+        const type = round?.module.logic.type ?? '';
+        return withPoints(
+            player,
+            'roundPoints',
+            view.game?.negativePoints ?? false,
+            entries?.map((entry) => ({ ...entry, label: gameText(type, entry.label) })),
+        );
+    };
 }
 
 function HostNotices({ state, isUnprepared }: { state: HostState; isUnprepared: boolean }) {

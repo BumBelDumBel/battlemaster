@@ -6,6 +6,7 @@ import { useAssetUrl } from '../state/useAssetUrl.ts';
 import { applyVolume, useVolume } from '../state/volume.ts';
 import { AudioVisualizer } from './AudioVisualizer.tsx';
 import { Button, IconButton } from './Button.tsx';
+import { ContextMenu, useMenuAnchor } from './ContextMenu.tsx';
 import { MediaFrame } from './MediaFrame.tsx';
 import { AssetError } from './Question.tsx';
 import styles from './Question.module.css';
@@ -51,6 +52,7 @@ export function ClipPlayer({
     const [endedSince, setEndedSince] = useState<number | null>(null);
     const [ratio, setRatio] = useState<number | null>(null);
     const [time, setTime] = useState({ position: 0, duration: 0 });
+    const { anchor, openAt, close } = useMenuAnchor();
     const url = asset.status === 'loaded' ? asset.url : undefined;
 
     /** Brings the element into the state that is dictated by the host. */
@@ -122,6 +124,22 @@ export function ClipPlayer({
         );
     };
 
+    const onContextMenu = onCommand && openAt;
+    const menu = onCommand && anchor && (
+        <ContextMenu
+            key={anchor.id}
+            anchor={anchor}
+            onClose={close}
+            title={t(`media.${kind}`)}
+            entries={[
+                clip.playing
+                    ? { icon: 'stop', label: t('media.stop'), onSelect: () => onCommand('stop') }
+                    : { icon: 'play', label: t('media.play'), onSelect: () => onCommand('play') },
+                { icon: 'restart', label: t('media.restart'), onSelect: () => onCommand('restart') },
+            ]}
+        />
+    );
+
     const progress = (
         <progress
             className={`${styles.progress} bm-clip-progress`}
@@ -170,6 +188,7 @@ export function ClipPlayer({
                 isPlaying={isVisiblyPlaying}
                 overlay={activation}
                 bar={controls}
+                onContextMenu={onContextMenu}
             >
                 <video
                     ref={setElement}
@@ -183,6 +202,7 @@ export function ClipPlayer({
                 {!onCommand && !isVisiblyPlaying && (
                     <div className={`${styles.cover} bm-video-cover`} data-testid="video-cover" />
                 )}
+                {menu}
             </MediaFrame>
         );
     }
@@ -191,7 +211,9 @@ export function ClipPlayer({
             className={`${styles.clip} bm-clip`}
             data-kind="audio"
             data-playing={isVisiblyPlaying || undefined}
+            onContextMenu={onContextMenu}
         >
+            {menu}
             <audio ref={setElement} src={url} preload="auto" {...events} />
             <div className={styles.sound}>
                 <AudioVisualizer

@@ -34,6 +34,11 @@ test('Firefox can open, play and save the files of a battle', async ({ openApp }
         await button(page, 'Round 2: Fractal').click();
         await expect.poll(() => page.locator('video').evaluate(readDuration)).toBeGreaterThan(7);
 
+        // Firefox can open menus when the button is pressed, and releasing it must not close them.
+        await button(page, 'Round 2: Fractal').click({ button: 'right' });
+        await page.getByRole('menuitem', { name: 'Duplicate round' }).click();
+        await expect(button(page, 'Round 3: Fractal')).toBeVisible();
+
         const download = page.waitForEvent('download');
         await button(page, 'Save').click();
         expect((await download).suggestedFilename()).toMatch(/\.battle$/);

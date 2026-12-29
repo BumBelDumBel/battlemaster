@@ -156,6 +156,23 @@ In a lot of views, you will see a top bar. This bar contains from left to right:
   - If the browser still holds a backup of an unfinished battle that fits the chosen file, the popup offers to continue from it.
 - **ConnectPopup**: enter the join code. Errors are shown in the popup: battle not found, battle full, battle already running (and the player was not part of it), username already taken, different app version.
 
+### Right click
+During a battle, only the host has these menus. They are shortcuts: everything in them can also be done in another way.
+
+| Where | Entries |
+| --- | --- |
+| Player in the lobby | Remove, but not in a resumed battle |
+| Player during a round (tile or answer) | Raise or lower the round points, and whatever the game allows |
+| Player in the GameResults | Raise or lower the battle points |
+| Video or audio of a question | Play or stop, restart |
+| Games and rounds in the Creator | Duplicate, delete, move to or from the tiebreakers |
+| Media files in the Creator | Replace, move, remove |
+
+- Entries that are not possible right now are grayed out. After changing points, the menu stays open.
+- In the Creator, the menu applies to all selected rounds. A round that is not selected gets selected first.
+- The menu can also be opened with the menu key or Shift+F10, and used with the arrow keys.
+- From the lobby to the BattleResults, the menu of the browser is blocked for everyone, except in text fields.
+
 ### Creator
 ![](docs/creator.png)
 

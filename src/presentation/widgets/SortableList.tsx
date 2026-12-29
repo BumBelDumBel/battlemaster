@@ -1,4 +1,5 @@
 import { Fragment, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { ContextMenu, useMenuAnchor, type MenuContent } from './ContextMenu.tsx';
 import styles from './SortableList.module.css';
 
 const STEPS: Record<string, number | undefined> = { ArrowUp: -1, ArrowDown: 1 };
@@ -46,6 +47,8 @@ interface SortableSectionsProps<Item> {
     onSelect(key: string, modifiers: ClickModifiers): void;
     /** Several items are moved together if they are selected. They might also be from another section. */
     onMove(keys: string[], to: Destination): void;
+    /** For a right click on one of the selected items. An item that is not selected gets selected first. */
+    menu: MenuContent | null;
 }
 
 interface Target extends Position {
@@ -65,9 +68,11 @@ export function SortableSections<Item>({
     children,
     onSelect,
     onMove,
+    menu,
 }: SortableSectionsProps<Item>) {
     const [dragged, setDragged] = useState<Position | null>(null);
     const [target, setTarget] = useState<Target | null>(null);
+    const { anchor, openAt, close } = useMenuAnchor();
 
     // An item gets a new element in another section, and would lose the focus.
     const root = useRef<HTMLDivElement>(null);
@@ -147,6 +152,9 @@ export function SortableSections<Item>({
 
     return (
         <div ref={root} className={styles.sections}>
+            {menu && anchor && selectedKeys.includes(anchor.target) && (
+                <ContextMenu key={anchor.id} anchor={anchor} onClose={close} {...menu} />
+            )}
             {sections.map(({ label, items, header, emptyHint, footer }, section) => (
                 <Fragment key={label}>
                     {header}
@@ -189,6 +197,10 @@ export function SortableSections<Item>({
                                     }}
                                     {...dropProps(position)}
                                     onDragEnd={finish}
+                                    onContextMenu={(event) => {
+                                        if (!isSelected) onSelect(key, { add: false, range: false });
+                                        openAt(event, key);
+                                    }}
                                 >
                                     <button
                                         type="button"

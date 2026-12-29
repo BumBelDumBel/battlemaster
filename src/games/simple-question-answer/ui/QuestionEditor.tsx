@@ -75,6 +75,25 @@ export function QuestionEditor({ questions, onChange, media }: QuestionEditorPro
                                 path={part.value}
                                 media={media}
                                 onChange={(file) => change(index, toPart(file))}
+                                menuEntries={[
+                                    {
+                                        icon: 'up',
+                                        label: t('editor.moveUp'),
+                                        disabled: index === 0,
+                                        onSelect: () => move(index, index - 1),
+                                    },
+                                    {
+                                        icon: 'down',
+                                        label: t('editor.moveDown'),
+                                        disabled: index === entries.length - 1,
+                                        onSelect: () => move(index, index + 1),
+                                    },
+                                    {
+                                        icon: 'delete',
+                                        label: t('editor.remove'),
+                                        onSelect: () => remove(index),
+                                    },
+                                ]}
                             />
                             <div className={styles.partActions}>
                                 <IconButton

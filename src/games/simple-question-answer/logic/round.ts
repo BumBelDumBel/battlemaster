@@ -105,6 +105,8 @@ export type HostAction =
     /** Lets players change their logged in answers again. */
     | { type: 'free'; playerIds: readonly string[] }
     | { type: 'closeAnswering' }
+    /** Takes back that answering was closed. Everyone has to log in again. */
+    | { type: 'reopen' }
     | { type: 'showAnswer'; playerId: string }
     | { type: 'showSolution' }
     | { type: 'mark'; playerId: string; correct: boolean }
@@ -373,6 +375,11 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
 
         case 'closeAnswering':
             return step !== 'answering' || isBuzzer ? state : closeAnswering(state, context);
+
+        case 'reopen':
+            return step === 'closed'
+                ? { ...state, step: 'answering', drafts: state.answers, answers: {}, awaited: [], shown: [] }
+                : state;
 
         case 'showAnswer': {
             const { playerId } = action;

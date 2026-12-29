@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { LoadedBattle } from '@/application/battle/loadBattle.ts';
 import type { BattleView, PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { RoundTime } from '@/application/hosting/HostSession.ts';
 import type { PlayerMarks } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useGameModule } from '../state/services.ts';
+import { isInTextField } from '../widgets/ContextMenu.tsx';
 import { HostTile, PlayerRow, type HostControls, type PointsLook } from '../widgets/PlayerTile.tsx';
 import { QuestionTimer } from '../widgets/QuestionTimer.tsx';
 import { TopBar } from '../widgets/TopBar.tsx';
@@ -31,6 +32,17 @@ function usePointsLook({ phase, game, players }: BattleView, battle: LoadedBattl
     // Nobody would see how many more points someone has than there are dots.
     const fits = players.every(({ roundPoints }) => roundPoints <= (count ?? 0));
     return count && fits ? { type: 'dots', count } : { type: 'number' };
+}
+
+/** The menu of the browser would show pictures as a file, although they might still be hidden. */
+function useBlockedBrowserMenu() {
+    useEffect(() => {
+        const block = (event: MouseEvent) => {
+            if (!isInTextField(event.target)) event.preventDefault();
+        };
+        window.addEventListener('contextmenu', block);
+        return () => window.removeEventListener('contextmenu', block);
+    }, []);
 }
 
 interface BattleScreenProps {
@@ -74,6 +86,7 @@ export function BattleScreen({
 }: BattleScreenProps) {
     const t = useTexts();
     const title = useTitle(view);
+    useBlockedBrowserMenu();
     const { phase, players, you, hostName, matchPoint } = view;
     const isLobby = phase === 'lobby';
     const isRound = phase === 'round';
