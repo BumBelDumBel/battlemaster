@@ -109,8 +109,7 @@ vec4 pixelate() {
         at = clamp(cell * block / size + 0.5, 0.5 / size, 1.0 - 0.5 / size);
     }
     // The smaller versions of the image contain the average color.
-    vec4 average = textureLod(image, at, sharpest() + max(0.0, log2(block) - 0.5));
-    return mix(textureLod(image, uv, sharpest()), average, strength);
+    return textureLod(image, at, sharpest() + max(0.0, log2(block) - 0.5));
 }
 
 vec4 blur() {
@@ -222,7 +221,8 @@ vec4 puzzle() {
     vec2 pixel = max(1.0, size.x / 500.0) / size;
     bool isEdge = ownerOf(uv + vec2(pixel.x, 0.0)) != owner || ownerOf(uv + vec2(0.0, pixel.y)) != owner;
     if (!isCovered) return textureLod(image, uv, sharpest());
-    return isEdge ? vec4(0.22, 0.26, 0.4, 1.0) : COVER;
+    bool hasOutline = params.w > 0.5;
+    return isEdge && hasOutline ? vec4(0.22, 0.26, 0.4, 1.0) : COVER;
 }
 
 vec4 flashlight() {

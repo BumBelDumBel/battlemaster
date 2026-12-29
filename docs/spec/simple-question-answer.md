@@ -222,7 +222,7 @@ An image can be distorted and get clearer over time, e.g. for "Who is this?". Ef
 | `desaturate` | Black and white, until the colors come back | no color | |
 | `blur` | Gets sharper | only areas of color | |
 | `blend` | A layer with a color, which gets more and more transparent | the layer is opaque | `mode`: how it is blended with the image, `color` |
-| `puzzle` | Pieces are uncovered one after another, in random order | everything is covered | `shape`: `jigsaw`, `square`, `triangle`, `hexagon`. `pieces`: `tiny`, `small`, `medium`, `large` |
+| `puzzle` | Pieces are uncovered one after another, in random order | everything is covered | `shape`: `jigsaw`, `square`, `triangle`, `hexagon`. `pieces`: `tiny`, `small`, `medium`, `large`. `outline`: whether borders between covered pieces are visible |
 | `flashlight` | Only a circle is visible, which wanders around and grows | 1/9 of the width | `path`: `random`, `lorenz`, `roessler`. `speed`: `slow`, `medium`, `fast` |
 | `deform` | Bends the image | barely recognizable | `shape`: `spiral`, `zigzag` (both directions), `zigzagHorizontal`, `zigzagVertical`, `wobble`, `fisheye`, `pinch` (the opposite) |
 | `move` | Turns slower and slower and stops upright, or swings to both sides less and less far | one turn per second, or 45° to each side | `motion`: `rotateRight`, `rotateLeft`, `wiggle` |
@@ -230,7 +230,7 @@ An image can be distorted and get clearer over time, e.g. for "Who is this?". Ef
 
 - Every effect has an **offset**, a **length** (both in seconds) and a **strength**. From the beginning until the offset, it has its full strength. Then it decreases, and is gone after its length.
 - The **curve** decides when it gets clearer: evenly (0), mostly at the beginning (up to 100, "early"), or mostly at the end (down to -100, "late"). The strength is `(remaining time) ^ (4 ^ (curve / 100))`. The standard value is 30. Combined effects should be rather early, as they are hard until shortly before the end otherwise, and then easy at once. The timeline of the preview shows all curves.
-- Some things do not feel even although their strength is. The blocks of `pixelate`, the radius of `blur` and the circle of `flashlight` therefore change by the same factor every second with a curve of 0, e.g. 4, 9, 20, 45 and 100 blocks. `deform` has a weaker version of this.
+- Some things do not feel even although their strength is. The blocks of `pixelate`, the radius of `blur` and the circle of `flashlight` therefore change by the same factor every second with a curve of 0, e.g. 4, 9, 20, 45 and 100 blocks. In the end, the blocks shrink to the size of pixels. They are never translucent, as the original would shine through. `deform` has a weaker version of this.
 - The blend modes are those of common image editors: `normal`, `darken`, `multiply`, `colorBurn`, `linearBurn`, `darkerColor`, `lighten`, `screen`, `colorDodge`, `linearDodge`, `lighterColor`, `overlay`, `softLight`, `hardLight`, `vividLight`, `linearLight`, `pinLight`, `hardMix`, `difference`, `exclusion`, `negation`, `subtract`, `divide`, `hue`, `saturation`, `color` and `luminosity`. Some of them do nothing with certain colors, e.g. `overlay` with a medium gray.
 - `lorenz` and `roessler` are paths of chaotic systems, a butterfly and a spiral. They never repeat, and every image has its own part of them.
 - They are applied in the order of the list, each one to the result of the one before. The same effect can be used several times.

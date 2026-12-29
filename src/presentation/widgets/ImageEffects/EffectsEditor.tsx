@@ -20,6 +20,7 @@ import {
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import { useTexts } from '../../i18n/texts.ts';
 import { Button, IconButton } from '../Button.tsx';
+import { Switch } from '../Choices.tsx';
 import { ColorField } from '../ColorField.tsx';
 import { Dropdown, Field } from '../Fields.tsx';
 import { NumberField } from '../NumberField.tsx';
@@ -268,6 +269,11 @@ function OptionFields({ effect, onChange }: { effect: Effect; onChange(effect: E
                         values={PIECES}
                         nameOf={(pieces) => t(`effects.pieceSizes.${pieces}`)}
                         onChange={(pieces) => onChange({ ...effect, pieces })}
+                    />
+                    <Switch
+                        label={t('effects.outline')}
+                        checked={effect.outline}
+                        onChange={(outline) => onChange({ ...effect, outline })}
                     />
                 </>
             );

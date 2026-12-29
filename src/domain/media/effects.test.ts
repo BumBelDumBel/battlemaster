@@ -41,6 +41,17 @@ describe('effects', () => {
         }
     });
 
+    it('shrink blocks to the size of pixels instead of making them transparent', () => {
+        for (const blocks of ['whole', 'smooth'] as const) {
+            const columns = Array.from({ length: 100 }, (_, step) => {
+                const found = frame({ ...NEW_EFFECTS.pixelate, blocks }, step / 10);
+                return found?.type === 'pixelate' ? found.columns : Infinity;
+            });
+            expect(columns).toEqual(columns.toSorted((a, b) => a - b));
+            expect(columns.at(-1)).toBeGreaterThan(2000);
+        }
+    });
+
     it('keep their order, and are left out as soon as they are gone', () => {
         const effects = [NEW_EFFECTS.blur, { ...NEW_EFFECTS.pixelate, length: 5 }, NEW_EFFECTS.move];
         expect(framesAt(effects, 1, 1, 1).map(({ type }) => type)).toEqual(['blur', 'pixelate', 'turn']);

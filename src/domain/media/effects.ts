@@ -94,6 +94,8 @@ const effectUnion = z.discriminatedUnion('type', [
         ...timing,
         shape: z.enum(PIECE_SHAPES).default('jigsaw'),
         pieces: z.enum(PIECES),
+        /** Shows the borders between covered pieces. */
+        outline: z.boolean().default(true),
     }),
     z.object({
         type: z.literal('flashlight'),
@@ -138,7 +140,7 @@ export const NEW_EFFECTS: { [T in EffectType]: EffectOf<T> } = {
     desaturate: { type: 'desaturate', ...NEW },
     blur: { type: 'blur', ...NEW },
     blend: { type: 'blend', ...NEW, mode: 'hardMix', color: '#808080' },
-    puzzle: { type: 'puzzle', ...NEW, shape: 'jigsaw', pieces: 'medium' },
+    puzzle: { type: 'puzzle', ...NEW, shape: 'jigsaw', pieces: 'medium', outline: true },
     flashlight: { type: 'flashlight', ...NEW, path: 'random', speed: 'medium' },
     deform: { type: 'deform', ...NEW, shape: 'spiral' },
     move: { type: 'move', ...NEW, motion: 'rotateRight' },
@@ -204,8 +206,11 @@ function byFactor(full: number, gone: number, strength: number): number {
     return gone * (full / gone) ** strength;
 }
 
-/** Below this strength, small remains are faded out, as a factor alone never reaches zero. */
-const fadeOut = (strength: number, below: number) => Math.min(1, strength / below);
+/**
+ * From 1 to 0 below a certain strength, so that the size of small remains reaches zero, which a factor alone
+ * never does. Not for the opacity, as the original image would shine through.
+ */
+const shrinking = (strength: number, below: number) => Math.min(1, strength / below);
 
 /** Not as pronounced, for bending the image. */
 const eased = (strength: number) => strength ** 1.6;
@@ -274,6 +279,7 @@ const PIECES_IN_A_ROW = { tiny: 20, small: 12, medium: 7, large: 4 };
 
 export interface Pieces {
     shape: (typeof PIECE_SHAPES)[number];
+    hasOutline: boolean;
     /** Of the table below. Depends on the shape, see `ownerOf` in the shader. */
     columns: number;
     rows: number;
@@ -322,6 +328,7 @@ function piecesAt(effect: EffectOf<'puzzle'>, position: number, seed: number, ra
     const stillCovered = new Set(order.slice(order.length - coveredCount));
     return {
         shape,
+        hasOutline: effect.outline,
         columns,
         rows,
         covered: Array.from({ length: count }, (_, index) => stillCovered.has(index)),
@@ -359,11 +366,16 @@ export type EffectFrame = { strength: number } & (
 
 const FEWEST_BLOCKS = 4;
 const MOST_BLOCKS = 100;
+const SMALLEST_BLOCKS = 4096;
 /** Between two levels of whole blocks. With every possible number, it would only flicker towards the end. */
 const LEVEL_FACTOR = 1.2;
 
 function blocksAt(effect: EffectOf<'pixelate'>, strength: number, ratio: number) {
-    const columns = byFactor(FEWEST_BLOCKS, MOST_BLOCKS, strength);
+    // In the end, the blocks are as small as pixels.
+    const columns = Math.min(
+        SMALLEST_BLOCKS,
+        byFactor(FEWEST_BLOCKS, MOST_BLOCKS, strength) / shrinking(strength, 0.08),
+    );
     if (effect.blocks === 'smooth') return { columns, rows: null };
     const level = Math.floor(Math.log(columns / FEWEST_BLOCKS) / Math.log(LEVEL_FACTOR) + 1e-9);
     const whole = Math.round(FEWEST_BLOCKS * LEVEL_FACTOR ** level);
@@ -388,16 +400,9 @@ export function framesAt(
             case 'desaturate':
                 return [{ type: 'desaturate', strength }];
             case 'pixelate':
-                return [
-                    {
-                        type: 'pixelate',
-                        ...blocksAt(effect, strength, ratio),
-                        // Of the blocks on top of the original.
-                        strength: fadeOut(strength, 0.08),
-                    },
-                ];
+                return [{ type: 'pixelate', strength, ...blocksAt(effect, strength, ratio) }];
             case 'blur': {
-                const radius = byFactor(0.2, 0.01, strength) * fadeOut(strength, 0.15);
+                const radius = byFactor(0.2, 0.01, strength) * shrinking(strength, 0.15);
                 return [{ type: 'blur', strength, radius }];
             }
             case 'blend': {

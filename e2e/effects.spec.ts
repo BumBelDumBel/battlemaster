@@ -196,6 +196,10 @@ test('every option of an effect changes the preview', async ({ openApp }, testIn
     await choose('Effect', 'Puzzle');
     for (const shape of ['Squares', 'Triangles', 'Hexagons']) await choose('Shape', shape);
     await choose('Size', 'Tiny');
+    const outlined = await pixels();
+    await section.getByRole('checkbox', { name: 'Outlines' }).uncheck();
+    await expect.poll(pixels).not.toBe(outlined);
+    await page.screenshot({ path: testInfo.outputPath('puzzle.png') });
     await choose('Effect', 'Flashlight');
     for (const path of ['Butterfly (Lorenz)', 'Spiral (Rössler)']) await choose('Path', path);
     await choose('Effect', 'Deform');

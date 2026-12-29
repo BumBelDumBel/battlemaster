@@ -503,6 +503,7 @@ export const en = {
         },
         pieces: 'Size',
         pieceSizes: { tiny: 'Tiny', small: 'Small', medium: 'Medium', large: 'Large' },
+        outline: 'Outlines',
         path: 'Path',
         paths: { random: 'Random', lorenz: 'Butterfly (Lorenz)', roessler: 'Spiral (Rössler)' },
         speed: 'Speed',

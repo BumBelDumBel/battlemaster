@@ -157,7 +157,7 @@ class EffectRenderer {
                 gl.uniform1fv(offsets, frame.offsets);
                 break;
             case 'puzzle': {
-                const { shape, columns, rows, covered, knobs } = frame.pieces;
+                const { shape, hasOutline, columns, rows, covered, knobs } = frame.pieces;
                 const flag = (value: boolean | undefined) => (value ? 255 : 0);
                 const data = Uint8Array.from(
                     covered.flatMap((isCovered, index) => [
@@ -167,7 +167,7 @@ class EffectRenderer {
                         255,
                     ]),
                 );
-                gl.uniform4f(params, columns, rows, PIECE_SHAPE_NUMBERS[shape], 0);
+                gl.uniform4f(params, columns, rows, PIECE_SHAPE_NUMBERS[shape], Number(hasOutline));
                 gl.activeTexture(gl.TEXTURE1);
                 gl.bindTexture(gl.TEXTURE_2D, this.#pieces);
                 gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
