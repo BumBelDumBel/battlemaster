@@ -528,6 +528,7 @@ export const en = {
         curve: 'Gets clearer',
         late: 'late',
         early: 'early',
+        linear: 'linear',
         even: 'evenly',
         earlyBy: '{{percent}} % early',
         lateBy: '{{percent}} % late',

@@ -53,15 +53,45 @@
 
 .curveSlider {
     display: flex;
-    align-items: center;
+    align-items: start;
     gap: var(--bm-space-s);
     color: var(--bm-color-text-muted);
     font-size: 0.9rem;
 }
 
-.curveSlider input {
+/* Marks the middle, which is where the thumb is with a value of 0. */
+.curveTrack {
+    position: relative;
+    display: grid;
     flex: 1;
     min-width: 4rem;
+    padding-bottom: 1.5rem;
+}
+
+.curveTrack span {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    padding-top: 0.45rem;
+    font-size: 0.8rem;
+    line-height: 1.1;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.curveTrack span::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 0.4rem;
+    border-radius: 1px;
+    background: currentcolor;
+}
+
+.curveSlider input {
+    width: 100%;
     margin: 0;
     accent-color: var(--bm-color-accent);
     cursor: pointer;

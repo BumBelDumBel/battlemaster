@@ -132,25 +132,31 @@ export function EffectsEditor({ effects, onChange, children }: EffectsEditorProp
                                     {({ id }) => (
                                         <div className={styles.curveSlider}>
                                             <span>{t('effects.late')}</span>
-                                            <input
-                                                id={id}
-                                                type="range"
-                                                min={-MAX_CURVE}
-                                                max={MAX_CURVE}
-                                                step={5}
-                                                value={effect.curve}
-                                                aria-valuetext={t(
-                                                    effect.curve === 0
-                                                        ? 'effects.even'
-                                                        : effect.curve > 0
-                                                          ? 'effects.earlyBy'
-                                                          : 'effects.lateBy',
-                                                    { percent: Math.abs(effect.curve) },
-                                                )}
-                                                onChange={({ target }) =>
-                                                    change(index, { ...effect, curve: Number(target.value) })
-                                                }
-                                            />
+                                            <div className={styles.curveTrack}>
+                                                <input
+                                                    id={id}
+                                                    type="range"
+                                                    min={-MAX_CURVE}
+                                                    max={MAX_CURVE}
+                                                    step={5}
+                                                    value={effect.curve}
+                                                    aria-valuetext={t(
+                                                        effect.curve === 0
+                                                            ? 'effects.even'
+                                                            : effect.curve > 0
+                                                              ? 'effects.earlyBy'
+                                                              : 'effects.lateBy',
+                                                        { percent: Math.abs(effect.curve) },
+                                                    )}
+                                                    onChange={({ target }) =>
+                                                        change(index, {
+                                                            ...effect,
+                                                            curve: Number(target.value),
+                                                        })
+                                                    }
+                                                />
+                                                <span aria-hidden>{t('effects.linear')}</span>
+                                            </div>
                                             <span>{t('effects.early')}</span>
                                         </div>
                                     )}
