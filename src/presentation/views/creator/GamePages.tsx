@@ -184,11 +184,16 @@ export function GameDefaults({ editor, selected }: GamePageProps) {
 export function GameInheritance({ editor, selected }: GamePageProps) {
     const t = useTexts();
     const { game, key, logic } = selected.entry;
+    const media = useGameMedia(editor, key);
     const InheritanceEditor = useGameModule(logic.type)?.ui.InheritanceEditor;
     return (
         <Page title={t('creator.inheritance')} hint={t('creator.inheritanceHint')}>
             {InheritanceEditor && (
-                <InheritanceEditor game={game} onChange={(changed) => editor.updateGame(key, changed)} />
+                <InheritanceEditor
+                    game={game}
+                    assets={media}
+                    onChange={(changed) => editor.updateGame(key, changed)}
+                />
             )}
         </Page>
     );

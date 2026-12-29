@@ -16,7 +16,7 @@ export const GAME_JSON = 'game.json';
 export const ASSETS_FOLDER = 'assets/';
 
 /** Version of the whole .battle file, i.e. battle.json and all game.json files. */
-export const BATTLE_FORMAT_VERSION = 4;
+export const BATTLE_FORMAT_VERSION = 5;
 
 /** One entry for each past version, see `migrate`. */
 const MIGRATIONS: readonly { battle: Migration; game: Migration }[] = [
@@ -26,6 +26,8 @@ const MIGRATIONS: readonly { battle: Migration; game: Migration }[] = [
     { battle: withFormatVersion(3), game: (data) => data },
     // Version 4 only adds settings for media, and the standard values are what the app did before.
     { battle: withFormatVersion(4), game: (data) => data },
+    // Version 5 only adds effects for images.
+    { battle: withFormatVersion(5), game: (data) => data },
 ];
 
 export function gameFolder(index: number): string {

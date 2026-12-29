@@ -1,12 +1,22 @@
 import { Switch } from '@/presentation/widgets/Choices.tsx';
-import type { AnyPlayback, PlaybackOf } from '../logic/media.ts';
-import { inheritedPlayback } from '../logic/media.ts';
+import type { AssetSource } from '@/presentation/gameModules/gameUi.ts';
+import { EffectPreview } from '@/presentation/widgets/ImageEffects/EffectPreview.tsx';
+import { EffectsEditor } from '@/presentation/widgets/ImageEffects/EffectsEditor.tsx';
+import { useEffectNames } from '@/presentation/widgets/ImageEffects/useEffectNames.ts';
+import { useTexts } from '@/presentation/i18n/texts.ts';
+import {
+    effectsOf,
+    inheritedPlayback,
+    mediaKindOf,
+    ownPlayback,
+    seedFor,
+    type AnyPlayback,
+    type MediaKind,
+} from '../logic/media.ts';
 import type { Game, MediaPart } from '../logic/schema.ts';
 import styles from './Editor.module.css';
 import { InheritableGroup } from './InheritableGroup.tsx';
 import { useGameTexts } from './texts.ts';
-
-export type MediaKind = keyof PlaybackOf;
 
 interface PlaybackFieldsProps {
     kind: MediaKind;
@@ -42,7 +52,11 @@ export function PlaybackFields({ kind, value, canBuzz, onChange }: PlaybackField
             {'coverStopped' in value && (
                 <Switch
                     label={t('playback.coverStopped')}
-                    hint={t('playback.coverStoppedHint')}
+                    hint={t(
+                        kind === 'animatedImage'
+                            ? 'playback.coverStoppedImageHint'
+                            : 'playback.coverStoppedHint',
+                    )}
                     checked={value.coverStopped}
                     onChange={(coverStopped) => onChange({ ...value, coverStopped })}
                 />
@@ -93,32 +107,86 @@ interface MediaSettingsProps {
     game: Game;
     part: MediaPart;
     canBuzz: boolean;
+    assets: AssetSource;
     onChange(part: MediaPart): void;
 }
 
 /** The settings of a single media file, which are either its own or those of the game. */
-export function MediaSettings({ game, part, canBuzz, onChange }: MediaSettingsProps) {
+export function MediaSettings({ game, part, canBuzz, assets, onChange }: MediaSettingsProps) {
     const t = useGameTexts();
     const describe = usePlaybackTags();
-    const inherited = inheritedPlayback(game, part.type);
-    const { playback, ...rest } = part;
+    const kind = mediaKindOf(game, part);
+    const inherited = inheritedPlayback(game, kind);
+    const own = ownPlayback(kind, part);
+    const key = kind === 'animatedImage' ? 'animatedPlayback' : 'playback';
     // The playback always belongs to the kind, but the compiler cannot know that.
-    const change = (value: AnyPlayback) => onChange({ ...rest, playback: value } as MediaPart);
+    const change = (value: AnyPlayback) => onChange({ ...part, [key]: value });
     return (
-        <InheritableGroup
-            icon="play"
-            label={t('playback.title')}
-            isOwn={{ value: playback !== undefined, isMixed: false }}
-            tags={describe(inherited, canBuzz)}
-            onInherit={() => onChange(rest)}
-            onOwn={() => change(playback ?? inherited)}
-        >
-            <PlaybackFields
-                kind={part.type}
-                value={playback ?? inherited}
-                canBuzz={canBuzz}
-                onChange={change}
-            />
-        </InheritableGroup>
+        <div className={styles.mediaSettings}>
+            {part.type === 'image' && (
+                <EffectSettings game={game} part={part} assets={assets} onChange={onChange} />
+            )}
+            <InheritableGroup
+                // Its switches are different ones.
+                key={key}
+                icon="play"
+                label={t('playback.title')}
+                isOwn={{ value: own !== undefined, isMixed: false }}
+                tags={describe(inherited, canBuzz)}
+                onInherit={() => {
+                    const { [key as 'playback']: _own, ...rest } = part;
+                    onChange(rest);
+                }}
+                onOwn={() => change(own ?? inherited)}
+            >
+                <PlaybackFields kind={kind} value={own ?? inherited} canBuzz={canBuzz} onChange={change} />
+            </InheritableGroup>
+        </div>
+    );
+}
+
+type ImagePart = Extract<MediaPart, { type: 'image' }>;
+
+interface EffectSettingsProps {
+    game: Game;
+    part: ImagePart;
+    assets: AssetSource;
+    onChange(part: ImagePart): void;
+}
+
+function EffectSettings({ game, part, assets, onChange }: EffectSettingsProps) {
+    const app = useTexts();
+    const { describe } = useEffectNames();
+    const { effects: own, ...rest } = part;
+    const inherited = effectsOf(game, rest);
+    const effects = own ?? inherited;
+    const preview = (
+        <EffectPreview
+            path={part.value}
+            assets={assets}
+            effects={effects}
+            seed={seedFor(part)}
+            onRoll={() => onChange({ ...part, seed: Math.floor(Math.random() * 2 ** 32) })}
+        />
+    );
+    return (
+        <>
+            <InheritableGroup
+                icon="star"
+                label={app('effects.title')}
+                isOwn={{ value: own !== undefined, isMixed: false }}
+                tags={describe(inherited)}
+                onInherit={() => onChange(rest)}
+                onOwn={() => onChange({ ...part, effects: own ?? [...inherited] })}
+            >
+                <EffectsEditor
+                    effects={effects}
+                    onChange={(changed) => onChange({ ...part, effects: changed })}
+                >
+                    {preview}
+                </EffectsEditor>
+            </InheritableGroup>
+            {own === undefined && effects.length > 0 && preview}
+        </>
     );
 }

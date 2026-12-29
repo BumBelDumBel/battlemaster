@@ -80,7 +80,7 @@
     background: #000;
 }
 
-.controls > :last-child {
+.controls > :last-child:not(.time) {
     flex: 0 1 9rem;
     min-width: 4.5rem;
     margin-left: auto;

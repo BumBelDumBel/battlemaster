@@ -3,6 +3,9 @@ import type { GameEvent, RoundContext } from '@/application/gameModules/gameLogi
 import {
     clipsSchema,
     controlClip,
+    endClips,
+    forwardClip,
+    nextClipEnd,
     seekClip,
     stopAllClips,
     type ClipCommand,
@@ -120,6 +123,8 @@ export type HostAction =
     | { type: 'clip'; id: string; command: ClipCommand }
     /** Goes to a position in seconds. Only after the solution was revealed. */
     | { type: 'seek'; id: string; position: number }
+    /** Lets the effects of an image run out quickly. Only after the solution was revealed. */
+    | { type: 'forward'; id: string }
     /** Only until the solution is revealed. */
     | { type: 'setCovered'; id: string; covered: boolean };
 
@@ -138,7 +143,13 @@ function allRules(context: Context): [string, MediaRules][] {
     return roundOf(context).question.map((part, index) => [String(index), mediaRules(context.game, part)]);
 }
 
-const withRule = (context: Context, rule: keyof MediaRules) =>
+/** How long the effects of an image take. Undefined for everything else. */
+function lengthOf(context: Context, id: string): number | undefined {
+    const part = roundOf(context).question[Number(id)];
+    return part && mediaRules(context.game, part).length;
+}
+
+const withRule = (context: Context, rule: Exclude<keyof MediaRules, 'length'>) =>
     allRules(context).flatMap(([id, rules]) => (rules[rule] ? [id] : []));
 
 export function startRound(context: Context): RoundState {
@@ -146,7 +157,10 @@ export function startRound(context: Context): RoundState {
     const [started] = withRule(context, 'autoStart');
     return {
         step: 'answering',
-        clips: started === undefined ? {} : controlClip({}, started, 'play', context.now),
+        clips:
+            started === undefined
+                ? {}
+                : controlClip({}, started, 'play', context.now, lengthOf(context, started)),
         covered: withRule(context, 'coverBefore').filter((id) => id !== started),
         opening: 1,
         buzzedBy: null,
@@ -262,19 +276,29 @@ function updateTimer(state: RoundState, context: Context): RoundState {
 }
 
 /** When the timer closes answering, or null if it does not. */
-export function nextEventAt({ step, timer }: RoundState): number | null {
+function closingAt({ step, timer }: RoundState): number | null {
     return step === 'answering' && timer?.autoLogin ? endOf(timer) + GRACE_MS : null;
 }
 
-function reduceSystem(state: RoundState, context: Context): RoundState {
-    const closesAt = nextEventAt(state);
+/** When answering is closed, or the effects of an image are over. */
+export function nextEventAt(state: RoundState): number | null {
+    const times = [closingAt(state), nextClipEnd(state.clips)].filter((time) => time !== null);
+    return times.length > 0 ? Math.min(...times) : null;
+}
+
+function reduceSystem(before: RoundState, context: Context): RoundState {
+    const state = withClips(before, endClips(before.clips, context.now), context);
+    const closesAt = closingAt(state);
     if (closesAt !== null && context.now >= closesAt) return closeAnswering(state, context);
     return updateTimer(state, context);
 }
 
 function closeAnswering(state: RoundState, context: Context): RoundState {
+    // Images would get clearer while the answers are being revealed. Everything else plays on.
+    const others = allRules(context).flatMap(([id, { length }]) => (length === undefined ? [id] : []));
+    const stopped = withClips(state, stopAllClips(state.clips, context.now, others), context);
     return {
-        ...close(state, 'closed'),
+        ...close(stopped, 'closed'),
         awaited: context.players.map(({ id }) => id).filter((id) => !state.answers[id]),
     };
 }
@@ -314,14 +338,27 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
                 action.command === 'play' || action.command === 'restart'
                     ? setCovered(state, action.id, false)
                     : state,
-                controlClip(state.clips, action.id, action.command, context.now),
+                controlClip(
+                    state.clips,
+                    action.id,
+                    action.command,
+                    context.now,
+                    lengthOf(context, action.id),
+                ),
                 context,
             );
 
         case 'seek':
-            return isSolved(state)
+            return isSolved(state) && lengthOf(context, action.id) === undefined
                 ? { ...state, clips: seekClip(state.clips, action.id, action.position, context.now) }
                 : state;
+
+        case 'forward': {
+            const length = lengthOf(context, action.id);
+            return isSolved(state) && length !== undefined
+                ? { ...state, clips: forwardClip(state.clips, action.id, length, context.now) }
+                : state;
+        }
 
         case 'setCovered': {
             const type = round.question[Number(action.id)]?.type;
@@ -464,11 +501,14 @@ function setCovered(state: RoundState, id: string, isCovered: boolean): RoundSta
     return { ...state, covered: isCovered ? [...others, id] : others };
 }
 
-/** Clips that have stopped might get covered. */
+/** Clips that have stopped might get covered, except for images that are already clear. */
 function withClips(state: RoundState, clips: Clips, context: Context): RoundState {
     if (clips === state.clips) return state;
     const stopped = withRule(context, 'coverStopped').filter(
-        (id) => state.clips[id]?.playing && !clips[id]?.playing,
+        (id) =>
+            state.clips[id]?.playing &&
+            !clips[id]?.playing &&
+            !(clips[id]?.ended && lengthOf(context, id) !== undefined),
     );
     return stopped.reduce((current, id) => setCovered(current, id, true), { ...state, clips });
 }

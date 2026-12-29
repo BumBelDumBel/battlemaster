@@ -40,6 +40,12 @@
     grid-column: 1 / -1;
 }
 
+.mediaSettings {
+    display: grid;
+    gap: var(--bm-space-m);
+    min-width: 0;
+}
+
 .switches {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));

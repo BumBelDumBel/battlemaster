@@ -22,7 +22,7 @@ import {
     type Round,
     type Solution,
 } from './schema.ts';
-import { mediaRules } from './media.ts';
+import { effectsOf, mediaRules } from './media.ts';
 import { resolveSettings } from './settings.ts';
 
 /** The order of the list. Points and timer are inherited. */
@@ -179,6 +179,7 @@ export function changeAnswerType(answering: Answering, answerType: AnswerType): 
 const PROBLEMS = {
     questionMissing: { field: 'question', unfilled: true },
     severalAutoStarts: { field: 'question', unfilled: false, severity: 'warning' },
+    movingImageWithEffects: { field: 'question', unfilled: false, severity: 'warning' },
     answerMissing: { field: 'answer', unfilled: true },
     unitMissing: { field: 'unit', unfilled: true },
     noAllowedUnits: { field: 'allowedUnits', unfilled: false },
@@ -272,6 +273,9 @@ function problemsOfRound(game: Game, round: Round): ProblemCode[] {
         ...(question.some(({ value }) => value.trim()) ? [] : ['questionMissing' as const]),
         ...(question.filter((part) => mediaRules(game, part).autoStart).length > 1
             ? ['severalAutoStarts' as const]
+            : []),
+        ...(question.some((part) => /\.gif$/i.test(part.value) && effectsOf(game, part).length > 0)
+            ? ['movingImageWithEffects' as const]
             : []),
         ...(kind !== 'none' && !hasAnswer ? ['answerMissing' as const] : []),
         ...problemsOfType(game, round),

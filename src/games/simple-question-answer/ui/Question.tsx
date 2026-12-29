@@ -1,8 +1,9 @@
 import type { ClipCommand, Clips } from '@/domain/media/clips.ts';
 import type { AssetSource } from '@/presentation/gameModules/gameUi.ts';
+import { AnimatedImage } from '@/presentation/widgets/AnimatedImage.tsx';
 import { ClipPlayer } from '@/presentation/widgets/ClipPlayer.tsx';
 import { MediaArea, QuestionBlock, QuestionImage, QuestionText } from '@/presentation/widgets/Question.tsx';
-import { mediaRules } from '../logic/media.ts';
+import { effectsOf, mediaRules, seedFor } from '../logic/media.ts';
 import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
 
 interface QuestionProps {
@@ -18,6 +19,7 @@ interface QuestionProps {
     control?: {
         command(id: string, command: ClipCommand): void;
         seek(id: string, position: number): void;
+        forward(id: string): void;
         cover(id: string, covered: boolean): void;
     };
 }
@@ -48,6 +50,26 @@ export function Question({ game, round, clips, covered, assets, hostNow, isSolve
                         // Afterwards, there is nothing to hide anymore.
                         const onCover =
                             control && !isSolved ? (hide: boolean) => control.cover(id, hide) : undefined;
+                        const effects = effectsOf(game, part);
+                        if (effects.length > 0) {
+                            return (
+                                <AnimatedImage
+                                    key={id}
+                                    assets={assets}
+                                    path={value}
+                                    effects={effects}
+                                    seed={seedFor(part)}
+                                    clip={clips[id]}
+                                    hostNow={hostNow}
+                                    phase={phase}
+                                    isSolved={isSolved}
+                                    isCovered={isCovered}
+                                    onCommand={control && ((command) => control.command(id, command))}
+                                    onForward={control && isSolved ? () => control.forward(id) : undefined}
+                                    onCover={onCover}
+                                />
+                            );
+                        }
                         return type === 'video' || type === 'audio' ? (
                             <ClipPlayer
                                 key={id}

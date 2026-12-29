@@ -17,7 +17,7 @@ interface TestRound {
     /** The file gets a simple picture for each name. */
     pictures?: string[];
     /** Parts of the question, after the pictures. Videos are always the one of the example battle. */
-    media?: { type: 'image' | 'video'; value: string; playback?: object }[];
+    media?: { type: 'image' | 'video'; value: string; playback?: object; effects?: object[] }[];
     answer?: string | number | string[] | object;
     answerType: Record<string, unknown>;
 }

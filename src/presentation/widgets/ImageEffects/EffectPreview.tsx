@@ -1,0 +1,134 @@
+import { useEffect, useEffectEvent, useState, type CSSProperties } from 'react';
+import { effectsLength, hasRandomness, type Effect } from '@/domain/media/effects.ts';
+import type { AssetSource } from '../../gameModules/gameUi.ts';
+import { useTexts } from '../../i18n/texts.ts';
+import { useAssetUrl } from '../../state/useAssetUrl.ts';
+import { Button, IconButton } from '../Button.tsx';
+import { formatTime } from '../ClipControls.tsx';
+import { EffectCanvas } from './EffectCanvas.tsx';
+import { exampleSource } from './exampleSource.ts';
+import styles from './ImageEffects.module.css';
+import { useEffectNames } from './useEffectNames.ts';
+import { useEffectSource } from './useEffectSource.ts';
+
+const TIME_INTERVAL_MS = 50;
+
+interface EffectPreviewProps {
+    /** An example is shown without a path. */
+    path: string | undefined;
+    assets: AssetSource;
+    effects: readonly Effect[];
+    seed: number;
+    /** Gets another random number. */
+    onRoll?: (() => void) | undefined;
+}
+
+/** Shows exactly what players will see. */
+export function EffectPreview({ path, assets, effects, seed, onRoll }: EffectPreviewProps) {
+    const t = useTexts();
+    const { nameOf } = useEffectNames();
+    const asset = useAssetUrl(assets, path);
+    const file = useEffectSource(asset.status === 'loaded' ? asset.url : undefined, path);
+    const [example] = useState(exampleSource);
+    const source = path === undefined || asset.status === 'failed' ? example : file;
+    const duration = effectsLength(effects);
+    /** `since` is null as long as it is stopped. */
+    const [clip, setClip] = useState<{ start: number; since: number | null }>({ start: 0, since: null });
+    const [time, setTime] = useState(0);
+    const [hasFailed, setHasFailed] = useState(false);
+    const isPlaying = clip.since !== null;
+    const position = () =>
+        Math.min(duration, clip.start + (clip.since === null ? 0 : (performance.now() - clip.since) / 1000));
+
+    const goTo = (start: number, plays: boolean) => {
+        setClip({ start, since: plays ? performance.now() : null });
+        setTime(start);
+    };
+    const update = useEffectEvent(() => {
+        const now = position();
+        if (now >= duration) goTo(duration, false);
+        else setTime(now);
+    });
+    useEffect(() => {
+        if (!isPlaying) return;
+        const timer = setInterval(() => update(), TIME_INTERVAL_MS);
+        return () => clearInterval(timer);
+    }, [isPlaying]);
+
+    const shown = Math.min(time, duration);
+    const percent = (seconds: number) => `${duration > 0 ? (seconds / duration) * 100 : 0}%`;
+    return (
+        <div className={`${styles.preview} bm-effect-preview`} role="group" aria-label={t('effects.preview')}>
+            {source && (
+                <div
+                    className={styles.screen}
+                    style={{ '--ratio': source.width / source.height } as CSSProperties}
+                >
+                    {hasFailed ? (
+                        <p className={styles.message}>{t('effects.notPossible')}</p>
+                    ) : (
+                        <EffectCanvas
+                            source={source}
+                            effects={effects}
+                            seed={seed}
+                            position={position}
+                            isMoving={isPlaying}
+                            drawKey={clip.start}
+                            label={t('effects.preview')}
+                            onFail={() => setHasFailed(true)}
+                        />
+                    )}
+                </div>
+            )}
+            <div className={styles.controls}>
+                {isPlaying ? (
+                    <IconButton icon="stop" label={t('media.stop')} onClick={() => goTo(position(), false)} />
+                ) : (
+                    <IconButton
+                        icon="play"
+                        label={t('media.play')}
+                        disabled={duration === 0}
+                        onClick={() => goTo(shown >= duration ? 0 : shown, true)}
+                    />
+                )}
+                <input
+                    type="range"
+                    aria-label={t('media.position')}
+                    min={0}
+                    max={duration || 1}
+                    step={0.05}
+                    disabled={duration === 0}
+                    value={shown}
+                    onChange={({ target }) => goTo(Number(target.value), false)}
+                />
+                <span className={styles.time}>
+                    {formatTime(shown)} / {formatTime(duration)}
+                </span>
+            </div>
+            {effects.length > 0 && (
+                <div className={styles.timeline} aria-hidden="true">
+                    {effects.map(({ type, offset, length }, index) => (
+                        <div key={index} className={styles.track}>
+                            <span
+                                className={styles.bar}
+                                style={
+                                    {
+                                        width: percent(offset + length),
+                                        '--full': `${(offset / (offset + length)) * 100}%`,
+                                    } as CSSProperties
+                                }
+                            />
+                            <span className={styles.name}>{nameOf(type)}</span>
+                        </div>
+                    ))}
+                    <span className={styles.marker} style={{ left: percent(shown) }} />
+                </div>
+            )}
+            {onRoll && hasRandomness(effects) && (
+                <Button className={styles.roll} icon="shuffle" title={t('effects.rollHint')} onClick={onRoll}>
+                    {t('effects.roll')}
+                </Button>
+            )}
+        </div>
+    );
+}

@@ -53,6 +53,7 @@ export function HostRound(props: Props) {
                 control={{
                     command: (id, command) => act({ type: 'clip', id, command }),
                     seek: (id, position) => act({ type: 'seek', id, position }),
+                    forward: (id) => act({ type: 'forward', id }),
                     cover: (id, covered) => act({ type: 'setCovered', id, covered }),
                 }}
             />

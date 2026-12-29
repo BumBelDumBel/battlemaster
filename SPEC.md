@@ -164,7 +164,7 @@ During a battle, only the host has these menus. They are shortcuts: except for h
 | Player in the lobby | Remove, but not in a resumed battle |
 | Player during a round (tile or answer) | Raise or lower the round points, and whatever the game allows |
 | Player in the GameResults | Raise or lower the battle points |
-| Media of a question | Play or stop, restart, hide from players or show |
+| Media of a question | Play or stop, restart, finish effects, hide from players or show |
 | Games and rounds in the Creator | Duplicate, delete, move to or from the tiebreakers |
 | Media files in the Creator | Replace, move, remove |
 

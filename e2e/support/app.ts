@@ -1,4 +1,11 @@
-import { expect, test as base, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import {
+    expect,
+    test as base,
+    type Browser,
+    type BrowserContext,
+    type Locator,
+    type Page,
+} from '@playwright/test';
 import type { TestFile } from './battles.ts';
 
 interface AppOptions {
@@ -124,7 +131,8 @@ export async function getReady(page: Page): Promise<void> {
     await expect(page.getByRole('button', { name: 'Not ready after all' })).toBeVisible();
 }
 
-export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
+export const button = (page: Page | Locator, name: string | RegExp) =>
+    page.getByRole('button', { name, exact: true });
 
 /** The tile of a player, which contains the name, the state, the points and the answer. */
 export const tile = (page: Page, name: string) =>

@@ -126,6 +126,7 @@ export function QuestionEditor({ game, canBuzz, questions, onChange, media }: Qu
                                 game={game}
                                 part={part}
                                 canBuzz={canBuzz}
+                                assets={media}
                                 onChange={(changed) => change(index, changed)}
                             />
                         </div>

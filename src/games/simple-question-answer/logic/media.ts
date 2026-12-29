@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { effectsLength, effectsSchema, seedOf, seedSchema, type Effect } from '@/domain/media/effects.ts';
 
 /** How images, videos and audios behave in a round. Media files can inherit this from their game. */
 
@@ -8,6 +9,7 @@ const imagePlaybackSchema = z.object({
     /** Also until the host shows it again. */
     coverOnBuzz: z.boolean(),
 });
+/** Also for images with effects. */
 const videoPlaybackSchema = z.object({
     autoStart: z.boolean(),
     /** Without any effect if it starts automatically. */
@@ -23,23 +25,43 @@ const audioPlaybackSchema = z.object({
 export type ImagePlayback = z.infer<typeof imagePlaybackSchema>;
 export type VideoPlayback = z.infer<typeof videoPlaybackSchema>;
 export type AudioPlayback = z.infer<typeof audioPlaybackSchema>;
+/** An image with at least one effect behaves like a video. */
 export interface PlaybackOf {
     image: ImagePlayback;
+    animatedImage: VideoPlayback;
     video: VideoPlayback;
     audio: AudioPlayback;
 }
+export type MediaKind = keyof PlaybackOf;
+export const MEDIA_KINDS = [
+    'image',
+    'animatedImage',
+    'video',
+    'audio',
+] as const satisfies readonly MediaKind[];
 export type AnyPlayback = PlaybackOf[keyof PlaybackOf];
 
 /** `playback` is missing if it is inherited. */
 export const playbackShapes = {
-    image: { playback: imagePlaybackSchema.optional() },
+    image: {
+        playback: imagePlaybackSchema.optional(),
+        /** Used instead as long as there are effects. */
+        animatedPlayback: videoPlaybackSchema.optional(),
+        /** Missing if they are inherited. An empty list means none. */
+        effects: effectsSchema.optional(),
+        /** For everything random. Missing until it is rolled again. */
+        seed: seedSchema.optional(),
+    },
     video: { playback: videoPlaybackSchema.optional() },
     audio: { playback: audioPlaybackSchema.optional() },
 };
 
 /** What all media files of a game inherit. */
 export const mediaSettingsSchema = z.object({
+    /** For all images. */
+    effects: effectsSchema.optional(),
     image: imagePlaybackSchema.optional(),
+    animatedImage: videoPlaybackSchema.optional(),
     video: videoPlaybackSchema.optional(),
     audio: audioPlaybackSchema.optional(),
 });
@@ -47,6 +69,7 @@ export type MediaSettings = z.infer<typeof mediaSettingsSchema>;
 
 export const STANDARD_PLAYBACK: PlaybackOf = {
     image: { coverBefore: false, coverOnBuzz: false },
+    animatedImage: { autoStart: false, coverBefore: false, coverStopped: true },
     video: { autoStart: false, coverBefore: true, coverStopped: true },
     audio: { autoStart: false, stopOnBuzz: true },
 };
@@ -66,6 +89,8 @@ export function inheritedPlayback<Kind extends keyof PlaybackOf>(
 export interface MediaRules {
     /** Whether it can be played at all. */
     isClip: boolean;
+    /** In seconds, if it ends by itself. */
+    length?: number;
     autoStart: boolean;
     coverBefore: boolean;
     coverStopped: boolean;
@@ -74,19 +99,55 @@ export interface MediaRules {
 }
 
 interface Part {
-    type: 'text' | keyof PlaybackOf;
+    type: 'text' | 'image' | 'video' | 'audio';
+    value: string;
     playback?: AnyPlayback | undefined;
+    animatedPlayback?: VideoPlayback | undefined;
+    effects?: readonly Effect[] | undefined;
+    seed?: number | undefined;
 }
 
-export function mediaRules(game: WithMedia, { type, playback }: Part): MediaRules {
-    const isClip = type === 'video' || type === 'audio';
-    return {
-        isClip,
+const NO_EFFECTS: readonly Effect[] = [];
+
+/** Its own ones, or those of the game. */
+export function effectsOf({ media }: WithMedia, { type, effects }: Part): readonly Effect[] {
+    return type === 'image' ? (effects ?? media?.effects ?? NO_EFFECTS) : NO_EFFECTS;
+}
+
+/** Every file has its own random order, also if the effects are inherited. */
+export function seedFor({ seed, value }: Part): number {
+    return seed ?? seedOf(value);
+}
+
+export function mediaKindOf(
+    game: WithMedia,
+    part: Part & { type: Exclude<Part['type'], 'text'> },
+): MediaKind {
+    return effectsOf(game, part).length > 0 ? 'animatedImage' : part.type;
+}
+
+export function ownPlayback(kind: MediaKind, part: Part): AnyPlayback | undefined {
+    return kind === 'animatedImage' ? part.animatedPlayback : part.playback;
+}
+
+export function mediaRules(game: WithMedia, part: Part): MediaRules {
+    const none = {
+        isClip: false,
         autoStart: false,
         coverBefore: false,
         coverStopped: false,
         coverOnBuzz: false,
+        stopOnBuzz: false,
+    };
+    const { type } = part;
+    if (type === 'text') return none;
+    const kind = mediaKindOf(game, { ...part, type });
+    const isClip = kind !== 'image';
+    return {
+        ...none,
+        isClip,
         stopOnBuzz: isClip,
-        ...(type !== 'text' && (playback ?? inheritedPlayback(game, type))),
+        ...(ownPlayback(kind, part) ?? inheritedPlayback(game, kind)),
+        ...(kind === 'animatedImage' && { length: effectsLength(effectsOf(game, part)) }),
     };
 }

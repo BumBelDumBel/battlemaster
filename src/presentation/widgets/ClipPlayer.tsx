@@ -5,9 +5,10 @@ import { useTexts } from '../i18n/texts.ts';
 import { useAssetUrl } from '../state/useAssetUrl.ts';
 import { applyVolume, useVolume } from '../state/volume.ts';
 import { AudioVisualizer } from './AudioVisualizer.tsx';
+import { ClipButtons, ClipProgress, useClipEntries } from './ClipControls.tsx';
 import { ClipScrubber } from './ClipScrubber.tsx';
-import { Button, IconButton } from './Button.tsx';
-import { ContextMenu, useMenuAnchor, type MenuEntry } from './ContextMenu.tsx';
+import { Button } from './Button.tsx';
+import { ContextMenu, useMenuAnchor } from './ContextMenu.tsx';
 import { MediaFrame } from './MediaFrame.tsx';
 import { AssetError, HiddenNote, useCoverEntry } from './Question.tsx';
 import styles from './Question.module.css';
@@ -64,6 +65,7 @@ export function ClipPlayer({
     const [time, setTime] = useState({ position: 0, duration: 0 });
     const { anchor, openAt, close } = useMenuAnchor();
     const coverEntry = useCoverEntry(isCovered, kind === 'video' ? onCover : undefined);
+    const clipEntries = useClipEntries(clip.playing, onCommand);
     const url = asset.status === 'loaded' ? asset.url : undefined;
 
     /** Brings the element into the state that is dictated by the host. */
@@ -143,20 +145,13 @@ export function ClipPlayer({
     };
 
     const onContextMenu = onCommand && openAt;
-    const entries = (command: (command: ClipCommand) => void): MenuEntry[] => [
-        clip.playing
-            ? { icon: 'stop', label: t('media.stop'), onSelect: () => command('stop') }
-            : { icon: 'play', label: t('media.play'), onSelect: () => command('play') },
-        { icon: 'restart', label: t('media.restart'), onSelect: () => command('restart') },
-        ...coverEntry,
-    ];
     const menu = onCommand && anchor && (
         <ContextMenu
             key={anchor.id}
             anchor={anchor}
             onClose={close}
             title={t(`media.${kind}`)}
-            entries={entries(onCommand)}
+            entries={[...clipEntries, ...coverEntry]}
         />
     );
 
@@ -170,33 +165,15 @@ export function ClipPlayer({
             }}
         />
     ) : (
-        <progress
-            className={`${styles.progress} bm-clip-progress`}
-            value={Math.min(time.position, time.duration)}
-            max={time.duration || 1}
-            aria-label={t('media.position')}
-        />
+        <ClipProgress {...time} />
     );
 
     const controls = (
         <div className={`${styles.controls} bm-clip-controls`}>
             {onCommand && (
-                <>
-                    {clip.playing ? (
-                        <IconButton icon="stop" label={t('media.stop')} onClick={() => onCommand('stop')} />
-                    ) : (
-                        <IconButton icon="play" label={t('media.play')} onClick={() => onCommand('play')} />
-                    )}
-                    <IconButton
-                        icon="restart"
-                        label={t('media.restart')}
-                        onClick={() => onCommand('restart')}
-                    />
+                <ClipButtons isPlaying={clip.playing} time={time} onCommand={onCommand}>
                     {kind === 'video' && progress}
-                    <span className={styles.time}>
-                        {formatTime(time.position)} / {formatTime(time.duration)}
-                    </span>
-                </>
+                </ClipButtons>
             )}
             <ClipVolumeSlider />
         </div>
@@ -274,9 +251,4 @@ function ActivateSound({ onClick }: { onClick(): void }) {
             {t('media.activateSound')}
         </Button>
     );
-}
-
-function formatTime(seconds: number): string {
-    const whole = Math.floor(seconds);
-    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }

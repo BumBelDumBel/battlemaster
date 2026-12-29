@@ -199,19 +199,43 @@ This applies to players and to the Creator.
 
 ## Media
 
-| Setting | Image | Video | Audio |
-| --- | --- | --- | --- |
-| Start automatically (`autoStart`) | | off | off |
-| Hidden before the start (`coverBefore`) | off | on | |
-| Hidden while stopped (`coverStopped`) | | on | |
-| Hidden after a buzz (`coverOnBuzz`) | off | | |
-| Stop when someone buzzes (`stopOnBuzz`) | | always | on |
+| Setting | Image | Image with effects | Video | Audio |
+| --- | --- | --- | --- | --- |
+| Start automatically (`autoStart`) | | off | off | off |
+| Hidden before the start (`coverBefore`) | off | off | on | |
+| Hidden while stopped (`coverStopped`) | | on | on | |
+| Hidden after a buzz (`coverOnBuzz`) | off | | | |
+| Stop when someone buzzes (`stopOnBuzz`) | | always | always | on |
 
 - The table shows the standard values. Each file has its own settings, or inherits those of its kind from the page "Inheritance" of the game.
 - **Start automatically**: together with the round. Only the first file with this setting starts, as only one can play at a time. The Creator warns if there are several.
 - **Hidden**: players see a black area of the same size. The host still sees everything, with the note "Hidden for players", and can hide and show each image or video with a right click. Images that can be hidden also have a button for it.
-- "Hidden while stopped" applies to every stop, and to the end of the video. Otherwise, the current frame stays visible.
+- "Hidden while stopped" applies to every stop, and to the end of a video, but not to an image whose effects are over. Otherwise, the current frame stays visible.
 - As soon as the solution is revealed, everything is visible, and stays visible while stopped.
+
+### Effects for images
+An image can be distorted and get clearer over time, e.g. for "Who is this?". Effects are either set for a single image, or for all images of the game that do not have their own. An image can also have no effects although the game has some.
+
+| Effect | What it does | 100 % means | Option |
+| --- | --- | --- | --- |
+| `pixelate` | Blocks of a single color, which get smaller | 4 blocks in a row | |
+| `desaturate` | Black and white, until the colors come back | no color | |
+| `blur` | Gets sharper | only areas of color | |
+| `puzzle` | Pieces are uncovered one after another, in random order | everything is covered | `pieces`: `small`, `medium`, `large` |
+| `flashlight` | Only a circle is visible, which wanders around and grows | 1/6 of the width | `speed`: `slow`, `medium`, `fast` |
+| `deform` | Bends the image | barely recognizable | `shape`: `spiral`, `zigzag`, `wobble`, `fisheye` |
+| `rotate` | Turns slower and slower, and stops upright | one turn per second | `direction`: `left`, `right` |
+| `wiggle` | Swings to both sides, less and less far | 45° to each side | |
+| `shredder` | Vertical strips move to their place | up to half of the height | `strips`: 8, 16, 32 |
+
+- Every effect has an **offset**, a **length** (both in seconds) and a **strength**. From the beginning until the offset, it has its full strength. Then it decreases linearly, and is gone after its length.
+- They are applied in the order of the list, each one to the result of the one before. The same effect can be used several times.
+- The host plays, stops and restarts it like a video. It ends by itself after the last effect, and the original image is shown.
+- It stops with a buzz, and when answering is closed, as it would otherwise get clearer while the answers are being revealed.
+- After the solution was revealed, the host can let the remaining effects run out within 1.5 seconds.
+- **Random** things depend on a number that is calculated from the name of the file, or saved after "Change random order" in the Creator. So everyone sees the same as in the preview.
+- An animated GIF does not move until its effects are over. The Creator warns about that.
+- A browser without WebGL 2 cannot show effects. Players then see a message instead of the image until the solution, as the original would be an unfair advantage. They are warned before they get ready.
 
 ### Video and audio
 Only the host controls video and audio, always for everyone at once: play, stop and restart. Players have no controls. Everyone can change their own volume directly at the video or audio, which is the same value as in the settings.
@@ -222,7 +246,7 @@ Only the host controls video and audio, always for everyone at once: play, stop 
 - The host sees which part of the clip is reached, and a preview of the video even if it is stopped.
 - Everyone can enlarge a picture or video with a click, only for themselves. Another click or Escape makes it small again, and so does the solution. For players, the buzzer or answer field stays visible below it, for the host the right side. Everything behind it is darkened, but not for the host.
 - An audio is shown as bars that move with the sound, and a progress bar. The bars do not depend on the volume of the user.
-- Only one clip can play at a time. Starting another one stops the current one.
+- Only one clip can play at a time, including images with effects. Starting another one stops the current one.
 - When the solution is revealed, a running clip continues. It stops when the host moves on to the next round.
 
 ## Views

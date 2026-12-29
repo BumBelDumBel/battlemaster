@@ -12,7 +12,14 @@
             "shortName": "Flag",
             "question": [
                 { "type": "text", "value": "Which country does this flag belong to?" },
-                { "type": "image", "value": "flag.svg" }
+                {
+                    "type": "image",
+                    "value": "flag.svg",
+                    "effects": [
+                        { "type": "puzzle", "offset": 0, "length": 10, "strength": 100, "pieces": "medium" }
+                    ],
+                    "animatedPlayback": { "autoStart": true, "coverBefore": false, "coverStopped": false }
+                }
             ],
             "answerType": { "type": "buzzer", "openAgain": true, "bannedAfterWrong": false },
             "answer": "Japan"

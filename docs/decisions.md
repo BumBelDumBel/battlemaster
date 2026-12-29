@@ -71,6 +71,14 @@ What was added, interpreted or done differently while implementing the first ver
 - **The search in OpenStreetMap** uses the public server of Nominatim, whose [rules](https://operations.osmfoundation.org/policies/nominatim/) allow one request per second for all users of an app together, and forbid searching while typing. So it needs a click, waits between requests, and remembers results. If the app gets many users, it needs an own server. Everything else in the Creator works without it.
 - If maps cannot be loaded or shown, players can still get ready, and are warned instead. The rest of the battle works.
 
+## Effects for images
+
+- **Own shaders with WebGL 2** instead of CSS filters or a library. Filters do not have all effects and cannot be combined in any order, and a library would be large for nine short functions. WebGL 2 is already needed for maps.
+- **Everything is calculated from the position in seconds** and a random number, without any state from picture to picture. So stopping, reconnecting and the preview need nothing special, and everyone sees the same.
+- One WebGL context draws all images and copies them into normal canvases, as browsers only allow a few contexts at once.
+- The strength decreases linearly. A pixelated face is mostly recognized in the last quarter, which was tried out and keeps it exciting for long.
+- The settings of an image with effects are separate from those of a normal one, as it might change from one to the other through its game.
+
 ## Look of the app
 
 - Everything uses the same look, which only depends on the CSS variables in _variables.css_: thin lines, round corners, and a tint of a color instead of thick borders. The Creator only has smaller controls, as it is a tool for long work.

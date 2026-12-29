@@ -42,6 +42,12 @@
     width: max(var(--screen-width), min(var(--free-width), 20rem));
 }
 
+/* The controls of the host need some space, even if the image is very narrow. */
+.frame[data-kind='animation'][data-bar] {
+    --bar-height: 3rem;
+    width: max(var(--screen-width), min(var(--free-width), 20rem));
+}
+
 .frame[data-kind='image'] {
     background: none;
 }
