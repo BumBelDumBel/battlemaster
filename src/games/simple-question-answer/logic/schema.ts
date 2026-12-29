@@ -5,6 +5,7 @@ import { targetSchema, type Target } from '@/domain/geo/targets.ts';
 import { normalizeColor } from '@/domain/numbers/colors.ts';
 import { isDate } from '@/domain/numbers/dates.ts';
 import { isMeasured, isUnitOf, UNIT_TYPES } from '@/domain/numbers/units.ts';
+import { mediaSettingsSchema, playbackShapes } from './media.ts';
 import {
     buzzerSettingsShape,
     choiceSettingsShape,
@@ -16,7 +17,9 @@ import {
 
 const questionPartSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('text'), value: z.string() }),
-    z.object({ type: z.enum(['image', 'video', 'audio']), value: assetPathSchema }),
+    z.object({ type: z.literal('image'), value: assetPathSchema, ...playbackShapes.image }),
+    z.object({ type: z.literal('video'), value: assetPathSchema, ...playbackShapes.video }),
+    z.object({ type: z.literal('audio'), value: assetPathSchema, ...playbackShapes.audio }),
 ]);
 
 export const MIN_OPTIONS = 2;
@@ -162,6 +165,8 @@ const defaultsSchema = z
 export const gameSchema = z.object({
     ...baseGameShape,
     inheritance: inheritanceSchema.optional(),
+    /** What media files inherit. Not part of `inheritance`, which is about answer types. */
+    media: mediaSettingsSchema.optional(),
     defaults: defaultsSchema,
     rounds: z.array(roundSchema),
 });

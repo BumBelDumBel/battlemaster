@@ -177,6 +177,69 @@ describe('buzzer', () => {
     });
 });
 
+describe('media', () => {
+    const image = { type: 'image', value: 'a.png' } as const;
+    const video = { type: 'video', value: 'b.mp4' } as const;
+    const audio = { type: 'audio', value: 'c.mp3' } as const;
+    const clip = (id: string, command: 'play' | 'stop' | 'ended') => host({ type: 'clip', id, command });
+    const cover = (id: string, covered: boolean) => host({ type: 'setCovered', id, covered });
+    const answerType = buzzer(true, false);
+    const coveredBy = (context: RoundContext<Game>, ...events: Event[]) => play(context, ...events).covered;
+
+    it('covers videos while they are not playing, as before there were settings', () => {
+        const context = contextFor({ question: [image, video, audio], answerType });
+        expect(play(context)).toMatchObject({ covered: ['1'], clips: {} });
+        expect(coveredBy(context, clip('1', 'play'))).toEqual([]);
+        for (const last of [clip('1', 'stop'), clip('1', 'ended'), clip('2', 'play'), buzz('a')]) {
+            expect(coveredBy(context, clip('1', 'play'), last)).toEqual(['1']);
+        }
+        const solved = play(context, buzz('a'), host({ type: 'judgeBuzz', correct: true }));
+        expect(solved.covered).toEqual([]);
+        expect(logic.reduce(solved, cover('0', true), context)).toBe(solved);
+        // Also stays visible while stopped.
+        expect(
+            logic.reduce(logic.reduce(solved, clip('1', 'play'), context), clip('1', 'stop'), context)
+                .covered,
+        ).toEqual([]);
+    });
+
+    it('covers images until the host shows them, and again after a buzz', () => {
+        const playback = { coverBefore: true, coverOnBuzz: true };
+        const context = contextFor({ question: [{ ...image, playback }, audio], answerType });
+        expect(coveredBy(context)).toEqual(['0']);
+        expect(coveredBy(context, cover('0', false))).toEqual([]);
+        const wrong = host({ type: 'judgeBuzz', correct: false });
+        expect(coveredBy(context, cover('0', false), buzz('a'), wrong)).toEqual(['0']);
+        // There is nothing to cover.
+        expect(coveredBy(context, cover('1', true), cover('7', true))).toEqual(['0']);
+    });
+
+    it('starts only the first clip automatically, and covers the others', () => {
+        const autoStart = { autoStart: true, coverBefore: true, coverStopped: false };
+        const context = contextFor({ question: [image, video, video], answerType });
+        context.game.media = { video: autoStart };
+        expect(play(context)).toMatchObject({ covered: ['2'], clips: { 1: { playing: true, since: 1000 } } });
+        expect(coveredBy(context, buzz('a'))).toEqual(['2']);
+        expect(logic.findProblems(context.game)).toMatchObject([
+            { code: 'severalAutoStarts', severity: 'warning' },
+        ]);
+    });
+
+    it('lets an audio play on after a buzz if wanted', () => {
+        const playback = { autoStart: true, stopOnBuzz: false };
+        const context = contextFor({ question: [{ ...audio, playback }], answerType });
+        expect(play(context, buzz('a')).clips['0']?.playing).toBe(true);
+    });
+
+    it('can only go to another position after the solution was revealed', () => {
+        const context = contextFor({ question: [video], answerType });
+        const seek = host({ type: 'seek', id: '0', position: 4 });
+        const open = play(context);
+        expect(logic.reduce(open, seek, context)).toBe(open);
+        expect(play(context, host({ type: 'endRound' }), seek).clips['0']).toMatchObject({ position: 4 });
+    });
+});
+
 describe('input', () => {
     const close = host({ type: 'closeAnswering' });
     const solve = host({ type: 'showSolution' });

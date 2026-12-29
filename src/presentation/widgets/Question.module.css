@@ -73,7 +73,7 @@
     box-shadow: var(--bm-shadow-raised);
 }
 
-/* Players must not see a frame of the video while it is not playing. */
+/* Players must not see what is below. */
 .cover {
     position: absolute;
     inset: 0;
@@ -141,4 +141,33 @@
     inset: 0;
     display: grid;
     place-items: center;
+}
+
+.scrubber {
+    flex: 1;
+    width: 100%;
+    min-width: 4rem;
+    margin: 0;
+    accent-color: var(--bm-color-accent);
+    cursor: pointer;
+}
+
+.clip > .scrubber {
+    flex: none;
+}
+
+/* On top of what the host still sees. */
+.hidden {
+    position: absolute;
+    top: var(--bm-space-s);
+    left: var(--bm-space-s);
+    display: flex;
+    align-items: center;
+    gap: var(--bm-space-xs);
+    padding: var(--bm-space-xs) var(--bm-space-s);
+    border-radius: var(--bm-radius-s);
+    background: var(--bm-color-surface);
+    font-size: 0.9rem;
+    font-weight: 600;
+    pointer-events: none;
 }

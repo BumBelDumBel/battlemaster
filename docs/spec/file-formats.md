@@ -49,7 +49,7 @@ The Creator checks when importing whether the browser can play the file. Not eve
 ### The battle.json
 ```json
 {
-    "formatVersion": 3,
+    "formatVersion": 4,
     "appVersion": "0.1.0",
     "id": "3f0c8f3e-6a56-4c0e-9d0b-5b8a4b7f1c22",
     "lastEdited": "2026-12-24T18:30:00Z",
@@ -182,6 +182,8 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 | `defaults` | Values copied into new rounds by the Creator. Not used when playing. Contains `answerType`, and optionally `question` (only a text), `answer` and `answerHint`. |
 | `shortName` | Optional. Only used in the Creator. |
 | `question` | At least one part. `type` is `text`, `image`, `video` or `audio`. `value` is the text, or the file name of the asset. Text is plain text, line breaks are kept. |
+| `question[].playback` | Optional, for media files. All settings of its kind, see [Media](simple-question-answer.md#media). If it is missing, they are inherited: `{ "coverBefore", "coverOnBuzz" }` for `image`, `{ "autoStart", "coverBefore", "coverStopped" }` for `video`, `{ "autoStart", "stopOnBuzz" }` for `audio`. |
+| `media` | What media files inherit: an object with `image`, `video` and `audio`, structured as `playback`. All of them are optional, and the standard values are used if they are missing. |
 | `answerType` | See [Answer types](simple-question-answer.md#answer-types) for the options. The ones below are optional, if nothing else is mentioned. |
 | `answerType.points` | Points of this round, see below. If it is missing, they are inherited. |
 | `answerType.timer` | Timer of this round, see below. If it is missing, it is inherited. |
@@ -290,6 +292,7 @@ If the `battleId` fits but the `fingerprint` does not, the .battle file was edit
 The fingerprint is used for the .bpg file and to check whether a player has loaded the same .battle file as the host. It is the SHA-256 hash of the sorted list of all files in the zip, each with path, uncompressed size and CRC-32 checksum. All of these can be read from the directory of the zip, so that large files do not have to be loaded completely.
 
 ## Versions
+- **Version 4** of the .battle file added settings for media. The standard values are what the app did before, so older files are used as they are.
 - **Version 3** of the .battle file added maps as answers. Nothing else has changed, so older files are used as they are.
 - **Version 2** of the .battle file added more answer types, points, timers and inheritance. Missing fields have the same meaning as in version 1, except for `autoStartTimer: true` of a buzzer, which becomes a `timer` that starts with a buzz for 5 seconds. Version 2 of the .bpg file allows negative round points.
 - `formatVersion` is increased when a change is not compatible with older versions of the app.

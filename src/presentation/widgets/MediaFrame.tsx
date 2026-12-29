@@ -70,6 +70,7 @@ export function MediaFrame({
                 className={`${styles.frame} ${className ?? ''}`}
                 style={ratio === null ? undefined : ({ '--ratio': ratio } as CSSProperties)}
                 data-kind={kind}
+                data-bar={bar ? true : undefined}
                 onContextMenu={onContextMenu}
                 data-playing={isPlaying ? true : undefined}
             >

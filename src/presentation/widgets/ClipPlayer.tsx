@@ -5,10 +5,11 @@ import { useTexts } from '../i18n/texts.ts';
 import { useAssetUrl } from '../state/useAssetUrl.ts';
 import { applyVolume, useVolume } from '../state/volume.ts';
 import { AudioVisualizer } from './AudioVisualizer.tsx';
+import { ClipScrubber } from './ClipScrubber.tsx';
 import { Button, IconButton } from './Button.tsx';
-import { ContextMenu, useMenuAnchor } from './ContextMenu.tsx';
+import { ContextMenu, useMenuAnchor, type MenuEntry } from './ContextMenu.tsx';
 import { MediaFrame } from './MediaFrame.tsx';
-import { AssetError } from './Question.tsx';
+import { AssetError, HiddenNote, useCoverEntry } from './Question.tsx';
 import styles from './Question.module.css';
 import { ClipVolumeSlider } from './VolumeSlider.tsx';
 
@@ -24,8 +25,14 @@ interface ClipPlayerProps {
     hostNow(): number;
     /** See `MediaFrame`. */
     phase: string;
+    /** Players must not see it. */
+    isCovered?: boolean;
     /** Only for the host. Players can only change their volume. */
     onCommand?: ((command: ClipCommand) => void) | undefined;
+    /** Only as long as the host may go to another position. */
+    onSeek?: ((position: number) => void) | undefined;
+    /** Only as long as the host may cover it. */
+    onCover?: ((covered: boolean) => void) | undefined;
 }
 
 /** A video or audio that plays for everyone at the same time, controlled by the host. */
@@ -36,7 +43,10 @@ export function ClipPlayer({
     clip = CLIP_AT_START,
     hostNow,
     phase,
+    isCovered = false,
     onCommand,
+    onSeek,
+    onCover,
 }: ClipPlayerProps) {
     const t = useTexts();
     const asset = useAssetUrl(assets, path);
@@ -53,6 +63,7 @@ export function ClipPlayer({
     const [ratio, setRatio] = useState<number | null>(null);
     const [time, setTime] = useState({ position: 0, duration: 0 });
     const { anchor, openAt, close } = useMenuAnchor();
+    const coverEntry = useCoverEntry(isCovered, kind === 'video' ? onCover : undefined);
     const url = asset.status === 'loaded' ? asset.url : undefined;
 
     /** Brings the element into the state that is dictated by the host. */
@@ -64,6 +75,13 @@ export function ClipPlayer({
             media.pause();
             // Always exact, as the delays of every start would add up otherwise.
             if (media.currentTime !== position) media.currentTime = position;
+            return;
+        }
+        if (position >= media.duration) {
+            // Playing it would start it from the beginning.
+            media.pause();
+            media.currentTime = media.duration;
+            onCommand?.('ended');
             return;
         }
         if (Math.abs(media.currentTime - position) > TOLERATED_SECONDS || position === 0) {
@@ -125,22 +143,33 @@ export function ClipPlayer({
     };
 
     const onContextMenu = onCommand && openAt;
+    const entries = (command: (command: ClipCommand) => void): MenuEntry[] => [
+        clip.playing
+            ? { icon: 'stop', label: t('media.stop'), onSelect: () => command('stop') }
+            : { icon: 'play', label: t('media.play'), onSelect: () => command('play') },
+        { icon: 'restart', label: t('media.restart'), onSelect: () => command('restart') },
+        ...coverEntry,
+    ];
     const menu = onCommand && anchor && (
         <ContextMenu
             key={anchor.id}
             anchor={anchor}
             onClose={close}
             title={t(`media.${kind}`)}
-            entries={[
-                clip.playing
-                    ? { icon: 'stop', label: t('media.stop'), onSelect: () => onCommand('stop') }
-                    : { icon: 'play', label: t('media.play'), onSelect: () => onCommand('play') },
-                { icon: 'restart', label: t('media.restart'), onSelect: () => onCommand('restart') },
-            ]}
+            entries={entries(onCommand)}
         />
     );
 
-    const progress = (
+    const progress = onSeek ? (
+        <ClipScrubber
+            {...time}
+            onSeek={(position) => {
+                // Not only after the browser has got there.
+                setTime({ ...time, position });
+                onSeek(position);
+            }}
+        />
+    ) : (
         <progress
             className={`${styles.progress} bm-clip-progress`}
             value={Math.min(time.position, time.duration)}
@@ -186,7 +215,12 @@ export function ClipPlayer({
                 phase={phase}
                 className="bm-clip"
                 isPlaying={isVisiblyPlaying}
-                overlay={activation}
+                overlay={
+                    <>
+                        {onCommand && isCovered && <HiddenNote />}
+                        {activation}
+                    </>
+                }
                 bar={controls}
                 onContextMenu={onContextMenu}
             >
@@ -199,8 +233,11 @@ export function ClipPlayer({
                     disableRemotePlayback
                     {...events}
                 />
-                {!onCommand && !isVisiblyPlaying && (
-                    <div className={`${styles.cover} bm-video-cover`} data-testid="video-cover" />
+                {!onCommand && (isCovered || isBlocked) && (
+                    <div
+                        className={`${styles.cover} bm-media-cover bm-video-cover`}
+                        data-testid="video-cover"
+                    />
                 )}
                 {menu}
             </MediaFrame>

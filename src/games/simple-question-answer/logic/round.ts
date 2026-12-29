@@ -3,6 +3,7 @@ import type { GameEvent, RoundContext } from '@/application/gameModules/gameLogi
 import {
     clipsSchema,
     controlClip,
+    seekClip,
     stopAllClips,
     type ClipCommand,
     type Clips,
@@ -17,6 +18,7 @@ import {
     suggestCorrect,
     type Answers,
 } from './judging.ts';
+import { mediaRules, type MediaRules } from './media.ts';
 import { targetOf, type Game, type Round, type Solution } from './schema.ts';
 import { resolveSettings, timerSecondsSchema, type TimerSeconds } from './settings.ts';
 
@@ -60,7 +62,10 @@ const endOf = ({ since, seconds }: RunningTimer) => since + seconds * 1000;
 /** The complete state, as the host knows it. */
 export interface RoundState {
     step: Step;
+    /** Media files are identified by their position in the question. */
     clips: Clips;
+    /** The images and videos that only the host can see at the moment. */
+    covered: readonly string[];
     /** Counts how often the buzzers have been opened, so that late buzzes can be recognized. */
     opening: number;
     buzzedBy: string | null;
@@ -112,7 +117,11 @@ export type HostAction =
     | { type: 'mark'; playerId: string; correct: boolean }
     | { type: 'confirm' }
     | { type: 'endRound' }
-    | { type: 'clip'; id: string; command: ClipCommand };
+    | { type: 'clip'; id: string; command: ClipCommand }
+    /** Goes to a position in seconds. Only after the solution was revealed. */
+    | { type: 'seek'; id: string; position: number }
+    /** Only until the solution is revealed. */
+    | { type: 'setCovered'; id: string; covered: boolean };
 
 type Context = RoundContext<Game>;
 
@@ -122,10 +131,23 @@ export function roundOf({ game, roundIndex }: Context): Round {
     return round;
 }
 
-export function startRound(): RoundState {
+const isSolved = ({ step }: RoundState) => step === 'solution' || step === 'finished';
+
+/** The rules of every media file of the question, by its id. */
+function allRules(context: Context): [string, MediaRules][] {
+    return roundOf(context).question.map((part, index) => [String(index), mediaRules(context.game, part)]);
+}
+
+const withRule = (context: Context, rule: keyof MediaRules) =>
+    allRules(context).flatMap(([id, rules]) => (rules[rule] ? [id] : []));
+
+export function startRound(context: Context): RoundState {
+    // Only one clip can play at a time.
+    const [started] = withRule(context, 'autoStart');
     return {
         step: 'answering',
-        clips: {},
+        clips: started === undefined ? {} : controlClip({}, started, 'play', context.now),
+        covered: withRule(context, 'coverBefore').filter((id) => id !== started),
         opening: 1,
         buzzedBy: null,
         wrongBuzzes: [],
@@ -173,11 +195,13 @@ function reducePlayer(
         ) {
             return state;
         }
+        const playsOn = allRules(context).flatMap(([id, { stopOnBuzz }]) => (stopOnBuzz ? [] : [id]));
+        const stopped = withClips(state, stopAllClips(state.clips, context.now, playsOn), context);
         return {
-            ...state,
+            ...stopped,
             step: 'buzzed',
             buzzedBy: playerId,
-            clips: stopAllClips(state.clips, context.now),
+            covered: [...new Set([...stopped.covered, ...withRule(context, 'coverOnBuzz')])],
             timer:
                 answerType.timer.start === 'buzz'
                     ? { since: context.now, seconds: answerType.timer.seconds, autoLogin: false }
@@ -286,7 +310,25 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
     const isBuzzer = answerType.type === 'buzzer' || answerType.type === 'multibuzzer';
     switch (action.type) {
         case 'clip':
-            return withClips(state, controlClip(state.clips, action.id, action.command, context.now));
+            return withClips(
+                action.command === 'play' || action.command === 'restart'
+                    ? setCovered(state, action.id, false)
+                    : state,
+                controlClip(state.clips, action.id, action.command, context.now),
+                context,
+            );
+
+        case 'seek':
+            return isSolved(state)
+                ? { ...state, clips: seekClip(state.clips, action.id, action.position, context.now) }
+                : state;
+
+        case 'setCovered': {
+            const type = round.question[Number(action.id)]?.type;
+            return !isSolved(state) && (type === 'image' || type === 'video')
+                ? setCovered(state, action.id, action.covered)
+                : state;
+        }
 
         case 'judgeBuzz': {
             const { buzzedBy } = state;
@@ -416,11 +458,32 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
     }
 }
 
-function withClips(state: RoundState, clips: Clips): RoundState {
-    return clips === state.clips ? state : { ...state, clips };
+function setCovered(state: RoundState, id: string, isCovered: boolean): RoundState {
+    if (state.covered.includes(id) === isCovered) return state;
+    const others = state.covered.filter((other) => other !== id);
+    return { ...state, covered: isCovered ? [...others, id] : others };
+}
+
+/** Clips that have stopped might get covered. */
+function withClips(state: RoundState, clips: Clips, context: Context): RoundState {
+    if (clips === state.clips) return state;
+    const stopped = withRule(context, 'coverStopped').filter(
+        (id) => state.clips[id]?.playing && !clips[id]?.playing,
+    );
+    return stopped.reduce((current, id) => setCovered(current, id, true), { ...state, clips });
 }
 
 export function reduce(
+    state: RoundState,
+    event: GameEvent<PlayerAction, HostAction>,
+    context: Context,
+): RoundState {
+    const next = reduceEvent(state, event, context);
+    // There is nothing to hide anymore.
+    return isSolved(next) && next.covered.length > 0 ? { ...next, covered: [] } : next;
+}
+
+function reduceEvent(
     state: RoundState,
     event: GameEvent<PlayerAction, HostAction>,
     context: Context,
@@ -455,6 +518,8 @@ const solutionSchema = z.union([z.string(), z.number(), z.array(z.string())]);
 export const playerViewSchema = z.object({
     step: z.enum(STEPS),
     clips: clipsSchema,
+    /** Images and videos that must not be shown. */
+    covered: z.array(z.string()),
     opening: z.number(),
     buzzedBy: z.string().nullable(),
     wrongBuzzes: z.array(z.string()),
@@ -503,6 +568,7 @@ export function viewFor(state: RoundState, playerId: string, context: Context): 
     return {
         step,
         clips: state.clips,
+        covered: [...state.covered],
         opening: state.opening,
         buzzedBy: state.buzzedBy,
         wrongBuzzes: [...state.wrongBuzzes],

@@ -4,15 +4,19 @@ import { Icon } from '@/presentation/widgets/Icon.tsx';
 import { ANSWER_TYPES } from '../logic/editing.ts';
 import type { Game } from '../logic/schema.ts';
 import { inheritedSettings, type AnswerTypeName, type Settings } from '../logic/settings.ts';
+import { MEDIA_KINDS } from '@/domain/media/mediaFormats.ts';
+import { inheritedPlayback } from '../logic/media.ts';
+import { PlaybackFields, usePlaybackTags } from './PlaybackFields.tsx';
 import { ANSWER_TYPE_LOOK } from './answerTypeLook.ts';
 import styles from './Editor.module.css';
 import { PointsFields, TimerFields, useSettingTags } from './SettingsFields.tsx';
 import { useGameTexts } from './texts.ts';
 
-/** Points and timers for all rounds that do not have their own. The types that are used come first. */
+/** Points, timers and media settings for everything that does not have its own. The types that are used come first. */
 export function InheritanceEditor({ game, onChange }: GameEditorProps<Game>) {
     const t = useGameTexts();
     const describe = useSettingTags();
+    const describePlayback = usePlaybackTags();
     const countOf = (type: AnswerTypeName) =>
         game.rounds.filter(({ answerType }) => answerType.type === type).length;
     // Editing does not change which types are used, so nothing moves meanwhile.
@@ -27,6 +31,7 @@ export function InheritanceEditor({ game, onChange }: GameEditorProps<Game>) {
     };
     return (
         <div className={styles.inheritance}>
+            <h2 className={styles.heading}>{t('playback.answerTypes')}</h2>
             {sorted.map((type) => {
                 const { points, timer } = inheritedSettings(game, type);
                 const { icon, color } = ANSWER_TYPE_LOOK[type];
@@ -62,6 +67,38 @@ export function InheritanceEditor({ game, onChange }: GameEditorProps<Game>) {
                                 <TimerFields
                                     values={[timer]}
                                     onChange={(changeTimer) => change(type, { timer: changeTimer(timer) })}
+                                />
+                            </div>
+                        </details>
+                    </section>
+                );
+            })}
+            <h2 className={styles.heading}>{t('playback.media')}</h2>
+            {MEDIA_KINDS.map((kind) => {
+                const playback = inheritedPlayback(game, kind);
+                const count = game.rounds.flatMap(({ question }) =>
+                    question.filter(({ type }) => type === kind),
+                ).length;
+                return (
+                    <section key={kind} aria-label={t(`playback.kinds.${kind}`)}>
+                        <details className={styles.inherited} open={count > 0}>
+                            <summary>
+                                <span className={styles.typeIcon}>
+                                    <Icon name={kind} />
+                                </span>
+                                <h3>{t(`playback.kinds.${kind}`)}</h3>
+                                <span className={styles.usage}>{t('playback.usedBy', { count })}</span>
+                                <Tags items={describePlayback(playback, true)} />
+                                <Icon name="down" className={styles.arrow} />
+                            </summary>
+                            <div className={styles.inheritedFields}>
+                                <PlaybackFields
+                                    kind={kind}
+                                    value={playback}
+                                    canBuzz
+                                    onChange={(changed) =>
+                                        onChange({ ...game, media: { ...game.media, [kind]: changed } })
+                                    }
                                 />
                             </div>
                         </details>

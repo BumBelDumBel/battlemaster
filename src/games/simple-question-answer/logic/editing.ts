@@ -22,6 +22,7 @@ import {
     type Round,
     type Solution,
 } from './schema.ts';
+import { mediaRules } from './media.ts';
 import { resolveSettings } from './settings.ts';
 
 /** The order of the list. Points and timer are inherited. */
@@ -177,6 +178,7 @@ export function changeAnswerType(answering: Answering, answerType: AnswerType): 
 /** Each problem with the name of its field in the editor. */
 const PROBLEMS = {
     questionMissing: { field: 'question', unfilled: true },
+    severalAutoStarts: { field: 'question', unfilled: false, severity: 'warning' },
     answerMissing: { field: 'answer', unfilled: true },
     unitMissing: { field: 'unit', unfilled: true },
     noAllowedUnits: { field: 'allowedUnits', unfilled: false },
@@ -268,6 +270,9 @@ function problemsOfRound(game: Game, round: Round): ProblemCode[] {
           : answer !== undefined;
     return [
         ...(question.some(({ value }) => value.trim()) ? [] : ['questionMissing' as const]),
+        ...(question.filter((part) => mediaRules(game, part).autoStart).length > 1
+            ? ['severalAutoStarts' as const]
+            : []),
         ...(kind !== 'none' && !hasAnswer ? ['answerMissing' as const] : []),
         ...problemsOfType(game, round),
     ];

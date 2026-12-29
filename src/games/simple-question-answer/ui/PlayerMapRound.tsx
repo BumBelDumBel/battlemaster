@@ -60,7 +60,9 @@ export function PlayerMapRound(props: PlayerMapRoundProps) {
                     >
                         <Question
                             round={round}
+                            game={props.game}
                             clips={view.clips}
+                            covered={view.covered}
                             assets={assets}
                             hostNow={hostNow}
                             isSolved={isSolved}

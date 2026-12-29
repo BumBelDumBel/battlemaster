@@ -60,6 +60,8 @@ What was added, interpreted or done differently while implementing the first ver
 - In browsers that cannot update the progress file, the button to download it is part of the hidden top bar.
 - Numbers have at most 15 significant digits. More cannot be represented exactly.
 - After a clip has ended, "play" starts it from the beginning.
+- Hidden images are not part of the page of a player, and not only covered.
+- Which media are hidden is part of the state of the round, and not calculated from the settings. So the host can overrule them, and nothing else has to know the rules.
 
 ## Maps
 

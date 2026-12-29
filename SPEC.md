@@ -157,14 +157,14 @@ In a lot of views, you will see a top bar. This bar contains from left to right:
 - **ConnectPopup**: enter the join code. Errors are shown in the popup: battle not found, battle full, battle already running (and the player was not part of it), username already taken, different app version.
 
 ### Right click
-During a battle, only the host has these menus. They are shortcuts: everything in them can also be done in another way.
+During a battle, only the host has these menus. They are shortcuts: except for hiding media, everything in them can also be done in another way.
 
 | Where | Entries |
 | --- | --- |
 | Player in the lobby | Remove, but not in a resumed battle |
 | Player during a round (tile or answer) | Raise or lower the round points, and whatever the game allows |
 | Player in the GameResults | Raise or lower the battle points |
-| Video or audio of a question | Play or stop, restart |
+| Media of a question | Play or stop, restart, hide from players or show |
 | Games and rounds in the Creator | Duplicate, delete, move to or from the tiebreakers |
 | Media files in the Creator | Replace, move, remove |
 

@@ -44,11 +44,17 @@ export function HostRound(props: Props) {
         <>
             <Question
                 round={round}
+                game={game}
                 clips={state.clips}
+                covered={state.covered}
                 assets={assets}
                 hostNow={hostNow}
                 isSolved={isSolved}
-                onClipCommand={(id, command) => act({ type: 'clip', id, command })}
+                control={{
+                    command: (id, command) => act({ type: 'clip', id, command }),
+                    seek: (id, position) => act({ type: 'seek', id, position }),
+                    cover: (id, covered) => act({ type: 'setCovered', id, covered }),
+                }}
             />
             <AnswerBoard round={round} isSolved={isSolved} ticked={state.ticked} />
             {isSolved && <SolutionBanner answer={round.answer} answerType={answerType} />}

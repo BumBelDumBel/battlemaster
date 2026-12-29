@@ -7,13 +7,17 @@ import { TextArea } from '@/presentation/widgets/Fields.tsx';
 import { ImportMessages } from '@/presentation/widgets/ImportMessages.tsx';
 import { MediaField } from '@/presentation/widgets/MediaField.tsx';
 import { createQuestion, mediaOf, textOf } from '../logic/editing.ts';
-import type { MediaPart, QuestionPart } from '../logic/schema.ts';
+import type { Game, MediaPart, QuestionPart } from '../logic/schema.ts';
 import { common } from './common.ts';
 import styles from './Editor.module.css';
+import { MediaSettings } from './PlaybackFields.tsx';
 import { useGameTexts } from './texts.ts';
 import { useMediaParts } from './useMediaParts.ts';
 
 interface QuestionEditorProps {
+    game: Game;
+    /** Whether anyone can buzz in one of the rounds. */
+    canBuzz: boolean;
     /** More than one if several rounds are edited together. */
     questions: readonly (readonly QuestionPart[])[];
     /** The change applies to every question. */
@@ -23,8 +27,12 @@ interface QuestionEditorProps {
 
 const toPart = ({ kind, path }: ImportedFile): MediaPart => ({ type: kind, value: path });
 
+/** Another file of the same kind keeps the settings. */
+const replaceFile = (part: MediaPart, file: ImportedFile): MediaPart =>
+    file.kind === part.type ? { ...part, value: file.path } : toPart(file);
+
 /** One text, and any number of media files below. */
-export function QuestionEditor({ questions, onChange, media }: QuestionEditorProps) {
+export function QuestionEditor({ game, canBuzz, questions, onChange, media }: QuestionEditorProps) {
     const t = useGameTexts();
     const { value: text, isMixed: hasMixedTexts } = common(questions, textOf);
     const { value: parts, isMixed: hasMixedMedia } = common(questions, mediaOf);
@@ -74,7 +82,7 @@ export function QuestionEditor({ questions, onChange, media }: QuestionEditorPro
                                 label={t(`editor.${part.type}`)}
                                 path={part.value}
                                 media={media}
-                                onChange={(file) => change(index, toPart(file))}
+                                onChange={(file) => change(index, replaceFile(part, file))}
                                 menuEntries={[
                                     {
                                         icon: 'up',
@@ -114,6 +122,12 @@ export function QuestionEditor({ questions, onChange, media }: QuestionEditorPro
                                     onClick={() => remove(index)}
                                 />
                             </div>
+                            <MediaSettings
+                                game={game}
+                                part={part}
+                                canBuzz={canBuzz}
+                                onChange={(changed) => change(index, changed)}
+                            />
                         </div>
                     ))}
                 <div className={styles.add}>

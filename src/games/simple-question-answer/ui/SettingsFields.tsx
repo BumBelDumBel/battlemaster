@@ -1,9 +1,8 @@
-import { useTexts } from '@/presentation/i18n/texts.ts';
 import type { ReactNode } from 'react';
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import { FieldRow } from '@/presentation/widgets/Card.tsx';
-import { ChoiceField, Switch, Tags } from '@/presentation/widgets/Choices.tsx';
-import { Icon, type IconName } from '@/presentation/widgets/Icon.tsx';
+import { ChoiceField, Switch } from '@/presentation/widgets/Choices.tsx';
+import type { IconName } from '@/presentation/widgets/Icon.tsx';
 import { IntegerField } from '@/presentation/widgets/NumberField.tsx';
 import type { AnswerType, Game } from '../logic/schema.ts';
 import {
@@ -24,7 +23,7 @@ import {
     type TimerSeconds,
 } from '../logic/settings.ts';
 import { common, type CommonValue } from './common.ts';
-import styles from './Editor.module.css';
+import { InheritableGroup } from './InheritableGroup.tsx';
 import { useGameTexts } from './texts.ts';
 
 interface FieldsProps<Value> {
@@ -274,7 +273,6 @@ interface InheritableSettingsProps {
 /** Points and timer of a round, which are either its own or those of the game. */
 export function InheritableSettings({ game, values, hasNoBonus, onChange }: InheritableSettingsProps) {
     const t = useGameTexts();
-    const app = useTexts();
     const describe = useSettingTags();
     const [first] = values;
     if (!first) return null;
@@ -282,39 +280,22 @@ export function InheritableSettings({ game, values, hasNoBonus, onChange }: Inhe
 
     const group = (key: 'points' | 'timer', icon: IconName, tags: string[], fields: ReactNode) => {
         const isOwn = common(values, (value) => value[key] !== undefined);
-        const inherits = !isOwn.isMixed && !isOwn.value;
         return (
-            <div className={styles.group}>
-                <div className={styles.groupHead}>
-                    <Icon name={icon} />
-                    <strong>{t(`settings.${key}`)}</strong>
-                    {inherits && <Tags items={tags} />}
-                    {isOwn.isMixed && <Tags items={[app('common.multiple')]} />}
-                    <div className={styles.groupChoice}>
-                        <ChoiceField
-                            label={t(`settings.${key}`)}
-                            hidesLabel
-                            value={isOwn.value ? 'own' : 'inherit'}
-                            isMixed={isOwn.isMixed}
-                            options={(['inherit', 'own'] as const).map((value) => ({
-                                value,
-                                label: t(`settings.${value}`),
-                                // Only what is different from the rest of the game should stand out.
-                                ...(value === 'inherit' && { color: 'var(--bm-color-text-muted)' }),
-                            }))}
-                            onChange={(chosen) =>
-                                chosen === 'inherit'
-                                    ? onChange((value) => {
-                                          const { [key]: _own, ...rest } = value;
-                                          return rest;
-                                      })
-                                    : onChange((value) => ({ ...value, [key]: value[key] ?? inherited[key] }))
-                            }
-                        />
-                    </div>
-                </div>
-                {isOwn.value && !isOwn.isMixed && fields}
-            </div>
+            <InheritableGroup
+                icon={icon}
+                label={t(`settings.${key}`)}
+                isOwn={isOwn}
+                tags={tags}
+                onInherit={() =>
+                    onChange((value) => {
+                        const { [key]: _own, ...rest } = value;
+                        return rest;
+                    })
+                }
+                onOwn={() => onChange((value) => ({ ...value, [key]: value[key] ?? inherited[key] }))}
+            >
+                {fields}
+            </InheritableGroup>
         );
     };
 
