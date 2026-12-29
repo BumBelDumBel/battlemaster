@@ -15,6 +15,7 @@ import {
     type PlayerMessage,
     type Refusal,
 } from '../protocol/messages.ts';
+import type { JoinAttempts } from './JoinAttempts.ts';
 
 const RETRY_MS = 2000;
 const WATCH_INTERVAL_MS = 1000;
@@ -60,6 +61,8 @@ export interface PlayerDependencies {
     catalog: GameCatalog;
     system: System;
     logger: Logger;
+    /** Shared by all sessions of the page. */
+    attempts: JoinAttempts;
 }
 
 export interface PlayerOptions {
@@ -155,7 +158,7 @@ export class PlayerSession {
     }
 
     async #connect(): Promise<void> {
-        const { network, system, logger } = this.#dependencies;
+        const { network, system, logger, attempts } = this.#dependencies;
         const { joinCode, username, playerId } = this.#options;
         try {
             const connection = await network.join(joinCode);
@@ -172,7 +175,13 @@ export class PlayerSession {
             connection.onClose(() => {
                 if (this.#connection === connection) this.#lost();
             });
-            this.#send({ type: 'join', protocolVersion: PROTOCOL_VERSION, playerId, name: username });
+            this.#send({
+                type: 'join',
+                protocolVersion: PROTOCOL_VERSION,
+                playerId,
+                name: username,
+                ...attempts.next(),
+            });
         } catch (error) {
             logger.info('Connecting to the host failed', error);
             const reason =

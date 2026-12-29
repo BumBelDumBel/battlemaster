@@ -143,6 +143,8 @@ export class HostSession {
     #seats: Seat[] = [];
     #claims: Claim[] = [];
     #removedIds = new Set<string>();
+    /** The number of the last attempt to join, by the id of the page. */
+    #lastAttempts = new Map<string, number>();
     #nextSeatNumber = 1;
 
     #progress: Battle | null = null;
@@ -439,8 +441,15 @@ export class HostSession {
         });
     }
 
-    #join(link: Link, { playerId, name }: Extract<PlayerMessage, { type: 'join' }>): void {
+    #join(link: Link, { playerId, name, pageId, attempt }: Extract<PlayerMessage, { type: 'join' }>): void {
         if (link.seat || this.#claims.some((claim) => claim.link === link)) return;
+        if (attempt < (this.#lastAttempts.get(pageId) ?? 0)) {
+            this.#logger.info('Ignored an attempt to join that the player has already given up');
+            this.#drop(link);
+            link.connection.close();
+            return;
+        }
+        this.#lastAttempts.set(pageId, attempt);
         if (this.#removedIds.has(playerId)) {
             this.#refuse(link, 'removed');
             return;

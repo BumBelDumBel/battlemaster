@@ -19,7 +19,7 @@ WebRTC needs a signaling server so that players can find the host, and a TURN se
 1. The host creates a random join code of 6 characters. Only uppercase letters and digits are used, without those that are easily confused (0, O, 1, I, L).
 2. The host registers with the signaling server under `battlemaster-[code]`. If the code is taken, a new one is created.
 3. The player enters the code. Upper and lower case as well as spaces do not matter.
-4. The player sends their username, player id, and protocol version.
+4. The player sends their username, player id, protocol version, and the number of the attempt (see below).
 5. The host accepts, or refuses with a reason: battle full, battle running, username taken, removed by host, different version.
 6. The player receives the fingerprint of the battle and the current state. The player loads the .battle file, and the app compares the fingerprint.
 
@@ -28,6 +28,7 @@ The .battle file itself is never transferred.
 ### Player id
 - The player id is a random UUID, stored in the browser. It is how the host recognizes a returning player. The id is only sent to the host, other players get to know each other by a separate public id.
 - If a player connects while the host still has a connection with the same id, the new connection replaces the old one.
+- On a slow computer, an attempt to connect that the player has already given up can reach the host after a newer one. So each page has a random id and numbers its attempts, and the host ignores attempts that are older than the last one of the same page. Another tab and a reloaded page have a new id, so they still replace the old connection.
 - To test with several players on one computer, separate browser profiles or private windows are needed.
 
 ## Reconnecting
