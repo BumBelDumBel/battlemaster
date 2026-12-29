@@ -237,7 +237,7 @@ describe('media', () => {
         const time: Event = { from: 'system' };
         const effects = [
             { type: 'blur', offset: 2, length: 8, strength: 100 },
-            { type: 'wiggle', offset: 0, length: 5, strength: 50 },
+            { type: 'move', offset: 0, length: 5, strength: 50, motion: 'wiggle' },
         ] as const;
 
         it('ends an image by itself, and does not cover it then', () => {

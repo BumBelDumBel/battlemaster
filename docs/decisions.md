@@ -76,7 +76,8 @@ What was added, interpreted or done differently while implementing the first ver
 - **Own shaders with WebGL 2** instead of CSS filters or a library. Filters do not have all effects and cannot be combined in any order, and a library would be large for nine short functions. WebGL 2 is already needed for maps.
 - **Everything is calculated from the position in seconds** and a random number, without any state from picture to picture. So stopping, reconnecting and the preview need nothing special, and everyone sees the same.
 - One WebGL context draws all images and copies them into normal canvases, as browsers only allow a few contexts at once.
-- The strength decreases linearly. A pixelated face is mostly recognized in the last quarter, which was tried out and keeps it exciting for long.
+- The strength decreases linearly, but what it means depends on the effect. With evenly shrinking blocks, a pixelated face was only recognized in the last quarter and then all at once, so blocks, blur and flashlight change by the same factor every second. There is no setting for the curve, as hardly anyone could judge it.
+- **The chaotic paths of the flashlight only use basic arithmetic**, whose results are the same in every browser. Functions like the sine may differ slightly, which would grow until everyone sees something else.
 - The settings of an image with effects are separate from those of a normal one, as it might change from one to the other through its game.
 
 ## Look of the app

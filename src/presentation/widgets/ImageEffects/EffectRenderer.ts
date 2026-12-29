@@ -1,10 +1,10 @@
-import type { EffectFrame } from '@/domain/media/effects.ts';
-import { EFFECT_NUMBERS, FRAGMENT_SHADER, VERTEX_SHADER } from './shader.ts';
+import { BLEND_MODES, type EffectFrame } from '@/domain/media/effects.ts';
+import { EFFECT_NUMBERS, FRAGMENT_SHADER, PIECE_SHAPE_NUMBERS, VERTEX_SHADER } from './shader.ts';
 
 /** Larger ones are not visible on a usual screen, but take much longer. */
 export const MAX_IMAGE_SIZE = 2048;
 
-const UNIFORMS = ['image', 'pieces', 'effect', 'strength', 'size', 'params', 'offsets'] as const;
+const UNIFORMS = ['image', 'pieces', 'effect', 'strength', 'size', 'params', 'mode', 'offsets'] as const;
 type Uniforms = Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
 
 interface Target {
@@ -128,11 +128,21 @@ class EffectRenderer {
 
     #prepare(frame: EffectFrame | null): void {
         const gl = this.#gl;
-        const { effect, strength, params, offsets } = this.#uniforms;
+        const { effect, strength, params, mode, offsets } = this.#uniforms;
         const name = frame === null ? 'none' : frame.type === 'deform' ? frame.shape : frame.type;
         gl.uniform1i(effect, EFFECT_NUMBERS[name]);
         gl.uniform1f(strength, frame?.strength ?? 0);
         switch (frame?.type) {
+            case 'pixelate':
+                gl.uniform4f(params, frame.blocks, 0, 0, 0);
+                break;
+            case 'blur':
+                gl.uniform4f(params, frame.radius, 0, 0, 0);
+                break;
+            case 'blend':
+                gl.uniform4f(params, ...frame.color, 0);
+                gl.uniform1i(mode, BLEND_MODES.indexOf(frame.mode));
+                break;
             case 'turn':
                 gl.uniform4f(params, frame.angle, 0, 0, 0);
                 break;
@@ -143,11 +153,11 @@ class EffectRenderer {
                 gl.uniform4f(params, frame.time, 0, 0, 0);
                 break;
             case 'shredder':
-                gl.uniform4f(params, frame.offsets.length, 0, 0, 0);
+                gl.uniform4f(params, frame.offsets.length, Number(frame.isHorizontal), 0, 0);
                 gl.uniform1fv(offsets, frame.offsets);
                 break;
             case 'puzzle': {
-                const { columns, rows, covered, knobs } = frame.pieces;
+                const { shape, columns, rows, covered, knobs } = frame.pieces;
                 const flag = (value: boolean | undefined) => (value ? 255 : 0);
                 const data = Uint8Array.from(
                     covered.flatMap((isCovered, index) => [
@@ -157,7 +167,7 @@ class EffectRenderer {
                         255,
                     ]),
                 );
-                gl.uniform4f(params, columns, rows, 0, 0);
+                gl.uniform4f(params, columns, rows, PIECE_SHAPE_NUMBERS[shape], 0);
                 gl.activeTexture(gl.TEXTURE1);
                 gl.bindTexture(gl.TEXTURE_2D, this.#pieces);
                 gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);

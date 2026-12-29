@@ -39,9 +39,12 @@
 
 .kind {
     display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
     gap: var(--bm-space-m);
+}
+
+.color {
+    grid-column: 2 / -1;
 }
 
 .numbers {

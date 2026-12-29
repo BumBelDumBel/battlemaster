@@ -221,14 +221,17 @@ An image can be distorted and get clearer over time, e.g. for "Who is this?". Ef
 | `pixelate` | Blocks of a single color, which get smaller | 4 blocks in a row | |
 | `desaturate` | Black and white, until the colors come back | no color | |
 | `blur` | Gets sharper | only areas of color | |
-| `puzzle` | Pieces are uncovered one after another, in random order | everything is covered | `pieces`: `small`, `medium`, `large` |
-| `flashlight` | Only a circle is visible, which wanders around and grows | 1/6 of the width | `speed`: `slow`, `medium`, `fast` |
-| `deform` | Bends the image | barely recognizable | `shape`: `spiral`, `zigzag`, `wobble`, `fisheye` |
-| `rotate` | Turns slower and slower, and stops upright | one turn per second | `direction`: `left`, `right` |
-| `wiggle` | Swings to both sides, less and less far | 45° to each side | |
-| `shredder` | Vertical strips move to their place | up to half of the height | `strips`: 8, 16, 32 |
+| `blend` | A layer with a color, which gets more and more transparent | the layer is opaque | `mode`: how it is blended with the image, `color` |
+| `puzzle` | Pieces are uncovered one after another, in random order | everything is covered | `shape`: `jigsaw`, `square`, `triangle`, `hexagon`. `pieces`: `tiny`, `small`, `medium`, `large` |
+| `flashlight` | Only a circle is visible, which wanders around and grows | 1/9 of the width | `path`: `random`, `lorenz`, `roessler`. `speed`: `slow`, `medium`, `fast` |
+| `deform` | Bends the image | barely recognizable | `shape`: `spiral`, `zigzag` (both directions), `zigzagHorizontal`, `zigzagVertical`, `wobble`, `fisheye`, `pinch` (the opposite) |
+| `move` | Turns slower and slower and stops upright, or swings to both sides less and less far | one turn per second, or 45° to each side | `motion`: `rotateRight`, `rotateLeft`, `wiggle` |
+| `shredder` | Strips move to their place. Whatever leaves on one side comes back on the other one | up to 88 % of the height or width | `direction`: `vertical`, `horizontal`. `strips`: 8, 16, 32, 48, 64 |
 
 - Every effect has an **offset**, a **length** (both in seconds) and a **strength**. From the beginning until the offset, it has its full strength. Then it decreases linearly, and is gone after its length.
+- Some things do not feel linear although they are. The blocks of `pixelate`, the radius of `blur` and the circle of `flashlight` therefore change by the same factor every second, e.g. 4, 9, 20, 45 and 100 blocks. `deform` has a weaker curve. All others change evenly.
+- The blend modes are those of common image editors: `normal`, `darken`, `multiply`, `colorBurn`, `linearBurn`, `darkerColor`, `lighten`, `screen`, `colorDodge`, `linearDodge`, `lighterColor`, `overlay`, `softLight`, `hardLight`, `vividLight`, `linearLight`, `pinLight`, `hardMix`, `difference`, `exclusion`, `negation`, `subtract`, `divide`, `hue`, `saturation`, `color` and `luminosity`. Some of them do nothing with certain colors, e.g. `overlay` with a medium gray.
+- `lorenz` and `roessler` are paths of chaotic systems, a butterfly and a spiral. They never repeat, and every image has its own part of them.
 - They are applied in the order of the list, each one to the result of the one before. The same effect can be used several times.
 - The host plays, stops and restarts it like a video. It ends by itself after the last effect, and the original image is shown.
 - It stops with a buzz, and when answering is closed, as it would otherwise get clearer while the answers are being revealed.

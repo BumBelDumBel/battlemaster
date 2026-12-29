@@ -46,7 +46,7 @@ test('an image with effects gets clearer for everyone in the same way', async ({
             media: {
                 effects: [
                     { type: 'puzzle', offset: 0, length: 60, strength: 100, pieces: 'small' },
-                    { type: 'rotate', offset: 0, length: 40, strength: 30, direction: 'left' },
+                    { type: 'move', offset: 0, length: 40, strength: 30, motion: 'rotateLeft' },
                 ],
                 animatedImage: { autoStart: false, coverBefore: false, coverStopped: false },
             },
@@ -164,4 +164,47 @@ test('effects are edited with a preview, and inherited by all images', async ({ 
     await button(page, 'Remove Black & white').click();
     await expect(page.getByText('Without effects, the picture is visible right away.')).toBeVisible();
     await expect(page.getByText('always visible')).toBeVisible();
+});
+
+test('every option of an effect changes the preview', async ({ openApp }, testInfo) => {
+    const page = await openApp('Ada');
+    await button(page, /^Create/).click();
+    await page.getByLabel('Name of the new battle').fill('Options');
+    await button(page, 'Create new battle').click();
+    await button(page, 'Add game').click();
+    await button(page, 'Simple question-answer').click();
+    await button(page, 'Inheritance').click();
+    const section = page.getByRole('region', { name: 'Effects for all pictures' });
+    await section.getByRole('heading').click();
+    await button(section, 'Add effect').click();
+    const preview = section.getByRole('group', { name: 'Preview' });
+    const pixels = () =>
+        preview.locator('canvas').evaluate((element: HTMLCanvasElement) => element.toDataURL());
+    await expect(preview.locator('canvas')).toBeVisible();
+    await preview.getByRole('slider', { name: 'Position' }).fill('4');
+
+    const choose = async (label: string, option: string) => {
+        const before = await pixels();
+        await section.getByLabel(label, { exact: true }).selectOption(option);
+        await expect.poll(pixels, `${label}: ${option}`).not.toBe(before);
+    };
+    await choose('Effect', 'Puzzle');
+    for (const shape of ['Squares', 'Triangles', 'Hexagons']) await choose('Shape', shape);
+    await choose('Size', 'Tiny');
+    await choose('Effect', 'Flashlight');
+    for (const path of ['Butterfly (Lorenz)', 'Spiral (Rössler)']) await choose('Path', path);
+    await choose('Effect', 'Deform');
+    for (const shape of ['Zigzag horizontal', 'Zigzag vertical', 'Pinch']) await choose('Shape', shape);
+    await choose('Effect', 'Move');
+    for (const motion of ['Rotate left', 'Wiggle']) await choose('Movement', motion);
+    await choose('Effect', 'Shredder');
+    await choose('Direction', 'Horizontal');
+    await choose('Strips', '64');
+    await choose('Effect', 'Color layer');
+    for (const mode of ['Difference', 'Multiply', 'Color burn']) await choose('Blend mode', mode);
+    const gray = await pixels();
+    await section.getByRole('textbox', { name: 'Color of the layer' }).fill('#ff0000');
+    await expect.poll(pixels).not.toBe(gray);
+    await section.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath('color-layer.png') });
 });

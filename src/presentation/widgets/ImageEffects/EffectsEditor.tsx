@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
 import {
+    BLEND_MODES,
     DIRECTIONS,
     EFFECT_TYPES,
     MAX_EFFECT_SECONDS,
     MAX_EFFECTS,
     NEW_EFFECTS,
+    MOTIONS,
+    PATHS,
+    PIECE_SHAPES,
     PIECES,
     SHAPES,
     SPEEDS,
@@ -14,6 +18,7 @@ import {
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import { useTexts } from '../../i18n/texts.ts';
 import { Button, IconButton } from '../Button.tsx';
+import { ColorField } from '../ColorField.tsx';
 import { Dropdown } from '../Fields.tsx';
 import { NumberField } from '../NumberField.tsx';
 import { useDragOrder } from '../useDragOrder.ts';
@@ -66,13 +71,27 @@ export function EffectsEditor({ effects, onChange, children }: EffectsEditorProp
                                         change(index, { ...NEW_EFFECTS[type], offset, length, strength });
                                     }}
                                 />
-                                <OptionField effect={effect} onChange={(changed) => change(index, changed)} />
+                                <OptionFields
+                                    effect={effect}
+                                    onChange={(changed) => change(index, changed)}
+                                />
                             </div>
                             <IconButton
                                 icon="delete"
                                 label={t('effects.remove', { name: nameOf(effect.type) })}
                                 onClick={() => onChange(effects.toSpliced(index, 1))}
                             />
+                            {effect.type === 'blend' && (
+                                <div className={styles.color}>
+                                    <ColorField
+                                        label={t('effects.color')}
+                                        value={effect.color}
+                                        onChange={(color) => {
+                                            if (color !== null) change(index, { ...effect, color });
+                                        }}
+                                    />
+                                </div>
+                            )}
                             <div className={styles.numbers}>
                                 <RangeField
                                     label={t('effects.offset')}
@@ -144,61 +163,125 @@ function RangeField({ label, value, min, max, decimals, onChange }: RangeFieldPr
     );
 }
 
-/** The additional setting that some effects have. */
-function OptionField({ effect, onChange }: { effect: Effect; onChange(effect: Effect): void }) {
+interface OptionProps<Value extends string | number> {
+    label: string;
+    value: Value;
+    values: readonly Value[];
+    nameOf(value: Value): string;
+    onChange(value: Value): void;
+}
+
+function Option<Value extends string | number>({
+    label,
+    value,
+    values,
+    nameOf,
+    onChange,
+}: OptionProps<Value>) {
+    return (
+        <Dropdown
+            label={label}
+            value={String(value)}
+            options={values.map((other) => ({ value: String(other), label: nameOf(other) }))}
+            onChange={(chosen) => onChange(values.find((other) => String(other) === chosen) ?? value)}
+        />
+    );
+}
+
+/** The additional settings that some effects have. */
+function OptionFields({ effect, onChange }: { effect: Effect; onChange(effect: Effect): void }) {
     const t = useTexts();
     switch (effect.type) {
+        case 'pixelate':
+        case 'desaturate':
+        case 'blur':
+            return null;
+        case 'blend':
+            return (
+                <Option
+                    label={t('effects.mode')}
+                    value={effect.mode}
+                    values={BLEND_MODES}
+                    nameOf={(mode) => t(`effects.modes.${mode}`)}
+                    onChange={(mode) => onChange({ ...effect, mode })}
+                />
+            );
         case 'puzzle':
             return (
-                <Dropdown
-                    label={t('effects.pieces')}
-                    value={effect.pieces}
-                    options={PIECES.map((value) => ({ value, label: t(`effects.pieceSizes.${value}`) }))}
-                    onChange={(pieces) => onChange({ ...effect, pieces })}
-                />
+                <>
+                    <Option
+                        label={t('effects.pieceShape')}
+                        value={effect.shape}
+                        values={PIECE_SHAPES}
+                        nameOf={(shape) => t(`effects.pieceShapes.${shape}`)}
+                        onChange={(shape) => onChange({ ...effect, shape })}
+                    />
+                    <Option
+                        label={t('effects.pieces')}
+                        value={effect.pieces}
+                        values={PIECES}
+                        nameOf={(pieces) => t(`effects.pieceSizes.${pieces}`)}
+                        onChange={(pieces) => onChange({ ...effect, pieces })}
+                    />
+                </>
             );
         case 'flashlight':
             return (
-                <Dropdown
-                    label={t('effects.speed')}
-                    value={effect.speed}
-                    options={SPEEDS.map((value) => ({ value, label: t(`effects.speeds.${value}`) }))}
-                    onChange={(speed) => onChange({ ...effect, speed })}
-                />
+                <>
+                    <Option
+                        label={t('effects.path')}
+                        value={effect.path}
+                        values={PATHS}
+                        nameOf={(path) => t(`effects.paths.${path}`)}
+                        onChange={(path) => onChange({ ...effect, path })}
+                    />
+                    <Option
+                        label={t('effects.speed')}
+                        value={effect.speed}
+                        values={SPEEDS}
+                        nameOf={(speed) => t(`effects.speeds.${speed}`)}
+                        onChange={(speed) => onChange({ ...effect, speed })}
+                    />
+                </>
             );
         case 'deform':
             return (
-                <Dropdown
+                <Option
                     label={t('effects.shape')}
                     value={effect.shape}
-                    options={SHAPES.map((value) => ({ value, label: t(`effects.shapes.${value}`) }))}
+                    values={SHAPES}
+                    nameOf={(shape) => t(`effects.shapes.${shape}`)}
                     onChange={(shape) => onChange({ ...effect, shape })}
                 />
             );
-        case 'rotate':
+        case 'move':
             return (
-                <Dropdown
-                    label={t('effects.direction')}
-                    value={effect.direction}
-                    options={DIRECTIONS.map((value) => ({ value, label: t(`effects.directions.${value}`) }))}
-                    onChange={(direction) => onChange({ ...effect, direction })}
+                <Option
+                    label={t('effects.motion')}
+                    value={effect.motion}
+                    values={MOTIONS}
+                    nameOf={(motion) => t(`effects.motions.${motion}`)}
+                    onChange={(motion) => onChange({ ...effect, motion })}
                 />
             );
         case 'shredder':
             return (
-                <Dropdown
-                    label={t('effects.strips')}
-                    value={String(effect.strips)}
-                    options={STRIPS.map((value) => ({ value: String(value), label: String(value) }))}
-                    onChange={(chosen) =>
-                        onChange({
-                            ...effect,
-                            strips: STRIPS.find((value) => String(value) === chosen) ?? effect.strips,
-                        })
-                    }
-                />
+                <>
+                    <Option
+                        label={t('effects.direction')}
+                        value={effect.direction}
+                        values={DIRECTIONS}
+                        nameOf={(direction) => t(`effects.directions.${direction}`)}
+                        onChange={(direction) => onChange({ ...effect, direction })}
+                    />
+                    <Option
+                        label={t('effects.strips')}
+                        value={effect.strips}
+                        values={STRIPS}
+                        nameOf={(strips) => String(strips)}
+                        onChange={(strips) => onChange({ ...effect, strips })}
+                    />
+                </>
             );
-        default:
-            return null;
     }
 }

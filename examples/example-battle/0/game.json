@@ -16,7 +16,14 @@
                     "type": "image",
                     "value": "flag.svg",
                     "effects": [
-                        { "type": "puzzle", "offset": 0, "length": 10, "strength": 100, "pieces": "medium" }
+                        {
+                            "type": "puzzle",
+                            "offset": 0,
+                            "length": 10,
+                            "strength": 100,
+                            "shape": "jigsaw",
+                            "pieces": "medium"
+                        }
                     ],
                     "animatedPlayback": { "autoStart": true, "coverBefore": false, "coverStopped": false }
                 }
