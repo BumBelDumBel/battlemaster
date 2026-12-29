@@ -53,6 +53,8 @@ async function placePin(page: Page, x: number, y: number): Promise<void> {
 }
 
 test('a round on the map', async ({ openApp }, testInfo) => {
+    // Drawing the maps without a graphics card can take long.
+    test.setTimeout(180_000);
     const requests: string[] = [];
     const file = await battleFile('maps.battle', [
         [

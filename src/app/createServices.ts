@@ -5,6 +5,7 @@ import { checkEditable } from '@/application/editing/checkEditable.ts';
 import { draftFrom, emptyDraft } from '@/application/editing/draft.ts';
 import type { GameCatalog } from '@/application/gameModules/gameLogic.ts';
 import { HostSession } from '@/application/hosting/HostSession.ts';
+import { JoinAttempts } from '@/application/playing/JoinAttempts.ts';
 import { PlayerSession } from '@/application/playing/PlayerSession.ts';
 import { gameModules } from '@/games/registry.ts';
 import { inspectBrowser } from '@/infrastructure/compatibility/inspectBrowser.ts';
@@ -32,6 +33,7 @@ export function createServices(): Services {
     const catalog: GameCatalog = {
         find: (type) => gameModules.find(({ logic }) => logic.type === type)?.logic,
     };
+    const attempts = new JoinAttempts(system.uuid());
     const editing: EditorDependencies = {
         files,
         probe: browserMediaProbe,
@@ -61,7 +63,7 @@ export function createServices(): Services {
             return session;
         },
         join(options) {
-            const dependencies = { network, battleFiles, archiveFormat, catalog, system, logger };
+            const dependencies = { network, battleFiles, archiveFormat, catalog, system, logger, attempts };
             const session = new PlayerSession(options, dependencies);
             session.connect();
             return session;

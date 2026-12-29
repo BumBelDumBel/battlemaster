@@ -3,7 +3,7 @@ import { usernameSchema } from '@/domain/players/username.ts';
 import { battleViewSchema } from './battleView.ts';
 
 /** Has to be increased whenever messages change in an incompatible way. */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 const MAX_MESSAGE_LENGTH = 1_000_000;
 
@@ -21,6 +21,10 @@ const playerMessageSchema = z.discriminatedUnion('type', [
         protocolVersion: z.number(),
         playerId: z.string().min(1).max(100),
         name: usernameSchema,
+        /** Different for each tab, and after each reload. */
+        pageId: z.string().min(1).max(100),
+        /** Increases with each attempt of the page, because an older one can arrive after a newer one. */
+        attempt: z.number(),
     }),
     z.object({ type: z.literal('fileLoaded'), fingerprint: z.string() }),
     z.object({ type: z.literal('ready'), ready: z.boolean() }),

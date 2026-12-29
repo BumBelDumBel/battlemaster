@@ -91,7 +91,8 @@ class PeerHostEndpoint implements HostEndpoint {
     constructor(peer: Peer, logger: Logger) {
         this.#peer = peer;
         peer.on('connection', (connection) => {
-            connection.on('open', () => this.#connectionListener?.(new PeerConnection(connection, logger)));
+            // Chromium sometimes says twice that a connection is open, if the computer has few processor cores.
+            connection.once('open', () => this.#connectionListener?.(new PeerConnection(connection, logger)));
         });
         peer.on('open', () => this.#reachableListener?.(true));
         peer.on('disconnected', () => {

@@ -17,6 +17,7 @@ import { openForHosting, readFittingProgress } from './battle/openBattle.ts';
 import { emptyDraft, filesOf } from './editing/draft.ts';
 import type { AnyGameLogic } from './gameModules/gameLogic.ts';
 import { ANNOUNCEMENT_MS, HostSession, SILENCE_LIMIT_MS } from './hosting/HostSession.ts';
+import { JoinAttempts } from './playing/JoinAttempts.ts';
 import { PlayerSession } from './playing/PlayerSession.ts';
 import type { WritableFile } from './ports/files.ts';
 
@@ -83,11 +84,23 @@ async function hostBattle(
 async function join(
     host: { store: { getState(): { joinCode: string | null } } },
     username: string,
-    { playerId = `secret-${username}`, battleFiles = new MemoryBattleFiles() } = {},
+    {
+        playerId = `secret-${username}`,
+        battleFiles = new MemoryBattleFiles(),
+        attempts = new JoinAttempts(system.uuid()),
+    } = {},
 ): Promise<PlayerSession> {
     const player = new PlayerSession(
         { joinCode: host.store.getState().joinCode ?? '', username, playerId },
-        { network, battleFiles, archiveFormat: jsonArchiveFormat, catalog, system, logger: silentLogger },
+        {
+            network,
+            battleFiles,
+            archiveFormat: jsonArchiveFormat,
+            catalog,
+            system,
+            logger: silentLogger,
+            attempts,
+        },
     );
     player.connect();
     await settle();
@@ -238,6 +251,31 @@ describe('lobby', () => {
         expect(status(first)).toEqual({ type: 'replaced' });
         expect(status(second)).toEqual({ type: 'connected' });
         expect(view(host).players).toHaveLength(1);
+    });
+
+    it('ignores a late attempt after the player has pressed connect again', async () => {
+        const host = await hostBattle(await battleFile([[buzzerRound]]));
+        const page = new JoinAttempts('page');
+        network.isSlow = true;
+        const first = await join(host, 'Alice', { attempts: page });
+        await system.advance(SILENCE_LIMIT_MS + 1000);
+        expect(status(first)).toEqual({ type: 'refused', reason: 'unavailable' });
+
+        network.isSlow = false;
+        const second = await join(host, 'Alice', { attempts: page });
+        await network.deliverLate();
+        expect(status(second)).toEqual({ type: 'connected' });
+        expect(view(host).players).toHaveLength(1);
+
+        // Nor does it bring back a player who has left.
+        network.isSlow = true;
+        await join(host, 'Alice', { attempts: page });
+        network.isSlow = false;
+        (await join(host, 'Alice', { attempts: page })).leave();
+        await settle();
+        const count = view(host).players.length;
+        await network.deliverLate();
+        expect([count, view(host).players.length]).toEqual([0, 0]);
     });
 });
 
@@ -393,6 +431,24 @@ describe('reconnecting', () => {
         expect(network.connections).toHaveLength(3);
         expect(status(alice)).toEqual({ type: 'connected' });
         expect(view(host).players[0]?.connected).toBe(true);
+    });
+
+    it('ignores an attempt that arrives after a newer one', async () => {
+        const { host, alice } = await startedBattle([[buzzerRound]]);
+        network.isSlow = true;
+        network.connections[0]?.close();
+        await system.advance(2000);
+        expect(network.connections).toHaveLength(3);
+
+        // The host does not answer, so the player gives up this connection and tries another one.
+        network.isSlow = false;
+        await system.advance(SILENCE_LIMIT_MS + 4000);
+        expect(network.connections).toHaveLength(4);
+        expect(status(alice)).toEqual({ type: 'connected' });
+
+        await network.deliverLate();
+        expect(status(alice)).toEqual({ type: 'connected' });
+        expect(view(host).players[0]).toMatchObject({ connected: true, fileLoaded: true });
     });
 
     it('is not possible for strangers', async () => {

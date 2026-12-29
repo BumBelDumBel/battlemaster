@@ -573,12 +573,18 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     await button(host, 'Close round').click();
     await host.getByRole('dialog').getByRole('button', { name: 'Close round' }).click();
     await button(host, 'Finish game').click();
-    // Without a graphics card, nine large maps are too much for the computers that run the checks.
-    const others = players.filter((page) => page !== ada);
-    await inParallel(others, (page) => page.setViewportSize({ width: 480, height: 270 }));
+    // Without a graphics card, nine maps are too much for the computers that run the checks. The tiles of
+    // those who leave stay, so the map still has as little space as with eight players.
+    const remaining = [ada, ben, cleo];
+    await inParallel(
+        players.filter((page) => !remaining.includes(page)),
+        (page) => page.close(),
+    );
+    await inParallel([ben, cleo], (page) => page.setViewportSize({ width: 480, height: 270 }));
     await button(host, 'Start next game').click();
     await startFirstRound(host);
 
+    await expect(host.locator('.bm-player-tile')).toHaveCount(8);
     // With eight players, the map has the least space. Only Ada answers, and is the closest.
     await expect(ada.getByRole('region', { name: 'Map' })).toBeVisible();
     await expect(async () => {
@@ -597,7 +603,7 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
         await endRound(host);
     }
     await button(host, 'Finish game').click();
-    await inParallel([host, ...players], (page) =>
+    await inParallel([host, ...remaining], (page) =>
         expect(page.getByText('Ada wins the battle!')).toBeVisible(),
     );
     await screenshot('12-battle-results');

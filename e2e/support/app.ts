@@ -119,7 +119,8 @@ export async function join(page: Page, code: string, file?: TestFile): Promise<v
 }
 
 export async function getReady(page: Page): Promise<void> {
-    await page.getByRole('button', { name: "I'm ready" }).click();
+    // Everything for the maps is loaded before, which takes long if many players do it on the same computer.
+    await page.getByRole('button', { name: "I'm ready" }).click({ timeout: 40_000 });
     await expect(page.getByRole('button', { name: 'Not ready after all' })).toBeVisible();
 }
 
