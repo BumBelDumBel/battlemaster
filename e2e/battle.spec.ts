@@ -591,6 +591,8 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     await button(host, 'Reveal solution').click();
     await expectPoints(ada, 'Ada', 1);
     await screenshot('19-map-solution');
+    // The size does not matter for the other rounds, so they do not have to draw large maps either.
+    await inParallel([host, ada], (page) => page.setViewportSize({ width: 800, height: 450 }));
     for (const next of ['Next round', 'Next round']) {
         await button(host, next).click();
         await expect(ada.getByRole('region', { name: 'Map' })).toBeVisible();
@@ -600,6 +602,7 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     await inParallel([host, ...players], (page) =>
         expect(page.getByText('Ada wins the battle!')).toBeVisible(),
     );
+    await inParallel([host, ada], (page) => page.setViewportSize({ width: 1600, height: 900 }));
     await screenshot('12-battle-results');
 });
 
