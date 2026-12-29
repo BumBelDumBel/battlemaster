@@ -1,5 +1,5 @@
 import { ChoiceField } from '@/presentation/widgets/Choices.tsx';
-import { DEFAULT_ANSWER_TYPES, OFFERED_ANSWER_TYPES } from '../logic/editing.ts';
+import { DEFAULT_ANSWER_TYPES, ANSWER_TYPES } from '../logic/editing.ts';
 import type { AnswerType } from '../logic/schema.ts';
 import { ANSWER_TYPE_LOOK } from './answerTypeLook.ts';
 import { common } from './common.ts';
@@ -22,7 +22,7 @@ export function AnswerTypeChoice({ values, onChange }: AnswerTypeEditorProps) {
             label={t('editor.answerType')}
             value={value}
             isMixed={isMixed}
-            options={OFFERED_ANSWER_TYPES.map((type) => ({
+            options={ANSWER_TYPES.map((type) => ({
                 value: type,
                 label: t(`answerTypes.${type}`),
                 hint: t(`answerTypeHints.${type}`),

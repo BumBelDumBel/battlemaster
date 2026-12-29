@@ -1,6 +1,7 @@
+/* The styles of the library come later and set another position, so the size must not depend on it. */
 .map {
-    position: absolute;
-    inset: 0;
+    width: 100%;
+    height: 100%;
     background: var(--bm-map-water);
 }
 
@@ -9,11 +10,110 @@
     background: color-mix(in srgb, var(--bm-map-outside) 72%, var(--bm-map-water));
 }
 
-/* Around the globe is space, and around the flat map is more water. */
+/* The background of the battle is the space around the globe. */
 .map[data-shape='globe'] {
-    background: var(--bm-color-background);
+    background: none;
 }
 
 .map canvas {
     cursor: crosshair;
+}
+
+.map canvas:focus-visible {
+    outline-offset: -0.3rem;
+}
+
+.failed {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(28rem, 90%);
+    transform: translate(-50%, -50%);
+}
+
+.pin,
+.target {
+    display: grid;
+    justify-items: center;
+    font-family: var(--bm-font-body);
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.2;
+    /* Clicks belong to the map. */
+    pointer-events: none;
+}
+
+.pin svg {
+    width: 2.1rem;
+    height: 2.1rem;
+    fill: var(--pin-color);
+    stroke: var(--bm-color-background);
+    stroke-width: 1.2;
+    filter: drop-shadow(0 0.15rem 0.2rem rgb(0 0 0 / 55%));
+    fill-rule: evenodd;
+}
+
+.pin[data-draft] svg {
+    opacity: 0.55;
+}
+
+:is(.pin, .target)[data-own] {
+    cursor: grab;
+    pointer-events: auto;
+}
+
+.target svg {
+    width: 2rem;
+    height: 2rem;
+    fill: var(--bm-map-target);
+    stroke: var(--bm-color-background);
+    stroke-width: 1.2;
+}
+
+/* Does not change where the tip is. */
+.pin span,
+.target span {
+    position: absolute;
+    top: 100%;
+    max-width: 8rem;
+    margin-top: 0.15rem;
+    padding: 0.05rem 0.45rem;
+    overflow: hidden;
+    border-radius: var(--bm-radius-button);
+    background: var(--bm-color-surface);
+    color: var(--bm-color-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: auto;
+}
+
+.pin span {
+    border: 0.1rem solid var(--pin-color);
+}
+
+.target span {
+    border: 0.1rem solid var(--bm-map-target);
+}
+
+:is(.pin, .target):hover {
+    z-index: 1;
+}
+
+:is(.pin, .target) span:hover {
+    max-width: none;
+}
+
+.corner {
+    width: 1rem;
+    height: 1rem;
+    padding: 0;
+    border: 0.15rem solid var(--bm-color-background);
+    border-radius: 50%;
+    background: var(--bm-map-target);
+    cursor: grab;
+}
+
+.corner[data-first] {
+    width: 1.3rem;
+    height: 1.3rem;
 }

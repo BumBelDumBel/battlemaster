@@ -53,7 +53,7 @@ Dependencies only point inwards. The linter enforces this.
 | -------------------- | ---------------------------------------------------------------------------------------------- |
 | `src/domain`         | Rules of a battle, file formats, numbers and units. No browser, no React.                      |
 | `src/application`    | What the app can do: host, play and edit. Defines interfaces (`ports`) for everything outside. |
-| `src/infrastructure` | Implements the ports: PeerJS, zip files, file dialogs, browser storage                         |
+| `src/infrastructure` | Implements the ports: PeerJS, zip files, file dialogs, browser storage, place search           |
 | `src/presentation`   | Views, common widgets and texts                                                                |
 | `src/games`          | One folder per game, and the `registry.ts` that lists them                                     |
 | `src/app`            | Puts everything together                                                                       |

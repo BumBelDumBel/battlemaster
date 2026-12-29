@@ -342,3 +342,34 @@
     display: grid;
     gap: var(--bm-space-m);
 }
+
+/* On top of a map, a text needs a background. */
+.mapStatus,
+.mapHint {
+    padding: var(--bm-space-s) var(--bm-space-m);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface);
+    font-weight: 600;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.mapHint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--bm-space-m);
+    min-height: 3.2rem;
+}
+
+.mapHint :global(.bm-countdown) {
+    flex: 0 1 8rem;
+}
+
+/* As high as the form before, so that the map stays where it is. */
+.mapStatus {
+    display: grid;
+    align-content: center;
+    min-height: 7.9rem;
+}

@@ -4,6 +4,7 @@ import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
 import { changeAnswerType } from '../logic/editing.ts';
 import {
     answerKindOf,
+    targetOf,
     type Answering,
     type AnswerType,
     type Game,
@@ -115,6 +116,8 @@ function AnswerEditor({ game, values, onChange }: AnswerEditorProps) {
     const answerHint = common(values, (value) => value.answerHint ?? '');
     const kind = common(values, ({ answerType }) => answerKindOf(answerType));
 
+    const target = answer.isMixed ? null : targetOf(answer.value);
+
     const changeAnswer = (changed: Solution | null) =>
         onChange(({ answer: _old, ...rest }) => (changed === null ? rest : { ...rest, answer: changed }));
     const changeHint = (text: string) =>
@@ -150,7 +153,11 @@ function AnswerEditor({ game, values, onChange }: AnswerEditorProps) {
         <>
             <Card icon="check" title={t('editor.answerCard')}>
                 <AnswerTypeChoice values={answerTypes} onChange={changeType} />
-                <AnswerDetails values={answerTypes} onChange={changeType}>
+                <AnswerDetails
+                    values={answerTypes}
+                    onChange={changeType}
+                    mapAnswer={{ target, isMixed: answer.isMixed, onChange: changeAnswer }}
+                >
                     {answerField}
                 </AnswerDetails>
                 <TextArea
@@ -167,7 +174,12 @@ function AnswerEditor({ game, values, onChange }: AnswerEditorProps) {
                 hint={type.isMixed ? t('editor.settingsNeedType') : t('editor.settingsHint')}
             >
                 {!type.isMixed && (
-                    <InheritableSettings game={game} values={answerTypes} onChange={changeType} />
+                    <InheritableSettings
+                        game={game}
+                        values={answerTypes}
+                        hasNoBonus={target?.type === 'point' && target.radius === undefined}
+                        onChange={changeType}
+                    />
                 )}
             </Card>
         </>

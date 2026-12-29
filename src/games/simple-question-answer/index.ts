@@ -5,6 +5,7 @@ import { DefaultsEditor, RoundEditor, RoundNameEditor } from './ui/Editors.tsx';
 import { HostBubble, PlayerBubble } from './ui/Bubbles.tsx';
 import { pointDots } from './ui/pointDots.ts';
 import { RoundsFromMedia } from './ui/RoundsFromMedia.tsx';
+import { prepare } from './ui/prepare.ts';
 import { rules } from './ui/rules.ts';
 import { InheritanceEditor } from './ui/InheritanceEditor.tsx';
 import { ANSWER_TYPE_LOOK } from './ui/answerTypeLook.ts';
@@ -14,6 +15,7 @@ import { PlayerRound } from './ui/PlayerRound.tsx';
 
 export const simpleQuestionAnswer = defineGame(logic, {
     texts: { en },
+    prepare,
     rules,
     PlayerRound,
     HostRound,

@@ -49,7 +49,7 @@ The Creator checks when importing whether the browser can play the file. Not eve
 ### The battle.json
 ```json
 {
-    "formatVersion": 2,
+    "formatVersion": 3,
     "appVersion": "0.1.0",
     "id": "3f0c8f3e-6a56-4c0e-9d0b-5b8a4b7f1c22",
     "lastEdited": "2026-12-24T18:30:00Z",
@@ -191,7 +191,9 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 | `answerType.maxDecimals` | Only for `estimation`. A whole number from 0 to 10, which also applies to `answer`. No limit if it is missing. |
 | `answerType.options` | Only for `multipleChoice`, required. 2 to 8 objects with `text` and `correct`. |
 | `answerType.pick`, `answerType.pickCount` | Only for `multipleChoice`. `pick` is required, and is `one`, `exactly` or `any`. `pickCount` is only used for `exactly`, and is 2 if it is missing. |
-| `answer` | A text for `buzzer` and `input`, a number for `estimation`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, with at least one that is not empty. Never there for `multipleChoice`. |
+| `answerType.shape`, `answerType.borders`, `answerType.look`, `answerType.canMove` | Only for `map`, required. `shape` is `flat` or `globe`, `borders` is `none`, `countries` or `states`, `look` is `basic` or `physical`. |
+| `answerType.section` | Only for `map`, required. See [Maps](#maps). |
+| `answer` | A text for `buzzer` and `input`, a number for `estimation`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, with at least one that is not empty. Never there for `multipleChoice`. A place for `map`, see [Maps](#maps). |
 | `answerHint` | Optional. Only shown to the host, contains more info about the answer if it is a bit more complicated. |
 
 Points and timers have a different structure for each answer type:
@@ -200,9 +202,33 @@ Points and timers have a different structure for each answer type:
 | --- | --- | --- |
 | `buzzer`, `multibuzzer` | `{ "correct": 1, "wrongEffect": "none", "wrong": 1 }`, with `none`, `lose` or `others` | `{ "start": "manual", "seconds": 5 }`, with `manual` or `buzz` |
 | `input`, `yesNo`, `multipleChoice` | `{ "correct": 1 }` | `{ "start": "manual", "seconds": 30, "autoLogin": true }`, with `manual`, `first` or `last` |
-| `estimation`, `color` | `{ "strategy": "closest", "closest": 1, "bonus": 0 }`, with `closest` or `ranked` | the same |
+| `estimation`, `color`, `map` | `{ "strategy": "closest", "closest": 1, "bonus": 0 }`, with `closest` or `ranked` | the same |
 
 These are also the standard values. Points are whole numbers from 0 to 100, and `seconds` is 5, 10, 15, 20, 30 or 60.
+
+##### Maps
+```json
+{
+    "question": [{ "type": "text", "value": "Where is Petra?" }],
+    "answerType": {
+        "type": "map",
+        "shape": "flat",
+        "section": { "type": "preset", "name": "world" },
+        "borders": "countries",
+        "look": "basic",
+        "canMove": true
+    },
+    "answer": { "type": "point", "lat": 30.3285, "lng": 35.4444, "radius": 50, "name": "Petra", "source": "osm" }
+}
+```
+
+- `section` is one of these:
+  - `{ "type": "preset", "name" }` with `world`, `europe`, `germany`, `asia`, `africa`, `northAmerica`, `southAmerica` or `oceania`
+  - `{ "type": "bounds", "west", "south", "east", "north" }` in degrees. If it crosses the date line, `east` is larger than 180.
+  - `{ "type": "country", "code": "DEU" }` with the code of Natural Earth, which is mostly the one of ISO 3166 with three letters
+- `answer` is a point as above, or `{ "type": "area", "polygons" }`. The polygons are structured as in GeoJSON (MultiPolygon, longitude first), and also have `name` and `source`.
+- `radius` in kilometers, `name` and `source` are optional. `source` is `osm` if the place is from OpenStreetMap. The app then shows its credit with the solution. Such outlines are subject to the ODbL.
+- The Creator simplifies outlines to about 2 000 corners, and adds corners to long edges, so that they are the same line on the globe and on the flat map.
 
 ### Validation
 - The structure of every file is checked when loading. A broken file never crashes the app, but leads to an understandable message that names the file and the field.
@@ -264,6 +290,7 @@ If the `battleId` fits but the `fingerprint` does not, the .battle file was edit
 The fingerprint is used for the .bpg file and to check whether a player has loaded the same .battle file as the host. It is the SHA-256 hash of the sorted list of all files in the zip, each with path, uncompressed size and CRC-32 checksum. All of these can be read from the directory of the zip, so that large files do not have to be loaded completely.
 
 ## Versions
+- **Version 3** of the .battle file added maps as answers. Nothing else has changed, so older files are used as they are.
 - **Version 2** of the .battle file added more answer types, points, timers and inheritance. Missing fields have the same meaning as in version 1, except for `autoStartTimer: true` of a buzzer, which becomes a `timer` that starts with a buzz for 5 seconds. Version 2 of the .bpg file allows negative round points.
 - `formatVersion` is increased when a change is not compatible with older versions of the app.
 - Older files are converted when loading. The file on disk is only changed when the user saves.

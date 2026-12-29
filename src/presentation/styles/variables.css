@@ -52,6 +52,8 @@
     --bm-map-border: #0c1224;
     --bm-map-state-border: #2b3558;
     --bm-map-outside: #0c0f1a;
+    --bm-map-target: #45d483;
+    --bm-map-way: #f3f1ea;
 
     /* Fonts */
     --bm-font-display: 'Big Shoulders Variable', 'Arial Narrow', sans-serif;

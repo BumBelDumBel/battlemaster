@@ -1,0 +1,93 @@
+/* The media are next to the playable area, so that they never cover it. */
+.scene {
+    position: relative;
+    display: grid;
+    flex: 1;
+    grid-template:
+        'media question' auto
+        'media solution' auto
+        'media playable' minmax(10rem, 1fr)
+        / auto minmax(0, 1fr);
+    gap: var(--bm-space-m);
+    min-height: 0;
+}
+
+/* Behind everything, also behind the glow of a timer. */
+.space {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+}
+
+.scene > :global(.bm-question) {
+    grid-area: question;
+    justify-self: center;
+    width: auto;
+    min-width: min(24rem, 100%);
+    max-width: 100%;
+    min-height: 0;
+    max-height: 11rem;
+    padding: var(--bm-space-m) var(--bm-space-l);
+}
+
+.scene :global(.bm-question-text) {
+    font-size: 1.6rem;
+}
+
+.scene > :global(.bm-question-media) {
+    /* All below each other, no matter how many there are. */
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-area: media;
+    grid-auto-rows: 9.5rem;
+    align-content: start;
+    width: 14rem;
+    overflow: auto;
+}
+
+/* An enlarged picture must not be cut off. */
+.scene > :global(.bm-question-media):has([data-enlarged]) {
+    overflow: visible;
+}
+
+.scene > :global(.bm-solution) {
+    grid-area: solution;
+    justify-self: center;
+    max-width: 100%;
+    padding: var(--bm-space-xs) var(--bm-space-l);
+}
+
+.scene > :global(.bm-solution) p {
+    font-size: 1.7rem;
+}
+
+.playable {
+    display: flex;
+    grid-area: playable;
+    align-items: end;
+    justify-content: end;
+    gap: var(--bm-space-m);
+    min-width: 0;
+}
+
+.credit {
+    margin-right: auto;
+    padding: 0 var(--bm-space-s);
+    border-radius: var(--bm-radius-s);
+    background: var(--bm-color-surface);
+    color: var(--bm-color-text-muted);
+    font-size: 0.8rem;
+}
+
+/* There is not enough space for a map behind everything. */
+@media (max-aspect-ratio: 1/1) {
+    .space {
+        position: absolute;
+        z-index: -1;
+        overflow: hidden;
+        border-radius: var(--bm-radius-l);
+    }
+
+    .scene {
+        padding: var(--bm-space-s);
+    }
+}

@@ -12,6 +12,7 @@ import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { AnswerForm } from './AnswerForm.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
+import { PlayerMapRound } from './PlayerMapRound.tsx';
 import { PointWinners } from './PointWinners.tsx';
 import { Question } from './Question.tsx';
 import styles from './Round.module.css';
@@ -26,6 +27,9 @@ export function PlayerRound(props: Props) {
     // They are chosen on the board, but logged in below it.
     const [choices, setChoices] = useState(() => choicesOf(view.ownAnswer ?? view.ownDraft));
     if (!round) return null;
+    if (round.answerType.type === 'map') {
+        return <PlayerMapRound {...props} round={round} answerType={round.answerType} />;
+    }
     const solution = revealedSolution(round, view);
     const isSolved = solution !== null;
     // While answering is open, there is only a timer if everyone answers at the same time.

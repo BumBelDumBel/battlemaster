@@ -13,6 +13,7 @@ import { browserMediaProbe } from '@/infrastructure/files/browserMediaProbe.ts';
 import { zipArchiveFormat } from '@/infrastructure/files/ZipArchiveFormat.ts';
 import { PeerNetwork } from '@/infrastructure/network/PeerNetwork.ts';
 import { readServerConfig } from '@/infrastructure/network/serverConfig.ts';
+import { NominatimSearch } from '@/infrastructure/places/NominatimSearch.ts';
 import { browserBackupStore, browserBattleFileStore } from '@/infrastructure/storage/browserStores.ts';
 import { LocalPreferences } from '@/infrastructure/storage/LocalPreferences.ts';
 import { browserSystem } from '@/infrastructure/system/browserSystem.ts';
@@ -44,6 +45,7 @@ export function createServices(): Services {
         appVersion: __APP_VERSION__,
         games: gameModules,
         files,
+        places: new NominatimSearch(),
         preferences: new LocalPreferences(),
         logger,
         openForHosting: ({ content, name }) =>

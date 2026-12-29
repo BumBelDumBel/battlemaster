@@ -67,13 +67,15 @@ Many skins only need to change these. The defaults are in [variables.css](../src
 
 ### Maps
 
-These are prepared for maps as answers, and have no effect yet. Only plain colors are possible.
+For rounds that are answered on a map. Only plain colors are possible. The physical map is a picture, so its colors stay the same.
 
 | Variable                                   | Used for                                          |
 | ------------------------------------------ | ------------------------------------------------- |
 | `--bm-map-water`, `--bm-map-land`          | Water and land                                    |
 | `--bm-map-border`, `--bm-map-state-border` | Borders of countries and of their states          |
 | `--bm-map-outside`                         | Covers everything outside of the playable section |
+| `--bm-map-target`                          | The solution                                      |
+| `--bm-map-way`                             | Lines from the pins to the solution               |
 
 ### Fonts
 
@@ -176,7 +178,12 @@ Data attributes in the last column only exist while they apply, e.g. `.bm-player
 | `bm-enlarge`                                                             | Invisible button on top of a picture or video, which enlarges it                                                                        | `aria-pressed`                                                                                                                                                       |
 | `bm-clip-controls`, `bm-clip-progress`, `bm-video-cover`                 | Controls below a video or audio (only the volume for players), progress bar, black area instead of a stopped video                      |                                                                                                                                                                      |
 | `bm-buzzer`                                                              | The buzzer                                                                                                                              | `data-pressed`: pressed, but not confirmed yet; `data-buzzed`: this player was the first                                                                             |
-| `bm-map`                                                                 | The map behind everything else (prepared, not used yet)                                                                                 | `data-shape`: `flat` or `globe`; `data-limited`: only a section can be used                                                                                          |
+| `bm-map`                                                                 | The map behind everything else, or the one in the Creator                                                                               | `data-shape`: `flat` or `globe`; `data-limited`: only a section can be used                                                                                          |
+| `bm-map-scene`                                                           | Everything in front of the map: question, solution, and the space that is left for the map                                              |                                                                                                                                                                      |
+| `bm-map-pin`                                                             | The pin of a player with the name                                                                                                       | `data-draft`: not logged in yet; `data-own`                                                                                                                          |
+| `bm-map-target`                                                          | The solution, if it is a point or circle                                                                                                | `data-own`: can be moved                                                                                                                                             |
+| `bm-map-corner`                                                          | Corner of a shape that is drawn in the Creator                                                                                          | `data-first`                                                                                                                                                         |
+| `bm-map-credit`                                                          | Where the outline of the solution is from                                                                                               |                                                                                                                                                                      |
 | `bm-center`                                                              | Area between the players with the buzzer or answer field, only for players                                                              |                                                                                                                                                                      |
 | `bm-own-answer`                                                          | The own answer after logging in                                                                                                         |                                                                                                                                                                      |
 | `bm-visualizer`, `bm-visualizer-bar`                                     | Moving bars of an audio                                                                                                                 |                                                                                                                                                                      |

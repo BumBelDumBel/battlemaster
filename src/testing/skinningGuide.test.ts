@@ -6,7 +6,7 @@ const guide = readFileSync('docs/skinning.md', 'utf8');
 const variables = [
     ...readFileSync('src/presentation/styles/variables.css', 'utf8').matchAll(/--bm-[\w-]+(?=:)/g),
 ];
-const classes = globSync('src/**/*.tsx', { exclude: (name) => name.endsWith('.test.tsx') }).flatMap(
+const classes = globSync('src/**/*.{ts,tsx}', { exclude: (name) => /\.test\.tsx?$/.test(name) }).flatMap(
     // Variables start with two hyphens.
     (file) => [...readFileSync(file, 'utf8').matchAll(/(?<![\w-])bm-[a-z-]+/g)],
 );

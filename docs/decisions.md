@@ -57,6 +57,14 @@ What was added, interpreted or done differently while implementing the first ver
 - Numbers have at most 15 significant digits. More cannot be represented exactly.
 - After a clip has ended, "play" starts it from the beginning.
 
+## Maps
+
+- **MapLibre GL JS** instead of an embedded map: it has a globe and a flat map, and works with own data. An embedded map would need the internet while playing, and shows names.
+- **All data is part of the app** (Natural Earth, public domain). `scripts/build-map-data.mjs` and `scripts/build-map-relief.mjs` create it, but only have to run if it should change. The physical map is a single file with an own, very simple structure, so that the web server does not need to support range requests.
+- **Players take the solution from their file** when it is revealed, as an outline can have thousands of corners. Whether a pin is inside of a country is only checked by the app of the player, as the logic does not know any borders.
+- **The search in OpenStreetMap** uses the public server of Nominatim, whose [rules](https://operations.osmfoundation.org/policies/nominatim/) allow one request per second for all users of an app together, and forbid searching while typing. So it needs a click, waits between requests, and remembers results. If the app gets many users, it needs an own server. Everything else in the Creator works without it.
+- If maps cannot be loaded or shown, players can still get ready, and are warned instead. The rest of the battle works.
+
 ## Look of the app
 
 - Everything uses the same look, which only depends on the CSS variables in _variables.css_: thin lines, round corners, and a tint of a color instead of thick borders. The Creator only has smaller controls, as it is a tool for long work.
@@ -74,4 +82,4 @@ What was added, interpreted or done differently while implementing the first ver
 
 ## Security
 
-- The built website has a Content Security Policy: no scripts from elsewhere, and connections only to the configured PeerServer. Skins cannot load anything from the internet. The development server does not have it.
+- The built website has a Content Security Policy: no scripts from elsewhere, and connections only to the configured PeerServer and the place search of OpenStreetMap. Skins cannot load anything from the internet. The development server does not have it.

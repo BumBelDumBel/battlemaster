@@ -5,6 +5,7 @@ import type { PlayerSession, PlayerState } from '@/application/playing/PlayerSes
 import type { BattleView, PlayerInfo } from '@/application/protocol/battleView.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useServices } from '../state/services.ts';
+import { usePreparation } from '../state/usePreparation.ts';
 import { useBattleAssets } from '../state/useBattleAssets.ts';
 import { Button } from '../widgets/Button.tsx';
 import { Notice } from '../widgets/Notice.tsx';
@@ -32,6 +33,7 @@ export function PlayerScreen({ session, onLeave }: PlayerScreenProps) {
     const { status, view, file, ping } = state;
     const battle = file.type === 'loaded' ? file.battle : null;
     const round = useCurrentRound(battle, view, state.round);
+    const preparation = usePreparation(battle);
     // At the end, it does not matter anymore whether the host is still there.
     const isOver = view?.phase === 'battleResults';
 
@@ -77,6 +79,9 @@ export function PlayerScreen({ session, onLeave }: PlayerScreenProps) {
                         {status.type === 'reconnecting' && !isOver && (
                             <Notice tone="warning">{t('battle.connectionLost')}</Notice>
                         )}
+                        {battle && preparation === 'failed' && !isOver && (
+                            <Notice tone="warning">{t('battle.notPrepared')}</Notice>
+                        )}
                         {view.tied.length > 0 && <Notice tone="info">{t('tie.waiting')}</Notice>}
                     </>
                 }
@@ -87,6 +92,7 @@ export function PlayerScreen({ session, onLeave }: PlayerScreenProps) {
                     view={view}
                     battle={battle}
                     round={round}
+                    isPrepared={preparation !== 'loading'}
                     onLeave={leave}
                 />
             </BattleScreen>
@@ -144,10 +150,12 @@ interface PlayerPhaseProps {
     view: BattleView;
     battle: LoadedBattle | null;
     round: CurrentRound | null;
+    /** Everything has been loaded, or cannot be. */
+    isPrepared: boolean;
     onLeave(): void;
 }
 
-function PlayerPhase({ session, state, view, battle, round, onLeave }: PlayerPhaseProps) {
+function PlayerPhase({ session, state, view, battle, round, isPrepared, onLeave }: PlayerPhaseProps) {
     const t = useTexts();
     const own = view.players.find(({ id }) => id === view.you);
 
@@ -169,7 +177,7 @@ function PlayerPhase({ session, state, view, battle, round, onLeave }: PlayerPha
                         <Button
                             look={own?.ready ? 'normal' : 'primary'}
                             size="large"
-                            disabled={!own?.fileLoaded}
+                            disabled={!own?.fileLoaded || !isPrepared}
                             onClick={() => session.setReady(!own?.ready)}
                         >
                             {own?.ready ? t('lobby.notReady') : t('lobby.ready')}

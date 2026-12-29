@@ -225,3 +225,79 @@
 .option[data-target='after']::after {
     bottom: -0.35rem;
 }
+
+.map {
+    position: relative;
+    height: 30rem;
+    overflow: hidden;
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+}
+
+/* Only for measuring. */
+.mapSpace {
+    position: absolute;
+    inset: var(--bm-space-m);
+    pointer-events: none;
+}
+
+.mapHover {
+    position: absolute;
+    bottom: var(--bm-space-s);
+    left: var(--bm-space-s);
+    padding: var(--bm-space-xs) var(--bm-space-s);
+    border-radius: var(--bm-radius-s);
+    background: var(--bm-color-surface);
+    font-size: 0.9rem;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.mapPart {
+    display: grid;
+    gap: var(--bm-space-m);
+    min-width: 0;
+}
+
+.searchRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--bm-space-m);
+    padding-bottom: var(--bm-edge-depth);
+}
+
+.results {
+    display: grid;
+    max-height: 17rem;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    list-style: none;
+}
+
+.result {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--bm-space-s);
+    padding: var(--bm-space-xs) var(--bm-space-m);
+}
+
+.result:is(:hover, :focus-within) {
+    background: rgb(from var(--bm-color-surface-raised) r g b / 55%);
+}
+
+.result p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.result span {
+    margin-left: var(--bm-space-s);
+    color: var(--bm-color-text-muted);
+    font-size: 0.85rem;
+}

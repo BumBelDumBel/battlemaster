@@ -50,10 +50,7 @@ export const DEFAULT_ANSWER_TYPES: { [T in AnswerType['type']]: AnswerTypeOf<T> 
     },
 };
 
-/** The ones that are offered. Maps can only be played, but not be created yet. */
-export const OFFERED_ANSWER_TYPES = (Object.keys(DEFAULT_ANSWER_TYPES) as AnswerType['type'][]).filter(
-    (type) => type !== 'map',
-);
+export const ANSWER_TYPES = Object.keys(DEFAULT_ANSWER_TYPES) as AnswerType['type'][];
 
 export function createGame(name: string): Game {
     return {

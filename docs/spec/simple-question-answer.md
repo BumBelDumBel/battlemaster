@@ -12,6 +12,7 @@ The host asks a question and the players answer. Each round is one question with
 | `yesNo` | Everyone chooses yes or no | Everyone who is right |
 | `multipleChoice` | Everyone chooses from up to 8 answers | Everyone who is right |
 | `color` | Everyone chooses a color | Like `estimation` |
+| `map` | Everyone places a pin on a map | Everyone with a hit, otherwise the closest player |
 | `multibuzzer` | Like `buzzer`, but the round goes on after correct answers | Everyone for each correct answer |
 
 The answer types can be mixed within a game. `buzzer` and `multibuzzer` are the **buzzer types**, all others are the **login types**: everyone answers at the same time and logs in the answer.
@@ -67,7 +68,7 @@ Round points change immediately when an answer after a buzz is judged, and for l
 | --- | --- |
 | `buzzer`, `multibuzzer` | Points for a correct answer (1), and what happens after a wrong one: nothing (default), the player loses points, or all other players get points |
 | `input`, `yesNo`, `multipleChoice` | Points for a correct answer (1) |
-| `estimation`, `color` | Strategy, points for the closest answer (1), bonus for being exactly right (0) |
+| `estimation`, `color`, `map` | Strategy, points for the closest answer (1), bonus for being exactly right, or for a hit on a map (0) |
 
 - With the strategy `closest`, the closest player gets the points. The host decides if several are equally close or nobody has answered.
 - With `ranked` and X players in the battle, the closest one gets X - 1 points, the second one X - 2, and so on. Equally close players get the points of the better place, and the following places are skipped (3, 3, 1, 0). X includes disconnected players, and whoever has not answered gets nothing. The host does not have to decide anything.
@@ -141,6 +142,27 @@ Players choose one of two buttons and then log it in. The app knows who is right
 - The distance is the euclidean distance in the RGB color space, with values from 0 to 255. Everything else works like `estimation`.
 - Answers and solution are shown on a background with their color. The text is black or white, whichever has the higher contrast (WCAG).
 
+### Map
+- Players place one pin by clicking on the map, and log it in. Until then, another click or dragging moves it, also the arrow keys (with Shift in larger steps). A pin that was placed counts when answering is closed.
+- The solution is a **point**, a **circle** (point with a radius), or an **area** with one or several outlines. Everything inside of a circle or area is a **hit**, a single point cannot be hit.
+- The distance is 0 for a hit, otherwise the shortest one to the point, or to the border of the circle or area. It is always the real distance on the globe, a sphere with a radius of 6 371 km. As Mercator stretches everything far from the equator, a pin that looks closer on the flat map is not necessarily closer. The rules in the intro mention this.
+- With the strategy `closest`, everyone with a hit gets the points. If nobody has one, the closest player does. The host only decides if nobody has answered, or several players without a hit are equally close. With `ranked`, all hits share the first place.
+- **Closed**: the host reveals pins one by one, in the color of the avatar and with the name. The map of a player only moves if a revealed pin is not visible.
+- **Solution**: everyone sees the solution, all pins, the shortest way from each pin to the solution, and the distances above the avatars. The map moves so that all of this is visible, and everyone can move it from now on.
+- The host sees the solution and all pins from the beginning. Those that are not logged in are faded.
+
+| Setting | Values |
+| --- | --- |
+| Shape | flat (Mercator, default) or globe |
+| Section | a preset (default: world), an own section, or a single country. Pins are only possible inside. |
+| Borders | none, countries (default), or also their states |
+| Look | `basic` (default): land and water, `physical`: heights, rivers and lakes |
+| Players can move the map | On by default. A globe can always be turned, as half of it would be unreachable otherwise. |
+
+- The section always fits completely into the space between question, players and answer panel. Everyone moves their own map, but nobody can leave the section.
+- There are no names on the map, as they would give away answers. Borders show who actually controls an area, as in the data of Natural Earth.
+- Everything the map needs is part of the app, and loaded before a player can get ready. Maps need WebGL 2.
+
 ## Units
 
 Base units are bold.
@@ -208,7 +230,7 @@ The `answerHint` is never shown to players.
 The Creator shows these fields for a round, in this order:
 - **Short name** (optional): next to the number of the round in the title. Only used in the list of rounds in the Creator.
 - **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Their type is recognized by the file ending.
-- **Answer**: first the answer type, as everything else depends on it. Then the answer, together with everything that belongs to the type: what happens after a wrong answer (`buzzer`), the quantity, the units and the decimals of an estimation, or the options of a multiple choice question, which are reordered by dragging their letter. When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
+- **Answer**: first the answer type, as everything else depends on it. Then the answer, together with everything that belongs to the type: what happens after a wrong answer (`buzzer`), the quantity, the units and the decimals of an estimation, or the options of a multiple choice question, which are reordered by dragging their letter. A map has [its own editor](#map-editor). When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
 - **Fine-tuning**: points and timer. A summary shows what is inherited, and the fields only appear for own values.
 
 Fields that have no effect because of another one are grayed out, e.g. the points for a wrong answer if it has no effect. Fields that make no sense for the answer type are hidden.
@@ -216,6 +238,17 @@ Fields that have no effect because of another one are grayed out, e.g. the point
 Having only one text is a limitation of the Creator, not of the file format. Files that contain a question with several texts can be played, but the Creator refuses to open them.
 
 The **defaults** of the game contain a text for the question, the answer, the answer hint, and the answer type including its options. In a new game, the default is `buzzer` with `openAgain` and `bannedAfterWrong` switched on, points and timer are inherited, and the rest is empty.
+
+### Map editor
+The settings of the map are above a preview, which can always be moved. "Use visible section" turns what is visible into an own section. There are several ways to set the solution:
+- **Click on the map**: a point, countries or states (several become one area, another click removes one), or the corners of a shape. A drawn shape is closed at its first corner. Afterwards, corners can be dragged, removed with a click, and added by clicking next to the shape. Edges must not cross each other.
+- **Coordinates**, as copied from other maps: decimal, or with degrees, minutes and seconds.
+- **Search**: countries, states and natural regions are found while typing, without the internet. A button searches in OpenStreetMap. Results are shown on the map when pointing at them, and can be used as a point or, if there is an outline, as an area.
+- The **radius** turns a point into a circle. The **name** is optional and shown with the solution, instead of the coordinates.
+
+The outline is copied into the battle, so the solution never changes afterwards. Rounds from media start without a solution, as the rules of OpenStreetMap forbid automatic searches.
+
+A solution outside of the section is an error. Warnings are shown for a tiny target on a map that cannot be moved, and for a bonus if the solution cannot be hit.
 
 ### Rounds from media
 The defaults have a button for creating one round for each of the chosen media files. A popup shows the short name and all defaults, which can be changed for these rounds.

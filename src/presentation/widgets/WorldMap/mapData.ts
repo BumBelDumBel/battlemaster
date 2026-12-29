@@ -2,6 +2,7 @@ import type { FeatureCollection, LineString, MultiLineString, MultiPolygon, Poly
 import { feature, mesh } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import type { MapLook } from '@/domain/geo/mapSettings.ts';
+import regionsUrl from './regions.topojson?url';
 import reliefUrl from './relief.tiles?url';
 import watersUrl from './waters.topojson?url';
 import worldUrl from './world.topojson?url';
@@ -17,6 +18,7 @@ type World = Topology<{
 interface Ranked {
     rank: number;
 }
+type NaturalRegions = Topology<{ regions: Shapes<{ name: string | null; kind: string }> }>;
 type Waters = Topology<{ lakes: Shapes<Ranked>; rivers: Shapes<Ranked> }>;
 
 export interface MapData {
@@ -46,9 +48,11 @@ function once<T>(load: () => Promise<T>): () => Promise<T> {
     };
 }
 
+const loadWorld = once(async () => (await (await download(worldUrl)).json()) as World);
+
 const loadShapes = once(async (): Promise<MapData> => {
     const [world, waters] = await Promise.all([
-        download(worldUrl).then((response) => response.json() as Promise<World>),
+        loadWorld(),
         download(watersUrl).then((response) => response.json() as Promise<Waters>),
     ]);
     const { countries, states } = world.objects;
@@ -62,10 +66,58 @@ const loadShapes = once(async (): Promise<MapData> => {
     };
 });
 
+/** Something with an outline that can be found in the Creator. */
+export interface Region {
+    kind: 'country' | 'state' | 'natural';
+    name: string;
+    /** The country of a state, or what a natural region is, e.g. `Island`. */
+    detail: string;
+    /** Only for countries, as in the settings of a map. */
+    code?: string;
+    shape: Polygon | MultiPolygon;
+}
+
+/** Only for the Creator. */
+export const loadRegions = once(async (): Promise<Region[]> => {
+    const [world, natural] = await Promise.all([
+        loadWorld(),
+        download(regionsUrl).then((response) => response.json() as Promise<NaturalRegions>),
+    ]);
+    const countries = feature(world, world.objects.countries).features;
+    const countryNames = new Map(countries.map(({ properties }) => [properties.id, properties.name]));
+    const states = feature(world, world.objects.states).features;
+    return [
+        ...countries.map(({ properties, geometry }) => ({
+            kind: 'country' as const,
+            code: properties.id,
+            name: properties.name,
+            detail: '',
+            shape: geometry as Region['shape'],
+        })),
+        ...states.map(({ properties, geometry }) => ({
+            kind: 'state' as const,
+            name: properties.name,
+            detail: countryNames.get(properties.country) ?? '',
+            shape: geometry as Region['shape'],
+        })),
+        ...feature(natural, natural.objects.regions).features.map(({ properties, geometry }) => ({
+            kind: 'natural' as const,
+            name: properties.name ?? '',
+            detail: properties.kind,
+            shape: geometry as Region['shape'],
+        })),
+    ].filter(({ name, shape }) => name && (shape as Region['shape'] | null));
+});
+
 let relief: Relief | null = null;
 const loadRelief = once(async () => {
     relief = readRelief(await (await download(reliefUrl)).arrayBuffer());
 });
+
+/** Maps are drawn by the graphics card. Without this, there are no maps at all. */
+export function canShowMaps(): boolean {
+    return document.createElement('canvas').getContext('webgl2') !== null;
+}
 
 /** Loads everything that a map needs, so that nothing has to be requested later on. */
 export async function loadMapData(look: MapLook): Promise<MapData> {

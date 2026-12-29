@@ -15,6 +15,7 @@ import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
 import { resolveSettings } from '../logic/settings.ts';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
+import { HostMap } from './HostMap.tsx';
 import { PointWinners } from './PointWinners.tsx';
 import { Question } from './Question.tsx';
 import styles from './Round.module.css';
@@ -33,21 +34,37 @@ export function HostRound(props: Props) {
     const { step } = state;
     const isBuzzer = hasBuzzer(round.answerType);
     const isSolved = step === 'solution' || step === 'finished';
+    const { answerType } = round;
+    const main = (
+        <>
+            <Question
+                round={round}
+                clips={state.clips}
+                assets={assets}
+                hostNow={hostNow}
+                isSolved={isSolved}
+                onClipCommand={(id, command) => act({ type: 'clip', id, command })}
+            />
+            <AnswerBoard round={round} isSolved={isSolved} ticked={state.ticked} />
+            {isSolved && <SolutionBanner answer={round.answer} answerType={answerType} />}
+        </>
+    );
     return (
         <GameStage
             main={
-                <>
-                    <Question
+                answerType.type === 'map' ? (
+                    <HostMap
                         round={round}
-                        clips={state.clips}
-                        assets={assets}
-                        hostNow={hostNow}
+                        answerType={answerType}
+                        state={state}
+                        players={props.players}
                         isSolved={isSolved}
-                        onClipCommand={(id, command) => act({ type: 'clip', id, command })}
-                    />
-                    <AnswerBoard round={round} isSolved={isSolved} ticked={state.ticked} />
-                    {isSolved && <SolutionBanner answer={round.answer} answerType={round.answerType} />}
-                </>
+                    >
+                        {main}
+                    </HostMap>
+                ) : (
+                    main
+                )
             }
             hostButtons={<EndRound {...props} round={round} isDisabled={isSolved} />}
             side={

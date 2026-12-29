@@ -83,6 +83,41 @@
         / minmax(0, 1fr) minmax(24rem, 26%);
 }
 
+/*
+ * A map is behind everything and fills the screen. Whatever is on top of it only takes clicks where there is
+ * something to see. The empty column on the left is used for pictures of the question.
+ */
+.stage:has(:global(.bm-map-scene)) {
+    isolation: isolate;
+    pointer-events: none;
+}
+
+.stage:has(:global(.bm-map-scene))
+    :is(
+        button,
+        dialog,
+        form,
+        :global(.bm-map),
+        :global(.bm-question),
+        :global(.bm-question-media) > *,
+        :global(.bm-solution),
+        :global(.bm-own-answer),
+        :global(.bm-player-tile),
+        :global(.bm-host-buttons),
+        :global(.bm-side) > *
+    ),
+.stage:has(:global(.bm-map-scene)) .host > * {
+    pointer-events: auto;
+}
+
+.stage[data-round='player']:has(:global(.bm-map-scene)) > :global(.bm-round) {
+    grid-column: 1 / 3;
+}
+
+.stage[data-round='player'] :global(.bm-map-scene) {
+    grid-template-columns: minmax(13rem, 17vw) minmax(0, 1fr);
+}
+
 .host {
     display: flex;
     grid-area: host;
@@ -128,6 +163,14 @@
             'side side' auto
             'players players' auto
             / minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .stage[data-round='player']:has(:global(.bm-map-scene)) > :global(.bm-round) {
+        grid-column: 1 / -1;
+    }
+
+    .stage[data-round='player'] :global(.bm-map-scene) {
+        grid-template-columns: auto minmax(0, 1fr);
     }
 
     .host {

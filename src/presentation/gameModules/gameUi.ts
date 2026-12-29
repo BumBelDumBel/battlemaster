@@ -86,6 +86,11 @@ export interface RoundLook {
 export interface GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView> {
     /** Needs at least `name`, `description`, `problems` with a text for each code, and `rules`. */
     texts: Record<Language, TextTree>;
+    /**
+     * Loads what the rounds need in addition to the .battle file, before the battle starts. Fails if this is
+     * not possible, but the battle can still be played.
+     */
+    prepare?(game: Game): Promise<void>;
     /** Explains the game before the first round. Keys of its texts, below `rules`. */
     rules(game: Game): readonly string[];
     /** Both use `GameStage` as their outermost element. */

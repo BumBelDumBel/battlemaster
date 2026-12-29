@@ -4,6 +4,7 @@ import type { HostSession, HostState } from '@/application/hosting/HostSession.t
 import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useServices } from '../state/services.ts';
+import { usePreparation } from '../state/usePreparation.ts';
 import { useBattleAssets } from '../state/useBattleAssets.ts';
 import { Button } from '../widgets/Button.tsx';
 import { Notice } from '../widgets/Notice.tsx';
@@ -34,6 +35,7 @@ export function HostScreen({ session, onLeave }: HostScreenProps) {
     const { view, pings } = state;
     const isLobby = view.phase === 'lobby';
     const round = useCurrentRound(session.battle, view, state.round);
+    const preparation = usePreparation(session.battle);
     const host: HostControls = useMemo(
         () => (isLobby && !view.resumed ? { pings, onRemove: setRemoving } : { pings }),
         [pings, isLobby, view.resumed],
@@ -77,7 +79,7 @@ export function HostScreen({ session, onLeave }: HostScreenProps) {
                         </Button>
                     )
                 }
-                notices={<HostNotices state={state} />}
+                notices={<HostNotices state={state} isUnprepared={preparation === 'failed'} />}
             >
                 <HostPhase
                     session={session}
@@ -114,7 +116,7 @@ export function HostScreen({ session, onLeave }: HostScreenProps) {
     );
 }
 
-function HostNotices({ state }: { state: HostState }) {
+function HostNotices({ state, isUnprepared }: { state: HostState; isUnprepared: boolean }) {
     const t = useTexts();
     const { joinCode, reachable, saveStatus, view } = state;
     const hasFile = saveStatus.file === 'saved';
@@ -123,6 +125,9 @@ function HostNotices({ state }: { state: HostState }) {
         <>
             {joinCode !== null && !reachable && view.phase !== 'battleResults' && (
                 <Notice tone="warning">{t('battle.unreachable')}</Notice>
+            )}
+            {isUnprepared && view.phase !== 'battleResults' && (
+                <Notice tone="warning">{t('battle.notPrepared')}</Notice>
             )}
             {saveStatus.file === 'failed' && hasBackup && (
                 <Notice tone="warning">{t('battle.saveFailed')}</Notice>

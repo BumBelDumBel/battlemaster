@@ -48,6 +48,7 @@ export async function inspectBrowser(
         canConnect,
         canWriteFiles: files.canWrite,
         canStore,
+        canShowMaps: document.createElement('canvas').getContext('webgl2') !== null,
         unplayableFormats: Object.entries(MEDIA_TYPES)
             .filter(([, type]) => player.canPlayType(type) === '')
             .map(([extension]) => extension),
