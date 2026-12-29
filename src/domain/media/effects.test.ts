@@ -46,14 +46,21 @@ describe('effects', () => {
         }
     });
 
-    it('shrink blocks to the size of pixels instead of making them transparent', () => {
-        for (const blocks of ['whole', 'smooth'] as const) {
-            const columns = Array.from({ length: 100 }, (_, step) => {
-                const found = frame({ ...NEW_EFFECTS.pixelate, blocks }, step / 10);
-                return found?.type === 'pixelate' ? found.columns : Infinity;
-            });
-            expect(columns).toEqual(columns.toSorted((a, b) => a - b));
-            expect(columns.at(-1)).toBeGreaterThan(2000);
+    it('have blocks that shrink steadily until the end, with any curve', () => {
+        for (const curve of [-100, 0, 100]) {
+            const columnsAt = (blocks: 'whole' | 'smooth', position: number) => {
+                const found = frame({ ...NEW_EFFECTS.pixelate, curve, blocks }, position);
+                return found?.type === 'pixelate' ? found.columns : NaN;
+            };
+            const effect = { ...NEW_EFFECTS.pixelate, curve };
+            for (let position = 0; position < 10; position += 0.1) {
+                // Only the strength decides, without a faster part at the end.
+                const steady = 4 * 50 ** (1 - strengthAt(effect, position));
+                expect(columnsAt('smooth', position)).toBeCloseTo(steady);
+                expect(Math.abs(Math.log(columnsAt('whole', position) / steady))).toBeLessThan(0.25);
+            }
+            expect(columnsAt('whole', 0)).toBe(4);
+            expect(columnsAt('whole', 9.9999999)).toBe(200);
         }
     });
 
@@ -101,9 +108,8 @@ describe('effects', () => {
                 const found = frame({ ...NEW_EFFECTS.pixelate, curve: 0, blocks }, position);
                 return found?.type === 'pixelate' ? Math.round(found.columns) : 0;
             });
-        expect(columns('smooth')).toEqual([4, 9, 20, 45]);
-        // Never more than what a smooth change would have.
-        expect(columns('whole')).toEqual([4, 8, 17, 43]);
+        expect(columns('smooth')).toEqual([4, 11, 28, 75]);
+        expect(columns('whole')).toEqual([4, 10, 31, 79]);
         const radius = (position: number) => {
             const found = frame({ ...NEW_EFFECTS.blur, curve: 0 }, position);
             return found?.type === 'blur' ? found.radius : 0;

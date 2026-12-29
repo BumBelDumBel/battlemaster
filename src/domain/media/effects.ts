@@ -136,7 +136,8 @@ type EffectOf<T extends EffectType> = Extract<Effect, { type: T }>;
 const NEW = { offset: 0, length: 30, strength: 100, curve: STANDARD_CURVE } as const;
 /** The order of the list, with the values of a new one. */
 export const NEW_EFFECTS: { [T in EffectType]: EffectOf<T> } = {
-    pixelate: { type: 'pixelate', ...NEW, blocks: 'whole' },
+    // Already gets clearer evenly.
+    pixelate: { type: 'pixelate', ...NEW, curve: 0, blocks: 'whole' },
     desaturate: { type: 'desaturate', ...NEW },
     blur: { type: 'blur', ...NEW },
     blend: { type: 'blend', ...NEW, mode: 'hardMix', color: '#808080' },
@@ -365,22 +366,19 @@ export type EffectFrame = { strength: number } & (
 );
 
 const FEWEST_BLOCKS = 4;
-const MOST_BLOCKS = 100;
-const SMALLEST_BLOCKS = 4096;
-/** Between two levels of whole blocks. With every possible number, it would only flicker towards the end. */
-const LEVEL_FACTOR = 1.2;
+/** Fine enough that the original can follow. Any finer, and there would hardly be a difference for a long time. */
+const MOST_BLOCKS = 200;
+/** Of whole blocks. With every possible number, it would only flicker towards the end. */
+const LEVELS = 22;
 
 function blocksAt(effect: EffectOf<'pixelate'>, strength: number, ratio: number) {
-    // In the end, the blocks are as small as pixels.
-    const columns = Math.min(
-        SMALLEST_BLOCKS,
-        byFactor(FEWEST_BLOCKS, MOST_BLOCKS, strength) / shrinking(strength, 0.08),
-    );
-    if (effect.blocks === 'smooth') return { columns, rows: null };
-    const level = Math.floor(Math.log(columns / FEWEST_BLOCKS) / Math.log(LEVEL_FACTOR) + 1e-9);
-    const whole = Math.round(FEWEST_BLOCKS * LEVEL_FACTOR ** level);
+    if (effect.blocks === 'smooth')
+        return { columns: byFactor(FEWEST_BLOCKS, MOST_BLOCKS, strength), rows: null };
+    // All levels last equally long, including the first and the last one.
+    const level = Math.min(LEVELS - 1, Math.floor((1 - strength) * LEVELS + 1e-9));
+    const columns = Math.round(byFactor(FEWEST_BLOCKS, MOST_BLOCKS, 1 - level / (LEVELS - 1)));
     // As square as possible.
-    return { columns: whole, rows: Math.max(1, Math.round(whole / ratio)) };
+    return { columns, rows: Math.max(1, Math.round(columns / ratio)) };
 }
 
 /** All effects that are still visible, in the order they are applied. */
