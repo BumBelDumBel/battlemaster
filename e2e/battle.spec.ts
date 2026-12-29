@@ -573,6 +573,9 @@ test('eight players play the example battle', async ({ openApp }, testInfo) => {
     await button(host, 'Close round').click();
     await host.getByRole('dialog').getByRole('button', { name: 'Close round' }).click();
     await button(host, 'Finish game').click();
+    // Without a graphics card, nine large maps are too much for the computers that run the checks.
+    const others = players.filter((page) => page !== ada);
+    await inParallel(others, (page) => page.setViewportSize({ width: 480, height: 270 }));
     await button(host, 'Start next game').click();
     await startFirstRound(host);
 
