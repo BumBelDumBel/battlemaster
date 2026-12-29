@@ -43,7 +43,9 @@ export function PlayerRound(props: Props) {
                     <>
                         <Question
                             round={round}
+                            game={props.game}
                             clips={view.clips}
+                            covered={view.covered}
                             assets={assets}
                             hostNow={hostNow}
                             isSolved={isSolved}

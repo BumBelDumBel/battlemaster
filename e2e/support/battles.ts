@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { BlobWriter, configure, TextReader, ZipWriter } from '@zip.js/zip.js/index-native.js';
+import { BlobReader, BlobWriter, configure, TextReader, ZipWriter } from '@zip.js/zip.js/index-native.js';
 
 configure({ useWebWorkers: false });
 
@@ -16,6 +16,8 @@ interface TestRound {
     secondText?: string;
     /** The file gets a simple picture for each name. */
     pictures?: string[];
+    /** Parts of the question, after the pictures. Videos are always the one of the example battle. */
+    media?: { type: 'image' | 'video'; value: string; playback?: object }[];
     answer?: string | number | string[] | object;
     answerType: Record<string, unknown>;
 }
@@ -27,12 +29,16 @@ export const METERS = { type: 'estimation', unitType: 'length', unit: 'meter' };
 const PICTURE =
     '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#b5483a"/></svg>';
 
+const VIDEO = new URL('../../examples/example-battle/1/assets/fractal.mp4', import.meta.url);
+
 /** Creates a .battle file that is independent of the Creator. */
 export async function battleFile(
     fileName: string,
     games: TestRound[][],
     tiebreakerCount = 0,
     tiebreakerGames = 0,
+    /** Additions to every game.json. */
+    settings: object = {},
 ): Promise<TestFile> {
     const zip = new ZipWriter(new BlobWriter('application/zip'));
     const add = (path: string, content: unknown) => zip.add(path, new TextReader(JSON.stringify(content)));
@@ -58,18 +64,25 @@ export async function battleFile(
             winCondition: { type: 'playAll' },
             tiebreakerCount,
             defaults: { answerType: BUZZER },
-            rounds: rounds.map(({ question, secondText, pictures = [], ...round }) => ({
+            ...settings,
+            rounds: rounds.map(({ question, secondText, pictures = [], media = [], ...round }) => ({
                 question: [
                     ...[question, secondText ?? []].flat().map((value) => ({ type: 'text', value })),
                     ...pictures.map((value) => ({ type: 'image', value })),
+                    ...media,
                 ],
                 ...round,
             })),
         });
     }
     for (const [index, rounds] of games.entries()) {
-        for (const name of new Set(rounds.flatMap(({ pictures = [] }) => pictures))) {
+        const media = rounds.flatMap((round) => round.media ?? []);
+        const images = media.filter(({ type }) => type === 'image').map(({ value }) => value);
+        for (const name of new Set([...rounds.flatMap(({ pictures = [] }) => pictures), ...images])) {
             await zip.add(`${index}/assets/${name}`, new TextReader(PICTURE));
+        }
+        for (const name of new Set(media.filter(({ type }) => type === 'video').map(({ value }) => value))) {
+            await zip.add(`${index}/assets/${name}`, new BlobReader(new Blob([await readFile(VIDEO)])));
         }
     }
     const blob = await zip.close();

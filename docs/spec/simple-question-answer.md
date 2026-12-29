@@ -37,7 +37,7 @@ stateDiagram
     Finished --> [*]: host moves on
 ```
 
-1. **Answering**: the whole question is shown to everyone at once: all texts at the top, and all images, videos and audios below, each group in the order it is defined. Buzzers and answer fields are open right away. Videos and audios do not start by themselves (see [Video and audio](#video-and-audio)).
+1. **Answering**: the whole question is shown to everyone at once: all texts at the top, and all images, videos and audios below, each group in the order it is defined. Buzzers and answer fields are open right away. Videos and audios only start by themselves if they are set to, and images can be hidden at first (see [Media](#media)).
 2. **Buzzed**, or **Closed** and **Solution**, depending on the answer type, see below.
 3. **Finished**: the solution is shown to everyone, and the points are given. For login types, the answers of all players are shown as well. Everyone sees who got or lost how many points in the round.
 4. The host moves on to the next round. If the win condition is met or there are no rounds left, the button finishes the game instead, or starts a [tiebreaker round](../../SPEC.md#ties).
@@ -76,7 +76,7 @@ Round points change immediately when an answer after a buzz is judged, and for l
 - The bonus is added for everyone who is exactly right and gets points. For units, this is checked after the conversion.
 
 ### Inheritance
-Points and timer of a round are either its own or inherited from its game, independent of each other. The page "Inheritance" of a game has values for each answer type. They are looked up when playing, so changing them affects all rounds that inherit. New rounds inherit both by default.
+Points and timer of a round are either its own or inherited from its game, independent of each other. The page "Inheritance" of a game has values for each answer type. The same page has the settings for [media](#media). They are looked up when playing, so changing them affects all rounds that inherit. New rounds inherit both by default.
 
 ## Answer types
 
@@ -84,7 +84,7 @@ Points and timer of a round are either its own or inherited from its game, indep
 - Players buzz by clicking the buzzer or pressing the space bar. Holding the key counts only once.
 - The first buzz that reaches the host wins. The buzzer is then locked for everyone, and the player is highlighted for everyone.
 - The player who buzzed also gets a clearly visible hint that it's their turn to answer. This is only shown after the host has confirmed the buzz. Until then, the buzzer only shows that it was pressed.
-- A running video or audio stops as soon as the buzz is registered.
+- A running video or audio stops as soon as the buzz is registered, unless an audio is set to play on.
 - The player says the answer aloud, and the host marks it as correct or wrong.
 - **Correct**: the player gets the point and the round goes to Finished.
 - **Wrong**: depends on the options of the round:
@@ -197,11 +197,28 @@ This applies to players and to the Creator.
 - Pasted text is accepted if it is a valid number after removing spaces, otherwise it is ignored.
 - Numbers are displayed the same way everywhere in the app.
 
-## Video and audio
+## Media
+
+| Setting | Image | Video | Audio |
+| --- | --- | --- | --- |
+| Start automatically (`autoStart`) | | off | off |
+| Hidden before the start (`coverBefore`) | off | on | |
+| Hidden while stopped (`coverStopped`) | | on | |
+| Hidden after a buzz (`coverOnBuzz`) | off | | |
+| Stop when someone buzzes (`stopOnBuzz`) | | always | on |
+
+- The table shows the standard values. Each file has its own settings, or inherits those of its kind from the page "Inheritance" of the game.
+- **Start automatically**: together with the round. Only the first file with this setting starts, as only one can play at a time. The Creator warns if there are several.
+- **Hidden**: players see a black area of the same size. The host still sees everything, with the note "Hidden for players", and can hide and show each image or video with a right click. Images that can be hidden also have a button for it.
+- "Hidden while stopped" applies to every stop, and to the end of the video. Otherwise, the current frame stays visible.
+- As soon as the solution is revealed, everything is visible, and stays visible while stopped.
+
+### Video and audio
 Only the host controls video and audio, always for everyone at once: play, stop and restart. Players have no controls. Everyone can change their own volume directly at the video or audio, which is the same value as in the settings.
 
 - **Play** starts from the current position, **stop** halts and keeps the position, **restart** plays from the beginning.
-- While a video is not playing, players see a black screen instead of a frame of the video. This applies before the first start, after stopping, and after the video has ended.
+- A clip that has ended stays at its end, and "play" starts it from the beginning.
+- After the solution was revealed, the host can go to any position by dragging the progress bar, or with the arrow keys (1 second, with Shift 5). Everyone else follows.
 - The host sees which part of the clip is reached, and a preview of the video even if it is stopped.
 - Everyone can enlarge a picture or video with a click, only for themselves. Another click or Escape makes it small again, and so does the solution. For players, the buzzer or answer field stays visible below it, for the host the right side. Everything behind it is darkened, but not for the host.
 - An audio is shown as bars that move with the sound, and a progress bar. The bars do not depend on the volume of the user.
@@ -232,7 +249,7 @@ The `answerHint` is never shown to players.
 ## Editor
 The Creator shows these fields for a round, in this order:
 - **Short name** (optional): next to the number of the round in the title. Only used in the list of rounds in the Creator.
-- **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Their type is recognized by the file ending.
+- **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Below each of them are its [settings](#media). Their type is recognized by the file ending.
 - **Answer**: first the answer type, as everything else depends on it. Then the answer, together with everything that belongs to the type: what happens after a wrong answer (`buzzer`), the quantity, the units and the decimals of an estimation, or the options of a multiple choice question, which are reordered by dragging their letter. A map has [its own editor](#map-editor). When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
 - **Fine-tuning**: points and timer. A summary shows what is inherited, and the fields only appear for own values.
 

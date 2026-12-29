@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clipPosition, controlClip, stopAllClips } from './clips.ts';
+import { clipPosition, controlClip, seekClip, stopAllClips } from './clips.ts';
 
 describe('clips', () => {
     it('keeps the position when stopping and continues from there', () => {
@@ -15,7 +15,19 @@ describe('clips', () => {
         const playing = controlClip({}, 'a', 'play', 0);
         expect(clipPosition(controlClip(playing, 'a', 'restart', 5000).a!, 6000)).toBe(1);
         const ended = controlClip(playing, 'a', 'ended', 5000);
-        expect(ended.a).toMatchObject({ playing: false, position: 0 });
+        expect(ended.a).toMatchObject({ playing: false, position: 5 });
+        expect(controlClip(ended, 'a', 'play', 6000).a).toEqual({ playing: true, position: 0, since: 6000 });
+    });
+
+    it('goes to another position, without starting or stopping', () => {
+        expect(seekClip({}, 'a', 3, 1000).a).toMatchObject({ playing: false, position: 3 });
+        const playing = seekClip(controlClip({}, 'a', 'play', 0), 'a', 7, 1000);
+        expect(clipPosition(playing.a!, 2000)).toBe(8);
+        // From the end, it does not start from the beginning anymore.
+        const ended = controlClip(playing, 'a', 'ended', 5000);
+        expect(controlClip(seekClip(ended, 'a', 2, 6000), 'a', 'play', 7000).a).toMatchObject({
+            position: 2,
+        });
     });
 
     it('only plays one clip at a time', () => {
@@ -29,5 +41,6 @@ describe('clips', () => {
         const stopped = stopAllClips(clips, 1000);
         expect(stopAllClips(stopped, 2000)).toBe(stopped);
         expect(controlClip(stopped, 'a', 'stop', 2000)).toBe(stopped);
+        expect(stopAllClips(clips, 1000, ['a'])).toBe(clips);
     });
 });

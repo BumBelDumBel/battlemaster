@@ -286,7 +286,7 @@ export const en = {
         defaultsHint: 'Copied into every new round. Changing them does not affect existing rounds.',
         inheritance: 'Inheritance',
         inheritanceHint:
-            'Points and timers for all rounds of this game that are set to "Inherit". Changes also affect existing rounds.',
+            'Values for everything in this game that is set to "Inherit". Changes also affect existing rounds.',
         rounds: 'Rounds',
         round: 'Round {{number}}',
         addRound: 'Add round',
@@ -428,6 +428,9 @@ export const en = {
         position: 'Position',
         volume: 'Volume',
         activateSound: 'Activate sound',
+        hidden: 'Hidden for players',
+        cover: 'Hide from players',
+        uncover: 'Show to players',
     },
     tile: {
         host: 'Host',

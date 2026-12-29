@@ -36,6 +36,21 @@
     background: rgb(from var(--bm-color-surface-sunken) r g b / 45%);
 }
 
+.part > :nth-child(3) {
+    grid-column: 1 / -1;
+}
+
+.switches {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: var(--bm-space-m) var(--bm-space-l);
+}
+
+.heading {
+    margin: var(--bm-space-m) 0 0;
+    font-size: 1.3rem;
+}
+
 .partActions {
     display: grid;
     align-content: start;

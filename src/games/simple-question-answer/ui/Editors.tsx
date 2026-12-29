@@ -4,6 +4,7 @@ import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
 import { changeAnswerType } from '../logic/editing.ts';
 import {
     answerKindOf,
+    hasBuzzer,
     targetOf,
     type Answering,
     type AnswerType,
@@ -51,6 +52,8 @@ export function RoundEditor({ game, rounds, onChange, media }: RoundEditorProps<
     return (
         <div className={styles.editor}>
             <QuestionEditor
+                game={game}
+                canBuzz={rounds.some(({ answerType }) => hasBuzzer(answerType))}
                 questions={rounds.map(({ question }) => question)}
                 onChange={(change) => onChange((round) => ({ ...round, question: change(round.question) }))}
                 media={media}

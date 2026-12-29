@@ -23,8 +23,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-async function show(clip: Clip, onCommand?: () => void) {
-    const element = (current: Clip, phase = 'open') => (
+async function show(clip: Clip, onCommand?: () => void, onSeek?: (position: number) => void) {
+    const element = (current: Clip, phase = 'open', isCovered = !current.playing) => (
         <ClipPlayer
             kind="video"
             assets={assets}
@@ -33,6 +33,8 @@ async function show(clip: Clip, onCommand?: () => void) {
             hostNow={() => 4000}
             phase={phase}
             onCommand={onCommand}
+            onSeek={onSeek}
+            isCovered={isCovered}
         />
     );
     const { container, rerender } = render(element(clip));
@@ -41,9 +43,9 @@ async function show(clip: Clip, onCommand?: () => void) {
     });
     const video = container.querySelector('video');
     if (!video) throw new Error('There is no video');
-    const change = async (next: Clip, phase?: string) => {
+    const change = async (next: Clip, phase?: string, isCovered?: boolean) => {
         await act(async () => {
-            rerender(element(next, phase));
+            rerender(element(next, phase, isCovered));
             await Promise.resolve();
         });
     };
@@ -74,6 +76,32 @@ describe('ClipPlayer', () => {
         expect(screen.getByTestId('video-cover')).toBeInTheDocument();
         await change(playing);
         expect(screen.queryByTestId('video-cover')).not.toBeInTheDocument();
+    });
+
+    it('shows a stopped video if it is not covered, and tells the host if it is', async () => {
+        const { change } = await show(stopped);
+        await change(stopped, 'open', false);
+        expect(screen.queryByTestId('video-cover')).not.toBeInTheDocument();
+        cleanup();
+        await show(stopped, vi.fn());
+        expect(screen.getByText('Hidden for players')).toBeInTheDocument();
+    });
+
+    it('goes to another position by dragging and with the keyboard', async () => {
+        const onSeek = vi.fn();
+        const { video } = await show(stopped, vi.fn(), onSeek);
+        Object.defineProperty(video, 'duration', { value: 20 });
+        fireEvent.loadedMetadata(video);
+        const bar = screen.getByRole('slider', { name: 'Position' });
+        fireEvent.change(bar, { target: { value: '7' } });
+        fireEvent.change(bar, { target: { value: '8' } });
+        fireEvent.change(bar, { target: { value: '30' } });
+        // Not everything is sent while dragging, but the final position is.
+        expect(onSeek).toHaveBeenCalledTimes(1);
+        fireEvent.pointerUp(window);
+        expect(onSeek).toHaveBeenLastCalledWith(19.9);
+        fireEvent.keyDown(bar, { key: 'ArrowLeft', shiftKey: true });
+        expect(onSeek).toHaveBeenLastCalledWith(expect.closeTo(14.9));
     });
 
     it('starts at the position the host has reached in the meantime', async () => {
