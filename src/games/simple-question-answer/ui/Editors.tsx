@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { suggestTolerances } from '@/domain/numbers/tolerance.ts';
 import type { GameEditorProps, RoundEditorProps } from '@/presentation/gameModules/gameUi.ts';
 import { Card } from '@/presentation/widgets/Card.tsx';
 import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
@@ -6,6 +7,8 @@ import { changeAnswerType } from '../logic/editing.ts';
 import {
     answerKindOf,
     hasBuzzer,
+    isYear,
+    maxDecimalsOf,
     targetOf,
     type Answering,
     type AnswerType,
@@ -118,15 +121,9 @@ interface AnswerEditorProps {
     children?: ReactNode;
 }
 
-/** The same answer has to fit everywhere. */
-function lowestMaxDecimals(values: readonly Answering[]): number | undefined {
-    const limits = values.flatMap(({ answerType }) =>
-        answerType.type === 'estimation' && answerType.maxDecimals !== undefined
-            ? [answerType.maxDecimals]
-            : [],
-    );
-    return limits.length > 0 ? Math.min(...limits) : undefined;
-}
+/** A tolerance in percent needs something that it is a part of. */
+const canSuggest = (answer: Solution | undefined): answer is number =>
+    typeof answer === 'number' && answer !== 0;
 
 /** Answer type, answer, hint and settings. Optional fields are left out if they are empty. */
 function AnswerEditor({ game, values, onChange, children }: AnswerEditorProps) {
@@ -146,6 +143,16 @@ function AnswerEditor({ game, values, onChange, children }: AnswerEditorProps) {
         onChange((value) => changeAnswerType(value, change(value.answerType)));
     const type = common(answerTypes, (value) => value.type);
 
+    const suggestSteps = () =>
+        onChange((value) =>
+            value.answerType.type === 'tolerance' && canSuggest(value.answer)
+                ? {
+                      ...value,
+                      answerType: { ...value.answerType, steps: suggestTolerances(value.answer) },
+                  }
+                : value,
+        );
+
     const answerField = kind.isMixed ? (
         <TextField
             name="answer"
@@ -163,7 +170,9 @@ function AnswerEditor({ game, values, onChange, children }: AnswerEditorProps) {
             key={kind.value}
             kind={kind.value}
             {...answer}
-            maxDecimals={lowestMaxDecimals(values)}
+            // The same answer has to fit everywhere.
+            maxDecimals={Math.min(...answerTypes.map(maxDecimalsOf))}
+            isGrouped={!answerTypes.every(isYear)}
             onChange={changeAnswer}
         />
     );
@@ -175,6 +184,9 @@ function AnswerEditor({ game, values, onChange, children }: AnswerEditorProps) {
                 <AnswerDetails
                     values={answerTypes}
                     onChange={changeType}
+                    onSuggestSteps={
+                        values.some((value) => canSuggest(value.answer)) ? suggestSteps : undefined
+                    }
                     mapAnswer={{ target, isMixed: answer.isMixed, onChange: changeAnswer }}
                 >
                     {answerField}

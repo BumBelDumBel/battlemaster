@@ -15,8 +15,10 @@ function groupThousands(text: string): string {
     return [grouped, ...fraction].join('.');
 }
 
-export function formatNumber(value: number): string {
-    return groupThousands(plainFormat.format(value === 0 ? 0 : value));
+/** Only years are written without grouping. */
+export function formatNumber(value: number, isGrouped = true): string {
+    const plain = plainFormat.format(value === 0 ? 0 : value);
+    return isGrouped ? groupThousands(plain) : plain;
 }
 
 /** Calculated values beyond this would be a long row of zeros. */
@@ -69,7 +71,12 @@ export type NumberEdit =
  * Checks and groups the text of a number field after it was changed by the user.
  * The cursor stays behind the same digit as before, even if spaces were added or removed.
  */
-export function editNumber(text: string, cursor: number, maxDecimals = Infinity): NumberEdit {
+export function editNumber(
+    text: string,
+    cursor: number,
+    maxDecimals = Infinity,
+    isGrouped = true,
+): NumberEdit {
     if (text.includes(',')) return { accepted: false, reason: 'comma' };
     const compact = text.replace(/\s/g, '');
     if (
@@ -84,7 +91,7 @@ export function editNumber(text: string, cursor: number, maxDecimals = Infinity)
         return { accepted: false, reason: 'decimals' };
     }
 
-    const grouped = groupThousands(compact);
+    const grouped = isGrouped ? groupThousands(compact) : compact;
     let charactersLeft = text.slice(0, cursor).replace(/\s/g, '').length;
     let newCursor = 0;
     while (charactersLeft > 0) {

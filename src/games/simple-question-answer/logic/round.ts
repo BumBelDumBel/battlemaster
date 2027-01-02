@@ -13,7 +13,9 @@ import {
 } from '@/domain/media/clips.ts';
 import { placeSchema } from '@/domain/geo/targets.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
+import { stepsSchema, type Steps } from '@/domain/steps.ts';
 import {
+    buzzAgainOf,
     isClear,
     isValidAnswer,
     pointsForAnswers,
@@ -22,8 +24,18 @@ import {
     type Answers,
 } from './judging.ts';
 import { answerMediaId, mediaRules, startsWithSolution, type MediaRules } from './media.ts';
-import { targetOf, type Game, type Round, type Solution } from './schema.ts';
+import { hasBuzzer, targetOf, type Game, type Round, type Solution } from './schema.ts';
 import { resolveSettings, timerSecondsSchema, type TimerSeconds } from './settings.ts';
+import {
+    canWait,
+    createSteps,
+    judgeGuess,
+    passSteps,
+    reduceSteps,
+    settleSteps,
+    stepAt,
+    type StepAction,
+} from './stepRounds.ts';
 
 /** The course of a single round, see the chart in docs/spec/simple-question-answer.md. */
 
@@ -48,6 +60,10 @@ const timerSchema = z.object({
     autoLogin: z.boolean(),
 });
 export type RunningTimer = z.infer<typeof timerSchema>;
+
+/** A number that someone has said after buzzing, in the unit of the solution. */
+const guessSchema = z.object({ playerId: z.string(), value: z.number() });
+export type Guess = z.infer<typeof guessSchema>;
 
 /**
  * With a buzzer, a round goes from `answering` to `buzzed` and back, or to `finished`. Otherwise, it goes
@@ -76,6 +92,12 @@ export interface RoundState {
     wrongBuzzes: readonly string[];
     /** Who may not buzz anymore, because of a wrong answer or because the host has decided so. */
     banned: readonly string[];
+    /** Those of them who can buzz again after the next step. */
+    waiting: readonly string[];
+    /** Only for rounds that go on step by step. */
+    steps: Steps | null;
+    /** In the order they were said. Everyone can see them. */
+    guesses: readonly Guess[];
     /** What players have typed, but not logged in yet. */
     drafts: Answers;
     answers: Answers;
@@ -107,6 +129,9 @@ export type PlayerAction = z.infer<typeof playerActionSchema>;
 export type HostAction =
     /** Can also tick off an answer of the list. */
     | { type: 'judgeBuzz'; correct: boolean; answerIndex?: number }
+    /** What the player has said. The app decides whether it is close enough. */
+    | { type: 'guess'; value: number }
+    | StepAction
     /** Without any effect on the points. */
     | { type: 'tick'; answerIndex: number; ticked: boolean }
     | { type: 'setBanned'; playerId: string; banned: boolean }
@@ -168,6 +193,9 @@ export function startRound(context: Context): RoundState {
         buzzedBy: null,
         wrongBuzzes: [],
         banned: [],
+        waiting: [],
+        steps: createSteps(context.game, roundOf(context).answerType, context.now),
+        guesses: [],
         drafts: {},
         answers: {},
         awaited: [],
@@ -204,9 +232,9 @@ function reducePlayer(
     if (state.step !== 'answering') return state;
 
     if (action.type === 'buzz') {
-        const answerType = resolveSettings(context.game, round.answerType);
+        const { timer } = resolveSettings(context.game, round.answerType);
         if (
-            (answerType.type !== 'buzzer' && answerType.type !== 'multibuzzer') ||
+            !hasBuzzer(round.answerType) ||
             action.opening !== state.opening ||
             state.banned.includes(playerId)
         ) {
@@ -220,8 +248,8 @@ function reducePlayer(
             buzzedBy: playerId,
             covered: [...new Set([...stopped.covered, ...withRule(context, 'coverOnBuzz')])],
             timer:
-                answerType.timer.start === 'buzz'
-                    ? { since: context.now, seconds: answerType.timer.seconds, autoLogin: false }
+                timer.start === 'buzz'
+                    ? { since: context.now, seconds: timer.seconds, autoLogin: false }
                     : null,
         };
     }
@@ -261,10 +289,11 @@ function receiveLastDraft(
 
 /** After someone has logged in or disconnected: starts the timer, or removes one that nobody needs. */
 function updateTimer(state: RoundState, context: Context): RoundState {
-    const answerType = resolveSettings(context.game, roundOf(context).answerType);
+    const { timer } = resolveSettings(context.game, roundOf(context).answerType);
     const hasAnswers = Object.keys(state.answers).length > 0;
     if (state.step !== 'answering' || !hasAnswers) return state;
-    if (answerType.type === 'buzzer' || answerType.type === 'multibuzzer') return state;
+    // Those of a buzzer belong to a buzz.
+    if (!('autoLogin' in timer)) return state;
 
     const missing = context.players.filter(({ id, connected }) => connected && !state.answers[id]).length;
     if (missing === 0) {
@@ -272,7 +301,7 @@ function updateTimer(state: RoundState, context: Context): RoundState {
         const isClosing = state.timer?.autoLogin && context.now >= endOf(state.timer);
         return state.timer && !isClosing ? { ...state, timer: null } : state;
     }
-    const { start, seconds, autoLogin } = answerType.timer;
+    const { start, seconds, autoLogin } = timer;
     const isTime = start === 'first' || (start === 'last' && missing === 1);
     if (!isTime || state.timer || state.hasAutoStarted) return state;
     return { ...state, hasAutoStarted: true, timer: { since: context.now, seconds, autoLogin } };
@@ -288,9 +317,9 @@ function timeUpOf({ timer, timeUpAt }: RoundState): number | null {
     return timer && endOf(timer) !== timeUpAt ? endOf(timer) : null;
 }
 
-/** When a timer runs out, answering is closed, or the effects of an image are over. */
+/** When a timer runs out, answering is closed, the effects of an image are over, or the next step comes. */
 export function nextEventAt(state: RoundState): number | null {
-    const times = [timeUpOf(state), closingAt(state), nextClipEnd(state.clips)].filter(
+    const times = [timeUpOf(state), closingAt(state), nextClipEnd(state.clips), stepAt(state)].filter(
         (time) => time !== null,
     );
     return times.length > 0 ? Math.min(...times) : null;
@@ -300,7 +329,7 @@ function reduceSystem(before: RoundState, context: Context): RoundState {
     const timeUpAt = timeUpOf(before);
     const isTimeUp = timeUpAt !== null && context.now >= timeUpAt;
     const timed = isTimeUp ? { ...before, timeUpAt } : before;
-    const state = withClips(timed, endClips(timed.clips, context.now), context);
+    const state = passSteps(withClips(timed, endClips(timed.clips, context.now), context), context.now);
     const closesAt = closingAt(state);
     if (closesAt !== null && context.now >= closesAt) return closeAnswering(state, context);
     return updateTimer(state, context);
@@ -340,11 +369,47 @@ function close(state: RoundState, step: Step): RoundState {
     return { ...state, step, drafts: {}, answers, timer: null };
 }
 
+/** Ends the turn of whoever has buzzed. What follows depends on the answer type. */
+function judgeBuzz(
+    state: RoundState,
+    isCorrect: boolean,
+    context: Context,
+    answerIndex?: number,
+): RoundState {
+    const round = roundOf(context);
+    const { answerType } = round;
+    const { buzzedBy } = state;
+    if (state.step !== 'buzzed' || buzzedBy === null || !hasBuzzer(answerType)) return state;
+    const playerIds = context.players.map(({ id }) => id);
+    const points = pointsForBuzz(context.game, round, buzzedBy, isCorrect, playerIds, context.roundPoints);
+    const judged = withPoints({ ...state, timer: null }, points);
+    const open = { ...judged, step: 'answering', buzzedBy: null, opening: state.opening + 1 } as const;
+
+    if (answerType.type === 'multibuzzer') {
+        if (!isCorrect) return { ...open, wrongBuzzes: [buzzedBy] };
+        const next = { ...open, wrongBuzzes: [], correct: [...new Set([...state.correct, buzzedBy])] };
+        return answerIndex === undefined ? next : setTicked(next, round, answerIndex, true);
+    }
+    if (isCorrect) return { ...judged, step: 'finished', correct: [buzzedBy] };
+    // A ban by the host in the meantime is more important than the wrong answer.
+    const isBanned = state.banned.includes(buzzedBy);
+    const wrongBuzzes = isBanned ? state.wrongBuzzes : [...new Set([...state.wrongBuzzes, buzzedBy])];
+    const buzzAgain = buzzAgainOf(answerType);
+    if (buzzAgain === 'endRound') return { ...judged, step: 'finished', wrongBuzzes };
+    if (buzzAgain === 'now' || isBanned) return { ...open, wrongBuzzes };
+    return {
+        ...open,
+        wrongBuzzes,
+        banned: [...state.banned, buzzedBy],
+        waiting: buzzAgain === 'nextStep' && canWait(state) ? [...state.waiting, buzzedBy] : state.waiting,
+    };
+}
+
 function reduceHost(state: RoundState, action: HostAction, context: Context): RoundState {
     const round = roundOf(context);
     const { answerType } = round;
     const { step } = state;
-    const isBuzzer = answerType.type === 'buzzer' || answerType.type === 'multibuzzer';
+    const isBuzzer = hasBuzzer(answerType);
     switch (action.type) {
         case 'clip':
             // The answer must not be given away.
@@ -382,48 +447,24 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
                 : state;
         }
 
-        case 'judgeBuzz': {
-            const { buzzedBy } = state;
-            if (step !== 'buzzed' || buzzedBy === null || !isBuzzer) return state;
-            const playerIds = context.players.map(({ id }) => id);
-            const points = pointsForBuzz(
-                context.game,
-                round,
-                buzzedBy,
-                action.correct,
-                playerIds,
-                context.roundPoints,
-            );
-            const judged = withPoints({ ...state, timer: null }, points);
-            const open = {
-                ...judged,
-                step: 'answering',
-                buzzedBy: null,
-                opening: state.opening + 1,
-            } as const;
+        case 'judgeBuzz':
+            // Nobody is close enough without a number.
+            return answerType.type === 'tolerance' && action.correct
+                ? state
+                : judgeBuzz(state, action.correct, context, action.answerIndex);
 
-            if (answerType.type === 'multibuzzer') {
-                if (!action.correct) return { ...open, wrongBuzzes: [buzzedBy] };
-                const correct = [...new Set([...state.correct, buzzedBy])];
-                const next = { ...open, wrongBuzzes: [], correct };
-                return action.answerIndex === undefined
-                    ? next
-                    : setTicked(next, round, action.answerIndex, true);
-            }
-            if (action.correct) return { ...judged, step: 'finished', correct: [buzzedBy] };
-            // A ban by the host in the meantime is more important than the wrong answer.
-            const wrongBuzzes = state.banned.includes(buzzedBy)
-                ? state.wrongBuzzes
-                : [...new Set([...state.wrongBuzzes, buzzedBy])];
-            if (!answerType.openAgain) return { ...judged, step: 'finished', wrongBuzzes };
-            return {
-                ...open,
-                wrongBuzzes,
-                banned: answerType.bannedAfterWrong
-                    ? [...new Set([...state.banned, buzzedBy])]
-                    : state.banned,
-            };
+        case 'guess': {
+            const { buzzedBy } = state;
+            const isCorrect = judgeGuess(round, state.steps, action.value);
+            if (step !== 'buzzed' || buzzedBy === null || isCorrect === null) return state;
+            const guesses = [...state.guesses, { playerId: buzzedBy, value: action.value }];
+            return judgeBuzz({ ...state, guesses }, isCorrect, context);
         }
+
+        case 'startSteps':
+        case 'nextStep':
+        case 'setAutoSteps':
+            return reduceSteps(state, action, context.now);
 
         case 'tick':
             return answerType.type === 'multibuzzer' && step !== 'finished'
@@ -438,6 +479,8 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
             return {
                 ...state,
                 banned: banned ? [...state.banned, playerId] : withoutPlayer(state.banned),
+                // From now on, only the decision of the host counts.
+                waiting: withoutPlayer(state.waiting),
                 wrongBuzzes: withoutPlayer(state.wrongBuzzes),
             };
         }
@@ -533,7 +576,7 @@ export function reduce(
     event: GameEvent<PlayerAction, HostAction>,
     context: Context,
 ): RoundState {
-    const next = reduceEvent(state, event, context);
+    const next = settleSteps(state, reduceEvent(state, event, context), context.now);
     if (isSolved(state) || !isSolved(next)) return withoutCovers(next);
     return withoutCovers(startAnswerMedia(next, context));
 }
@@ -594,6 +637,10 @@ export const playerViewSchema = z.object({
     buzzedBy: z.string().nullable(),
     wrongBuzzes: z.array(z.string()),
     banned: z.array(z.string()),
+    /** Those of them who can buzz again after the next step. */
+    waiting: z.array(z.string()),
+    steps: stepsSchema.nullable(),
+    guesses: z.array(guessSchema),
     timer: timerSchema.nullable(),
     /** The positions of the answers in the list that have been found. */
     ticked: z.array(z.number()),
@@ -643,6 +690,9 @@ export function viewFor(state: RoundState, playerId: string, context: Context): 
         buzzedBy: state.buzzedBy,
         wrongBuzzes: [...state.wrongBuzzes],
         banned: [...state.banned],
+        waiting: [...state.waiting],
+        steps: state.steps,
+        guesses: [...state.guesses],
         timer: state.timer,
         ticked: [...state.ticked],
         answered: Object.keys(answers),

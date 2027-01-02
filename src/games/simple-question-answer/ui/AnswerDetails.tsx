@@ -7,16 +7,19 @@ import { EstimationEditor } from './EstimationEditor.tsx';
 import { MapEditor, type MapAnswer } from './MapEditor.tsx';
 import { OptionsEditor } from './OptionsEditor.tsx';
 import { useGameTexts } from './texts.ts';
+import { ToleranceEditor } from './ToleranceEditor.tsx';
 
 interface AnswerDetailsProps extends AnswerTypeEditorProps {
     /** For places, which are chosen on the map with these settings. */
     mapAnswer?: MapAnswer;
+    /** Fills the steps of a tolerance. Missing if there is no answer that they could depend on. */
+    onSuggestSteps?: (() => void) | undefined;
     /** The field for the answer. */
     children: ReactNode;
 }
 
 /** The answer, together with everything that belongs to the answer type. */
-export function AnswerDetails({ values, onChange, mapAnswer, children }: AnswerDetailsProps) {
+export function AnswerDetails({ values, onChange, mapAnswer, onSuggestSteps, children }: AnswerDetailsProps) {
     const type = common(values, (value) => value.type);
     if (type.isMixed) return children;
 
@@ -31,6 +34,12 @@ export function AnswerDetails({ values, onChange, mapAnswer, children }: AnswerD
             return <EstimationEditor {...editorOf('estimation')}>{children}</EstimationEditor>;
         case 'map':
             return <MapEditor {...editorOf('map')} answer={mapAnswer} />;
+        case 'tolerance':
+            return (
+                <ToleranceEditor {...editorOf('tolerance')} onSuggest={onSuggestSteps}>
+                    {children}
+                </ToleranceEditor>
+            );
         case 'multipleChoice':
             return <OptionsEditor {...editorOf('multipleChoice')} />;
         case 'buzzer':

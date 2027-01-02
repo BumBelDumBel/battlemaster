@@ -1,0 +1,77 @@
+.board {
+    display: grid;
+    flex: none;
+    justify-items: center;
+    gap: var(--bm-space-s);
+}
+
+.current {
+    color: var(--bm-color-accent);
+    font-family: var(--bm-font-display);
+    font-size: 3.4rem;
+    font-weight: var(--bm-font-weight-display);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.steps,
+.guesses {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--bm-space-s);
+}
+
+.steps li,
+.guesses li {
+    padding: var(--bm-space-xs) var(--bm-space-m);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: 2rem;
+    background: var(--bm-color-surface);
+    font-weight: 600;
+}
+
+.steps li[data-past] {
+    opacity: 0.45;
+}
+
+.steps li[data-current] {
+    border-color: var(--bm-color-accent);
+    color: var(--bm-color-accent);
+}
+
+/* Always as high as the countdown, so that nothing moves when it stops. */
+.time {
+    display: grid;
+    align-items: center;
+    width: min(100%, 20rem);
+    min-height: 2.2rem;
+}
+
+.status {
+    color: var(--bm-color-text-muted);
+    text-align: center;
+    text-wrap: balance;
+}
+
+.guesses {
+    max-height: 7.5rem;
+    overflow: auto;
+}
+
+.guesses li {
+    display: flex;
+    gap: var(--bm-space-s);
+    overflow-wrap: anywhere;
+}
+
+.guesses li > span {
+    color: var(--bm-color-text-muted);
+}
+
+.guesses li[data-correct] {
+    border-color: var(--bm-color-correct);
+    color: var(--bm-color-correct);
+}

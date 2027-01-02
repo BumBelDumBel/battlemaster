@@ -9,10 +9,12 @@ import { answerColor } from '@/presentation/widgets/answerColor.ts';
 import { ToggleChip } from '@/presentation/widgets/Choices.tsx';
 import { Icon } from '@/presentation/widgets/Icon.tsx';
 import { ConfirmDialog } from '@/presentation/widgets/Popup.tsx';
+import { acceptedRange } from '@/domain/numbers/tolerance.ts';
 import { filledAnswers } from '../logic/editing.ts';
 import { totalPoints, type HostAction, type RoundState } from '../logic/round.ts';
 import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
 import { resolveSettings } from '../logic/settings.ts';
+import { toleranceAt } from '../logic/stepRounds.ts';
 import { AnswerPreviews } from './AnswerPreviews.tsx';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
@@ -21,8 +23,10 @@ import { PointWinners } from './PointWinners.tsx';
 import { Question } from './Question.tsx';
 import styles from './Round.module.css';
 import { SolutionBanner } from './SolutionBanner.tsx';
+import { GuessForm, StepControls } from './StepControls.tsx';
 import { useGameTexts } from './texts.ts';
 import { TimerControls } from './TimerControls.tsx';
+import { ToleranceBoard } from './ToleranceBoard.tsx';
 
 type Props = HostRoundProps<Game, RoundState, HostAction>;
 type StepProps = Props & { round: Round };
@@ -58,6 +62,15 @@ export function HostRound(props: Props) {
                     cover: (id, covered) => act({ type: 'setCovered', id, covered }),
                 }}
             />
+            {answerType.type === 'tolerance' && (
+                <ToleranceBoard
+                    answerType={answerType}
+                    state={state}
+                    players={props.players}
+                    solution={isSolved ? (round.answer ?? null) : null}
+                    hostNow={hostNow}
+                />
+            )}
             <AnswerBoard round={round} isSolved={isSolved} ticked={state.ticked} />
             {isSolved && <SolutionBanner answer={round.answer} answerType={answerType} />}
         </>
@@ -184,7 +197,8 @@ function EndRound({ round, state, players, act, isDisabled }: StepProps & { isDi
 }
 
 function SolutionCard(props: StepProps) {
-    const { round, assets } = props;
+    const { round, assets, state } = props;
+    const { answer, answerType } = round;
     const t = useGameTexts();
     const format = useAnswerFormat();
     const color = colorOf(round.answer, round.answerType);
@@ -197,6 +211,16 @@ function SolutionCard(props: StepProps) {
                 <p className={styles.cardText} {...answerColor(color)}>
                     <Icon name="check" />
                     <span>{format.solution(round)}</span>
+                </p>
+            )}
+            {answerType.type === 'tolerance' && typeof answer === 'number' && state.step !== 'finished' && (
+                <p className={styles.cardHint}>
+                    {t('tolerance.accepted', {
+                        range: format.range(
+                            acceptedRange(answer, toleranceAt(answerType, state.steps)),
+                            answerType,
+                        ),
+                    })}
                 </p>
             )}
             {round.answerHint?.trim() && <p className={styles.cardHint}>{round.answerHint}</p>}
@@ -263,32 +287,50 @@ function BuzzerControls(props: StepProps) {
                     hostNow={hostNow}
                     act={act}
                 />
-                <div className={styles.buttons}>
-                    <Button
-                        look="wrong"
-                        size="large"
-                        icon="close"
-                        onClick={() => act({ type: 'judgeBuzz', correct: false })}
-                    >
-                        {t('host.wrong')}
-                    </Button>
-                    <Button
-                        look="correct"
-                        size="large"
-                        icon="check"
-                        onClick={() => act({ type: 'judgeBuzz', correct: true })}
-                    >
-                        {t('host.correct')}
-                    </Button>
-                </div>
+                {round.answerType.type === 'tolerance' ? (
+                    <GuessForm key={state.opening} answerType={round.answerType} act={act} />
+                ) : (
+                    <div className={styles.buttons}>
+                        <Button
+                            look="wrong"
+                            size="large"
+                            icon="close"
+                            onClick={() => act({ type: 'judgeBuzz', correct: false })}
+                        >
+                            {t('host.wrong')}
+                        </Button>
+                        <Button
+                            look="correct"
+                            size="large"
+                            icon="check"
+                            onClick={() => act({ type: 'judgeBuzz', correct: true })}
+                        >
+                            {t('host.correct')}
+                        </Button>
+                    </div>
+                )}
             </Panel>
         );
     }
-    const canSomeoneBuzz = players.some(({ id, connected }) => connected && !state.banned.includes(id));
-    return (
-        <p className={canSomeoneBuzz ? styles.hint : styles.status}>
-            {canSomeoneBuzz ? t('host.waitForBuzz') : t('host.nobodyLeft')}
+    const connected = players.filter((player) => player.connected);
+    const canSomeoneBuzz = connected.some(({ id }) => !state.banned.includes(id));
+    const isSomeoneWaiting = connected.some(({ id }) => state.waiting.includes(id));
+    const status = (
+        <p className={canSomeoneBuzz || isSomeoneWaiting ? styles.hint : styles.status}>
+            {canSomeoneBuzz
+                ? t('host.waitForBuzz')
+                : isSomeoneWaiting
+                  ? t('host.allWaiting')
+                  : t('host.nobodyLeft')}
         </p>
+    );
+    return state.steps ? (
+        <section className={`${styles.panel} bm-host-panel`}>
+            {status}
+            <StepControls steps={state.steps} act={act} />
+        </section>
+    ) : (
+        status
     );
 }
 

@@ -7,6 +7,7 @@ import { filledAnswers } from '../logic/editing.ts';
 import type { GivenAnswer } from '../logic/round.ts';
 import {
     answerKindOf,
+    isYear,
     isYesNo,
     targetOf,
     type AnswerType,
@@ -21,13 +22,17 @@ export function optionLetter(index: number): string {
 }
 
 function withUnit(number: string, answerType: AnswerType, unit: string | undefined): string {
-    if (answerType.type !== 'estimation') return number;
+    if (!('unitType' in answerType)) return number;
     const symbol = unitSymbol(answerType.unitType, answerType.unitType === 'custom' ? answerType.unit : unit);
     return symbol ? `${number} ${symbol}` : number;
 }
 
-const unitOfSolution = (answerType: AnswerType) =>
-    answerType.type === 'estimation' ? answerType.unit : undefined;
+const unitOfSolution = (answerType: AnswerType) => ('unitType' in answerType ? answerType.unit : undefined);
+
+/** Years are the only numbers without grouping. */
+export function formatValue(value: number, answerType: AnswerType): string {
+    return formatNumber(value, !isYear(answerType));
+}
 
 /** A value that was converted into the unit of the solution. */
 export function formatConverted(value: number, answerType: AnswerType): string {
@@ -67,7 +72,7 @@ export function useAnswerFormat() {
             if ('text' in answer) return text(answer.text, answerType);
             if ('lat' in answer) return formatPlace(answer);
             if ('choices' in answer) return answer.choices.map(optionLetter).join(', ');
-            return withUnit(formatNumber(answer.value), answerType, answer.unit);
+            return withUnit(formatValue(answer.value, answerType), answerType, answer.unit);
         },
 
         /** With one line for each correct answer, if there can be several. */
@@ -81,12 +86,30 @@ export function useAnswerFormat() {
             }
             if (Array.isArray(answer)) return filledAnswers(answer).join('\n');
             if (typeof answer === 'number') {
-                return withUnit(formatNumber(answer), answerType, unitOfSolution(answerType));
+                return withUnit(formatValue(answer, answerType), answerType, unitOfSolution(answerType));
             }
             const target = targetOf(answer);
             if (target?.name?.trim()) return target.name.trim();
             if (target) return target.type === 'point' ? formatPlace(target) : t('play.area');
             return text(typeof answer === 'string' ? answer : '', answerType);
+        },
+
+        /** A number without its unit. */
+        value: (value: number): string => formatNumber(value),
+
+        /** How far a guess can be off. */
+        tolerance: (value: number, answerType: AnswerType): string => {
+            const text = isYear(answerType)
+                ? t('tolerance.years', { count: value })
+                : withUnit(formatNumber(value), answerType, unitOfSolution(answerType));
+            return `± ${text}`;
+        },
+
+        /** Everything that is close enough. */
+        range: ([low, high]: readonly [number, number], answerType: AnswerType): string => {
+            const text = (value: number) =>
+                withUnit(formatValue(value, answerType), answerType, unitOfSolution(answerType));
+            return low === high ? text(low) : t('tolerance.range', { from: text(low), to: text(high) });
         },
 
         /** How far an answer is off, and in which direction. */
@@ -99,6 +122,10 @@ export function useAnswerFormat() {
             if (answerKindOf(answerType) === 'date') {
                 const values = { count: Math.abs(value) };
                 return value > 0 ? t('play.daysLate', values) : t('play.daysEarly', values);
+            }
+            if (isYear(answerType)) {
+                const values = { count: Math.abs(value) };
+                return value > 0 ? t('play.yearsLate', values) : t('play.yearsEarly', values);
             }
             const sign = value > 0 ? '+' : '';
             return t('play.off', { value: `${sign}${formatConverted(value, answerType)}` });

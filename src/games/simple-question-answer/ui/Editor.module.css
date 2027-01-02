@@ -86,6 +86,14 @@
     padding-bottom: var(--bm-edge-depth);
 }
 
+/* The button is next to the field, and not next to its hint. */
+.tolerances {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--bm-space-s);
+}
+
 .units {
     display: grid;
     gap: var(--bm-space-s);

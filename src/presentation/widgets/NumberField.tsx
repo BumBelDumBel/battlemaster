@@ -31,6 +31,9 @@ interface NumberFieldProps {
     maxDecimals?: number | undefined;
     /** Shown while a refused number is in the field. */
     refusedText?: string;
+    /** Only years are written without spaces. */
+    isGrouped?: boolean;
+    autoFocus?: boolean;
     disabled?: boolean;
     placeholder?: string;
     /** Adds buttons, and lets the arrow keys change the number. */
@@ -38,7 +41,6 @@ interface NumberFieldProps {
 }
 
 const INFINITY = '∞';
-const show = (value: number) => (value === Infinity ? INFINITY : formatNumber(value));
 const read = (text: string) => (text === INFINITY ? Infinity : parseNumber(text));
 
 /** A field for numbers that groups thousands automatically while typing, e.g. `1 234 567.89`. */
@@ -52,11 +54,14 @@ export function NumberField({
     accepts = () => true,
     refusedText,
     maxDecimals,
+    isGrouped = true,
+    autoFocus,
     disabled,
     placeholder,
     steps,
 }: NumberFieldProps) {
     const t = useTexts();
+    const show = (number: number) => (number === Infinity ? INFINITY : formatNumber(number, isGrouped));
     const value = isMixed ? null : commonValue;
     const input = useRef<HTMLInputElement>(null);
     const [text, setText] = useState(() => (value === null ? '' : show(value)));
@@ -80,7 +85,7 @@ export function NumberField({
         // A value from before the limit can have more. It has to be possible to shorten it step by step.
         const existing = text.split('.')[1]?.length ?? 0;
         const limit = maxDecimals === undefined ? undefined : Math.max(maxDecimals, existing);
-        const result = editNumber(newText, newCursor, limit);
+        const result = editNumber(newText, newCursor, limit, isGrouped);
         if (!result.accepted) {
             setRefused(result.reason);
             // The refused character was typed in front of the cursor. As the text of the component did not
@@ -179,6 +184,7 @@ export function NumberField({
                         autoComplete="off"
                         value={text}
                         disabled={disabled}
+                        autoFocus={autoFocus}
                         placeholder={isMixed ? t('common.multiple') : placeholder}
                         aria-describedby={describedBy}
                         aria-invalid={invalid}

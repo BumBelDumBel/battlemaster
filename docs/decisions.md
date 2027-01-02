@@ -53,6 +53,9 @@ What was added, interpreted or done differently while implementing the first ver
     - Allowing a player to buzz again also removes the mark for the wrong answer.
 - What a round gives is a list of changes and not a sum, so that points can change while it is going on, and every single deduction stops at 0.
 - A round has no clock of its own. It tells the session of the host when something happens by itself, and is woken up then. It is also told when someone connects or disconnects.
+- Players who have to wait for the next step are banned until then, and the round remembers that this ends by itself. So the host can allow them earlier, or ban them for good, with the same button as always.
+- Going on by hand before the growth was started also starts it.
+- Years are off by "3 years too late" instead of "+3", like dates.
 - The date selector is the one of the browser, so the order of day and month depends on its language.
 - Players have the .battle file, so the correct options of a multiple choice question are not sent separately. They are only shown with the solution.
 - The log contains names instead of ids. Names are unique and never change during a battle, so they also work for players who have left the lobby.

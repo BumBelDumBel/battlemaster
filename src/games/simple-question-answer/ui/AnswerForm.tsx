@@ -8,6 +8,8 @@ import { MAX_ANSWER_LENGTH, type GivenAnswer } from '../logic/round.ts';
 import { allowedUnitsOf, isValidAnswer, pickLimits } from '../logic/judging.ts';
 import {
     answerKindOf,
+    isYear,
+    maxDecimalsOf,
     type AnswerType,
     type EstimationType,
     type MultipleChoiceType,
@@ -153,6 +155,7 @@ function EstimationForm({ type, draft, onDraft, onLogIn }: FormProps & { type: E
     );
     const options = useUnitOptions(units);
     const hasChoice = units.length > 1;
+    const hasUnit = type.unitType !== 'number' && !isYear(type);
     // The only possible unit, or the label of a custom one.
     const fixedUnit =
         type.unitType === 'custom' ? type.unit : hasChoice ? undefined : unitSymbol(type.unitType, unit);
@@ -162,17 +165,16 @@ function EstimationForm({ type, draft, onDraft, onLogIn }: FormProps & { type: E
         <Form answer={answer} onLogIn={onLogIn}>
             <div
                 className={styles.estimation}
-                data-unit={type.unitType === 'number' ? undefined : hasChoice ? 'choice' : 'fixed'}
+                data-unit={!hasUnit ? undefined : hasChoice ? 'choice' : 'fixed'}
             >
                 <NumberField
                     label={t('play.yourAnswer')}
                     value={value}
-                    maxDecimals={type.maxDecimals}
+                    maxDecimals={maxDecimalsOf(type)}
+                    isGrouped={!isYear(type)}
                     onChange={setValue}
                 />
-                {type.unitType !== 'number' && !hasChoice && (
-                    <FixedField label={t('play.unit')} text={fixedUnit ?? ''} />
-                )}
+                {hasUnit && !hasChoice && <FixedField label={t('play.unit')} text={fixedUnit ?? ''} />}
                 {isMeasured(type.unitType) && hasChoice && unit !== undefined && (
                     <Dropdown
                         label={t('play.unit')}

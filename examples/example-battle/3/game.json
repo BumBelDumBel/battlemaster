@@ -53,6 +53,17 @@
                 "timer": { "start": "buzz", "seconds": 10 }
             },
             "answer": ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"]
+        },
+        {
+            "question": [{ "type": "text", "value": "When was the first email sent?" }],
+            "answerType": {
+                "type": "tolerance",
+                "unitType": "year",
+                "steps": [0, 1, 2, 3, 5, 10, 15],
+                "start": "manual",
+                "buzzAgain": "never"
+            },
+            "answer": 1971
         }
     ]
 }

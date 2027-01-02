@@ -4,6 +4,7 @@ import { bonusFor } from './judging.ts';
 import { answerMediaId } from './media.ts';
 import { isSolved, roundOf, type HostAction, type PlayerAction, type RoundState } from './round.ts';
 import type { AnswerType, Game, Round } from './schema.ts';
+import { toleranceAt } from './stepRounds.ts';
 
 /** What the host can read in the log about a round. Each one is the key of a text below `log`. */
 export const ROUND_EVENTS = [
@@ -12,6 +13,8 @@ export const ROUND_EVENTS = [
     'reopened',
     'solutionShown',
     'endedEarly',
+    'growthStarted',
+    'toleranceGrown',
     'pointsCorrect',
     'pointsClose',
     'pointsBonus',
@@ -88,9 +91,12 @@ function describePlayer({ before, after, event }: Change): RoundEvent[] {
     if (event.from === 'system') return [];
     const { action } = event;
     switch (action.type) {
-        case 'judgeBuzz': {
+        case 'judgeBuzz':
+        case 'guess': {
             const judged = before.buzzedBy === null ? [] : [before.buzzedBy];
-            return [entry('players', action.correct ? 'judgedCorrect' : 'judgedWrong', judged)];
+            return [
+                entry('players', isJudgedCorrect(action, after) ? 'judgedCorrect' : 'judgedWrong', judged),
+            ];
         }
         case 'setBanned':
             return [entry('players', action.banned ? 'banned' : 'allowed', [action.playerId])];
@@ -105,6 +111,10 @@ function describePlayer({ before, after, event }: Change): RoundEvent[] {
     }
 }
 
+/** A guess is judged by the app, which ends the round if it is close enough. */
+const isJudgedCorrect = (action: HostAction & { type: 'judgeBuzz' | 'guess' }, after: RoundState) =>
+    action.type === 'judgeBuzz' ? action.correct : after.step === 'finished' && after.correct.length > 0;
+
 /** For all others, it is about being close. */
 const isRightOrWrong = ({ type }: AnswerType) =>
     type === 'input' || type === 'yesNo' || type === 'multipleChoice';
@@ -114,6 +124,14 @@ function describeSteps({ before, after, event, context, round }: Change): RoundE
     const action = event.from === 'host' ? event.action.type : null;
     if (before.step === 'answering' && after.step === 'closed') {
         events.push(entry('round', action === 'closeAnswering' ? 'closedByHost' : 'closedByTimer'));
+    }
+    if (before.steps && after.steps) {
+        if (after.steps.index !== before.steps.index) {
+            const tolerance = toleranceAt(round.answerType, after.steps);
+            events.push(entry('round', 'toleranceGrown', undefined, { tolerance }));
+        } else if (after.steps.hasStarted && !before.steps.hasStarted) {
+            events.push(entry('round', 'growthStarted'));
+        }
     }
     if (action === 'reopen') events.push(entry('round', 'reopened'));
     if (action === 'showSolution') events.push(entry('round', 'solutionShown'));
@@ -144,8 +162,11 @@ function describePoints({ before, after, event, context, round }: Change): Round
     };
     for (const points of after.pointChanges.slice(before.pointChanges.length)) {
         for (const [id, change] of Object.entries(points)) {
-            if (event.from === 'host' && event.action.type === 'judgeBuzz') {
-                const { correct } = event.action;
+            if (
+                event.from === 'host' &&
+                (event.action.type === 'judgeBuzz' || event.action.type === 'guess')
+            ) {
+                const correct = isJudgedCorrect(event.action, after);
                 add(
                     correct ? 'pointsCorrect' : id === before.buzzedBy ? 'pointsWrong' : 'pointsWrongOther',
                     id,

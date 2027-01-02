@@ -18,8 +18,11 @@ import type { GivenAnswer } from './round.ts';
 import {
     answerKindOf,
     isYesNo,
+    maxDecimalsOf,
     MIN_PICKS,
     targetOf,
+    type AnswerType,
+    type BuzzAgain,
     type EstimationType,
     type Game,
     type MultipleChoiceType,
@@ -79,11 +82,11 @@ export function isValidAnswer({ answerType }: Pick<Round, 'answerType'>, answer:
     const kind = answerKindOf(answerType);
     if ('value' in answer) {
         if (answerType.type !== 'estimation' || kind !== 'number') return false;
-        const { maxDecimals = Infinity, unitType } = answerType;
+        const { unitType } = answerType;
         const hasUnit = isMeasured(unitType)
             ? answer.unit !== undefined && allowedUnitsOf(answerType).includes(answer.unit)
             : answer.unit === undefined;
-        return hasUnit && countDecimals(answer.value) <= maxDecimals;
+        return hasUnit && countDecimals(answer.value) <= maxDecimalsOf(answerType);
     }
     switch (answerType.type) {
         case 'input':
@@ -231,9 +234,9 @@ export function pointsForBuzz(
     playerIds: readonly string[],
     roundPoints: Points,
 ): Points | null {
-    const resolved = resolveSettings(game, answerType);
-    if (resolved.type !== 'buzzer' && resolved.type !== 'multibuzzer') return null;
-    const { correct, wrong, wrongEffect } = resolved.points;
+    const { points } = resolveSettings(game, answerType);
+    if (!('wrongEffect' in points)) return null;
+    const { correct, wrong, wrongEffect } = points;
     if (isCorrect) return onlyChanges({ [playerId]: correct });
     if (wrongEffect === 'none') return null;
     if (wrongEffect === 'lose') {
@@ -267,6 +270,7 @@ export function pointsForAnswers(
     switch (resolved.type) {
         case 'buzzer':
         case 'multibuzzer':
+        case 'tolerance':
             return null;
         case 'estimation':
         case 'color':
@@ -290,20 +294,35 @@ export function pointsForAnswers(
     }
 }
 
+/** When someone who was wrong can buzz again. Of a multibuzzer, only the host decides. */
+export function buzzAgainOf(answerType: AnswerType): BuzzAgain {
+    if (answerType.type === 'tolerance') return answerType.buzzAgain;
+    if (answerType.type !== 'buzzer') return 'now';
+    if (!answerType.openAgain) return 'endRound';
+    return answerType.bannedAfterWrong ? 'never' : 'now';
+}
+
+/** How often a single player can be wrong. */
+function maxWrong(answerType: AnswerType): number {
+    const again = buzzAgainOf(answerType);
+    if (again === 'now') return Infinity;
+    return again === 'nextStep' && answerType.type === 'tolerance' ? answerType.steps.length : 1;
+}
+
 /** How the points of a single player can change in a round. */
 export function limitsOf(game: Game, { answerType }: Round, playerCount: number): RoundLimits {
     const resolved = resolveSettings(game, answerType);
     switch (resolved.type) {
         case 'buzzer':
-        case 'multibuzzer': {
+        case 'multibuzzer':
+        case 'tolerance': {
             const { correct, wrong, wrongEffect } = resolved.points;
             const isMulti = resolved.type === 'multibuzzer';
-            const goesOn = isMulti || resolved.openAgain;
-            const canRepeat = isMulti || (resolved.openAgain && !resolved.bannedAfterWrong);
+            const goesOn = buzzAgainOf(answerType) !== 'endRound';
             const forWrong = (count: number) => (wrong === 0 || count === 0 ? 0 : wrong * count);
             const wrongOfOthers =
                 wrongEffect === 'others' && playerCount > 1
-                    ? forWrong(canRepeat ? Infinity : goesOn ? playerCount - 1 : 1)
+                    ? forWrong(goesOn ? maxWrong(answerType) * (playerCount - 1) : 1)
                     : 0;
             return {
                 maxGain: isMulti
@@ -313,7 +332,7 @@ export function limitsOf(game: Game, { answerType }: Round, playerCount: number)
                     : goesOn
                       ? correct + wrongOfOthers
                       : Math.max(correct, wrongOfOthers),
-                maxLoss: wrongEffect === 'lose' ? forWrong(canRepeat ? Infinity : 1) : 0,
+                maxLoss: wrongEffect === 'lose' ? forWrong(maxWrong(answerType)) : 0,
                 rightAnswer: correct,
             };
         }

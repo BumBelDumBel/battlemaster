@@ -4,13 +4,15 @@ import { mapSettingsShape } from '@/domain/geo/mapSettings.ts';
 import { targetSchema, type Target } from '@/domain/geo/targets.ts';
 import { normalizeColor } from '@/domain/numbers/colors.ts';
 import { isDate } from '@/domain/numbers/dates.ts';
-import { isMeasured, isUnitOf, UNIT_TYPES } from '@/domain/numbers/units.ts';
+import { isGrowing } from '@/domain/numbers/tolerance.ts';
+import { isMeasured, isUnitOf, UNIT_TYPES, type UnitType } from '@/domain/numbers/units.ts';
 import { mediaSettingsSchema, playbackShapes } from './media.ts';
 import {
     buzzerSettingsShape,
     choiceSettingsShape,
     distanceSettingsShape,
     inheritanceSchema,
+    stepSettingsShape,
 } from './settings.ts';
 
 /** Structure of the game.json, see docs/spec/file-formats.md. */
@@ -30,6 +32,19 @@ export const MAX_DECIMALS = 10;
 
 export const UNIT_FILTERS = ['answerUnit', 'metric', 'imperial', 'all'] as const;
 export type UnitFilter = (typeof UNIT_FILTERS)[number];
+
+/** Players say the number, which is not possible for a complete date in a simple way. */
+export type ToleranceUnitType = Exclude<UnitType, 'date'>;
+export const TOLERANCE_UNIT_TYPES = UNIT_TYPES.filter((type) => type !== 'date');
+export const MAX_TOLERANCES = 20;
+
+/** When someone who was wrong can buzz again. */
+export const BUZZ_AGAIN = ['now', 'nextStep', 'never', 'endRound'] as const;
+export type BuzzAgain = (typeof BUZZ_AGAIN)[number];
+export const STEP_STARTS = ['manual', 'round'] as const;
+
+const hasFittingUnit = ({ unitType, unit }: { unitType: UnitType; unit?: string | undefined }) =>
+    !isMeasured(unitType) || isUnitOf(unitType, unit);
 
 const answerTypeUnion = z.discriminatedUnion('type', [
     z.object({
@@ -51,9 +66,7 @@ const answerTypeUnion = z.discriminatedUnion('type', [
             maxDecimals: z.int().min(0).max(MAX_DECIMALS).optional(),
             ...distanceSettingsShape,
         })
-        .refine(({ unitType, unit }) => !isMeasured(unitType) || isUnitOf(unitType, unit), {
-            path: ['unit'],
-        })
+        .refine(hasFittingUnit, { path: ['unit'] })
         .refine(
             ({ unitType, allowedUnits }) =>
                 !Array.isArray(allowedUnits) || allowedUnits.every((unit) => isUnitOf(unitType, unit)),
@@ -73,6 +86,19 @@ const answerTypeUnion = z.discriminatedUnion('type', [
     }),
     z.object({ type: z.literal('color'), ...distanceSettingsShape }),
     z.object({ type: z.literal('map'), ...mapSettingsShape, ...distanceSettingsShape }),
+    z
+        .object({
+            type: z.literal('tolerance'),
+            unitType: z.enum(TOLERANCE_UNIT_TYPES),
+            unit: z.string().optional(),
+            /** How far an answer can be off, in the unit of the solution. It grows from one to the next. */
+            steps: z.array(z.number().min(0)).min(1).max(MAX_TOLERANCES).refine(isGrowing),
+            /** Whether the host starts the growth, or it starts together with the round. */
+            start: z.enum(STEP_STARTS),
+            buzzAgain: z.enum(BUZZ_AGAIN),
+            ...stepSettingsShape,
+        })
+        .refine(hasFittingUnit, { path: ['unit'] }),
 ]);
 
 /** Until version 2 of the file format, a timer could only be started automatically, for 5 seconds. */
@@ -107,6 +133,8 @@ export function answerKindOf(answerType: AnswerType): AnswerKind {
             return 'text';
         case 'estimation':
             return answerType.unitType === 'date' ? 'date' : 'number';
+        case 'tolerance':
+            return 'number';
         case 'multibuzzer':
             return 'list';
         case 'multipleChoice':
@@ -189,11 +217,22 @@ export type AnswerMedia = z.infer<typeof answerMediaSchema>;
 export type AnswerType = z.infer<typeof answerTypeUnion>;
 /** Players answer aloud, one after another. */
 export function hasBuzzer({ type }: AnswerType): boolean {
-    return type === 'buzzer' || type === 'multibuzzer';
+    return type === 'buzzer' || type === 'multibuzzer' || type === 'tolerance';
+}
+
+/** More are not accepted, for the answers of players as well as for the solution. */
+export function maxDecimalsOf(answerType: AnswerType): number {
+    if (isYear(answerType)) return 0;
+    return answerType.type === 'estimation' ? (answerType.maxDecimals ?? Infinity) : Infinity;
+}
+
+export function isYear(answerType: AnswerType): boolean {
+    return 'unitType' in answerType && answerType.unitType === 'year';
 }
 
 export type AnswerTypeOf<T extends AnswerType['type']> = Extract<AnswerType, { type: T }>;
 export type EstimationType = AnswerTypeOf<'estimation'>;
+export type ToleranceType = AnswerTypeOf<'tolerance'>;
 export type MapType = AnswerTypeOf<'map'>;
 export type MultipleChoiceType = AnswerTypeOf<'multipleChoice'>;
 export type Round = z.infer<typeof roundSchema>;

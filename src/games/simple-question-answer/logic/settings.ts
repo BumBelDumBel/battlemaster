@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_STEP_SECONDS, MIN_STEP_SECONDS } from '@/domain/steps.ts';
 
 /** Points and timers, which rounds can inherit from their game. */
 
@@ -59,6 +60,14 @@ export const distanceSettingsShape = {
     timer: loginTimerSchema.optional(),
 };
 
+/** Null if only the host goes on. */
+const stepSecondsSchema = z.int().min(MIN_STEP_SECONDS).max(MAX_STEP_SECONDS).nullable();
+/** For everything that goes on step by step. */
+export const stepSettingsShape = {
+    ...buzzerSettingsShape,
+    stepSeconds: stepSecondsSchema.optional(),
+};
+
 const buzzerSettings = z.object(buzzerSettingsShape).optional();
 const choiceSettings = z.object(choiceSettingsShape).optional();
 const distanceSettings = z.object(distanceSettingsShape).optional();
@@ -72,6 +81,7 @@ export const inheritanceSchema = z.object({
     multipleChoice: choiceSettings,
     color: distanceSettings,
     map: distanceSettings,
+    tolerance: z.object(stepSettingsShape).optional(),
 });
 export type Inheritance = z.infer<typeof inheritanceSchema>;
 export type AnswerTypeName = keyof Inheritance;
@@ -101,7 +111,18 @@ export const STANDARD_SETTINGS = {
     multipleChoice: CHOICE,
     color: DISTANCE,
     map: DISTANCE,
+    tolerance: { ...BUZZER, points: { correct: 1, wrongEffect: 'others', wrong: 1 } },
 } as const satisfies Record<AnswerTypeName, Settings>;
+
+/** The answer types that go on step by step, with the seconds for each step. */
+export const STANDARD_STEP_SECONDS = { tolerance: 5 } as const satisfies Partial<
+    Record<AnswerTypeName, number>
+>;
+export type StepTypeName = keyof typeof STANDARD_STEP_SECONDS;
+
+export function isStepType(type: AnswerTypeName): type is StepTypeName {
+    return type in STANDARD_STEP_SECONDS;
+}
 
 interface WithInheritance {
     inheritance?: Inheritance | undefined;
@@ -112,6 +133,12 @@ export function inheritedSettings({ inheritance }: WithInheritance, type: Answer
     const own = inheritance?.[type];
     const standard = STANDARD_SETTINGS[type];
     return { points: own?.points ?? standard.points, timer: own?.timer ?? standard.timer };
+}
+
+/** How long each step takes for rounds of the given type that do not have their own value. */
+export function inheritedStepSeconds({ inheritance }: WithInheritance, type: StepTypeName): number | null {
+    const own = inheritance?.[type]?.stepSeconds;
+    return own === undefined ? STANDARD_STEP_SECONDS[type] : own;
 }
 
 /** An answer type with the settings that are used when playing. */

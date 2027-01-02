@@ -49,7 +49,7 @@ The Creator checks when importing whether the browser can play the file. Not eve
 ### The battle.json
 ```json
 {
-    "formatVersion": 7,
+    "formatVersion": 8,
     "appVersion": "0.1.0",
     "id": "3f0c8f3e-6a56-4c0e-9d0b-5b8a4b7f1c22",
     "lastEdited": "2026-12-24T18:30:00Z",
@@ -191,15 +191,19 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 | `answerType` | See [Answer types](simple-question-answer.md#answer-types) for the options. The ones below are optional, if nothing else is mentioned. |
 | `answerType.points` | Points of this round, see below. If it is missing, they are inherited. |
 | `answerType.timer` | Timer of this round, see below. If it is missing, it is inherited. |
-| `inheritance` | For each answer type an object with `points` and `timer`, both optional. If they are missing, the standard values are used. |
-| `answerType.unitType`, `answerType.unit` | Only for `estimation`. See [Units](simple-question-answer.md#units) for all values. `unit` is left out for `number`, and is the label for `custom`. |
+| `inheritance` | For each answer type an object with `points` and `timer`, and for `tolerance` also `stepSeconds`, all of them optional. If they are missing, the standard values are used. |
+| `answerType.unitType`, `answerType.unit` | Only for `estimation` and `tolerance`, which cannot have a `date`. See [Units](simple-question-answer.md#units) for all values. `unit` is left out for `number` and `year`, and is the label for `custom`. |
 | `answerType.allowedUnits` | Only for `estimation`. The units players can choose from: `answerUnit`, `metric`, `imperial`, `all`, or a list of units. `all` if it is missing. |
 | `answerType.maxDecimals` | Only for `estimation`. A whole number from 0 to 10, which also applies to `answer`. No limit if it is missing. |
+| `answerType.steps` | Only for `tolerance`, required. 1 to 20 growing numbers from 0, in the unit of the answer. |
+| `answerType.stepSeconds` | Only for `tolerance`. The time until the next step, a whole number from 1 to 60. `null` if only the host goes on. Inherited if it is missing, and 5 by default. |
+| `answerType.start` | Only for `tolerance`, required. `manual` if the host starts the growth, or `round`. |
+| `answerType.buzzAgain` | Only for `tolerance`, required. When a player can buzz again after a wrong answer: `now`, `nextStep`, `never` or `endRound`. |
 | `answerType.options` | Only for `multipleChoice`, required. 2 to 8 objects with `text` and `correct`. |
 | `answerType.pick`, `answerType.pickCount` | Only for `multipleChoice`. `pick` is required, and is `one`, `exactly` or `any`. `pickCount` is only used for `exactly`, and is 2 if it is missing. |
 | `answerType.shape`, `answerType.borders`, `answerType.look`, `answerType.canMove` | Only for `map`, required. `shape` is `flat` or `globe`, `borders` is `none`, `countries` or `states`, `look` is `basic` or `physical`. |
 | `answerType.section` | Only for `map`, required. See [Maps](#maps). |
-| `answer` | A text for `buzzer` and `input`, a number for `estimation`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, with at least one that is not empty. Never there for `multipleChoice`. A place for `map`, see [Maps](#maps). |
+| `answer` | A text for `buzzer` and `input`, a number for `estimation` and `tolerance`, which is whole for a `year`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, with at least one that is not empty. Never there for `multipleChoice`. A place for `map`, see [Maps](#maps). |
 | `answerHint` | Optional. Only shown to the host, contains more info about the answer if it is a bit more complicated. |
 | `answerMedia` | Optional. Media files that are shown with the solution, each with `type` (`image`, `video` or `audio`) and `value` as in `question`. Videos and audios can have `autoStart`, which is false if it is missing. See [Media of the answer](simple-question-answer.md#media-of-the-answer). |
 
@@ -208,6 +212,7 @@ Points and timers have a different structure for each answer type:
 | Answer type | `points` | `timer` |
 | --- | --- | --- |
 | `buzzer`, `multibuzzer` | `{ "correct": 1, "wrongEffect": "none", "wrong": 1 }`, with `none`, `lose` or `others` | `{ "start": "manual", "seconds": 5 }`, with `manual` or `buzz` |
+| `tolerance` | `{ "correct": 1, "wrongEffect": "others", "wrong": 1 }` | the same |
 | `input`, `yesNo`, `multipleChoice` | `{ "correct": 1 }` | `{ "start": "manual", "seconds": 30, "autoLogin": true }`, with `manual`, `first` or `last` |
 | `estimation`, `color`, `map` | `{ "strategy": "closest", "closest": 1, "bonus": 0 }`, with `closest` or `ranked` | the same |
 
@@ -311,6 +316,7 @@ If the `battleId` fits but the `fingerprint` does not, the .battle file was edit
 The fingerprint is used for the .bpg file and to check whether a player has loaded the same .battle file as the host. It is the SHA-256 hash of the sorted list of all files in the zip, each with path, uncompressed size and CRC-32 checksum. All of these can be read from the directory of the zip, so that large files do not have to be loaded completely.
 
 ## Versions
+- **Version 8** of the .battle file added the answer type `tolerance` and the unit type `year`. Older files are used as they are.
 - **Version 7** of the .battle file added more regions and several countries as the section of a map. Older files are used as they are, except for maps with the section `germany` or `country`, which cannot be opened anymore.
 - **Version 6** of the .battle file added media in answers. Older files are used as they are.
 - **Version 5** of the .battle file added effects for images. Older files are used as they are.

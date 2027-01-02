@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { NamedFile } from '@/application/ports/files.ts';
-import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import type { RoundsFromMediaProps } from '@/presentation/gameModules/gameUi.ts';
 import { importAll, type ImportResult } from '@/presentation/state/useMediaImport.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
@@ -13,6 +12,7 @@ import { answerKindOf, type AnswerKind, type AnswerType, type Game, type Round }
 import { AnswerDetails } from './AnswerDetails.tsx';
 import { AnswerTypeChoice } from './AnswerTypeChoice.tsx';
 import { InheritableSettings } from './SettingsFields.tsx';
+import { formatValue } from './formatAnswer.ts';
 import { useGameTexts } from './texts.ts';
 
 const byName = new Intl.Collator(undefined, { numeric: true });
@@ -101,7 +101,7 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
             question,
             answer:
                 typeof answer === 'number'
-                    ? formatNumber(answer)
+                    ? formatValue(answer, answerType)
                     : Array.isArray(answer)
                       ? answer.join('\n')
                       : typeof answer === 'object'

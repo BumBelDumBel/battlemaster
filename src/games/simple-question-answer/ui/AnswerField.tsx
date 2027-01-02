@@ -11,13 +11,15 @@ interface AnswerFieldProps {
     value: Solution | undefined;
     isMixed: boolean;
     /** Only for numbers. */
-    maxDecimals: number | undefined;
+    maxDecimals: number;
+    /** Years are written without grouping. */
+    isGrouped: boolean;
     /** Null removes the answer. */
     onChange(value: Solution | null): void;
 }
 
 /** The solution, in whatever way it is written for the answer type. */
-export function AnswerField({ kind, value, isMixed, maxDecimals, onChange }: AnswerFieldProps) {
+export function AnswerField({ kind, value, isMixed, maxDecimals, isGrouped, onChange }: AnswerFieldProps) {
     const t = useGameTexts();
     const common = { name: 'answer', label: t('editor.answer'), isMixed };
     const text = typeof value === 'string' ? value : null;
@@ -32,6 +34,7 @@ export function AnswerField({ kind, value, isMixed, maxDecimals, onChange }: Ans
                     {...common}
                     value={typeof value === 'number' ? value : null}
                     maxDecimals={maxDecimals}
+                    isGrouped={isGrouped}
                     onChange={onChange}
                 />
             );

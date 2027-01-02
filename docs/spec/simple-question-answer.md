@@ -14,8 +14,9 @@ The host asks a question and the players answer. Each round is one question with
 | `color` | Everyone chooses a color | Like `estimation` |
 | `map` | Everyone places a pin on a map | Everyone with a hit, otherwise the closest player |
 | `multibuzzer` | Like `buzzer`, but the round goes on after correct answers | Everyone for each correct answer |
+| `tolerance` | First to buzz says a number, which has to be close enough | The first player within the tolerance, which grows step by step |
 
-The answer types can be mixed within a game. `buzzer` and `multibuzzer` are the **buzzer types**, all others are the **login types**: everyone answers at the same time and logs in the answer.
+The answer types can be mixed within a game. `buzzer`, `multibuzzer` and `tolerance` are the **buzzer types**, all others are the **login types**: everyone answers at the same time and logs in the answer.
 
 ## Round flow
 
@@ -68,6 +69,7 @@ Round points change immediately when an answer after a buzz is judged, and for l
 | Answer type | Settings |
 | --- | --- |
 | `buzzer`, `multibuzzer` | Points for a correct answer (1), and what happens after a wrong one: nothing (default), the player loses points, or all other players get points |
+| `tolerance` | The same as for `buzzer`, but by default all other players get 1 point after a wrong answer |
 | `input`, `yesNo`, `multipleChoice` | Points for a correct answer (1) |
 | `estimation`, `color`, `map` | Strategy, points for the closest answer (1), bonus for being exactly right, or for a hit on a map (0) |
 
@@ -107,6 +109,27 @@ For questions with many correct answers. It works like `buzzer`, with these diff
 - The round goes on until the host closes it, which has to be confirmed.
 - There is a list of correct answers instead of a single one. At least one is needed, but the list does not have to be complete, and ticking them off is optional. The host sees all of them and can tick them off, players only see those that were ticked off. While someone is answering, ticking one off also judges the answer as correct. At any other time, it does not change any points.
 - Ticking off all of them does not end the round. At the end, everyone sees the whole list.
+
+### Tolerance
+For questions that nobody knows exactly, e.g. "When was the first email sent?". It works like `buzzer`, with these differences:
+- The solution is a number with a [unit](#units), but not a complete date. Guesses always have the unit of the solution, as they are spoken.
+- There is a list of 1 to 20 growing **tolerances** (`steps`), by default 0, 1, 2, 3, 5, 10 and 15. Everyone sees the current one in large type, all others, and the time until the next one. The last one stays until the round ends.
+- Players can buzz from the beginning. The growth starts when the host clicks (`start: manual`, default), or with the round.
+- The next step comes after some seconds (`stepSeconds`, 1 to 60, 5 by default), or only when the host clicks. This is a setting of the round, or inherited like points and timer. The host can switch between both during the round, and go on early, which also starts the growth.
+- A buzz stops the time. After a wrong answer, the time of the current step starts from the beginning. Videos and audios have no influence on it.
+- The tolerance at the moment when the host receives the buzz counts.
+- The host types what the player has said, and checks it. Until then, only the host sees it. The app decides: the border of the tolerance still counts, and the first player within it gets the points. Without a useful number, the host marks the answer as wrong.
+- Wrong guesses stay visible for everyone, without saying whether they were too high or too low. With the solution, everyone sees how far each one was off.
+- The host sees the solution and what is accepted at the moment from the beginning, e.g. "1968 to 1974".
+
+| `buzzAgain` | After a wrong answer |
+| --- | --- |
+| `now` | Buzzers open again right away for everyone. |
+| `nextStep` | The player has to wait for the next step. After the last one, this means not anymore. |
+| `never` | The player is out for this round (default). |
+| `endRound` | The round goes to Finished. Nobody gets the points for a correct answer. |
+
+The Creator can suggest the steps: 0, 1, 2, 3, 5, 10 and 15 percent of the solution, rounded to simple numbers, and to whole ones if the solution is whole and enough steps are left. This is not offered for years.
 
 ### Input
 - Players type an answer (up to 200 characters) and log it in with a button or Enter. A logged in answer cannot be changed.
@@ -184,9 +207,9 @@ Base units are bold.
 | `power` | nanowatt, microwatt, milliwatt, **watt**, kilowatt, megawatt, gigawatt, terawatt, metricHorsepower | mechanicalHorsepower | |
 | `data` | | | bit, **byte**, kilobyte, megabyte, gigabyte, terabyte, petabyte, exabyte |
 
-Without units: `number` is just a number, `custom` has one freely chosen label (e.g. "Goals", "Jumps" or "People"), and `date` is a day from year 1 to 9999 in the Gregorian calendar.
+Without units: `number` is just a number, `custom` has one freely chosen label (e.g. "Goals", "Jumps" or "People"), `date` is a day from year 1 to 9999 in the Gregorian calendar, and `year` is a whole number that is written without grouping, negative for years before Christ.
 
-- For `number` and `custom`, there is no dropdown. The custom label is shown behind the input field, and looks like a dropdown without a choice.
+- For `number`, `custom` and `year`, there is no dropdown. The custom label is shown behind the input field, and looks like a dropdown without a choice.
 - For all others, `allowedUnits` decides which units players can choose from: only the unit of the answer (default for new rounds), all metric, all imperial, all units, or a list. A single one is shown as a fixed label, several in a dropdown. The dropdown shows the short form of the chosen unit, and the full names in its list. The base unit is preselected, for temperature it is celsius. If it is not allowed, the first one is. The unit of the solution is only hinted at if it is the only one.
 - The Creator chooses the unit of the solution from the same list.
 - Factors that are not obvious: 1 year = 365.25 days, 1 lightyear = 9 460 730 472 580 800 m, 1 mph = 0.44704 m/s, 1 astronomical unit = 149 597 870 700 m, 1 solar mass = 1.98841 × 10³⁰ kg, Mach 1 = 343 m/s, 1 PS = 735.49875 W, 1 hp = 745.69987158227 W, 1 kilobyte = 1000 bytes.
@@ -198,7 +221,7 @@ This applies to players and to the Creator.
 - Negative numbers are allowed.
 - The number of decimals can be limited with `maxDecimals` (2 in new rounds), for players as well as for the solution. More are not accepted, and a short hint explains why. If the limit is lowered below the decimals of an existing solution, this is an error in the Creator.
 - Pasted text is accepted if it is a valid number after removing spaces, otherwise it is ignored.
-- Numbers are displayed the same way everywhere in the app.
+- Numbers are displayed the same way everywhere in the app. Only years have no spaces.
 
 ## Media
 
@@ -290,9 +313,9 @@ The `answerHint` is never shown to players.
 The Creator shows these fields for a round, in this order:
 - **Short name** (optional): next to the number of the round in the title. Only used in the list of rounds in the Creator.
 - **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Below each of them are its [settings](#media). Their type is recognized by the file ending.
-- **Answer**: first the answer type, as everything else depends on it. Then the answer, together with everything that belongs to the type: what happens after a wrong answer (`buzzer`), the quantity, the units and the decimals of an estimation, or the options of a multiple choice question, which are reordered by dragging their letter. A map has [its own editor](#map-editor). When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
+- **Answer**: first the answer type, as everything else depends on it. Then the answer, together with everything that belongs to the type: what happens after a wrong answer (`buzzer`), the quantity, the units and the decimals of an estimation, the steps of a tolerance, or the options of a multiple choice question, which are reordered by dragging their letter. A map has [its own editor](#map-editor). When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
 - **Shown with the solution** (optional): any number of [media of the answer](#media-of-the-answer), below the answer. They are edited like those of the question.
-- **Fine-tuning**: points and timer. A summary shows what is inherited, and the fields only appear for own values.
+- **Fine-tuning**: points and timer, and the time until the next step of a tolerance. A summary shows what is inherited, and the fields only appear for own values.
 
 Fields that have no effect because of another one are grayed out, e.g. the points for a wrong answer if it has no effect. Fields that make no sense for the answer type are hidden.
 

@@ -18,6 +18,7 @@ import { Question } from './Question.tsx';
 import styles from './Round.module.css';
 import { SolutionBanner } from './SolutionBanner.tsx';
 import { useGameTexts } from './texts.ts';
+import { ToleranceBoard } from './ToleranceBoard.tsx';
 
 type Props = PlayerRoundProps<Game, PlayerView, PlayerAction>;
 
@@ -50,6 +51,15 @@ export function PlayerRound(props: Props) {
                             hostNow={hostNow}
                             isSolved={isSolved}
                         />
+                        {round.answerType.type === 'tolerance' && (
+                            <ToleranceBoard
+                                answerType={round.answerType}
+                                state={view}
+                                players={props.players}
+                                solution={solution}
+                                hostNow={hostNow}
+                            />
+                        )}
                         <AnswerBoard
                             round={round}
                             isSolved={isSolved}
@@ -108,6 +118,7 @@ function BuzzerPanel({ view, you, players, act }: Props) {
         if (buzzedBy !== null) {
             return <p className={styles.hint}>{t('play.otherBuzzed', { name: names([buzzedBy]) })}</p>;
         }
+        if (view.waiting.includes(you)) return <p className={styles.hint}>{t('play.waitForStep')}</p>;
         return <p className={styles.hint}>{isBanned ? t('play.banned') : t('play.buzzHint')}</p>;
     };
 

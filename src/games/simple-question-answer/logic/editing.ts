@@ -11,6 +11,7 @@ import { allowedUnitsOf, pickLimits } from './judging.ts';
 import {
     answerKindOf,
     isYesNo,
+    maxDecimalsOf,
     targetOf,
     type AnswerKind,
     type Answering,
@@ -49,6 +50,13 @@ export const DEFAULT_ANSWER_TYPES: { [T in AnswerType['type']]: AnswerTypeOf<T> 
         borders: 'countries',
         look: 'basic',
         canMove: true,
+    },
+    tolerance: {
+        type: 'tolerance',
+        unitType: 'year',
+        steps: [0, 1, 2, 3, 5, 10, 15],
+        start: 'manual',
+        buzzAgain: 'never',
     },
 };
 
@@ -264,12 +272,14 @@ function problemsOfType(game: Game, { answer, answerType }: Round): ProblemCode[
                   : []),
         ];
     }
-    if (answerType.type !== 'estimation') return [];
-    const { unitType, unit, maxDecimals = Infinity } = answerType;
-    const isTooPrecise = typeof answer === 'number' && countDecimals(answer) > maxDecimals;
+    if (answerType.type !== 'estimation' && answerType.type !== 'tolerance') return [];
+    const { unitType, unit } = answerType;
+    const isTooPrecise = typeof answer === 'number' && countDecimals(answer) > maxDecimalsOf(answerType);
     return [
         ...(unitType === 'custom' && !unit?.trim() ? ['unitMissing' as const] : []),
-        ...(isMeasured(unitType) && allowedUnitsOf(answerType).length === 0
+        ...(answerType.type === 'estimation' &&
+        isMeasured(unitType) &&
+        allowedUnitsOf(answerType).length === 0
             ? ['noAllowedUnits' as const]
             : []),
         ...(isTooPrecise ? ['tooManyDecimals' as const] : []),

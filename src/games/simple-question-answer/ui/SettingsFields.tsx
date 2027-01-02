@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
+import { MAX_STEP_SECONDS, MIN_STEP_SECONDS } from '@/domain/steps.ts';
 import { FieldRow } from '@/presentation/widgets/Card.tsx';
 import { ChoiceField, Switch } from '@/presentation/widgets/Choices.tsx';
 import type { IconName } from '@/presentation/widgets/Icon.tsx';
@@ -8,8 +9,11 @@ import type { AnswerType, Game } from '../logic/schema.ts';
 import {
     BUZZER_STARTS,
     inheritedSettings,
+    inheritedStepSeconds,
+    isStepType,
     LOGIN_STARTS,
     MAX_POINTS,
+    STANDARD_STEP_SECONDS,
     STRATEGIES,
     TIMER_SECONDS,
     WRONG_EFFECTS,
@@ -20,6 +24,7 @@ import {
     type CorrectPoints,
     type DistancePoints,
     type LoginTimer,
+    type StepTypeName,
     type TimerSeconds,
 } from '../logic/settings.ts';
 import { common, type CommonValue } from './common.ts';
@@ -223,6 +228,39 @@ export function TimerFields({ values, onChange }: FieldsProps<AnyTimer>) {
     );
 }
 
+interface StepFieldsProps {
+    type: StepTypeName;
+    /** Null if only the host goes on. */
+    values: readonly (number | null)[];
+    onChange(value: number | null): void;
+}
+
+export function StepFields({ type, values, onChange }: StepFieldsProps) {
+    const t = useGameTexts();
+    const standard = STANDARD_STEP_SECONDS[type];
+    const isAuto = common(values, (value) => value !== null);
+    const seconds = common(values, (value) => value ?? standard);
+    return (
+        <FieldRow>
+            <Switch
+                label={t('steps.autoSetting')}
+                hints={{ on: t('steps.autoOn'), off: t('steps.autoOff') }}
+                checked={isAuto.value}
+                isMixed={isAuto.isMixed}
+                onChange={(checked) => onChange(checked ? standard : null)}
+            />
+            <IntegerField
+                label={t('steps.seconds')}
+                min={MIN_STEP_SECONDS}
+                max={MAX_STEP_SECONDS}
+                disabled={!isAuto.isMixed && !isAuto.value}
+                {...seconds}
+                onChange={onChange}
+            />
+        </FieldRow>
+    );
+}
+
 /** Describes settings in a few words, so that nobody has to open them. */
 export function useSettingTags() {
     const t = useGameTexts();
@@ -254,6 +292,9 @@ export function useSettingTags() {
                     : t('settings.tags.others', { points: signed(wrong) }),
             ];
         },
+        steps: (seconds: number | null): string[] => [
+            seconds === null ? t('settings.tags.manual') : t('steps.tag', { count: seconds }),
+        ],
         timer: (timer: AnyTimer): string[] => [
             t('settings.secondsShort', { count: timer.seconds }),
             t(`settings.tags.${timer.start}`),
@@ -278,33 +319,58 @@ export function InheritableSettings({ game, values, hasNoBonus, onChange }: Inhe
     if (!first) return null;
     const inherited = inheritedSettings(game, first.type);
 
-    const group = (key: 'points' | 'timer', icon: IconName, tags: string[], fields: ReactNode) => {
-        const isOwn = common(values, (value) => value[key] !== undefined);
+    type Key = 'points' | 'timer' | 'stepSeconds';
+    const group = (key: Key, icon: IconName, tags: string[], own: object, fields: ReactNode) => {
+        // Not all answer types have all settings.
+        const has = (value: AnswerType) => (value as Partial<Record<Key, unknown>>)[key] !== undefined;
+        const isOwn = common(values, has);
         return (
             <InheritableGroup
                 icon={icon}
-                label={t(`settings.${key}`)}
+                label={t(key === 'stepSeconds' ? 'steps.title' : `settings.${key}`)}
                 isOwn={isOwn}
                 tags={tags}
                 onInherit={() =>
                     onChange((value) => {
-                        const { [key]: _own, ...rest } = value;
+                        const { [key]: _own, ...rest } = value as AnswerType & Partial<Record<Key, unknown>>;
                         return rest;
                     })
                 }
-                onOwn={() => onChange((value) => ({ ...value, [key]: value[key] ?? inherited[key] }))}
+                onOwn={() => onChange((value) => (has(value) ? value : { ...value, ...own }))}
             >
                 {fields}
             </InheritableGroup>
         );
     };
 
+    const steps = () => {
+        if (!isStepType(first.type)) return null;
+        const inheritedSeconds = inheritedStepSeconds(game, first.type);
+        return group(
+            'stepSeconds',
+            'forward',
+            describe.steps(inheritedSeconds),
+            { stepSeconds: inheritedSeconds },
+            <StepFields
+                type={first.type}
+                values={values.map((value) =>
+                    'stepSeconds' in value && value.stepSeconds !== undefined
+                        ? value.stepSeconds
+                        : inheritedSeconds,
+                )}
+                onChange={(stepSeconds) => onChange((value) => ({ ...value, stepSeconds }) as AnswerType)}
+            />,
+        );
+    };
+
     return (
         <>
+            {steps()}
             {group(
                 'points',
                 'star',
                 describe.points(inherited.points, first.type),
+                { points: inherited.points },
                 <PointsFields
                     type={first.type}
                     hasNoBonus={hasNoBonus ?? false}
@@ -324,6 +390,7 @@ export function InheritableSettings({ game, values, hasNoBonus, onChange }: Inhe
                 'timer',
                 'clock',
                 describe.timer(inherited.timer),
+                { timer: inherited.timer },
                 <TimerFields
                     values={values.map(({ timer }) => timer ?? inherited.timer)}
                     onChange={(changeTimer) =>

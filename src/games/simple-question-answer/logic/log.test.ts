@@ -90,6 +90,36 @@ describe('log of a round', () => {
         ]);
     });
 
+    it('follows a growing tolerance', () => {
+        const answerType: AnswerType = {
+            type: 'tolerance',
+            unitType: 'year',
+            steps: [0, 3],
+            start: 'manual',
+            buzzAgain: 'never',
+        };
+        expect(
+            logged({ answerType, answer: 1971 }, [
+                [1000, host({ type: 'startSteps' })],
+                [2000, buzz('a')],
+                [3000, host({ type: 'guess', value: 1980 })],
+                [8000, { from: 'system' }],
+                [9000, buzz('b', 2)],
+                [9500, host({ type: 'guess', value: 1974 })],
+            ]),
+        ).toEqual([
+            'growthStarted',
+            'buzzed a',
+            'judgedWrong a',
+            'pointsWrongOther b 1 6',
+            'pointsWrongOther c 1 6',
+            'toleranceGrown 3',
+            'buzzed b',
+            'judgedCorrect b',
+            'pointsCorrect b 1 7',
+        ]);
+    });
+
     it('follows typed answers up to the points', () => {
         const draft = player('c', { type: 'draft', answer: { text: 'typing' } });
         const log = logged({}, [
