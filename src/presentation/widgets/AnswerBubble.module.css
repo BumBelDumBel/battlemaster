@@ -9,6 +9,15 @@
     margin-bottom: var(--bm-space-m);
 }
 
+/* Whatever is behind the empty part can still be clicked, e.g. the lowest cells of a board. */
+div.space {
+    pointer-events: none;
+}
+
+.space > * {
+    pointer-events: auto;
+}
+
 .space[data-controls] {
     height: var(--answer-space, 8.6rem);
 }

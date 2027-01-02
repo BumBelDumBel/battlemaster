@@ -20,7 +20,7 @@ interface TextListsProps {
     hidden?: readonly string[];
 }
 
-const RESULT_TEXTS = { right: 'isRight', wrong: 'isWrong', repeated: 'isRepeated' } as const;
+const RESULT_TEXTS = { right: 'isRight', wrong: 'isWrong', repeated: 'isRepeated', open: 'isOpen' } as const;
 
 /** What everyone has typed, side by side. */
 export function TextLists({ players, answers, parts, hidden = [] }: TextListsProps) {

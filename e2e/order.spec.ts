@@ -64,6 +64,19 @@ test('items are put in order, and the result is revealed place by place', async 
     // Both see the same order.
     const order = await ben.locator('.bm-order-item').allTextContents();
     await expect(cleo.locator('.bm-order-item')).toHaveText(order);
+    // Dragging something to the end must not cause a scrollbar.
+    const list = ben.locator('.bm-order ol');
+    const last = ben.locator('.bm-order-item').last();
+    await ben.locator('.bm-order-item').first().hover();
+    await ben.mouse.down();
+    const box = await last.boundingBox();
+    if (!box) throw new Error('The last item is not visible');
+    await ben.mouse.move(box.x + 50, box.y + box.height - 8);
+    await ben.mouse.move(box.x + 60, box.y + box.height - 5);
+    await expect(last).toHaveAttribute('data-target', 'after');
+    expect(await list.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(0);
+    await shot('dragging');
+    await ben.mouse.up();
     await sort(ben, FILMS);
     await shot('order');
     await button(ben, 'Log in answer').click();

@@ -12,13 +12,15 @@ import { useGameTexts } from './texts.ts';
 
 interface StepControlsProps {
     steps: Steps;
+    /** Nothing can follow before the start. */
+    isLocked: boolean;
     startLabel: string;
     nextLabel: string;
     act(action: HostAction): void;
 }
 
 /** Lets the host start the steps, go on early, or go on only by hand. */
-export function StepControls({ steps, startLabel, nextLabel, act }: StepControlsProps) {
+export function StepControls({ steps, isLocked, startLabel, nextLabel, act }: StepControlsProps) {
     const t = useGameTexts();
     const isLast = isLastStep(steps);
     return (
@@ -30,14 +32,16 @@ export function StepControls({ steps, startLabel, nextLabel, act }: StepControls
                 onChange={(isAuto) => act({ type: 'setAutoSteps', isAuto })}
             />
             <div className={styles.buttons}>
-                {steps.isAuto && !steps.hasStarted && !isLast && (
+                {(isLocked || (steps.isAuto && !steps.hasStarted && !isLast)) && (
                     <Button look="primary" icon="play" onClick={() => act({ type: 'startSteps' })}>
                         {startLabel}
                     </Button>
                 )}
-                <Button icon="forward" disabled={isLast} onClick={() => act({ type: 'nextStep' })}>
-                    {nextLabel}
-                </Button>
+                {!isLocked && (
+                    <Button icon="forward" disabled={isLast} onClick={() => act({ type: 'nextStep' })}>
+                        {nextLabel}
+                    </Button>
+                )}
             </div>
         </div>
     );

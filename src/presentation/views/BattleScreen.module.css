@@ -138,7 +138,6 @@
         :global(.bm-answer-media) > *,
         :global(.bm-solution),
         :global(.bm-own-answer),
-        :global(.bm-player-tile),
         :global(.bm-host-buttons),
         :global(.bm-side) > *
     ),
@@ -176,6 +175,8 @@
     align-self: end;
     grid-area: players;
     min-width: 0;
+    /* See `PlayerTile.module.css`. */
+    pointer-events: none;
 }
 
 .nobody {

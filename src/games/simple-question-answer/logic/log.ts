@@ -16,7 +16,6 @@ export const ROUND_EVENTS = [
     'solutionShown',
     'endedEarly',
     'growthStarted',
-    'hintsStarted',
     'toleranceGrown',
     'hintShown',
     'placeShown',
@@ -166,7 +165,11 @@ function describeSteps({ before, after, event, context, round }: Change): RoundE
                       }),
             );
         } else if (after.steps.hasStarted && !before.steps.hasStarted) {
-            events.push(entry('round', round.answerType.type === 'hints' ? 'hintsStarted' : 'growthStarted'));
+            events.push(
+                round.answerType.type === 'hints'
+                    ? entry('round', 'hintShown', undefined, { number: 1 })
+                    : entry('round', 'growthStarted'),
+            );
         }
     }
     if (action === 'reopen') events.push(entry('round', 'reopened'));

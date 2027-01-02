@@ -23,8 +23,11 @@ export type Verdicts = Readonly<Record<string, Verdict>>;
 
 /** The result for a single part of an answer. */
 export const partSchema = z.object({
-    /** A text is `repeated` if the player has already given another one for the same entry. */
-    result: z.enum(['right', 'wrong', 'repeated', 'empty']),
+    /**
+     * A text is `repeated` if the player has already given another one for the same entry, and `open` as long as
+     * nobody has decided about it.
+     */
+    result: z.enum(['right', 'wrong', 'repeated', 'open', 'empty']),
     /** The position in the list. Missing if the text is wrong, or right without being there. */
     entry: z.int().min(0).optional(),
 });
@@ -38,10 +41,17 @@ export function verdictOf(entries: readonly string[], text: string, verdicts: Ve
     return verdicts[textKey(text)] ?? findEntry(entries, text) ?? undefined;
 }
 
-export function judgeTexts(entries: readonly string[], texts: readonly string[], verdicts: Verdicts): Part[] {
+/** At the end, everything that the host has not decided about is wrong. Before, it can still be left open. */
+export function judgeTexts(
+    entries: readonly string[],
+    texts: readonly string[],
+    verdicts: Verdicts,
+    undecided: 'open' | 'wrong' = 'wrong',
+): Part[] {
     const found = new Set<number>();
     return texts.map((text) => {
-        const verdict = verdictOf(entries, text, verdicts) ?? false;
+        const verdict = verdictOf(entries, text, verdicts);
+        if (verdict === undefined) return { result: undecided };
         if (typeof verdict === 'boolean') return { result: verdict ? 'right' : 'wrong' };
         if (found.has(verdict)) return { result: 'repeated', entry: verdict };
         found.add(verdict);

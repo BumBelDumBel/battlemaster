@@ -53,9 +53,14 @@ describe('hints', () => {
     it('only start by themselves if this is chosen', () => {
         const context = contextFor();
         const state = logic.startRound(context);
+        // Without a hint, nobody can buzz.
+        expect(logic.viewFor(state, 'a', context).isLocked).toBe(true);
+        expect(logic.reduce(state, buzz('a', 1), context)).toBe(state);
+        expect(logic.reduce(state, next, context)).toMatchObject({ isLocked: false, steps: { index: 0 } });
         expect(state.steps).toMatchObject({ index: 0, hasStarted: false, since: null });
         expect(logic.nextEventAt?.(state)).toBeNull();
         const started = play(context, [5000, host({ type: 'startSteps' })]);
+        expect(started.isLocked).toBe(false);
         expect(logic.nextEventAt?.(started)).toBe(15_000);
         // Files without this setting still work.
         const { start: _start, ...answerType } = DEFAULT_ANSWER_TYPES.hints;
@@ -76,7 +81,7 @@ describe('hints', () => {
     });
 
     it('are worth one point for each that is still hidden, plus one', () => {
-        const context = contextFor();
+        const context = contextFor({ start: 'round' });
         expect(totalPoints(play(context, [0, buzz('a', 1)], [0, judge(true)]))).toEqual({ a: 3 });
         expect(totalPoints(play(context, [0, next], [0, buzz('a', 1)], [0, judge(true)]))).toEqual({ a: 2 });
         expect(totalPoints(play(context, [0, next], [0, next], [0, buzz('a', 1)], [0, judge(true)]))).toEqual(

@@ -4,14 +4,7 @@ import { nameOfEntry, spellingsOf } from '@/domain/texts/matching.ts';
 import { avatarColor } from '@/presentation/widgets/avatarColor.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
 import { SearchDropdown } from '@/presentation/widgets/SearchDropdown.tsx';
-import {
-    entriesOf,
-    unknownTexts,
-    verdictOf,
-    type Part,
-    type UnknownText,
-    type Verdict,
-} from '../logic/lists.ts';
+import { entriesOf, unknownTexts, type UnknownText, type Verdict } from '../logic/lists.ts';
 import { partsOf, type HostAction, type RoundState } from '../logic/round.ts';
 import type { Round } from '../logic/schema.ts';
 import { FoundList, TextLists } from './ListBoard.tsx';
@@ -33,17 +26,7 @@ export function HostLists({ round, state, players, isSolved, act }: HostListsPro
     const entries = entriesOf(round.answer);
     const all = { ...drafts, ...answers };
     const parts = Object.fromEntries(
-        Object.entries(all).map(([id, answer]) => [id, partsOf(round, answer, verdicts)]),
-    );
-    /** Nothing is wrong before the host has decided about it. */
-    const decidedParts = Object.fromEntries(
-        Object.entries(all).map(([id, answer]) => [
-            id,
-            (parts[id] ?? []).map((part, index): Part => {
-                const text = 'texts' in answer ? (answer.texts[index] ?? '') : '';
-                return verdictOf(entries, text, verdicts) === undefined ? { result: 'empty' } : part;
-            }),
-        ]),
+        Object.entries(all).map(([id, answer]) => [id, partsOf(round, answer, state)]),
     );
     if (isSolved) {
         const { answerType } = round;
@@ -81,7 +64,7 @@ export function HostLists({ round, state, players, isSolved, act }: HostListsPro
             <TextLists
                 players={players}
                 answers={all}
-                parts={decidedParts}
+                parts={parts}
                 hidden={Object.keys(all).filter((id) => !shown.includes(id))}
             />
         </>

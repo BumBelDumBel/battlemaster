@@ -62,10 +62,15 @@ test('everyone names as many as possible, and the host judges the rest', async (
 
     await button(host, 'Close answering').click();
     await expect(host.locator('.bm-unknown-texts li')).toHaveCount(2);
+    // Without a decision, players do not see a result either.
+    await button(host, 'Reveal the answer of Ben').click();
+    const open = cleo.locator('.bm-text-list li', { hasText: 'Kasachstan' });
+    await expect(open).toHaveAttribute('data-result', 'open');
+    await shot('open');
     await host.getByLabel('Entry for Kasachstan').click();
     await host.getByRole('option', { name: 'Kazakhstan' }).click();
+    await expect(open).toHaveAttribute('data-result', 'right');
     await button(host, 'Korea is wrong').click();
-    await button(host, 'Reveal the answer of Ben').click();
     await expect(cleo.locator('.bm-text-list', { hasText: 'Kirghizia' })).toBeVisible();
     await expect(cleo.locator('.bm-answer', { hasText: '3 right' })).toContainText('1 wrong');
     await shot('judging');

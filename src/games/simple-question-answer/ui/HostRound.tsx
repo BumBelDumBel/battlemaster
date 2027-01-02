@@ -388,11 +388,13 @@ function BuzzerControls(props: StepProps) {
     const isSomeoneWaiting = connected.some(({ id }) => state.waiting.includes(id));
     const status = (
         <p className={canSomeoneBuzz || isSomeoneWaiting ? styles.hint : styles.status}>
-            {canSomeoneBuzz
-                ? t('host.waitForBuzz')
-                : isSomeoneWaiting
-                  ? t('host.allWaiting')
-                  : t('host.nobodyLeft')}
+            {state.isLocked
+                ? t('hints.startHint')
+                : canSomeoneBuzz
+                  ? t('host.waitForBuzz')
+                  : isSomeoneWaiting
+                    ? t('host.allWaiting')
+                    : t('host.nobodyLeft')}
         </p>
     );
     return state.steps ? (
@@ -401,7 +403,8 @@ function BuzzerControls(props: StepProps) {
             {hintStatus}
             <StepControls
                 steps={state.steps}
-                startLabel={t(isHints ? 'hints.startTime' : 'tolerance.startGrowth')}
+                isLocked={state.isLocked}
+                startLabel={t(isHints ? 'hints.showFirst' : 'tolerance.startGrowth')}
                 nextLabel={t(isHints ? 'hints.next' : 'tolerance.next')}
                 act={act}
             />

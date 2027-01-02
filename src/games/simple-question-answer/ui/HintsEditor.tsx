@@ -42,6 +42,7 @@ export function HintsEditor({ values, onChange, media, children }: HintsEditorPr
             )}
             <StepStartField
                 label={t('hints.start')}
+                of="hints"
                 {...common(values, ({ start }) => start)}
                 onChange={(start) => onChange((value) => ({ ...value, start }))}
             />

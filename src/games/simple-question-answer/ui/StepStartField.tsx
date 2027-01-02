@@ -7,11 +7,12 @@ type StepStart = (typeof STEP_STARTS)[number];
 
 interface StepStartFieldProps extends CommonValue<StepStart> {
     label: string;
+    of: 'tolerance' | 'hints';
     onChange(start: StepStart): void;
 }
 
 /** When the time for the first step starts. */
-export function StepStartField({ label, value, isMixed, onChange }: StepStartFieldProps) {
+export function StepStartField({ label, of, value, isMixed, onChange }: StepStartFieldProps) {
     const t = useGameTexts();
     return (
         <ChoiceField
@@ -21,7 +22,7 @@ export function StepStartField({ label, value, isMixed, onChange }: StepStartFie
             options={STEP_STARTS.map((start) => ({
                 value: start,
                 label: t(`steps.starts.${start}`),
-                hint: t(`steps.startHints.${start}`),
+                hint: t(`${of}.startHints.${start}`),
             }))}
             onChange={onChange}
         />

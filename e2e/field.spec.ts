@@ -23,7 +23,7 @@ const CELLS = [
     { text: 'Spain', answer: 'Madrid' },
 ];
 
-test('a field is filled, and revealed cell by cell', async ({ openApp }, testInfo) => {
+test('a board is filled, and revealed cell by cell', async ({ openApp }, testInfo) => {
     const file = await battleFile('field.battle', [
         [
             {
@@ -93,6 +93,23 @@ test('a field is filled, and revealed cell by cell', async ({ openApp }, testInf
     await expect(button(host, 'Finish round')).toHaveCount(0);
     await shot('closed');
 
+    // Nothing invisible above the players covers the lowest cells.
+    for (const number of [4, 5]) {
+        const box = await host
+            .locator('.bm-field-cell')
+            .nth(number - 1)
+            .boundingBox();
+        if (!box) throw new Error(`Cell ${number} is not visible`);
+        for (let x = 5; x < box.width; x += 15) {
+            const [left, top] = [box.x + x, box.y + box.height - 8];
+            const isFree = await host.evaluate(
+                ([a = 0, b = 0]) => document.elementFromPoint(a, b)?.closest('.bm-field-cell') !== null,
+                [left, top],
+            );
+            expect(isFree, `cell ${number} at ${x}`).toBe(true);
+        }
+    }
+
     // First only the cell, then the answers, and then the solution.
     await button(host, 'Next').click();
     await expect(cleo.locator('.bm-field-large')).toBeVisible();
@@ -116,7 +133,7 @@ test('a field is filled, and revealed cell by cell', async ({ openApp }, testInf
     await expect(paris).toHaveAttribute('data-wrong');
     await button(host, 'The answer of Ben is right').click();
     await expect(paris).toHaveAttribute('data-correct');
-    await button(host, 'Back to the grid').click();
+    await button(host, 'Back to the board').click();
     await expect(cleo.locator('.bm-field-cell[data-revealed]')).toHaveCount(2);
     await expect(ben.locator('.bm-field-cell[data-result="right"]')).toHaveCount(2);
     await expect(cleo.locator('.bm-field-cell[data-result="wrong"]')).toHaveCount(2);
@@ -128,13 +145,13 @@ test('a field is filled, and revealed cell by cell', async ({ openApp }, testInf
     await shot('finished');
 });
 
-test('a field can be edited', async ({ openApp }, testInfo) => {
+test('a board can be edited', async ({ openApp }, testInfo) => {
     const page = await openApp('Ada');
-    await createBattle(page, 'Field');
+    await createBattle(page, 'Board');
     await button(page, 'Add game').click();
     await button(page, 'Simple question-answer').click();
     await button(page, 'Add round').click();
-    await page.getByRole('radio', { name: 'Field', exact: true }).check();
+    await page.getByRole('radio', { name: 'Board', exact: true }).check();
     await button(page, 'Paste texts').click();
     await page.getByLabel('Cells as text').fill('France | Paris\nItaly | Rome | Roma\nSpain | Madrid');
     await button(page, 'Add cells').click();

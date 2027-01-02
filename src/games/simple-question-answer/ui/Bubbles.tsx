@@ -4,7 +4,6 @@ import { AnswerBubble } from '@/presentation/widgets/AnswerBubble.tsx';
 import { Button } from '@/presentation/widgets/Button.tsx';
 import {
     countGiven,
-    needsVerdicts,
     partsOf,
     revealedSolution,
     type GivenAnswer,
@@ -55,11 +54,21 @@ function Distance({ round, answer }: { round: Round; answer: GivenAnswer }) {
 function CountBubble({ parts, controls }: { parts: readonly Part[]; controls?: ReactNode }) {
     const t = useGameTexts();
     const { right, wrong } = countParts(parts);
+    const open = parts.filter(({ result }) => result === 'open').length;
     return (
         <AnswerBubble
             state="shown"
             text={t('list.right', { count: right })}
-            details={wrong > 0 && <span>{t('list.wrong', { count: wrong })}</span>}
+            details={
+                wrong + open > 0 && (
+                    <span>
+                        {[
+                            ...(wrong > 0 ? [t('list.wrong', { count: wrong })] : []),
+                            ...(open > 0 ? [t('list.undecided', { count: open })] : []),
+                        ].join(', ')}
+                    </span>
+                )
+            }
             controls={controls}
         />
     );
@@ -194,7 +203,7 @@ export function HostBubble({
 
     const { answerType } = round;
     if (answerType.type === 'field' && !state.isLocked && step !== 'answering') {
-        const parts = answer ? partsOf(round, answer, state.verdicts) : [];
+        const parts = answer ? partsOf(round, answer, state) : [];
         if (state.opened === null) return <CountBubble parts={parts} controls={null} />;
         const text = answer && 'cells' in answer ? answer.cells[state.opened] : undefined;
         const part = parts[state.opened];
@@ -227,11 +236,11 @@ export function HostBubble({
         );
     }
     if (isCollected(answerType)) {
-        const parts = answer ? partsOf(round, answer, state.verdicts) : [];
+        const parts = answer ? partsOf(round, answer, state) : [];
         const reveal =
             step === 'closed' && logged ? (
                 <Button
-                    disabled={isShown || needsVerdicts(state, { game, roundIndex })}
+                    disabled={isShown}
                     aria-label={t('host.revealOne', { name })}
                     onClick={() => act({ type: 'showAnswer', playerId: id })}
                 >

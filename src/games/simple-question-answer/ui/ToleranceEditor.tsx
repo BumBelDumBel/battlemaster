@@ -72,6 +72,7 @@ export function ToleranceEditor({ values, onChange, onSuggest, children }: Toler
             </div>
             <StepStartField
                 label={t('tolerance.start')}
+                of="tolerance"
                 {...common(values, ({ start }) => start)}
                 onChange={(start) => onChange((value) => ({ ...value, start }))}
             />

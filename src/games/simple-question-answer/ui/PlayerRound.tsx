@@ -116,6 +116,7 @@ function BuzzerPanel({ view, you, players, hostNow, act, isHints }: PlayerProps 
         if (buzzedBy !== null) {
             return <p className={styles.hint}>{t('play.otherBuzzed', { name: names([buzzedBy]) })}</p>;
         }
+        if (view.isLocked) return <p className={styles.hint}>{t('hints.locked')}</p>;
         if (view.waiting.includes(you)) return <p className={styles.hint}>{t('play.waitForStep')}</p>;
         return <p className={styles.hint}>{isBanned ? t('play.banned') : t('play.buzzHint')}</p>;
     };
@@ -126,7 +127,7 @@ function BuzzerPanel({ view, you, players, hostNow, act, isHints }: PlayerProps 
             <Buzzer
                 label={t('play.buzz')}
                 opening={opening}
-                disabled={step !== 'answering' || isBanned}
+                disabled={step !== 'answering' || isBanned || view.isLocked}
                 isFirst={isFirst}
                 onBuzz={() => act({ type: 'buzz', opening })}
             />

@@ -134,7 +134,7 @@ describe('log of a round', () => {
                 [11_000, buzz('a')],
                 [12_000, host({ type: 'judgeBuzz', correct: true })],
             ]),
-        ).toEqual(['hintsStarted', 'hintShown 2', 'buzzed a', 'judgedCorrect a', 'pointsCorrect a 1 6']);
+        ).toEqual(['hintShown 1', 'hintShown 2', 'buzzed a', 'judgedCorrect a', 'pointsCorrect a 1 6']);
     });
 
     it('follows an order that is revealed place by place', () => {

@@ -30,6 +30,13 @@
     min-height: 2.2rem;
 }
 
+.waiting {
+    padding: var(--bm-space-l);
+    color: var(--bm-color-text-muted);
+    font-size: 1.2rem;
+    text-align: center;
+}
+
 .list {
     display: grid;
     flex: 0 1 auto;

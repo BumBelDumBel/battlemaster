@@ -47,12 +47,18 @@ test('hints follow each other, and are worth less and less', async ({ openApp },
     const hints = ben.locator('.bm-hint');
 
     await expect(ben.getByText('4 points possible')).toBeVisible();
+    // Nothing starts by itself.
+    await expect(ben.getByText('The first hint comes as soon as the host starts.')).toBeVisible();
+    await expect(hints).toHaveCount(0);
+    await expect(button(ben, 'Buzz')).toBeDisabled();
+    await expect(button(host, 'Next hint')).toHaveCount(0);
+    await shot('waiting');
+    await button(host, 'Show first hint').click();
     await expect(hints).toHaveText([/released in 1998/]);
     // The host already sees everything.
     await expect(host.locator('.bm-hint')).toHaveCount(4);
     await expect(host.locator('.bm-hint[data-next] img')).toBeVisible();
 
-    // Nothing starts by itself.
     await expect(ben.getByText('The host decides when the next hint comes.')).toBeVisible();
 
     await button(ben, 'Buzz').click();

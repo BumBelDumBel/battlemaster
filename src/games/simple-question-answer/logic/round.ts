@@ -107,7 +107,7 @@ const endOf = ({ since, seconds }: RunningTimer) => since + seconds * 1000;
 /** The complete state, as the host knows it. */
 export interface RoundState {
     step: Step;
-    /** Nobody can answer until the host starts the timer. */
+    /** Nobody can answer until the host starts the timer, or the first hint. */
     isLocked: boolean;
     /** Media files are identified by their position in the question, and those of the answer by `answerMediaId`. */
     clips: Clips;
@@ -238,9 +238,10 @@ export function startRound(context: Context): RoundState {
     const [started] = withRule(context, 'autoStart');
     const { timer } = resolveSettings(context.game, roundOf(context).answerType);
     const startsTimer = timer.start === 'round';
+    const steps = createSteps(context.game, roundOf(context).answerType, context.now);
     return {
         step: 'answering',
-        isLocked: timer.start === 'host',
+        isLocked: timer.start === 'host' || waitsForHint(context, steps),
         clips:
             started === undefined
                 ? {}
@@ -251,7 +252,7 @@ export function startRound(context: Context): RoundState {
         wrongBuzzes: [],
         banned: [],
         waiting: [],
-        steps: createSteps(context.game, roundOf(context).answerType, context.now),
+        steps,
         guesses: [],
         drafts: withStartAnswers({}, context),
         answers: {},
@@ -275,6 +276,10 @@ export function startRound(context: Context): RoundState {
         hasAutoStarted: startsTimer,
     };
 }
+
+/** Not even the first hint is visible before the host wants it. */
+const waitsForHint = (context: Context, steps: Steps | null) =>
+    roundOf(context).answerType.type === 'hints' && steps?.hasStarted === false;
 
 /** The order at the start also counts as an answer, so everyone has one from the beginning. */
 function withStartAnswers(answers: Answers, context: Context): Answers {
@@ -317,6 +322,7 @@ function reducePlayer(
         const { timer } = resolveSettings(context.game, round.answerType);
         if (
             !hasBuzzer(round.answerType) ||
+            state.isLocked ||
             action.opening !== state.opening ||
             state.banned.includes(playerId)
         ) {
@@ -663,18 +669,13 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
         case 'showAnswer': {
             const { playerId } = action;
             const isPossible =
-                step === 'closed' &&
-                state.answers[playerId] &&
-                !state.shown.includes(playerId) &&
-                !needsVerdicts(state, context);
+                step === 'closed' && state.answers[playerId] && !state.shown.includes(playerId);
             return isPossible ? { ...state, shown: [...state.shown, playerId] } : state;
         }
 
         case 'showAnswers': {
             const shown = Object.keys(state.answers);
-            return step === 'closed' && shown.length > state.shown.length && !needsVerdicts(state, context)
-                ? { ...state, shown }
-                : state;
+            return step === 'closed' && shown.length > state.shown.length ? { ...state, shown } : state;
         }
 
         case 'reveal': {
@@ -782,7 +783,7 @@ function hasHiddenCells({ revealed }: RoundState, context: Context): boolean {
     return answerType.type === 'field' && revealed.length < answerType.cells.length;
 }
 
-/** If a single wrong answer takes all points, the result must not change after it was shown. */
+/** If a single wrong answer takes all points, nothing should be wrong only because it was forgotten. */
 export function needsVerdicts(state: RoundState, context: Pick<Context, 'game' | 'roundIndex'>): boolean {
     const { answer, answerType } = roundOf(context);
     const { type, points } = resolveSettings(context.game, answerType);
@@ -804,12 +805,14 @@ export function countGiven(answer: GivenAnswer | undefined): number {
 export function partsOf(
     { answer: solution, answerType }: Round,
     answer: GivenAnswer,
-    verdicts: Verdicts,
+    { step, verdicts }: Pick<RoundState, 'step' | 'verdicts'>,
 ): Part[] {
     if ('cells' in answer) {
         return answerType.type === 'field' ? judgeCells(answerType, answer.cells, verdicts) : [];
     }
-    return 'texts' in answer ? judgeTexts(entriesOf(solution), answer.texts, verdicts) : [];
+    if (!('texts' in answer)) return [];
+    const isOver = step === 'solution' || step === 'finished';
+    return judgeTexts(entriesOf(solution), answer.texts, verdicts, isOver ? 'wrong' : 'open');
 }
 
 function setCovered(state: RoundState, id: string, isCovered: boolean): RoundState {
@@ -989,7 +992,7 @@ function shownParts(
     return Object.fromEntries(
         shown.map(([id, answer]) => [
             id,
-            partsOf(round, isField ? onlyCells(answer, state.revealed) : answer, state.verdicts),
+            partsOf(round, isField ? onlyCells(answer, state.revealed) : answer, state),
         ]),
     );
 }
