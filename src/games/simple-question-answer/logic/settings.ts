@@ -17,6 +17,8 @@ export const ORDER_STRATEGIES = ['all', 'most', 'each'] as const;
 /** For as many answers as possible. Wrong ones only matter with the last two. */
 export const LIST_STRATEGIES = ['most', 'ranked', 'each', 'risky', 'full'] as const;
 export const BUZZER_STARTS = ['manual', 'buzz'] as const;
+/** A wrong answer in a field has no consequence. */
+export const FIELD_STRATEGIES = ['most', 'ranked', 'each'] as const;
 export const LOGIN_STARTS = ['manual', 'round', 'first', 'last'] as const;
 /** Everyone answers until the time is up. With `host`, nobody can answer before the host has started the timer. */
 export const COLLECT_STARTS = ['host', 'round', 'none'] as const;
@@ -39,6 +41,7 @@ const distancePointsSchema = z.object({
 });
 const orderPointsSchema = z.object({ strategy: z.enum(ORDER_STRATEGIES), correct: pointsSchema });
 const listPointsSchema = z.object({ strategy: z.enum(LIST_STRATEGIES), correct: pointsSchema });
+const fieldPointsSchema = z.object({ strategy: z.enum(FIELD_STRATEGIES), correct: pointsSchema });
 const buzzerTimerSchema = z.object({ start: z.enum(BUZZER_STARTS), seconds: timerSecondsSchema });
 const loginTimerSchema = z.object({
     /** Together with the round, when the first player has logged in, or when only the last one is missing. */
@@ -57,6 +60,7 @@ export type CorrectPoints = z.infer<typeof correctPointsSchema>;
 export type DistancePoints = z.infer<typeof distancePointsSchema>;
 export type OrderPoints = z.infer<typeof orderPointsSchema>;
 export type ListPoints = z.infer<typeof listPointsSchema>;
+export type FieldPoints = z.infer<typeof fieldPointsSchema>;
 export interface CountPoints {
     strategy: OrderPoints['strategy'] | ListPoints['strategy'];
     /** What it is for depends on the strategy. */
@@ -91,6 +95,8 @@ export const listSettingsShape = {
     timer: collectTimerSchema.optional(),
 };
 
+export const fieldSettingsShape = { ...listSettingsShape, points: fieldPointsSchema.optional() };
+
 /** Null if only the host goes on. */
 const stepSecondsSchema = z.int().min(MIN_STEP_SECONDS).max(MAX_STEP_SECONDS).nullable();
 /** For everything that goes on step by step. */
@@ -118,6 +124,7 @@ export const inheritanceSchema = z.object({
     hints: z.object(hintSettingsShape).optional(),
     order: z.object(orderSettingsShape).optional(),
     nameMany: z.object(listSettingsShape).optional(),
+    field: z.object(fieldSettingsShape).optional(),
 });
 export type Inheritance = z.infer<typeof inheritanceSchema>;
 export type AnswerTypeName = keyof Inheritance;
@@ -152,6 +159,7 @@ export const STANDARD_SETTINGS = {
     hints: { ...BUZZER, points: { wrongEffect: 'others', wrong: 1 } },
     order: { points: { strategy: 'all', correct: 1 }, timer: LOGIN_TIMER },
     nameMany: { points: { strategy: 'most', correct: 1 }, timer: { start: 'host', seconds: 60 } },
+    field: { points: { strategy: 'most', correct: 1 }, timer: { start: 'host', seconds: 120 } },
 } as const satisfies Record<AnswerTypeName, Settings>;
 
 /** The answer types that go on step by step, with the seconds for each step. */

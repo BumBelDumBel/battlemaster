@@ -6,7 +6,7 @@ import { nameOfEntry } from '@/domain/texts/matching.ts';
 import { unitSymbol } from '@/domain/numbers/units.ts';
 import { filledAnswers } from '../logic/editing.ts';
 import { startOrderOf } from '../logic/order.ts';
-import type { GivenAnswer } from '../logic/round.ts';
+import { countGiven, type GivenAnswer } from '../logic/round.ts';
 import {
     answerKindOf,
     isYear,
@@ -87,6 +87,7 @@ export function useAnswerFormat() {
             }
             // The distance says more, see `Bubbles`.
             if ('x' in answer) return t('play.pinPlaced');
+            if ('cells' in answer) return t('field.given', { count: countGiven(answer) });
             if ('texts' in answer) return t('list.given', { count: answer.texts.length });
             if ('choices' in answer) return answer.choices.map(optionLetter).join(', ');
             return withUnit(formatValue(answer.value, answerType), answerType, answer.unit);
@@ -110,6 +111,9 @@ export function useAnswerFormat() {
                             .join(' ');
                     })
                     .join('\n');
+            }
+            if (answerType.type === 'field') {
+                return answerType.cells.map((cell) => nameOfEntry(cell.answer)).join(', ');
             }
             if (answerType.type === 'nameMany') {
                 return filledAnswers(answer).map(nameOfEntry).join(', ') || t('list.noEntries');

@@ -19,6 +19,7 @@ The host asks a question and the players answer. Each round is one question with
 | `hints` | Like `buzzer`, while one hint after another is shown | The first player who is right, the earlier the more |
 | `order` | Everyone sorts 3 to 8 items | Everyone who is completely right, whoever has the most right, or everyone for each right place |
 | `nameMany` | Everyone types as many answers as possible | Whoever has the most correct ones, everyone according to their rank, or everyone for each correct one |
+| `field` | Everyone writes an answer below each picture or text of a grid | The same as for `nameMany`, for every correct cell |
 
 The answer types can be mixed within a game. `buzzer`, `multibuzzer`, `tolerance` and `hints` are the **buzzer types**, all others are the **login types**: everyone answers at the same time and logs in the answer.
 
@@ -77,6 +78,7 @@ Round points change immediately when an answer after a buzz is judged, and for l
 | `hints` | Only what happens after a wrong answer, with the same default. A correct one is worth the number of hints that are still hidden, plus one. |
 | `input`, `yesNo`, `multipleChoice` | Points for a correct answer (1) |
 | `nameMany` | Strategy, and points for a correct answer (1), see [Name as many as you can](#name-as-many-as-you-can) |
+| `field` | Strategy, and points for a correct answer (1), see [Field](#field) |
 | `estimation`, `color`, `map`, `imagePin` | Strategy, points for the closest answer (1), bonus for being exactly right, or for a hit on a map (0) |
 
 - With the strategy `closest`, the closest player gets the points. The host decides if several are equally close or nobody has answered.
@@ -183,6 +185,19 @@ In the Creator, items are entered in the correct order. Two identical items are 
 | `full` | For every correct answer, minus 1 for every wrong one, but never less than 0 in a round |
 
 Nobody gets points without a correct answer. When answering is closed, the text that is still in the field also counts, except for `risky` and `full`, where an unfinished word would cost points.
+
+### Field
+"Whose logo is that?" A grid of 2 to 30 cells in 2 to 8 columns, each with a text, a picture, or both, and a field for the answer. The last row is centered if it is not full.
+
+- **Timer**: the same as for [Name as many as you can](#name-as-many-as-you-can), with 120 seconds. Until it starts, the cells are covered.
+- **Playing**: a click on a cell makes it large, only for this player. Tab and Shift+Tab go to the next and previous answer, in the grid as well as in large. Enter also goes to the next one, and Escape back to the grid. Everyone sees how many cells each player has filled, but not with what. Empty ones are not wrong, just not answered.
+- **Closed**: the host reveals one cell after another with a click or "Next", or all that are left at once. A revealed cell is large for everyone, with its solution, its media, and the answers of all players, marked as right or wrong. Going back shows the grid, where the revealed cells have their solution. A click opens one of them again.
+- **Judging**: texts are compared as for "Name as many as you can". The host sees all answers from the beginning, and can correct each of them until the end. This applies to everyone who has written the same in this cell.
+- When all cells are revealed, the host finishes the round, which gives the points. Answering cannot be opened again as soon as a cell is revealed.
+
+The points are the same as for "Name as many as you can", with `most` (default), `ranked` and `each`. Wrong answers have no consequence.
+
+**Creator**: "Add pictures" creates a cell for each file, with its name as the solution. "Paste texts" creates one for each line, like `France | Paris`. Both replace cells that are completely empty. The preview shows the grid, with a warning if the cells get too small.
 
 ### Input
 - Players type an answer (up to 200 characters) and log it in with a button or Enter. A logged in answer cannot be changed.

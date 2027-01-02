@@ -26,7 +26,8 @@ export async function importAll(
 export function useMediaImport(
     media: MediaImporter,
     accepts: AcceptedMedia,
-    onImported: (files: ImportedFile[]) => void,
+    /** With the original names of the files, which can be different from those in the battle. */
+    onImported: (files: ImportedFile[], names: string[]) => void,
 ) {
     const [results, setResults] = useState<readonly ImportResult[]>([]);
     const [isImporting, setIsImporting] = useState(false);
@@ -46,8 +47,14 @@ export function useMediaImport(
         const finished = await importAll(media, accepts, files);
         setIsImporting(false);
         setResults(finished);
-        const imported = finished.flatMap(({ outcome }) => (outcome.type === 'imported' ? [outcome] : []));
-        if (imported.length > 0) latest.current?.(imported);
+        const imported = finished.flatMap(({ name, outcome }) =>
+            outcome.type === 'imported' ? [{ name, outcome }] : [],
+        );
+        if (imported.length === 0) return;
+        latest.current?.(
+            imported.map(({ outcome }) => outcome),
+            imported.map(({ name }) => name),
+        );
     };
 
     return {

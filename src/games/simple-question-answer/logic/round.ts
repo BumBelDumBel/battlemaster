@@ -24,6 +24,7 @@ import {
     suggestCorrect,
     type Answers,
 } from './judging.ts';
+import { cellMediaId, cellMediaOf, finishCells, judgeCells } from './field.ts';
 import {
     entriesOf,
     finishTexts,
@@ -37,7 +38,7 @@ import {
 } from './lists.ts';
 import { answerMediaId, mediaRules, startsWithSolution, type MediaRules } from './media.ts';
 import { startOrderOf } from './order.ts';
-import { hasBuzzer, type Game, type Round, type Solution } from './schema.ts';
+import { hasBuzzer, isCollected, MAX_CELLS, type Game, type Round, type Solution } from './schema.ts';
 import { collectsAnswers, resolveSettings, timerSecondsSchema, type TimerSeconds } from './settings.ts';
 import {
     canWait,
@@ -68,6 +69,8 @@ const givenAnswerSchema = z.union([
         /** Still in the field. Only until answering is closed. */
         unfinished: z.string().max(MAX_ANSWER_LENGTH).optional(),
     }),
+    /** One text for each cell of a `field`, which can be empty. */
+    z.object({ cells: z.array(z.string().max(MAX_ANSWER_LENGTH)).max(MAX_CELLS) }),
     /** A pin on a map. */
     placeSchema,
     /** A pin on a picture. */
@@ -130,8 +133,10 @@ export interface RoundState {
     awaited: readonly string[];
     /** Whose answers everyone can see. */
     shown: readonly string[];
-    /** The places of an `order` that everyone can see the solution of. */
+    /** The places of an `order`, or the cells of a `field`, that everyone can see the solution of. */
     revealed: readonly number[];
+    /** The revealed cell that everyone sees in large. */
+    opened: number | null;
     /** What the host has decided about single parts of the answers. */
     verdicts: Verdicts;
     /** Who gets the point. A suggestion that can be changed until the round is finished. */
@@ -175,9 +180,16 @@ export type HostAction =
     | { type: 'showAnswer'; playerId: string }
     /** All at once. */
     | { type: 'showAnswers' }
-    /** The solution for one place of an `order`. The last one finishes the round. */
+    /**
+     * The solution for one place of an `order`. The last one finishes the round. Of a `field`, a cell, which
+     * also gets large. It can be opened again afterwards.
+     */
     | { type: 'reveal'; index: number }
-    /** About a text that is not in the list. Null takes the decision back. */
+    /** All cells of a `field` that are left, without opening them. */
+    | { type: 'revealAll' }
+    /** Everyone sees the grid again. */
+    | { type: 'closeCell' }
+    /** About a text that is not in the list, or about one in a cell. Null takes the decision back. */
     | { type: 'judgeText'; key: string; verdict: Verdict | null }
     | { type: 'showSolution' }
     | { type: 'mark'; playerId: string; correct: boolean }
@@ -240,6 +252,7 @@ export function startRound(context: Context): RoundState {
         awaited: [],
         shown: [],
         revealed: [],
+        opened: null,
         verdicts: {},
         correct: [],
         ticked: [],
@@ -277,6 +290,7 @@ export function isSameAnswer(a: GivenAnswer | null, b: GivenAnswer | null): bool
         const { texts, unfinished = '' } = a;
         return 'texts' in b && texts.join('\n') === b.texts.join('\n') && unfinished === (b.unfinished ?? '');
     }
+    if ('cells' in a) return 'cells' in b && a.cells.join('\n') === b.cells.join('\n');
     if ('lat' in a) return 'lat' in b && a.lat === b.lat && a.lng === b.lng;
     if ('x' in a) return 'x' in b && a.x === b.x && a.y === b.y;
     return 'value' in b && a.value === b.value && a.unit === b.unit;
@@ -338,7 +352,8 @@ function reducePlayer(
 /** What is left of an answer as soon as it cannot be changed anymore. Null if nothing is. */
 function finishAnswer(answer: GivenAnswer, context: Context): GivenAnswer | null {
     const { type, points } = resolveSettings(context.game, roundOf(context).answerType);
-    return type === 'nameMany' && 'texts' in answer ? finishTexts(answer, points) : answer;
+    if (type === 'nameMany' && 'texts' in answer) return finishTexts(answer, points);
+    return 'cells' in answer ? finishCells(answer.cells) : answer;
 }
 
 function finishAnswers(answers: Answers, context: Context): Answers {
@@ -464,7 +479,7 @@ function close(state: RoundState, step: Step, context: Context): RoundState {
 function showSolution(state: RoundState, context: Context): RoundState {
     const round = roundOf(context);
     const correct = suggestCorrect(context.game, round, state.answers, state.verdicts);
-    const solved = { ...state, shown: Object.keys(state.answers), correct };
+    const solved = { ...openCell(state, null, context), shown: Object.keys(state.answers), correct };
     return isClear(context.game, round, correct, state.answers)
         ? finish(solved, context)
         : { ...solved, step: 'solution' };
@@ -522,7 +537,7 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
     switch (action.type) {
         case 'clip':
             // The answer must not be given away.
-            if (!isSolved(state) && isAnswerMedia(round, action.id)) return state;
+            if (!isSolved(state) && isAnswerMedia(round, action.id, state.revealed)) return state;
             return withClips(
                 action.command === 'play' || action.command === 'restart'
                     ? setCovered(state, action.id, false)
@@ -538,7 +553,7 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
             );
 
         case 'seek':
-            return isSolved(state) && lengthOf(context, action.id) === undefined
+            return canSeek(state, round, action.id) && lengthOf(context, action.id) === undefined
                 ? { ...state, clips: seekClip(state.clips, action.id, action.position, context.now) }
                 : state;
 
@@ -603,7 +618,7 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
                           since: context.now,
                           seconds: action.seconds,
                           // If everyone types until the end, there is nothing to log in.
-                          autoLogin: !isBuzzer && (action.autoLogin || answerType.type === 'nameMany'),
+                          autoLogin: !isBuzzer && (action.autoLogin || isCollected(answerType)),
                       },
                   }
                 : state;
@@ -649,6 +664,7 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
 
         case 'reveal': {
             const { index } = action;
+            if (answerType.type === 'field') return revealCell(state, index, context);
             const isPossible =
                 step === 'closed' &&
                 answerType.type === 'order' &&
@@ -660,15 +676,27 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
             return revealed.length === answerType.items.length ? showSolution(next, context) : next;
         }
 
+        case 'revealAll':
+            return step === 'closed' && answerType.type === 'field'
+                ? { ...openCell(state, null, context), revealed: answerType.cells.map((_, index) => index) }
+                : state;
+
+        case 'closeCell':
+            return openCell(state, null, context);
+
         case 'judgeText': {
-            if (step !== 'closed' || answerType.type !== 'nameMany') return state;
             const { key, verdict } = action;
+            if (step !== 'closed' || !isCollected(answerType)) return state;
+            // A cell only has a single solution.
+            if (answerType.type === 'field' && typeof verdict === 'number') return state;
             const others = without(state.verdicts, [key]);
             return { ...state, verdicts: verdict === null ? others : { ...others, [key]: verdict } };
         }
 
         case 'showSolution':
-            return step === 'closed' && !needsVerdicts(state, context) ? showSolution(state, context) : state;
+            return step === 'closed' && !needsVerdicts(state, context) && !hasHiddenCells(state, context)
+                ? showSolution(state, context)
+                : state;
 
         case 'mark': {
             const { playerId, correct } = action;
@@ -683,10 +711,44 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
 
         case 'endRound': {
             if (step === 'solution' || step === 'finished') return state;
-            const closed = close(state, 'finished', context);
+            const closed = close(openCell(state, null, context), 'finished', context);
             return { ...closed, shown: Object.keys(closed.answers) };
         }
     }
+}
+
+/** Everyone sees the cell in large, together with the media of its solution. Null shows the grid. */
+function openCell(state: RoundState, cell: number | null, context: Context): RoundState {
+    if (state.opened === cell) return state;
+    const media = cellMediaOf(roundOf(context).answerType).map(({ id }) => id);
+    const others = Object.keys(state.clips).filter((id) => !media.includes(id));
+    // Nobody sees them anymore.
+    const stopped = withClips(state, stopAllClips(state.clips, context.now, others), context);
+    return { ...stopped, opened: cell };
+}
+
+/** Its media only start by themselves for the first time. */
+function revealCell(state: RoundState, index: number, context: Context): RoundState {
+    const { answerType } = roundOf(context);
+    const cell = answerType.type === 'field' ? answerType.cells[index] : undefined;
+    if (state.step !== 'closed' || !cell) return state;
+    const opened = openCell(state, index, context);
+    if (state.revealed.includes(index)) return opened;
+    const started = cell.answerMedia?.findIndex(startsWithSolution) ?? -1;
+    return {
+        ...opened,
+        revealed: [...state.revealed, index],
+        clips:
+            started < 0
+                ? opened.clips
+                : controlClip(opened.clips, cellMediaId(index, started), 'play', context.now),
+    };
+}
+
+/** A field ends as soon as all cells are revealed and the host has nothing to correct anymore. */
+function hasHiddenCells({ revealed }: RoundState, context: Context): boolean {
+    const { answerType } = roundOf(context);
+    return answerType.type === 'field' && revealed.length < answerType.cells.length;
 }
 
 /** If a single wrong answer takes all points, the result must not change after it was shown. */
@@ -702,11 +764,20 @@ export function needsVerdicts(state: RoundState, context: Pick<Context, 'game' |
 
 /** How many answers someone has given so far, which everyone can see. */
 export function countGiven(answer: GivenAnswer | undefined): number {
-    return answer && 'texts' in answer ? answer.texts.length : 0;
+    if (!answer) return 0;
+    if ('cells' in answer) return answer.cells.filter((text) => text.trim() !== '').length;
+    return 'texts' in answer ? answer.texts.length : 0;
 }
 
 /** What the single parts of an answer are worth. Empty for everything that is right or wrong as a whole. */
-export function partsOf({ answer: solution }: Round, answer: GivenAnswer, verdicts: Verdicts): Part[] {
+export function partsOf(
+    { answer: solution, answerType }: Round,
+    answer: GivenAnswer,
+    verdicts: Verdicts,
+): Part[] {
+    if ('cells' in answer) {
+        return answerType.type === 'field' ? judgeCells(answerType, answer.cells, verdicts) : [];
+    }
     return 'texts' in answer ? judgeTexts(entriesOf(solution), answer.texts, verdicts) : [];
 }
 
@@ -738,8 +809,19 @@ export function reduce(
     return withoutCovers(startAnswerMedia(next, context));
 }
 
-const isAnswerMedia = ({ answerMedia = [] }: Round, id: string) =>
-    answerMedia.some((_, index) => answerMediaId(index) === id);
+/** Whether it still has to be hidden before the solution. */
+const isAnswerMedia = (
+    { answerMedia = [], answerType }: Round,
+    id: string,
+    revealed: readonly number[],
+): boolean =>
+    answerMedia.some((_, index) => answerMediaId(index) === id) ||
+    cellMediaOf(answerType).some((media) => media.id === id && !revealed.includes(media.cell));
+
+/** A part of the question could be important, so this is only possible afterwards. */
+const canSeek = (state: RoundState, { answerType }: Round, id: string): boolean =>
+    isSolved(state) ||
+    cellMediaOf(answerType).some((media) => media.id === id && state.revealed.includes(media.cell));
 
 /** Only the first one, as only one can play at a time. Then, it also stops whatever was still playing. */
 function startAnswerMedia(state: RoundState, context: Context): RoundState {
@@ -814,8 +896,10 @@ export const playerViewSchema = z.object({
     counts: z.record(z.string(), z.number()),
     /** For the revealed answers that consist of several parts, what each of them is worth. */
     parts: z.record(z.string(), z.array(partSchema)),
-    /** The places of an `order` that the solution is shown for. */
+    /** The places of an `order`, or the cells of a `field`, that the solution is shown for. */
     revealed: z.array(z.number()),
+    /** The cell that everyone sees in large. */
+    opened: z.number().nullable(),
     /** Null until it is revealed. */
     solution: solutionSchema.nullable(),
     /** Who gets the point. Null until the round is finished. */
@@ -826,8 +910,8 @@ export const playerViewSchema = z.object({
 export type PlayerView = z.infer<typeof playerViewSchema>;
 
 /**
- * Empty for a multiple choice question, an order, a map and a picture. All of them are known from the file, and an outline would be
- * too large to send it with every change.
+ * Empty for a multiple choice question, an order, a field, a map and a picture. All of them are known from the
+ * file, and an outline would be too large to send it with every change.
  */
 function solutionOf(context: Context): z.infer<typeof solutionSchema> {
     const { answer = '' } = roundOf(context);
@@ -843,12 +927,26 @@ export function revealedSolution(
     return solution !== null && isKnown ? (answer ?? '') : solution;
 }
 
+/** What everyone can see of the answers. Of a field, these are only the texts in the revealed cells. */
+function shownAnswers(state: RoundState, { answerType }: Round): [string, GivenAnswer][] {
+    const { answers, revealed } = state;
+    if (answerType.type !== 'field' || isSolved(state)) {
+        return Object.entries(answers).filter(([id]) => state.shown.includes(id));
+    }
+    if (revealed.length === 0) return [];
+    return Object.entries(answers).flatMap(([id, answer]) =>
+        'cells' in answer
+            ? [[id, { cells: answer.cells.map((text, index) => (revealed.includes(index) ? text : '')) }]]
+            : [],
+    );
+}
+
 export function viewFor(state: RoundState, playerId: string, context: Context): PlayerView {
     const { step, answers } = state;
     const isOver = isFinished(state);
-    const shown = Object.entries(answers).filter(([id]) => state.shown.includes(id));
     const round = roundOf(context);
-    const hasParts = round.answerType.type === 'nameMany';
+    const shown = shownAnswers(state, round);
+    const hasParts = isCollected(round.answerType);
     return {
         step,
         isLocked: state.isLocked,
@@ -876,6 +974,7 @@ export function viewFor(state: RoundState, playerId: string, context: Context): 
             ? Object.fromEntries(shown.map(([id, answer]) => [id, partsOf(round, answer, state.verdicts)]))
             : {},
         revealed: [...state.revealed],
+        opened: state.opened,
         solution: isOver || step === 'solution' ? solutionOf(context) : null,
         correct: isOver ? [...state.correct] : null,
         points: isOver ? totalPoints(state) : null,

@@ -9,6 +9,7 @@ import type { AnswerType, Game } from '../logic/schema.ts';
 import {
     BUZZER_STARTS,
     COLLECT_STARTS,
+    FIELD_STRATEGIES,
     inheritedSettings,
     inheritedStepSeconds,
     isStepType,
@@ -69,7 +70,13 @@ export function PointsFields({ type, hasNoBonus = false, values, onChange }: Poi
     if ('strategy' in first && !('closest' in first)) {
         return (
             <CountPointsFields
-                strategies={type === 'nameMany' ? LIST_STRATEGIES : ORDER_STRATEGIES}
+                strategies={
+                    type === 'field'
+                        ? FIELD_STRATEGIES
+                        : type === 'nameMany'
+                          ? LIST_STRATEGIES
+                          : ORDER_STRATEGIES
+                }
                 values={values as CountPoints[]}
                 onChange={(change) => onChange((value) => change(value as CountPoints))}
             />
@@ -255,7 +262,7 @@ export function TimerFields({ type, values, onChange }: FieldsProps<AnyTimer> & 
     const seconds = common(values, (value) => value.seconds);
     const logins = values.filter((value): value is LoginTimer => 'autoLogin' in value);
     const autoLogin = common(logins, (value) => value.autoLogin);
-    const isCollecting = type === 'nameMany';
+    const isCollecting = type === 'nameMany' || type === 'field';
     const starts = isCollecting ? COLLECT_STARTS : logins.length > 0 ? LOGIN_STARTS : BUZZER_STARTS;
     return (
         <>

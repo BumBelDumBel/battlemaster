@@ -90,6 +90,11 @@
     color: var(--bm-color-correct);
 }
 
+.bubble[data-wrong] {
+    border-color: var(--bm-color-wrong);
+    color: var(--bm-color-wrong);
+}
+
 /* The answer is a color. The border still shows the state. */
 .bubble[data-color][data-state] {
     background: var(--answer-color);

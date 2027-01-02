@@ -5,6 +5,7 @@ import type { AnswerTypeOf } from '../logic/schema.ts';
 import type { AnswerTypeEditorProps } from './AnswerTypeChoice.tsx';
 import { common } from './common.ts';
 import { EstimationEditor } from './EstimationEditor.tsx';
+import { FieldEditor } from './FieldEditor.tsx';
 import { HintsEditor } from './HintsEditor.tsx';
 import { ImagePinEditor, type SpotAnswer } from './ImagePinEditor.tsx';
 import { ListEditor } from './ListEditor.tsx';
@@ -70,6 +71,8 @@ export function AnswerDetails({
             );
         case 'order':
             return <OrderEditor {...editorOf('order')} media={media} />;
+        case 'field':
+            return <FieldEditor {...editorOf('field')} media={media} />;
         case 'nameMany':
             return (
                 <ListEditor {...editorOf('nameMany')} entries={entries}>

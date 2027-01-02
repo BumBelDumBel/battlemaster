@@ -1,6 +1,7 @@
 import type { GameEvent, LoggedEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
 import type { LogKind, LogValues } from '@/domain/battle/logEntry.ts';
 import { bonusFor, countAnswers } from './judging.ts';
+import { cellMediaOf, textsInCell } from './field.ts';
 import { entriesOf, unknownTexts } from './lists.ts';
 import { answerMediaId } from './media.ts';
 import { isSolved, roundOf, type HostAction, type PlayerAction, type RoundState } from './round.ts';
@@ -18,6 +19,8 @@ export const ROUND_EVENTS = [
     'toleranceGrown',
     'hintShown',
     'placeShown',
+    'cellShown',
+    'cellsShown',
     'pointsCorrect',
     'pointsClose',
     'pointsBonus',
@@ -117,9 +120,12 @@ function describePlayer({ before, after, event, round }: Change): RoundEvent[] {
             return [entry('players', 'answersShown')];
         case 'judgeText': {
             const { key, verdict } = action;
-            const unknown = unknownTexts(entriesOf(round.answer), after.answers).find(
-                (found) => found.key === key,
-            );
+            const { answer, answerType } = round;
+            const texts =
+                answerType.type === 'field'
+                    ? answerType.cells.flatMap((_, index) => textsInCell(index, after.answers))
+                    : unknownTexts(entriesOf(answer), after.answers);
+            const unknown = texts.find((found) => found.key === key);
             if (!unknown || verdict === null) return [];
             const code = verdict === false ? 'textRejected' : 'textAccepted';
             return [entry('players', code, unknown.playerIds, { text: unknown.text })];
@@ -141,7 +147,7 @@ const isRightOrWrong = (answerType: AnswerType) =>
     isCounted(answerType);
 
 /** An answer has several parts, so the number of those that are right says more. */
-const isCounted = ({ type }: AnswerType) => type === 'order' || type === 'nameMany';
+const isCounted = ({ type }: AnswerType) => type === 'order' || type === 'nameMany' || type === 'field';
 
 function describeSteps({ before, after, event, context, round }: Change): RoundEvent[] {
     const events: RoundEvent[] = [];
@@ -163,9 +169,12 @@ function describeSteps({ before, after, event, context, round }: Change): RoundE
         }
     }
     if (action === 'reopen') events.push(entry('round', 'reopened'));
-    if (event.from === 'host' && event.action.type === 'reveal') {
-        events.push(entry('round', 'placeShown', undefined, { number: event.action.index + 1 }));
+    // A cell can be opened again.
+    if (event.from === 'host' && event.action.type === 'reveal' && after.revealed !== before.revealed) {
+        const code = round.answerType.type === 'field' ? 'cellShown' : 'placeShown';
+        events.push(entry('round', code, undefined, { number: event.action.index + 1 }));
     }
+    if (action === 'revealAll') events.push(entry('round', 'cellsShown'));
     if (action === 'showSolution') events.push(entry('round', 'solutionShown'));
     // This is the normal end of a multibuzzer.
     if (action === 'endRound' && round.answerType.type !== 'multibuzzer') {
@@ -223,8 +232,12 @@ function describePoints({ before, after, event, context, round }: Change): Round
 }
 
 /** The name of the file without its folder. Null if there is no such file. */
-function fileNameOf({ question, answerMedia = [] }: Round, id: string): string | null {
-    const part = question[Number(id)] ?? answerMedia.find((_, index) => answerMediaId(index) === id) ?? null;
+function fileNameOf({ question, answerMedia = [], answerType }: Round, id: string): string | null {
+    const part =
+        question[Number(id)] ??
+        answerMedia.find((_, index) => answerMediaId(index) === id) ??
+        cellMediaOf(answerType).find((media) => media.id === id)?.part ??
+        null;
     return part && (part.value.split('/').at(-1) ?? part.value);
 }
 

@@ -14,7 +14,8 @@ import {
 } from '../logic/round.ts';
 import { countParts, type Part } from '../logic/lists.ts';
 import { rankAnswers } from '../logic/judging.ts';
-import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
+import { cellKey } from '../logic/field.ts';
+import { hasBuzzer, isCollected, type Game, type Round } from '../logic/schema.ts';
 import { colorOf, formatConverted, useAnswerFormat } from './formatAnswer.ts';
 import styles from './Round.module.css';
 import { useGameTexts } from './texts.ts';
@@ -64,6 +65,30 @@ function CountBubble({ parts, controls }: { parts: readonly Part[]; controls?: R
     );
 }
 
+/** What someone has written in the cell that everyone sees in large. */
+function CellBubble({
+    text,
+    part,
+    controls,
+}: {
+    text: string | undefined;
+    part: Part | undefined;
+    controls?: ReactNode;
+}) {
+    const t = useGameTexts();
+    return text ? (
+        <AnswerBubble
+            state="shown"
+            text={text}
+            isCorrect={part?.result === 'right'}
+            isWrong={part?.result === 'wrong'}
+            controls={controls}
+        />
+    ) : (
+        <AnswerBubble state="empty" text={t('field.nothing')} controls={controls} />
+    );
+}
+
 export function PlayerBubble({ game, roundIndex, player, view }: PlayerBubbleProps<Game, PlayerView>) {
     const t = useGameTexts();
     const format = useAnswerFormat();
@@ -72,7 +97,16 @@ export function PlayerBubble({ game, roundIndex, player, view }: PlayerBubblePro
     if (!round || hasBuzzer(round.answerType)) return null;
     // The table shows all of them.
     if (round.answerType.type === 'order' && view.step !== 'answering') return null;
-    if (round.answerType.type === 'nameMany') {
+    if (round.answerType.type === 'field' && view.opened !== null) {
+        const answer = view.shown[player.id];
+        return (
+            <CellBubble
+                text={answer && 'cells' in answer ? answer.cells[view.opened] : undefined}
+                part={view.parts[player.id]?.[view.opened]}
+            />
+        );
+    }
+    if (isCollected(round.answerType)) {
         const parts = view.parts[player.id];
         if (parts) return <CountBubble parts={parts} />;
         return view.isLocked ? (
@@ -154,7 +188,40 @@ export function HostBubble({
         return null;
     };
 
-    if (round.answerType.type === 'nameMany') {
+    const { answerType } = round;
+    if (answerType.type === 'field' && !state.isLocked && step !== 'answering') {
+        const parts = answer ? partsOf(round, answer, state.verdicts) : [];
+        if (state.opened === null) return <CountBubble parts={parts} controls={null} />;
+        const text = answer && 'cells' in answer ? answer.cells[state.opened] : undefined;
+        const part = parts[state.opened];
+        const isRight = part?.result === 'right';
+        return (
+            <CellBubble
+                text={text}
+                part={part}
+                controls={
+                    text ? (
+                        <Button
+                            look={isRight ? 'correct' : 'wrong'}
+                            icon={isRight ? 'check' : 'close'}
+                            aria-label={t('field.rightFor', { name })}
+                            aria-pressed={isRight}
+                            onClick={() =>
+                                act({
+                                    type: 'judgeText',
+                                    key: cellKey(state.opened ?? 0, text),
+                                    verdict: !isRight,
+                                })
+                            }
+                        >
+                            {t(isRight ? 'list.isRight' : 'list.isWrong')}
+                        </Button>
+                    ) : null
+                }
+            />
+        );
+    }
+    if (isCollected(answerType)) {
         const parts = answer ? partsOf(round, answer, state.verdicts) : [];
         const reveal =
             step === 'closed' && logged ? (

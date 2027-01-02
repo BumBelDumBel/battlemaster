@@ -12,6 +12,7 @@ import {
     buzzerSettingsShape,
     choiceSettingsShape,
     distanceSettingsShape,
+    fieldSettingsShape,
     hintSettingsShape,
     inheritanceSchema,
     listSettingsShape,
@@ -32,11 +33,27 @@ const questionPartSchema = z.discriminatedUnion('type', [
 const itemShape = { text: z.string().optional(), image: assetPathSchema.optional() };
 export type Item = z.infer<z.ZodObject<typeof itemShape>>;
 
+/** Shown together with the solution. They have no effects, and are never hidden. */
+const answerMediaSchema = z.discriminatedUnion('type', [
+    z.object({ type: z.literal('image'), value: assetPathSchema }),
+    z.object({
+        type: z.enum(['video', 'audio']),
+        value: assetPathSchema,
+        /** Together with the solution. */
+        autoStart: z.boolean().optional(),
+    }),
+]);
+
 export const MIN_HINTS = 2;
 export const MAX_HINTS = 20;
 
 export const MIN_ITEMS = 3;
 export const MAX_ITEMS = 8;
+
+export const MIN_CELLS = 2;
+export const MAX_CELLS = 30;
+export const MIN_COLUMNS = 2;
+export const MAX_COLUMNS = 8;
 
 export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 8;
@@ -154,6 +171,23 @@ const answerTypeUnion = z.discriminatedUnion('type', [
         isComplete: z.boolean(),
         ...listSettingsShape,
     }),
+    z.object({
+        type: z.literal('field'),
+        columns: z.int().min(MIN_COLUMNS).max(MAX_COLUMNS),
+        cells: z
+            .array(
+                z.object({
+                    ...itemShape,
+                    /** Other spellings are separated by `|`. Empty as long as the round is unfinished. */
+                    answer: z.string(),
+                    /** Shown when the cell is revealed. */
+                    answerMedia: z.array(answerMediaSchema).optional(),
+                }),
+            )
+            .min(MIN_CELLS)
+            .max(MAX_CELLS),
+        ...fieldSettingsShape,
+    }),
 ]);
 
 /** Until version 2 of the file format, a timer could only be started automatically, for 5 seconds. */
@@ -170,7 +204,7 @@ const answeringShape = {
     answerType: answerTypeSchema,
     /**
      * Missing as long as the round is unfinished. A list for `multibuzzer` and `nameMany`. Never there for
-     * `multipleChoice` and `order`, where it is part of the type. A place or an area for `map` and
+     * `multipleChoice`, `order` and `field`, where it is part of the type. A place or an area for `map` and
      * `imagePin`.
      */
     answer: z.union([z.string(), z.number(), z.array(z.string()), targetSchema, spotTargetSchema]).optional(),
@@ -199,6 +233,7 @@ export function answerKindOf(answerType: AnswerType): AnswerKind {
             return 'list';
         case 'multipleChoice':
         case 'order':
+        case 'field':
             return 'none';
         case 'yesNo':
         case 'color':
@@ -249,17 +284,6 @@ function hasFittingAnswer({ answer, answerType }: Answering): boolean {
     return answer === undefined || isAnswerOfKind(answerKindOf(answerType), answer);
 }
 
-/** Shown together with the solution. They have no effects, and are never hidden. */
-const answerMediaSchema = z.discriminatedUnion('type', [
-    z.object({ type: z.literal('image'), value: assetPathSchema }),
-    z.object({
-        type: z.enum(['video', 'audio']),
-        value: assetPathSchema,
-        /** Together with the solution. */
-        autoStart: z.boolean().optional(),
-    }),
-]);
-
 const roundSchema = z
     .object({
         shortName: z.string().optional(),
@@ -291,6 +315,11 @@ export function hasBuzzer({ type }: AnswerType): boolean {
     return type === 'buzzer' || type === 'multibuzzer' || type === 'tolerance' || type === 'hints';
 }
 
+/** Everyone types until the time is up, so nobody logs in an answer. */
+export function isCollected({ type }: AnswerType): boolean {
+    return type === 'nameMany' || type === 'field';
+}
+
 /** More are not accepted, for the answers of players as well as for the solution. */
 export function maxDecimalsOf(answerType: AnswerType): number {
     if (isYear(answerType)) return 0;
@@ -309,6 +338,8 @@ export type ImagePinType = AnswerTypeOf<'imagePin'>;
 export type OrderType = AnswerTypeOf<'order'>;
 export type OrderItem = OrderType['items'][number];
 export type NameManyType = AnswerTypeOf<'nameMany'>;
+export type FieldType = AnswerTypeOf<'field'>;
+export type FieldCell = FieldType['cells'][number];
 export type MapType = AnswerTypeOf<'map'>;
 export type MultipleChoiceType = AnswerTypeOf<'multipleChoice'>;
 export type Round = z.infer<typeof roundSchema>;

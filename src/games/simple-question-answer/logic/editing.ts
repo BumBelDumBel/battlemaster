@@ -2,7 +2,7 @@ import type { GameProblem } from '@/application/gameModules/gameLogic.ts';
 import { isInside, type Bounds } from '@/domain/geo/bounds.ts';
 import { boundsOfSection } from '@/domain/geo/mapSettings.ts';
 import { kilometersPerPixelAt, MAX_ZOOM } from '@/domain/geo/scale.ts';
-import { findDuplicate } from '@/domain/texts/matching.ts';
+import { findDuplicate, nameOfEntry } from '@/domain/texts/matching.ts';
 import { sizeOfSpot, type SpotTarget } from '@/domain/geo/flat.ts';
 import { distanceBetween, isInArea, largestPartOf, type Target } from '@/domain/geo/targets.ts';
 import { normalizeColor } from '@/domain/numbers/colors.ts';
@@ -13,13 +13,16 @@ import { allowedUnitsOf, pickLimits } from './judging.ts';
 import {
     answerKindOf,
     isYesNo,
+    MAX_CELLS,
     maxDecimalsOf,
+    MIN_CELLS,
     spotTargetOf,
     targetOf,
     type AnswerKind,
     type Answering,
     type AnswerType,
     type AnswerTypeOf,
+    type FieldCell,
     type Game,
     type ImagePinType,
     type Item,
@@ -30,6 +33,7 @@ import {
     type Solution,
 } from './schema.ts';
 import { effectsOf, mediaRules, startsWithSolution } from './media.ts';
+import { hasTinyCells } from './field.ts';
 import { MAX_ENTRIES } from './lists.ts';
 import { resolveSettings } from './settings.ts';
 
@@ -72,6 +76,7 @@ export const DEFAULT_ANSWER_TYPES: { [T in AnswerType['type']]: AnswerTypeOf<T> 
     },
     order: { type: 'order', items: [{}, {}, {}, {}] },
     nameMany: { type: 'nameMany', isComplete: true },
+    field: { type: 'field', columns: 4, cells: Array.from({ length: 8 }, () => ({ answer: '' })) },
 };
 
 export const ANSWER_TYPES = Object.keys(DEFAULT_ANSWER_TYPES) as AnswerType['type'][];
@@ -120,6 +125,9 @@ export interface RoundTemplate {
     answerType: AnswerType;
 }
 
+/** The name of a file without its extension. */
+export const titleOf = (fileName: string) => fileName.replace(/(?<=.)\.[^.]*$/, '');
+
 /** @param ratio Of a picture, which is needed to place pins on it. */
 export function createRoundFromMedia(
     template: RoundTemplate,
@@ -127,7 +135,7 @@ export function createRoundFromMedia(
     part: MediaPart,
     ratio: number | null = null,
 ): Round {
-    const title = fileName.replace(/(?<=.)\.[^.]*$/, '');
+    const title = titleOf(fileName);
     const fill = (text: string) => text.replaceAll(TITLE_PLACEHOLDER, () => title);
     const filled = fillTexts(template.answerType, fill);
     // The solution has to be found on the picture itself.
@@ -161,6 +169,13 @@ function fillTexts(answerType: AnswerType, fill: (text: string) => string): Answ
             ...(endLabel !== undefined && { endLabel: fill(endLabel) }),
         };
     }
+    if (answerType.type === 'field') {
+        const cells = answerType.cells.map((cell) => ({
+            ...fillItem(cell, fill),
+            answer: fill(cell.answer),
+        }));
+        return { ...answerType, cells };
+    }
     if (answerType.type !== 'multipleChoice') return answerType;
     const options = answerType.options.map((option) => ({ ...option, text: fill(option.text) }));
     return { ...answerType, options };
@@ -171,6 +186,24 @@ function fillItem<T extends Item>(item: T, fill: (text: string) => string): T {
 }
 
 export const isEmptyItem = ({ text = '', image }: Item) => text.trim() === '' && image === undefined;
+
+/** One cell per line, e.g. `France | Paris`. Everything after the first `|` is the solution. */
+export function readCells(text: string): FieldCell[] {
+    return text.split('\n').flatMap((line) => {
+        if (line.trim() === '') return [];
+        const [shown = '', ...spellings] = line.split('|').map((part) => part.trim());
+        return [
+            { ...(shown && { text: shown }), answer: spellings.filter((part) => part !== '').join(' | ') },
+        ];
+    });
+}
+
+/** Empty ones only wait for some content, so new ones replace them. */
+export function addCells(cells: readonly FieldCell[], added: readonly FieldCell[]): FieldCell[] {
+    const filled = cells.filter((cell) => !isEmptyItem(cell) || cell.answer.trim() !== '');
+    const all = [...filled, ...added].slice(0, MAX_CELLS);
+    return [...all, ...Array.from({ length: Math.max(0, MIN_CELLS - all.length) }, () => ({ answer: '' }))];
+}
 
 /** Nobody could know which one of them belongs where. */
 function hasEqualItems(items: readonly Item[]): boolean {
@@ -249,6 +282,10 @@ const PROBLEMS = {
     hintMissing: { field: 'hints', unfilled: true },
     itemMissing: { field: 'items', unfilled: true },
     equalItems: { field: 'items', unfilled: false },
+    cellMissing: { field: 'cells', unfilled: true },
+    cellAnswerMissing: { field: 'cells', unfilled: true },
+    severalCellAutoStarts: { field: 'cells', unfilled: false, severity: 'warning' },
+    tinyCells: { field: 'columns', unfilled: false, severity: 'warning' },
     equalEntries: { field: 'answer', unfilled: false },
     tooManyEntries: { field: 'answer', unfilled: false },
     unitMissing: { field: 'unit', unfilled: true },
@@ -361,6 +398,17 @@ function problemsOfType(game: Game, { answer, answerType }: Round): ProblemCode[
             ...(entries.length > MAX_ENTRIES ? ['tooManyEntries' as const] : []),
         ];
     }
+    if (answerType.type === 'field') {
+        const { cells } = answerType;
+        return [
+            ...(cells.some(isEmptyItem) ? ['cellMissing' as const] : []),
+            ...(cells.some((cell) => nameOfEntry(cell.answer) === '') ? ['cellAnswerMissing' as const] : []),
+            ...(cells.some(({ answerMedia = [] }) => answerMedia.filter(startsWithSolution).length > 1)
+                ? ['severalCellAutoStarts' as const]
+                : []),
+            ...(hasTinyCells(answerType) ? ['tinyCells' as const] : []),
+        ];
+    }
     if (answerType.type === 'multipleChoice') {
         const { options } = answerType;
         const correctCount = options.filter(({ correct }) => correct).length;
@@ -429,6 +477,12 @@ export function listAssets(game: Game): string[] {
 function assetsOf(answerType: AnswerType): string[] {
     if (answerType.type === 'imagePin') {
         return [answerType.image, answerType.solutionImage].filter((path) => path !== undefined);
+    }
+    if (answerType.type === 'field') {
+        return answerType.cells.flatMap(({ image, answerMedia = [] }) => [
+            ...(image === undefined ? [] : [image]),
+            ...answerMedia.map(({ value }) => value),
+        ]);
     }
     const items: readonly Item[] =
         answerType.type === 'hints' ? answerType.hints : answerType.type === 'order' ? answerType.items : [];

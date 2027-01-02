@@ -34,6 +34,10 @@ function ruleFor(game: Game, answerType: AnswerType): Rule {
                 return 'nameManyFull';
         }
     }
+    if (resolved.type === 'field') {
+        const { strategy } = resolved.points;
+        return strategy === 'most' ? 'field' : strategy === 'ranked' ? 'fieldRanked' : 'fieldEach';
+    }
     return resolved.type;
 }
 

@@ -9,6 +9,8 @@ interface AnswerBubbleProps {
      */
     state: 'empty' | 'draft' | 'hidden' | 'blank' | 'count' | 'shown';
     isCorrect?: boolean;
+    /** Only if nobody can think that an unmarked answer is right. */
+    isWrong?: boolean;
     text?: string;
     /** Shows this color behind the text. */
     color?: string | undefined;
@@ -24,6 +26,7 @@ const LONG_TEXT = 28;
 export function AnswerBubble({
     state,
     isCorrect = false,
+    isWrong = false,
     text,
     color,
     details,
@@ -38,6 +41,7 @@ export function AnswerBubble({
                     className={`${styles.bubble} bm-answer`}
                     data-state={state}
                     data-correct={isCorrect || undefined}
+                    data-wrong={isWrong || undefined}
                     {...answerColor(color)}
                 >
                     <span className={styles.text} data-long={(text?.length ?? 0) > LONG_TEXT || undefined}>

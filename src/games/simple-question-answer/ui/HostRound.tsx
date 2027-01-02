@@ -18,6 +18,7 @@ import { toleranceAt } from '../logic/stepRounds.ts';
 import { AnswerPreviews } from './AnswerPreviews.tsx';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
+import { FieldControls, HostField } from './HostField.tsx';
 import { HintBoard } from './HintBoard.tsx';
 import { HostImage } from './HostImage.tsx';
 import { HostLists } from './HostLists.tsx';
@@ -104,6 +105,16 @@ export function HostRound(props: Props) {
                         onReveal={step === 'closed' ? (index) => act({ type: 'reveal', index }) : undefined}
                     />
                 ))}
+            {answerType.type === 'field' && (
+                <HostField
+                    answerType={answerType}
+                    state={state}
+                    players={props.players}
+                    assets={assets}
+                    hostNow={hostNow}
+                    act={act}
+                />
+            )}
             {answerType.type === 'nameMany' && (
                 <HostLists
                     round={round}
@@ -256,9 +267,12 @@ function SolutionCard(props: StepProps) {
     const format = useAnswerFormat();
     const color = colorOf(round.answer, round.answerType);
     const isList = round.answerType.type === 'multibuzzer';
+    // Every cell already shows its solution.
+    const isField = round.answerType.type === 'field';
+    if (isField && !round.answerHint?.trim() && !round.answerMedia?.length) return null;
     return (
         <section className={`${styles.card} bm-host-solution`} aria-label={t('host.solution')}>
-            {isList ? (
+            {isField ? null : isList ? (
                 <TickList {...props} />
             ) : (
                 <p className={styles.cardText} {...answerColor(color)}>
@@ -454,6 +468,13 @@ function AnswerControls(props: StepProps) {
         return (
             <Panel title={t('host.closed')}>
                 <OrderControls answerType={round.answerType} state={state} act={act} />
+            </Panel>
+        );
+    }
+    if (step === 'closed' && round.answerType.type === 'field') {
+        return (
+            <Panel title={t('host.closed')}>
+                <FieldControls answerType={round.answerType} state={state} act={act} />
             </Panel>
         );
     }

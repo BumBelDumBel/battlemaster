@@ -203,12 +203,14 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 | `answerType.items` | Only for `order`, required. 3 to 8 objects in the correct order, each with `text`, `image` (a file), or both, and optionally `detail`, a text that is only shown with the solution. |
 | `answerType.startLabel`, `answerType.endLabel` | Only for `order`, optional. What the first and the last place mean, e.g. "oldest" and "newest". |
 | `answerType.isComplete` | Only for `nameMany`, required. Whether only the answers of the list can be right. Otherwise, the list can be empty. |
+| `answerType.columns` | Only for `field`, required: 2 to 8 |
+| `answerType.cells` | Only for `field`, required: 2 to 30 cells `{ "text": "France", "image": "france.png", "answer": "Paris \| Paname", "answerMedia": [] }` with at least a text or a picture. `answer` is required, other spellings are separated by `\|`. `answerMedia` is optional, and shown when the cell is revealed. |
 | `answerType.options` | Only for `multipleChoice`, required. 2 to 8 objects with `text` and `correct`. |
 | `answerType.pick`, `answerType.pickCount` | Only for `multipleChoice`. `pick` is required, and is `one`, `exactly` or `any`. `pickCount` is only used for `exactly`, and is 2 if it is missing. |
 | `answerType.shape`, `answerType.borders`, `answerType.look`, `answerType.canMove` | Only for `map`, required. `shape` is `flat` or `globe`, `borders` is `none`, `countries` or `states`, `look` is `basic` or `physical`. |
 | `answerType.section` | Only for `map`, required. See [Maps](#maps). |
 | `answerType.image`, `answerType.ratio`, `answerType.solutionImage` | Only for `imagePin`. `image` is the file to place pins on, and `ratio` its width divided by its height. Both are needed to play. `solutionImage` is optional, and is drawn on top with the solution. |
-| `answer` | A text for `buzzer`, `input` and `hints`, a number for `estimation` and `tolerance`, which is whole for a `year`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, with at least one that is not empty, and for `nameMany`, with up to 200, where other spellings are separated by `\|`. Never there for `multipleChoice` and `order`. A place for `map`, see [Maps](#maps), and a spot for `imagePin`, see [Pictures](#pictures). |
+| `answer` | A text for `buzzer`, `input` and `hints`, a number for `estimation` and `tolerance`, which is whole for a `year`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, with at least one that is not empty, and for `nameMany`, with up to 200, where other spellings are separated by `\|`. Never there for `multipleChoice`, `order` and `field`. A place for `map`, see [Maps](#maps), and a spot for `imagePin`, see [Pictures](#pictures). |
 | `answerHint` | Optional. Only shown to the host, contains more info about the answer if it is a bit more complicated. |
 | `answerMedia` | Optional. Media files that are shown with the solution, each with `type` (`image`, `video` or `audio`) and `value` as in `question`. Videos and audios can have `autoStart`, which is false if it is missing. See [Media of the answer](simple-question-answer.md#media-of-the-answer). |
 
@@ -223,6 +225,7 @@ Points and timers have a different structure for each answer type:
 | `estimation`, `color`, `map`, `imagePin` | `{ "strategy": "closest", "closest": 1, "bonus": 0 }`, with `closest` or `ranked` | the same |
 | `order` | `{ "strategy": "all", "correct": 1 }`, with `all`, `most` or `each` | the same |
 | `nameMany` | `{ "strategy": "most", "correct": 1 }`, with `most`, `ranked`, `each`, `risky` or `full` | `{ "start": "host", "seconds": 60 }`, with `host`, `round` or `none` |
+| `field` | `{ "strategy": "most", "correct": 1 }`, with `most`, `ranked` or `each` | `{ "start": "host", "seconds": 120 }`, with `host`, `round` or `none` |
 
 These are also the standard values. Points are whole numbers from 0 to 100, and `seconds` is 5, 10, 15, 20, 30, 60, 90, 120 or 180.
 
