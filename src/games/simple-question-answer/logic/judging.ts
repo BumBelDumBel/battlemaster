@@ -14,6 +14,7 @@ import {
     unitsOf,
     unitsOfSystem,
 } from '@/domain/numbers/units.ts';
+import type { Steps } from '@/domain/steps.ts';
 import type { GivenAnswer } from './round.ts';
 import {
     answerKindOf,
@@ -30,6 +31,7 @@ import {
     type UnitFilter,
 } from './schema.ts';
 import { resolveSettings } from './settings.ts';
+import { pointsForHint, stepCountOf } from './stepRounds.ts';
 
 export type Answers = Readonly<Record<string, GivenAnswer>>;
 
@@ -233,10 +235,13 @@ export function pointsForBuzz(
     isCorrect: boolean,
     playerIds: readonly string[],
     roundPoints: Points,
+    /** Only for answer types that go on step by step. */
+    steps: Steps | null = null,
 ): Points | null {
     const { points } = resolveSettings(game, answerType);
     if (!('wrongEffect' in points)) return null;
-    const { correct, wrong, wrongEffect } = points;
+    const { wrong, wrongEffect } = points;
+    const correct = 'correct' in points ? points.correct : steps ? pointsForHint(steps) : 0;
     if (isCorrect) return onlyChanges({ [playerId]: correct });
     if (wrongEffect === 'none') return null;
     if (wrongEffect === 'lose') {
@@ -271,6 +276,7 @@ export function pointsForAnswers(
         case 'buzzer':
         case 'multibuzzer':
         case 'tolerance':
+        case 'hints':
             return null;
         case 'estimation':
         case 'color':
@@ -296,7 +302,7 @@ export function pointsForAnswers(
 
 /** When someone who was wrong can buzz again. Of a multibuzzer, only the host decides. */
 export function buzzAgainOf(answerType: AnswerType): BuzzAgain {
-    if (answerType.type === 'tolerance') return answerType.buzzAgain;
+    if ('buzzAgain' in answerType) return answerType.buzzAgain;
     if (answerType.type !== 'buzzer') return 'now';
     if (!answerType.openAgain) return 'endRound';
     return answerType.bannedAfterWrong ? 'never' : 'now';
@@ -306,7 +312,7 @@ export function buzzAgainOf(answerType: AnswerType): BuzzAgain {
 function maxWrong(answerType: AnswerType): number {
     const again = buzzAgainOf(answerType);
     if (again === 'now') return Infinity;
-    return again === 'nextStep' && answerType.type === 'tolerance' ? answerType.steps.length : 1;
+    return again === 'nextStep' ? stepCountOf(answerType) : 1;
 }
 
 /** How the points of a single player can change in a round. */
@@ -315,8 +321,11 @@ export function limitsOf(game: Game, { answerType }: Round, playerCount: number)
     switch (resolved.type) {
         case 'buzzer':
         case 'multibuzzer':
-        case 'tolerance': {
-            const { correct, wrong, wrongEffect } = resolved.points;
+        case 'tolerance':
+        case 'hints': {
+            const { wrong, wrongEffect } = resolved.points;
+            // Of hints, the first one is worth the most.
+            const correct = 'correct' in resolved.points ? resolved.points.correct : stepCountOf(answerType);
             const isMulti = resolved.type === 'multibuzzer';
             const goesOn = buzzAgainOf(answerType) !== 'endRound';
             const forWrong = (count: number) => (wrong === 0 || count === 0 ? 0 : wrong * count);

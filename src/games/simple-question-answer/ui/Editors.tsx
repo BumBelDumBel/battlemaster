@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { suggestTolerances } from '@/domain/numbers/tolerance.ts';
-import type { GameEditorProps, RoundEditorProps } from '@/presentation/gameModules/gameUi.ts';
+import type { GameEditorProps, MediaImporter, RoundEditorProps } from '@/presentation/gameModules/gameUi.ts';
 import { Card } from '@/presentation/widgets/Card.tsx';
 import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
 import { changeAnswerType } from '../logic/editing.ts';
@@ -66,6 +66,7 @@ export function RoundEditor({ game, rounds, onChange, media }: RoundEditorProps<
             <AnswerEditor
                 game={game}
                 values={rounds}
+                media={media}
                 onChange={(change) =>
                     onChange(({ shortName, question, answerMedia, ...answering }) => ({
                         ...(shortName !== undefined && { shortName }),
@@ -117,6 +118,8 @@ interface AnswerEditorProps {
     values: readonly Answering[];
     /** The change applies to every value. */
     onChange(change: (value: Answering) => Answering): void;
+    /** The defaults have no pictures. */
+    media?: MediaImporter;
     /** Shown below the answer. */
     children?: ReactNode;
 }
@@ -126,7 +129,7 @@ const canSuggest = (answer: Solution | undefined): answer is number =>
     typeof answer === 'number' && answer !== 0;
 
 /** Answer type, answer, hint and settings. Optional fields are left out if they are empty. */
-function AnswerEditor({ game, values, onChange, children }: AnswerEditorProps) {
+function AnswerEditor({ game, values, onChange, media, children }: AnswerEditorProps) {
     const t = useGameTexts();
     const answer = common(values, (value) => value.answer);
     const answerHint = common(values, (value) => value.answerHint ?? '');
@@ -184,6 +187,7 @@ function AnswerEditor({ game, values, onChange, children }: AnswerEditorProps) {
                 <AnswerDetails
                     values={answerTypes}
                     onChange={changeType}
+                    media={media}
                     onSuggestSteps={
                         values.some((value) => canSuggest(value.answer)) ? suggestSteps : undefined
                     }

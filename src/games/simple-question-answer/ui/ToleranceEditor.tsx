@@ -7,13 +7,13 @@ import { FieldRow } from '@/presentation/widgets/Card.tsx';
 import { ChoiceField } from '@/presentation/widgets/Choices.tsx';
 import { TextField } from '@/presentation/widgets/Fields.tsx';
 import {
-    BUZZ_AGAIN,
     MAX_TOLERANCES,
     STEP_STARTS,
     TOLERANCE_UNIT_TYPES,
     type ToleranceType,
     type ToleranceUnitType,
 } from '../logic/schema.ts';
+import { BuzzAgainField } from './BuzzAgainField.tsx';
 import { common, type CommonValue } from './common.ts';
 import styles from './Editor.module.css';
 import { useGameTexts } from './texts.ts';
@@ -34,7 +34,6 @@ export function ToleranceEditor({ values, onChange, onSuggest, children }: Toler
     const t = useGameTexts();
     const unitType = common(values, (value) => value.unitType);
     const start = common(values, (value) => value.start);
-    const buzzAgain = common(values, (value) => value.buzzAgain);
 
     const changeUnitType = (chosen: ToleranceUnitType) => {
         const preselected = preselectedUnit(chosen);
@@ -84,16 +83,9 @@ export function ToleranceEditor({ values, onChange, onSuggest, children }: Toler
                 }))}
                 onChange={(chosen) => onChange((value) => ({ ...value, start: chosen }))}
             />
-            <ChoiceField
-                label={t('steps.buzzAgain')}
-                value={buzzAgain.value}
-                isMixed={buzzAgain.isMixed}
-                options={BUZZ_AGAIN.map((value) => ({
-                    value,
-                    label: t(`steps.buzzAgains.${value}`),
-                    hint: t(`steps.buzzAgainHints.${value}`),
-                }))}
-                onChange={(chosen) => onChange((value) => ({ ...value, buzzAgain: chosen }))}
+            <BuzzAgainField
+                {...common(values, (value) => value.buzzAgain)}
+                onChange={(buzzAgain) => onChange((value) => ({ ...value, buzzAgain }))}
             />
         </>
     );

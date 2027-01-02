@@ -32,7 +32,7 @@ const MIGRATIONS: readonly { battle: Migration; game: Migration }[] = [
     { battle: withFormatVersion(6), game: (data) => data },
     // Version 7 changes the sections of maps. Older ones are not converted, so some files cannot be read anymore.
     { battle: withFormatVersion(7), game: (data) => data },
-    // Version 8 only adds the answer type `tolerance` and years.
+    // Version 8 only adds answer types and years.
     { battle: withFormatVersion(8), game: (data) => data },
 ];
 

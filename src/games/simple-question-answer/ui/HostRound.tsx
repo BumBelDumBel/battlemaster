@@ -18,6 +18,7 @@ import { toleranceAt } from '../logic/stepRounds.ts';
 import { AnswerPreviews } from './AnswerPreviews.tsx';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
+import { HintBoard } from './HintBoard.tsx';
 import { HostMap } from './HostMap.tsx';
 import { PointWinners } from './PointWinners.tsx';
 import { Question } from './Question.tsx';
@@ -68,6 +69,16 @@ export function HostRound(props: Props) {
                     state={state}
                     players={props.players}
                     solution={isSolved ? (round.answer ?? null) : null}
+                    hostNow={hostNow}
+                />
+            )}
+            {answerType.type === 'hints' && (
+                <HintBoard
+                    answerType={answerType}
+                    state={state}
+                    assets={assets}
+                    isSolved={isSolved}
+                    isHost
                     hostNow={hostNow}
                 />
             )}
@@ -327,7 +338,11 @@ function BuzzerControls(props: StepProps) {
     return state.steps ? (
         <section className={`${styles.panel} bm-host-panel`}>
             {status}
-            <StepControls steps={state.steps} act={act} />
+            <StepControls
+                steps={state.steps}
+                nextLabel={t(round.answerType.type === 'hints' ? 'hints.next' : 'tolerance.next')}
+                act={act}
+            />
         </section>
     ) : (
         status

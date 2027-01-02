@@ -12,11 +12,12 @@ import { useGameTexts } from './texts.ts';
 
 interface StepControlsProps {
     steps: Steps;
+    nextLabel: string;
     act(action: HostAction): void;
 }
 
 /** Lets the host start the steps, go on early, or go on only by hand. */
-export function StepControls({ steps, act }: StepControlsProps) {
+export function StepControls({ steps, nextLabel, act }: StepControlsProps) {
     const t = useGameTexts();
     const isLast = isLastStep(steps);
     return (
@@ -34,7 +35,7 @@ export function StepControls({ steps, act }: StepControlsProps) {
                     </Button>
                 )}
                 <Button icon="forward" disabled={isLast} onClick={() => act({ type: 'nextStep' })}>
-                    {t('tolerance.next')}
+                    {nextLabel}
                 </Button>
             </div>
         </div>

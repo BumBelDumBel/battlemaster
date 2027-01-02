@@ -381,7 +381,15 @@ function judgeBuzz(
     const { buzzedBy } = state;
     if (state.step !== 'buzzed' || buzzedBy === null || !hasBuzzer(answerType)) return state;
     const playerIds = context.players.map(({ id }) => id);
-    const points = pointsForBuzz(context.game, round, buzzedBy, isCorrect, playerIds, context.roundPoints);
+    const points = pointsForBuzz(
+        context.game,
+        round,
+        buzzedBy,
+        isCorrect,
+        playerIds,
+        context.roundPoints,
+        state.steps,
+    );
     const judged = withPoints({ ...state, timer: null }, points);
     const open = { ...judged, step: 'answering', buzzedBy: null, opening: state.opening + 1 } as const;
 

@@ -12,6 +12,7 @@ import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { AnswerForm } from './AnswerForm.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
+import { HintBoard } from './HintBoard.tsx';
 import { PlayerMapRound } from './PlayerMapRound.tsx';
 import { PointWinners } from './PointWinners.tsx';
 import { Question } from './Question.tsx';
@@ -57,6 +58,15 @@ export function PlayerRound(props: Props) {
                                 state={view}
                                 players={props.players}
                                 solution={solution}
+                                hostNow={hostNow}
+                            />
+                        )}
+                        {round.answerType.type === 'hints' && (
+                            <HintBoard
+                                answerType={round.answerType}
+                                state={view}
+                                assets={assets}
+                                isSolved={isSolved}
                                 hostNow={hostNow}
                             />
                         )}

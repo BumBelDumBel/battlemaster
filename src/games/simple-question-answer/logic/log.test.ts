@@ -120,6 +120,21 @@ describe('log of a round', () => {
         ]);
     });
 
+    it('follows hints and what they are worth', () => {
+        const answerType: AnswerType = {
+            type: 'hints',
+            hints: [{ text: 'hard' }, { text: 'easy' }],
+            buzzAgain: 'never',
+        };
+        expect(
+            logged({ answerType, answer: 'x' }, [
+                [10_000, { from: 'system' }],
+                [11_000, buzz('a')],
+                [12_000, host({ type: 'judgeBuzz', correct: true })],
+            ]),
+        ).toEqual(['hintShown 2', 'buzzed a', 'judgedCorrect a', 'pointsCorrect a 1 6']);
+    });
+
     it('follows typed answers up to the points', () => {
         const draft = player('c', { type: 'draft', answer: { text: 'typing' } });
         const log = logged({}, [

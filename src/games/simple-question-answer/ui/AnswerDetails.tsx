@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
+import type { MediaImporter } from '@/presentation/gameModules/gameUi.ts';
 import { ToggleTiles } from '@/presentation/widgets/Choices.tsx';
 import type { AnswerTypeOf } from '../logic/schema.ts';
 import type { AnswerTypeEditorProps } from './AnswerTypeChoice.tsx';
 import { common } from './common.ts';
 import { EstimationEditor } from './EstimationEditor.tsx';
+import { HintsEditor } from './HintsEditor.tsx';
 import { MapEditor, type MapAnswer } from './MapEditor.tsx';
 import { OptionsEditor } from './OptionsEditor.tsx';
 import { useGameTexts } from './texts.ts';
@@ -14,12 +16,21 @@ interface AnswerDetailsProps extends AnswerTypeEditorProps {
     mapAnswer?: MapAnswer;
     /** Fills the steps of a tolerance. Missing if there is no answer that they could depend on. */
     onSuggestSteps?: (() => void) | undefined;
+    /** For pictures that belong to the answer type. Without it, there are only texts. */
+    media?: MediaImporter | undefined;
     /** The field for the answer. */
     children: ReactNode;
 }
 
 /** The answer, together with everything that belongs to the answer type. */
-export function AnswerDetails({ values, onChange, mapAnswer, onSuggestSteps, children }: AnswerDetailsProps) {
+export function AnswerDetails({
+    values,
+    onChange,
+    mapAnswer,
+    onSuggestSteps,
+    media,
+    children,
+}: AnswerDetailsProps) {
     const type = common(values, (value) => value.type);
     if (type.isMixed) return children;
 
@@ -39,6 +50,12 @@ export function AnswerDetails({ values, onChange, mapAnswer, onSuggestSteps, chi
                 <ToleranceEditor {...editorOf('tolerance')} onSuggest={onSuggestSteps}>
                     {children}
                 </ToleranceEditor>
+            );
+        case 'hints':
+            return (
+                <HintsEditor {...editorOf('hints')} media={media}>
+                    {children}
+                </HintsEditor>
             );
         case 'multipleChoice':
             return <OptionsEditor {...editorOf('multipleChoice')} />;

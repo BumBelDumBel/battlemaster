@@ -22,6 +22,7 @@ import {
     type AnyTimer,
     type BuzzerPoints,
     type CorrectPoints,
+    type HintPoints,
     type DistancePoints,
     type LoginTimer,
     type StepTypeName,
@@ -70,8 +71,8 @@ export function PointsFields({ type, hasNoBonus = false, values, onChange }: Poi
     if ('wrongEffect' in first) {
         return (
             <BuzzerPointsFields
-                values={values as BuzzerPoints[]}
-                onChange={(change) => onChange((value) => change(value as BuzzerPoints))}
+                values={values as (BuzzerPoints | HintPoints)[]}
+                onChange={(change) => onChange((value) => change(value as BuzzerPoints | HintPoints))}
             />
         );
     }
@@ -94,12 +95,18 @@ function CorrectField<Value extends CorrectPoints>({ values, onChange }: FieldsP
     );
 }
 
-function BuzzerPointsFields({ values, onChange }: FieldsProps<BuzzerPoints>) {
+function BuzzerPointsFields({ values, onChange }: FieldsProps<BuzzerPoints | HintPoints>) {
     const t = useGameTexts();
+    const hasCorrect = values.every((value) => 'correct' in value);
     const effect = common(values, ({ wrongEffect }) => wrongEffect);
     return (
         <FieldRow>
-            <CorrectField values={values} onChange={onChange} />
+            {hasCorrect && (
+                <CorrectField
+                    values={values}
+                    onChange={(change) => onChange((value) => change(value as BuzzerPoints))}
+                />
+            )}
             <ChoiceField
                 label={t('settings.wrongEffect')}
                 value={effect.value}
@@ -282,7 +289,10 @@ export function useSettingTags() {
                         : []),
                 ];
             }
-            const correct = t('settings.tags.correct', { points: signed(points.correct) });
+            const correct =
+                'correct' in points
+                    ? t('settings.tags.correct', { points: signed(points.correct) })
+                    : t('hints.pointsTag');
             if (!('wrongEffect' in points) || points.wrongEffect === 'none') return [correct];
             const { wrongEffect, wrong } = points;
             return [

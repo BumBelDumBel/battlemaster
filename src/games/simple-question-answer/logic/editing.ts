@@ -18,6 +18,7 @@ import {
     type AnswerType,
     type AnswerTypeOf,
     type Game,
+    type Item,
     type MapType,
     type MediaPart,
     type QuestionPart,
@@ -57,6 +58,11 @@ export const DEFAULT_ANSWER_TYPES: { [T in AnswerType['type']]: AnswerTypeOf<T> 
         steps: [0, 1, 2, 3, 5, 10, 15],
         start: 'manual',
         buzzAgain: 'never',
+    },
+    hints: {
+        type: 'hints',
+        hints: Array.from({ length: 10 }, () => ({})),
+        buzzAgain: 'nextStep',
     },
 };
 
@@ -109,7 +115,7 @@ export interface RoundTemplate {
 export function createRoundFromMedia(template: RoundTemplate, fileName: string, part: MediaPart): Round {
     const title = fileName.replace(/(?<=.)\.[^.]*$/, '');
     const fill = (text: string) => text.replaceAll(TITLE_PLACEHOLDER, () => title);
-    const answerType = fillOptions(template.answerType, fill);
+    const answerType = fillTexts(template.answerType, fill);
     const shortName = fill(template.shortName);
     const answer = readAnswer(answerKindOf(answerType), fill(template.answer));
     const answerHint = fill(template.answerHint);
@@ -122,11 +128,20 @@ export function createRoundFromMedia(template: RoundTemplate, fileName: string, 
     };
 }
 
-function fillOptions(answerType: AnswerType, fill: (text: string) => string): AnswerType {
+function fillTexts(answerType: AnswerType, fill: (text: string) => string): AnswerType {
+    if (answerType.type === 'hints') {
+        return { ...answerType, hints: answerType.hints.map((hint) => fillItem(hint, fill)) };
+    }
     if (answerType.type !== 'multipleChoice') return answerType;
     const options = answerType.options.map((option) => ({ ...option, text: fill(option.text) }));
     return { ...answerType, options };
 }
+
+function fillItem<T extends Item>(item: T, fill: (text: string) => string): T {
+    return item.text === undefined ? item : { ...item, text: fill(item.text) };
+}
+
+export const isEmptyItem = ({ text = '', image }: Item) => text.trim() === '' && image === undefined;
 
 /** The answers of a list without empty lines. */
 export function filledAnswers(answer: Solution | undefined): string[] {
@@ -191,6 +206,7 @@ const PROBLEMS = {
     severalAnswerAutoStarts: { field: 'answerMedia', unfilled: false, severity: 'warning' },
     movingImageWithEffects: { field: 'question', unfilled: false, severity: 'warning' },
     answerMissing: { field: 'answer', unfilled: true },
+    hintMissing: { field: 'hints', unfilled: true },
     unitMissing: { field: 'unit', unfilled: true },
     noAllowedUnits: { field: 'allowedUnits', unfilled: false },
     optionMissing: { field: 'options', unfilled: true },
@@ -259,6 +275,9 @@ function problemsOfMap(game: Game, target: Target | null, answerType: MapType): 
 /** Problems that are only possible for certain answer types. */
 function problemsOfType(game: Game, { answer, answerType }: Round): ProblemCode[] {
     if (answerType.type === 'map') return problemsOfMap(game, targetOf(answer), answerType);
+    if (answerType.type === 'hints') {
+        return answerType.hints.some(isEmptyItem) ? ['hintMissing'] : [];
+    }
     if (answerType.type === 'multipleChoice') {
         const { options } = answerType;
         const correctCount = options.filter(({ correct }) => correct).length;
@@ -315,9 +334,15 @@ export function findProblems(game: Game): GameProblem[] {
 }
 
 export function listAssets(game: Game): string[] {
-    const media = game.rounds.flatMap(({ question, answerMedia = [] }) => [
-        ...question.filter(({ type }) => type !== 'text'),
-        ...answerMedia,
+    const paths = game.rounds.flatMap(({ question, answerMedia = [], answerType }) => [
+        ...[...mediaOf(question), ...answerMedia].map(({ value }) => value),
+        ...assetsOf(answerType),
     ]);
-    return [...new Set(media.map(({ value }) => value))];
+    return [...new Set(paths)];
+}
+
+/** The files that belong to the answer type itself. */
+function assetsOf(answerType: AnswerType): string[] {
+    const items = answerType.type === 'hints' ? answerType.hints : [];
+    return items.flatMap(({ image }) => image ?? []);
 }

@@ -23,19 +23,30 @@ export type StepAction =
 
 /** The steps at the start of a round, or null if the answer type has none. */
 export function createSteps(game: Game, answerType: AnswerType, now: number): Steps | null {
-    if (answerType.type !== 'tolerance') return null;
-    const { type, steps, start, stepSeconds = inheritedStepSeconds(game, type) } = answerType;
+    if (answerType.type !== 'tolerance' && answerType.type !== 'hints') return null;
+    const { type, stepSeconds = inheritedStepSeconds(game, type) } = answerType;
     const created: Steps = {
         index: 0,
-        count: steps.length,
+        count: stepCountOf(answerType),
         // The host can still switch to it.
         seconds: stepSeconds ?? STANDARD_STEP_SECONDS[type],
         isAuto: stepSeconds !== null,
         hasStarted: false,
         since: null,
     };
-    return start === 'round' ? startSteps(created, now) : created;
+    // The first hint is there together with the question.
+    const startsWithRound = answerType.type === 'hints' || answerType.start === 'round';
+    return startsWithRound ? startSteps(created, now) : created;
 }
+
+/** How many steps a round has at most. */
+export function stepCountOf(answerType: AnswerType): number {
+    if (answerType.type === 'tolerance') return answerType.steps.length;
+    return answerType.type === 'hints' ? answerType.hints.length : 1;
+}
+
+/** What a correct answer is worth: one point for each hint that is still hidden, and one more. */
+export const pointsForHint = ({ index, count }: Pick<Steps, 'index' | 'count'>) => count - index;
 
 /** Whoever had to wait for the next step can buzz again. */
 function goToNext(state: RoundState, steps: Steps, now: number): RoundState {

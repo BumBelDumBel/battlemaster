@@ -15,8 +15,9 @@ The host asks a question and the players answer. Each round is one question with
 | `map` | Everyone places a pin on a map | Everyone with a hit, otherwise the closest player |
 | `multibuzzer` | Like `buzzer`, but the round goes on after correct answers | Everyone for each correct answer |
 | `tolerance` | First to buzz says a number, which has to be close enough | The first player within the tolerance, which grows step by step |
+| `hints` | Like `buzzer`, while one hint after another is shown | The first player who is right, the earlier the more |
 
-The answer types can be mixed within a game. `buzzer`, `multibuzzer` and `tolerance` are the **buzzer types**, all others are the **login types**: everyone answers at the same time and logs in the answer.
+The answer types can be mixed within a game. `buzzer`, `multibuzzer`, `tolerance` and `hints` are the **buzzer types**, all others are the **login types**: everyone answers at the same time and logs in the answer.
 
 ## Round flow
 
@@ -70,6 +71,7 @@ Round points change immediately when an answer after a buzz is judged, and for l
 | --- | --- |
 | `buzzer`, `multibuzzer` | Points for a correct answer (1), and what happens after a wrong one: nothing (default), the player loses points, or all other players get points |
 | `tolerance` | The same as for `buzzer`, but by default all other players get 1 point after a wrong answer |
+| `hints` | Only what happens after a wrong answer, with the same default. A correct one is worth the number of hints that are still hidden, plus one. |
 | `input`, `yesNo`, `multipleChoice` | Points for a correct answer (1) |
 | `estimation`, `color`, `map` | Strategy, points for the closest answer (1), bonus for being exactly right, or for a hit on a map (0) |
 
@@ -129,7 +131,15 @@ For questions that nobody knows exactly, e.g. "When was the first email sent?". 
 | `never` | The player is out for this round (default). |
 | `endRound` | The round goes to Finished. Nobody gets the points for a correct answer. |
 
-The Creator can suggest the steps: 0, 1, 2, 3, 5, 10 and 15 percent of the solution, rounded to simple numbers, and to whole ones if the solution is whole and enough steps are left. This is not offered for years.
+This setting also exists for [hints](#hints). The Creator can suggest the steps: 0, 1, 2, 3, 5, 10 and 15 percent of the solution, rounded to simple numbers, and to whole ones if the solution is whole and enough steps are left. This is not offered for years.
+
+### Hints
+Something is searched, e.g. a game, a character or a film, and the hints get easier and easier. It works like `buzzer`, with these differences:
+- There are 2 to 20 hints (`hints`), 10 in new rounds. Each has a text, a picture, or both. The first one is shown together with the question.
+- The next hint comes after some seconds (`stepSeconds`, 10 by default), or only when the host clicks. Everything about these steps is the same as for a [tolerance](#tolerance), also what happens after a wrong answer (`buzzAgain`, by default `nextStep`). They always start with the round.
+- **Points**: the number of hints that are still hidden, plus one. With 10 hints, the first one gives 10 points and the last one 1. Everyone sees how many points are possible at the moment.
+- Hints stay visible. With the solution, the ones that were not needed are shown as well, but grayed out.
+- The host sees all hints from the beginning, with the next one highlighted.
 
 ### Input
 - Players type an answer (up to 200 characters) and log it in with a button or Enter. A logged in answer cannot be changed.
@@ -313,9 +323,9 @@ The `answerHint` is never shown to players.
 The Creator shows these fields for a round, in this order:
 - **Short name** (optional): next to the number of the round in the title. Only used in the list of rounds in the Creator.
 - **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Below each of them are its [settings](#media). Their type is recognized by the file ending.
-- **Answer**: first the answer type, as everything else depends on it. Then the answer, together with everything that belongs to the type: what happens after a wrong answer (`buzzer`), the quantity, the units and the decimals of an estimation, the steps of a tolerance, or the options of a multiple choice question, which are reordered by dragging their letter. A map has [its own editor](#map-editor). When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
+- **Answer**: first the answer type, as everything else depends on it. Then the answer, together with everything that belongs to the type: what happens after a wrong answer (`buzzer`), the quantity, the units and the decimals of an estimation, the steps of a tolerance, the hints, or the options of a multiple choice question, which are reordered by dragging their letter. Hints are reordered in the same way, and each can have a picture, which is chosen or dropped next to its text. The defaults of a game cannot contain pictures. A map has [its own editor](#map-editor). When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
 - **Shown with the solution** (optional): any number of [media of the answer](#media-of-the-answer), below the answer. They are edited like those of the question.
-- **Fine-tuning**: points and timer, and the time until the next step of a tolerance. A summary shows what is inherited, and the fields only appear for own values.
+- **Fine-tuning**: points and timer, and the time until the next step of a tolerance or hint. A summary shows what is inherited, and the fields only appear for own values.
 
 Fields that have no effect because of another one are grayed out, e.g. the points for a wrong answer if it has no effect. Fields that make no sense for the answer type are hidden.
 

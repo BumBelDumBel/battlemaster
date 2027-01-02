@@ -15,6 +15,7 @@ export const ROUND_EVENTS = [
     'endedEarly',
     'growthStarted',
     'toleranceGrown',
+    'hintShown',
     'pointsCorrect',
     'pointsClose',
     'pointsBonus',
@@ -127,8 +128,13 @@ function describeSteps({ before, after, event, context, round }: Change): RoundE
     }
     if (before.steps && after.steps) {
         if (after.steps.index !== before.steps.index) {
-            const tolerance = toleranceAt(round.answerType, after.steps);
-            events.push(entry('round', 'toleranceGrown', undefined, { tolerance }));
+            events.push(
+                round.answerType.type === 'hints'
+                    ? entry('round', 'hintShown', undefined, { number: after.steps.index + 1 })
+                    : entry('round', 'toleranceGrown', undefined, {
+                          tolerance: toleranceAt(round.answerType, after.steps),
+                      }),
+            );
         } else if (after.steps.hasStarted && !before.steps.hasStarted) {
             events.push(entry('round', 'growthStarted'));
         }

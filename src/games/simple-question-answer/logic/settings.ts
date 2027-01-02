@@ -21,6 +21,8 @@ const buzzerPointsSchema = z.object({
     wrongEffect: z.enum(WRONG_EFFECTS),
     wrong: pointsSchema,
 });
+/** What a correct answer is worth depends on how many hints are still hidden. */
+const hintPointsSchema = buzzerPointsSchema.omit({ correct: true });
 const correctPointsSchema = z.object({ correct: pointsSchema });
 const distancePointsSchema = z.object({
     strategy: z.enum(STRATEGIES),
@@ -39,11 +41,12 @@ const loginTimerSchema = z.object({
 });
 
 export type BuzzerPoints = z.infer<typeof buzzerPointsSchema>;
+export type HintPoints = z.infer<typeof hintPointsSchema>;
 export type CorrectPoints = z.infer<typeof correctPointsSchema>;
 export type DistancePoints = z.infer<typeof distancePointsSchema>;
 export type BuzzerTimer = z.infer<typeof buzzerTimerSchema>;
 export type LoginTimer = z.infer<typeof loginTimerSchema>;
-export type AnyPoints = BuzzerPoints | CorrectPoints | DistancePoints;
+export type AnyPoints = BuzzerPoints | HintPoints | CorrectPoints | DistancePoints;
 export type AnyTimer = BuzzerTimer | LoginTimer;
 
 /** Both are missing if they are inherited. */
@@ -67,6 +70,7 @@ export const stepSettingsShape = {
     ...buzzerSettingsShape,
     stepSeconds: stepSecondsSchema.optional(),
 };
+export const hintSettingsShape = { ...stepSettingsShape, points: hintPointsSchema.optional() };
 
 const buzzerSettings = z.object(buzzerSettingsShape).optional();
 const choiceSettings = z.object(choiceSettingsShape).optional();
@@ -82,6 +86,7 @@ export const inheritanceSchema = z.object({
     color: distanceSettings,
     map: distanceSettings,
     tolerance: z.object(stepSettingsShape).optional(),
+    hints: z.object(hintSettingsShape).optional(),
 });
 export type Inheritance = z.infer<typeof inheritanceSchema>;
 export type AnswerTypeName = keyof Inheritance;
@@ -112,10 +117,11 @@ export const STANDARD_SETTINGS = {
     color: DISTANCE,
     map: DISTANCE,
     tolerance: { ...BUZZER, points: { correct: 1, wrongEffect: 'others', wrong: 1 } },
+    hints: { ...BUZZER, points: { wrongEffect: 'others', wrong: 1 } },
 } as const satisfies Record<AnswerTypeName, Settings>;
 
 /** The answer types that go on step by step, with the seconds for each step. */
-export const STANDARD_STEP_SECONDS = { tolerance: 5 } as const satisfies Partial<
+export const STANDARD_STEP_SECONDS = { tolerance: 5, hints: 10 } as const satisfies Partial<
     Record<AnswerTypeName, number>
 >;
 export type StepTypeName = keyof typeof STANDARD_STEP_SECONDS;

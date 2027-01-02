@@ -11,6 +11,7 @@ import {
     buzzerSettingsShape,
     choiceSettingsShape,
     distanceSettingsShape,
+    hintSettingsShape,
     inheritanceSchema,
     stepSettingsShape,
 } from './settings.ts';
@@ -23,6 +24,13 @@ const questionPartSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('video'), value: assetPathSchema, ...playbackShapes.video }),
     z.object({ type: z.literal('audio'), value: assetPathSchema, ...playbackShapes.audio }),
 ]);
+
+/** A text, a picture, or both. Empty as long as the round is unfinished. */
+const itemShape = { text: z.string().optional(), image: assetPathSchema.optional() };
+export type Item = z.infer<z.ZodObject<typeof itemShape>>;
+
+export const MIN_HINTS = 2;
+export const MAX_HINTS = 20;
 
 export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 8;
@@ -99,6 +107,13 @@ const answerTypeUnion = z.discriminatedUnion('type', [
             ...stepSettingsShape,
         })
         .refine(hasFittingUnit, { path: ['unit'] }),
+    z.object({
+        type: z.literal('hints'),
+        /** From the hardest to the easiest. The first one is there from the beginning. */
+        hints: z.array(z.object(itemShape)).min(MIN_HINTS).max(MAX_HINTS),
+        buzzAgain: z.enum(BUZZ_AGAIN),
+        ...hintSettingsShape,
+    }),
 ]);
 
 /** Until version 2 of the file format, a timer could only be started automatically, for 5 seconds. */
@@ -130,6 +145,7 @@ export function answerKindOf(answerType: AnswerType): AnswerKind {
     switch (answerType.type) {
         case 'buzzer':
         case 'input':
+        case 'hints':
             return 'text';
         case 'estimation':
             return answerType.unitType === 'date' ? 'date' : 'number';
@@ -217,7 +233,7 @@ export type AnswerMedia = z.infer<typeof answerMediaSchema>;
 export type AnswerType = z.infer<typeof answerTypeUnion>;
 /** Players answer aloud, one after another. */
 export function hasBuzzer({ type }: AnswerType): boolean {
-    return type === 'buzzer' || type === 'multibuzzer' || type === 'tolerance';
+    return type === 'buzzer' || type === 'multibuzzer' || type === 'tolerance' || type === 'hints';
 }
 
 /** More are not accepted, for the answers of players as well as for the solution. */
@@ -233,6 +249,7 @@ export function isYear(answerType: AnswerType): boolean {
 export type AnswerTypeOf<T extends AnswerType['type']> = Extract<AnswerType, { type: T }>;
 export type EstimationType = AnswerTypeOf<'estimation'>;
 export type ToleranceType = AnswerTypeOf<'tolerance'>;
+export type HintsType = AnswerTypeOf<'hints'>;
 export type MapType = AnswerTypeOf<'map'>;
 export type MultipleChoiceType = AnswerTypeOf<'multipleChoice'>;
 export type Round = z.infer<typeof roundSchema>;
