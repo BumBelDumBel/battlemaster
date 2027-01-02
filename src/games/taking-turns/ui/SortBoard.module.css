@@ -68,27 +68,7 @@
     color: var(--bm-color-accent-text);
 }
 
-.movable {
-    display: grid;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    border-radius: var(--bm-radius-m);
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: inherit;
-}
-
-.movable[role='button'] {
-    cursor: grab;
-}
-
-button.movable {
-    cursor: pointer;
-}
-
-.movable:is(button, [role='button']):hover .card {
+.card {
     border-color: var(--bm-color-accent);
 }
 

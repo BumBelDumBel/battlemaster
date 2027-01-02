@@ -3,6 +3,7 @@ import type { Move } from '../logic/board.ts';
 import type { PlayerView } from '../logic/round.ts';
 import type { Round } from '../logic/schema.ts';
 import { ListBoard } from './ListBoard.tsx';
+import { MatchBoard } from './MatchBoard.tsx';
 import { SortBoard } from './SortBoard.tsx';
 
 /** What everyone can see. The host and the players get the same. */
@@ -32,5 +33,7 @@ export function Board({ round, shown, assets, controls = {} }: BoardProps) {
             return <SortBoard round={round} shown={shown} assets={assets} controls={controls} />;
         case 'list':
             return <ListBoard round={round} shown={shown} />;
+        case 'match':
+            return <MatchBoard round={round} shown={shown} assets={assets} controls={controls} />;
     }
 }

@@ -9,6 +9,7 @@ import { KINDS, type Game, type Kind, type Round } from '../logic/schema.ts';
 import styles from './Editor.module.css';
 import { KIND_LOOK } from './kindLook.ts';
 import { ListEditor } from './ListEditor.tsx';
+import { MatchEditor } from './MatchEditor.tsx';
 import { InheritableSettings } from './SettingsFields.tsx';
 import { SortEditor } from './SortEditor.tsx';
 import { useGameTexts } from './texts.ts';
@@ -98,6 +99,16 @@ function ContentEditor({ rounds, onChange, media }: ContentEditorProps) {
             <ListEditor
                 rounds={lists}
                 onChange={(change) => onChange((round) => (round.kind === 'list' ? change(round) : round))}
+            />
+        );
+    }
+    const matches = rounds.filter((round) => round.kind === 'match');
+    if (matches.length === rounds.length) {
+        return (
+            <MatchEditor
+                rounds={matches}
+                media={media}
+                onChange={(change) => onChange((round) => (round.kind === 'match' ? change(round) : round))}
             />
         );
     }

@@ -1,0 +1,155 @@
+.board {
+    --item-picture-height: 6rem;
+    --category-width: 11rem;
+    display: flex;
+    flex: 1 1 0;
+    gap: var(--bm-space-l);
+    min-height: 0;
+}
+
+.board[data-dense] {
+    --item-picture-height: 3.25rem;
+    --category-width: 8rem;
+    gap: var(--bm-space-m);
+}
+
+.side {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--bm-space-xs);
+    min-width: 0;
+}
+
+.values {
+    flex: 0 1 34%;
+}
+
+.heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--bm-space-s);
+    color: var(--bm-color-accent);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.baits {
+    color: var(--bm-color-text-muted);
+    font-size: 0.85rem;
+    font-weight: 400;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--category-width)), 1fr));
+    gap: var(--bm-space-s);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* The category and its place look like one card. Only the place grows, so that all pictures have the same size. */
+.category {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-width: 0;
+    border-radius: var(--bm-radius-m);
+}
+
+.name {
+    border-bottom: 0;
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+    background: var(--bm-color-surface-raised);
+    text-align: center;
+}
+
+.place {
+    display: grid;
+    place-items: center;
+    min-height: 2.5rem;
+    padding: 0;
+    border: var(--bm-border-width) dashed var(--bm-color-border);
+    border-radius: 0 0 var(--bm-radius-m) var(--bm-radius-m);
+    background: var(--bm-color-surface-sunken);
+    color: var(--bm-color-accent);
+    font: inherit;
+}
+
+.place:enabled {
+    border-color: var(--bm-color-accent);
+    cursor: pointer;
+}
+
+.place:enabled:hover,
+.category[data-target] .place {
+    background: var(--bm-color-accent);
+    color: var(--bm-color-accent-text);
+}
+
+.category .value {
+    min-height: 2.5rem;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    text-align: center;
+}
+
+.board[data-dense] :is(.name, .value) {
+    padding: 0.25rem var(--bm-space-s);
+    font-size: 0.95rem;
+}
+
+.board[data-dense] :is(.place, .category .value) {
+    min-height: 1.75rem;
+}
+
+.list {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    gap: var(--bm-space-s);
+    margin: 0;
+    list-style: none;
+}
+
+.list > li {
+    display: grid;
+    gap: 0.1rem;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Found pairs step back, so that the others stand out. */
+.category[data-solved] {
+    opacity: 0.6;
+}
+
+.category[data-solved] .value {
+    border-color: var(--bm-color-correct);
+}
+
+.category[data-revealed] .value {
+    border-color: var(--bm-color-border);
+    color: var(--bm-color-text-muted);
+    font-style: italic;
+}
+
+.category[data-revealed] {
+    opacity: 1;
+}
+
+/* Nobody knows yet whether it is right. */
+.category[data-placed] .value {
+    border-style: dashed;
+    border-color: var(--bm-color-accent);
+    background: rgb(from var(--bm-color-accent) r g b / 14%);
+}
+
+[data-bait] .baitTag {
+    color: var(--bm-color-wrong);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: center;
+}

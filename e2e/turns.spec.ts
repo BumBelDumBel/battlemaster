@@ -310,3 +310,122 @@ test('items to sort are created in the Creator', async ({ openApp }, testInfo) =
     await page.setViewportSize({ width: 1280, height: 1700 });
     await page.screenshot({ path: testInfo.outputPath('sort-creator.png') });
 });
+
+test('values are matched with categories', async ({ openApp }, testInfo) => {
+    const pair = (category: string, value: string) => ({
+        category: { text: category },
+        value: { text: value },
+    });
+    const file = await turnsFile('match.battle', [
+        {
+            kind: 'match',
+            question: 'Which model belongs to which manufacturer?',
+            categoryLabel: 'Manufacturer',
+            pairs: [pair('Volkswagen', 'Golf'), pair('Opel', 'Corsa'), pair('Ford', 'Focus')],
+            categoryBaits: [{ text: 'Fiat' }],
+            valueBaits: [{ text: 'Civic' }, { text: 'Clio' }],
+        },
+    ]);
+    const { host, players } = await startBattle(openApp, file, ['Ben', 'Cleo']);
+    const [ben] = players;
+    if (!ben) throw new Error('There is no player');
+    const category = (page: Page, name: string) =>
+        page.locator('.bm-match-category').filter({ hasText: name });
+    await expect(ben.getByText('1 bait', { exact: true })).toBeVisible();
+    await expect(ben.getByText('2 baits', { exact: true })).toBeVisible();
+
+    // By clicking, and the value can still be moved.
+    await button(host, 'Choose Golf').press('Enter');
+    await button(host, 'Put to Opel').press('Enter');
+    await expect(category(ben, 'Opel')).toContainText('Golf');
+    await button(host, 'Choose Golf').click();
+    await button(host, 'Put to Volkswagen').click();
+    await expect(category(ben, 'Opel')).not.toContainText('Golf');
+    await screenshots(testInfo, 'match-placed', host, ben);
+    await button(host, 'Edit').click();
+    await host.screenshot({ path: testInfo.outputPath('match-edit.png') });
+    await host.keyboard.press('Escape');
+    await button(host, 'Reveal').click();
+    await expect(category(ben, 'Volkswagen')).toHaveAttribute('data-solved');
+
+    // By dragging. A bait is only a mistake, and nobody sees more.
+    await button(host, 'Choose Civic').dragTo(category(host, 'Ford'));
+    await expect(host.getByText('It is wrong.')).toBeVisible();
+    await button(host, 'Reveal').click();
+    await expect(ben.getByText('Out')).toBeVisible();
+    await expect(ben.locator('.bm-match-values')).toContainText('Civic');
+    await expect(ben.locator('[data-bait]')).toHaveCount(0);
+
+    await button(host, 'Show the place of Corsa').click();
+    await expect(category(ben, 'Opel')).toHaveAttribute('data-revealed');
+    await expect(ben.locator('[data-bait]')).toHaveCount(0);
+    await button(host, 'Show everything').click();
+    await expect(ben.locator('[data-bait]')).toHaveCount(3);
+    await screenshots(testInfo, 'match-decided', host, ben);
+    await button(host, 'Finish round').click();
+    await expectPoints(ben, 'Ben', 1);
+});
+
+test('20 pairs with 5 baits on each side can be matched', async ({ openApp }, testInfo) => {
+    const item = (text: string, image?: string) => ({ text, ...(image && { image }) });
+    const items = (count: number, name: string, image?: string) =>
+        Array.from({ length: count }, (_, index) => item(`${name} ${index + 1}`, image));
+    const round = (question: string, image?: string) => ({
+        kind: 'match',
+        question,
+        pairs: items(20, 'Manufacturer', image).map((category, index) => ({
+            category,
+            value: item(`Long model name ${index + 1}`),
+        })),
+        categoryBaits: items(5, 'Other', image),
+        valueBaits: items(5, 'Wrong model'),
+    });
+    const file = await turnsFile('many-pairs.battle', [
+        round('Only texts'),
+        round('With pictures', 'car.svg'),
+    ]);
+    const { host, players } = await startBattle(openApp, file, ['Ben', 'Cleo']);
+    const [ben] = players;
+    if (!ben) throw new Error('There is no player');
+    for (const page of [host, ben]) await page.setViewportSize({ width: 1280, height: 720 });
+    for (const name of ['texts', 'pictures']) {
+        const last = host.locator('.bm-match-category').last();
+        const title = await last.locator('.bm-item').first().innerText();
+        await button(host, 'Choose Long model name 7').click();
+        await button(host, `Put to ${title}`).click();
+        // Everyone sees the latest change, also if they have not scrolled.
+        await expect(ben.locator('.bm-match-category[data-placed]')).toBeInViewport();
+        await screenshots(testInfo, `pairs-${name}`, host, ben);
+        await button(host, 'Take back').click();
+        await button(host, 'Strike').click();
+        await button(host, 'Show everything').click();
+        await screenshots(testInfo, `pairs-${name}-decided`, host, ben);
+        await button(host, 'Finish round').click();
+        if (name === 'texts') await button(host, 'Next round').click();
+    }
+});
+
+test('pairs are created in the Creator', async ({ openApp }, testInfo) => {
+    const page = await openApp('Creator');
+    await createBattle(page, 'Turns');
+    await button(page, 'Add game').click();
+    await button(page, 'Taking turns').click();
+    await page.getByRole('button', { name: 'Add round' }).click();
+    await page.getByRole('textbox', { name: 'Question' }).fill('Models and manufacturers');
+    await page.getByRole('radio', { name: 'Match' }).check();
+    await button(page, 'Paste pairs').click();
+    await page
+        .getByRole('textbox', { name: 'Pairs' })
+        .fill('Volkswagen | Golf\nVolkswagen | Polo\nOpel | Corsa');
+    await button(page, 'Add pairs').click();
+    await expect(page.getByRole('textbox', { name: 'Value of Pair 2' })).toHaveValue('Polo');
+    await page.getByRole('textbox', { name: 'Category bait 1' }).fill('Opel');
+    await expect(page.getByText('A bait looks like a category with a partner.')).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 1700 });
+    await page.screenshot({ path: testInfo.outputPath('match-creator.png') });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    for (const name of ['Defaults', 'Inheritance']) {
+        await button(page, name).click();
+        await page.screenshot({ path: testInfo.outputPath(`${name}.png`) });
+    }
+});

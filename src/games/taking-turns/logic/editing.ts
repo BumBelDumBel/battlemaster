@@ -1,13 +1,15 @@
 import type { GameProblem } from '@/application/gameModules/gameLogic.ts';
-import { addItems, hasEqualItems, isEmptyItem } from '@/domain/items.ts';
+import { addItems, hasEqualItems, isEmptyItem, itemKey, type Item } from '@/domain/items.ts';
 import { isDate } from '@/domain/numbers/dates.ts';
 import { parseNumber } from '@/domain/numbers/numberFormat.ts';
 import { preselectedUnit, type UnitType } from '@/domain/numbers/units.ts';
 import { findDuplicate, nameOfEntry } from '@/domain/texts/matching.ts';
 import {
     MAX_ENTRIES,
+    MAX_PAIRS,
     MAX_SORT_ITEMS,
     MIN_ENTRIES,
+    MIN_PAIRS,
     MIN_SORT_ITEMS,
     type SortItem,
     type SortRound,
@@ -16,9 +18,12 @@ import {
     type Kind,
     type Round,
     type RoundOf,
+    type Pair,
 } from './schema.ts';
-
+import { categoriesOf, valuesOf } from './match.ts';
 import { allItems } from './sort.ts';
+
+const emptyPair = (): Pair => ({ category: {}, value: {} });
 
 /** What is new in a round if its kind is chosen. */
 type Content<K extends Kind> = Omit<
@@ -32,6 +37,11 @@ const NEW_CONTENT: { [K in Kind]: () => Content<K> } = {
         direction: 'ascending',
         reference: 0,
         items: Array.from({ length: 8 }, () => ({})),
+    }),
+    match: () => ({
+        pairs: Array.from({ length: 8 }, emptyPair),
+        categoryBaits: [{}, {}],
+        valueBaits: [{}, {}],
     }),
     list: () => ({ numbered: true, entries: Array.from({ length: 10 }, () => ({ text: '' })) }),
 };
@@ -145,6 +155,22 @@ export function middleItem({ items }: SortRound): number | null {
         : (sorted[Math.floor((sorted.length - 1) / 2)]?.index ?? null);
 }
 
+// Match
+
+/** From a pasted line like `Volkswagen | Golf`. */
+export function toPair([category = '', ...value]: readonly string[]): Pair {
+    const text = value.join(' | ');
+    return { category: category === '' ? {} : { text: category }, value: text === '' ? {} : { text } };
+}
+
+export const addPairs = (pairs: readonly Pair[], added: readonly Pair[]): Pair[] =>
+    addItems(pairs, added, {
+        isEmpty: ({ category, value }) => isEmptyItem(category) && isEmptyItem(value),
+        create: emptyPair,
+        min: MIN_PAIRS,
+        max: MAX_PAIRS,
+    });
+
 /** Each problem with the name of its field in the editor. */
 const PROBLEMS = {
     questionMissing: { field: 'question', unfilled: true },
@@ -159,6 +185,11 @@ const PROBLEMS = {
     equalTiebreakerValues: { field: 'tiebreaker', unfilled: false, severity: 'warning' },
     entryMissing: { field: 'entries', unfilled: true },
     equalEntries: { field: 'entries', unfilled: false },
+    pairMissing: { field: 'pairs', unfilled: true },
+    categoryBaitMissing: { field: 'categoryBaits', unfilled: true },
+    valueBaitMissing: { field: 'valueBaits', unfilled: true },
+    equalCategoryBait: { field: 'categoryBaits', unfilled: false, severity: 'warning' },
+    equalValueBait: { field: 'valueBaits', unfilled: false, severity: 'warning' },
 } as const satisfies Record<string, Omit<GameProblem, 'code' | 'roundIndex'>>;
 type ProblemCode = keyof typeof PROBLEMS;
 
@@ -169,6 +200,12 @@ const hasNoValue = ({ value }: SortItem) => value === undefined;
 function hasEqualValues(items: readonly SortItem[]): boolean {
     const values = items.flatMap(({ value }) => value ?? []);
     return new Set(values).size < values.length;
+}
+
+/** Then it is not clear what the bait is. */
+function hasPartnerLike(baits: readonly Item[], partners: readonly Item[]): boolean {
+    const keys = new Set(partners.map(itemKey));
+    return baits.some((bait) => !isEmptyItem(bait) && keys.has(itemKey(bait)));
 }
 
 function problemsOfKind(round: Round): ProblemCode[] {
@@ -201,6 +238,18 @@ function problemsOfKind(round: Round): ProblemCode[] {
                 ...when(findDuplicate(texts) !== null, 'equalEntries'),
             ];
         }
+        case 'match': {
+            const { pairs, categoryBaits, valueBaits } = round;
+            const categories = pairs.map(({ category }) => category);
+            const values = pairs.map(({ value }) => value);
+            return [
+                ...when([...categories, ...values].some(isEmptyItem), 'pairMissing'),
+                ...when(categoryBaits.some(isEmptyItem), 'categoryBaitMissing'),
+                ...when(valueBaits.some(isEmptyItem), 'valueBaitMissing'),
+                ...when(hasPartnerLike(categoryBaits, categories), 'equalCategoryBait'),
+                ...when(hasPartnerLike(valueBaits, values), 'equalValueBait'),
+            ];
+        }
     }
 }
 
@@ -214,7 +263,17 @@ export function findProblems(game: Game): GameProblem[] {
     );
 }
 
+function itemsOf(round: Round): readonly Item[] {
+    switch (round.kind) {
+        case 'sort':
+            return allItems(round);
+        case 'list':
+            return [];
+        case 'match':
+            return [...categoriesOf(round), ...valuesOf(round)];
+    }
+}
+
 export function listAssets({ rounds }: Game): string[] {
-    const items = rounds.flatMap((round) => (round.kind === 'sort' ? allItems(round) : []));
-    return items.flatMap(({ image }) => image ?? []);
+    return rounds.flatMap(itemsOf).flatMap(({ image }) => image ?? []);
 }

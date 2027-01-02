@@ -28,6 +28,7 @@ import { inheritedSettings, TURN_SECONDS } from '../logic/settings.ts';
 import { Board, type BoardControls } from './Board.tsx';
 import { EntrySearch } from './EntrySearch.tsx';
 import styles from './HostRound.module.css';
+import { MatchSolution } from './MatchSolution.tsx';
 import { SortSolution } from './SortSolution.tsx';
 import { useGameTexts } from './texts.ts';
 
@@ -74,6 +75,8 @@ function Solution({ round, state, act }: RoundProps) {
     switch (round.kind) {
         case 'sort':
             return <SortSolution round={round} state={state} act={act} />;
+        case 'match':
+            return <MatchSolution round={round} state={state} act={act} />;
         case 'list':
             return (
                 <EntrySearch

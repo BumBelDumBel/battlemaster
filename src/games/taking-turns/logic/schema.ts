@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { baseGameShape } from '@/domain/files/battleFile.ts';
-import { itemShape } from '@/domain/items.ts';
+import { itemSchema, itemShape } from '@/domain/items.ts';
 import { UNIT_TYPES } from '@/domain/numbers/units.ts';
 import { hasFittingUnit } from '@/domain/numbers/unitValues.ts';
 import { inheritanceSchema, roundSettingsShape } from './settings.ts';
@@ -12,6 +12,10 @@ export const MAX_ENTRIES = 50;
 export const MIN_SORT_ITEMS = 3;
 export const MAX_SORT_ITEMS = 20;
 export const MAX_TIEBREAKER_ITEMS = 10;
+export const MIN_PAIRS = 2;
+export const MAX_PAIRS = 20;
+/** For each side. */
+export const MAX_BAITS = 5;
 
 const roundShape = {
     /** Only for the list of rounds in the Creator. */
@@ -73,10 +77,28 @@ const listRoundSchema = z.object({
 });
 export type ListRound = z.infer<typeof listRoundSchema>;
 
-const roundSchema = z.discriminatedUnion('kind', [sortRoundSchema, listRoundSchema]);
+const pairSchema = z.object({ category: itemSchema, value: itemSchema });
+export type Pair = z.infer<typeof pairSchema>;
+
+const baitsSchema = z.array(itemSchema).max(MAX_BAITS);
+
+const matchRoundSchema = z.object({
+    kind: z.literal('match'),
+    ...roundShape,
+    /** Headings of both sides. */
+    categoryLabel: z.string().optional(),
+    valueLabel: z.string().optional(),
+    pairs: z.array(pairSchema).min(MIN_PAIRS).max(MAX_PAIRS),
+    /** They have no partner. */
+    categoryBaits: baitsSchema,
+    valueBaits: baitsSchema,
+});
+export type MatchRound = z.infer<typeof matchRoundSchema>;
+
+const roundSchema = z.discriminatedUnion('kind', [sortRoundSchema, listRoundSchema, matchRoundSchema]);
 export type Round = z.infer<typeof roundSchema>;
 
-export const KINDS = ['sort', 'list'] as const satisfies readonly Round['kind'][];
+export const KINDS = ['sort', 'list', 'match'] as const satisfies readonly Round['kind'][];
 export type Kind = (typeof KINDS)[number];
 export type RoundOf<K extends Kind> = Extract<Round, { kind: K }>;
 

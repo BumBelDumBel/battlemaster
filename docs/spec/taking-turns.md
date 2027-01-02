@@ -8,6 +8,7 @@ One player after another has a turn and says an answer aloud, and the host puts 
 | ------ | ---------------------------- | ------------ |
 | `sort` | Chooses an item and says where it belongs in a list | a wrong place |
 | `list` | Names an entry of a list     | something that is not in the list, or was already named |
+| `match` | Chooses a value and says which category it belongs to | a wrong category, or a bait |
 
 Everything except for the board is the same for all kinds.
 
@@ -85,6 +86,15 @@ If they are used up as well, `nothingLeft` decides. These are not the [tiebreake
 - Naming something again is a strike. If the host searches for such an entry, it is shown as "already named", with a button for the strike next to it.
 - **Details** of entries, e.g. "8 849 m", are hidden from players until the round is decided.
 
+## Match
+"Which model belongs to which manufacturer?"
+
+- A pair consists of a **category** and a **value**. Categories are in a grid, each with an empty place below it. Values are next to them. Both sides have their own mixed order, calculated from the contents.
+- **Right**: the value stays there, and the pair is faded a little, so that the others stand out. **Wrong**: the value goes back to the others.
+- **Baits** have no partner. Everyone sees how many there are on each side. Naming one is always a mistake, but it is not revealed that it was a bait. They are marked as soon as the round is decided and everything that was missing is shown.
+- The same item can occur several times, e.g. "Volkswagen" for two models. They are interchangeable. This is also true for a bait that looks like an item with a partner: either of them is right, and the other one is the bait.
+- As soon as all pairs are found, nothing is left, no matter how many baits there are.
+
 ## Views
 - **Question**: only a text, as the board needs the space.
 - **Board**: the same for everyone. If it does not fit, it scrolls, with a scrollbar that is always visible. Everyone scrolls on their own, but the latest change moves into view for everyone.
@@ -96,7 +106,8 @@ If they are used up as well, `nothingLeft` decides. These are not the [tiebreake
 ## Editor
 - The **defaults** contain the kind of new rounds.
 - The **inheritance** contains strikes, points for winning a round, who gets them if nothing is left, and the preselected length of the timer. Rounds can have their own values for all of them except for the timer.
-- Several items or entries can be pasted at once, one per line. The value of an item is at the end: `Alien | 1979`.
+- Several items, entries or pairs can be pasted at once, one per line: `Alien | 1979` or `Volkswagen | Golf`.
 - `sort`: all items have the same unit, as in `estimation`. The first item is the reference, unless another one is chosen. The Creator recommends one from the middle, and a button chooses a random one.
+- `match`: a category and its value are entered next to each other. If several pictures are added at once, they become categories, and the names of their files become the values.
 - Errors: a question, text or value is missing, two items look the same, or two entries have the same name, as only one of them could be found.
-- Warnings: two items have the same value.
+- Warnings: two items have the same value, or a bait looks like an item with a partner.

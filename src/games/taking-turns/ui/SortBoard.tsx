@@ -8,6 +8,7 @@ import { allItems, pileOf, sortedItems } from '../logic/sort.ts';
 import { isDecided, type BoardControls, type Shown } from './Board.tsx';
 import boardStyles from './Board.module.css';
 import { itemName } from './itemName.ts';
+import { Movable } from './Movable.tsx';
 import styles from './SortBoard.module.css';
 import { useGameTexts } from './texts.ts';
 import { latestMove, useLatest } from './useLatest.ts';
@@ -111,26 +112,15 @@ export function SortBoard({ round, shown, assets, controls }: SortBoardProps) {
                                 )}
                             >
                                 {gap(place)}
-                                {showValue ? (
-                                    <button
-                                        type="button"
-                                        className={styles.movable}
-                                        aria-label={t('sort.showValue', { name: nameOf(item) })}
-                                        onClick={showValue}
-                                    >
-                                        {card(item)}
-                                    </button>
-                                ) : (
-                                    <div
-                                        className={styles.movable}
-                                        aria-label={
-                                            isPlaced ? t('sort.choose', { name: nameOf(item) }) : undefined
-                                        }
-                                        {...(isPlaced && itemProps(item))}
-                                    >
-                                        {card(item)}
-                                    </div>
-                                )}
+                                <Movable
+                                    label={t(showValue ? 'sort.showValue' : 'sort.choose', {
+                                        name: nameOf(item),
+                                    })}
+                                    itemProps={isPlaced ? itemProps(item) : undefined}
+                                    onClick={showValue}
+                                >
+                                    {card(item)}
+                                </Movable>
                             </li>
                         );
                     })}
@@ -147,26 +137,15 @@ export function SortBoard({ round, shown, assets, controls }: SortBoardProps) {
                         <ul className={styles.list}>
                             {pile.map((item) => (
                                 <li key={item} className={`${styles.item} bm-sort-item`}>
-                                    {onShow ? (
-                                        <button
-                                            type="button"
-                                            className={styles.movable}
-                                            aria-label={t('sort.show', { name: nameOf(item) })}
-                                            onClick={() => onShow(item)}
-                                        >
-                                            {card(item)}
-                                        </button>
-                                    ) : (
-                                        <div
-                                            className={styles.movable}
-                                            aria-label={
-                                                controls.onPlace && t('sort.choose', { name: nameOf(item) })
-                                            }
-                                            {...itemProps(item)}
-                                        >
-                                            {card(item)}
-                                        </div>
-                                    )}
+                                    <Movable
+                                        label={t(onShow ? 'sort.show' : 'sort.choose', {
+                                            name: nameOf(item),
+                                        })}
+                                        itemProps={itemProps(item)}
+                                        onClick={onShow && (() => onShow(item))}
+                                    >
+                                        {card(item)}
+                                    </Movable>
                                 </li>
                             ))}
                         </ul>

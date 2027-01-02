@@ -1,0 +1,28 @@
+.movable {
+    display: grid;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--bm-radius-m);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+}
+
+.movable[role='button'] {
+    cursor: grab;
+}
+
+.button {
+    cursor: pointer;
+}
+
+.movable:is(button, [role='button']):hover > *,
+.movable[aria-pressed='true'] > * {
+    border-color: var(--bm-color-accent);
+}
+
+.movable[aria-pressed='true'] > * {
+    box-shadow: 0 0 0 0.12rem var(--bm-color-accent);
+}

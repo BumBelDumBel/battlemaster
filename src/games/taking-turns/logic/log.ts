@@ -4,6 +4,7 @@ import { isOut, strikesOf } from '@/domain/strikes.ts';
 import { titleOf, type Item } from '@/domain/items.ts';
 import { nameOfEntry } from '@/domain/texts/matching.ts';
 import type { Move } from './board.ts';
+import { categoriesOf, valuesOf } from './match.ts';
 import { allItems } from './sort.ts';
 import { roundOf, type HostAction, type PlayerAction, type RoundState } from './round.ts';
 import type { Game, Round } from './schema.ts';
@@ -43,12 +44,16 @@ const entry = (
 /** Pictures without a text are called like their file. */
 const nameOfItem = ({ text = '', image = '' }: Item) => text.trim() || titleOf(image.split('/').at(-1) ?? '');
 
-function nameOf(round: Round, { item }: Move): string {
+function nameOf(round: Round, { item, place }: Move): string {
     switch (round.kind) {
         case 'sort':
             return nameOfItem(allItems(round)[item] ?? {});
         case 'list':
             return nameOfEntry(round.entries[item]?.text ?? '');
+        case 'match':
+            return [categoriesOf(round)[place], valuesOf(round)[item]]
+                .map((side) => nameOfItem(side ?? {}))
+                .join(' – ');
     }
 }
 

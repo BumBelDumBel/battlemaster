@@ -29,6 +29,7 @@
     display: flex;
     align-items: center;
     gap: var(--bm-space-s);
+    white-space: nowrap;
 }
 
 .verdict {

@@ -101,13 +101,14 @@ What several games need is not part of any of them. Besides the widgets above, t
 | Part | Where |
 | --- | --- |
 | Timer: state, lengths, buttons for the host | `domain/timer.ts`, `widgets/TimerControls.tsx` |
-| Strikes: who is out, the last one standing, who wins if nothing is left | `domain/strikes.ts` |
+| Strikes: who is out, the last one standing, who wins if nothing is left | `domain/strikes.ts`, `widgets/StrikeFields.tsx` |
 | Values that are inherited from the game, and editing several rounds at once | `widgets/InheritableGroup.tsx`, `widgets/commonValue.ts` |
 | Points of a buzzer: correct answer, effect of a wrong one | `domain/battle/buzzerPoints.ts`, `widgets/PointsFields.tsx` |
-| Numbers with a unit, years and dates | `domain/numbers/`, `widgets/UnitFields.tsx` |
+| Numbers with a unit, years and dates | `domain/numbers/`, `widgets/UnitFields.tsx`, `widgets/UnitValueField.tsx` |
 | Drafts of answers, and logging them in | `domain/answers.ts`, `state/useDraft.ts` |
 | Items with a text or a picture: comparing, showing, editing, pasting | `domain/items.ts`, `widgets/ItemCard.tsx`, `widgets/ItemsEditor.tsx`, `widgets/AddItems.tsx` |
 | Comparing and searching texts | `domain/texts/` |
+| The short name of a round in the Creator | `widgets/RoundNameEditor.tsx` |
 | One round for each of several files | `widgets/RoundsFromFiles.tsx` |
 | Who gets how many points, and dots for the points | `widgets/PointWinners.tsx`, `widgets/pointDots.ts` |
 

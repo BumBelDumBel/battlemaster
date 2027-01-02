@@ -66,3 +66,5 @@ export function usePlacing(onPlace: ((move: Move) => void) | undefined) {
             },
     };
 }
+
+export type Placing = ReturnType<typeof usePlacing>;

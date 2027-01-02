@@ -3,6 +3,7 @@ import { en } from '../texts/en.ts';
 import { rules } from '../ui/rules.ts';
 import {
     addEntries,
+    addPairs,
     addSortItems,
     changeKind,
     changeSortItems,
@@ -14,10 +15,11 @@ import {
     middleItem,
     roundLabel,
     toEntry,
+    toPair,
     toSortItem,
 } from './editing.ts';
 import { ROUND_EVENTS } from './log.ts';
-import { gameSchema, KINDS, type Game, type Round, type SortRound } from './schema.ts';
+import { gameSchema, KINDS, type Game, type MatchRound, type Round, type SortRound } from './schema.ts';
 
 const gameWith = (...rounds: Round[]): Game => ({ ...createGame('Test'), rounds });
 const codesOf = (...rounds: Round[]) => findProblems(gameWith(...rounds)).map(({ code }) => code);
@@ -113,6 +115,38 @@ describe('sorting', () => {
 
     it('lists its pictures', () => {
         expect(listAssets(gameWith(SORT, LIST))).toEqual(['alien.png']);
+    });
+});
+
+describe('pairs', () => {
+    const MATCH: MatchRound = {
+        kind: 'match',
+        question: 'Cars',
+        pairs: [
+            { category: { text: 'Volkswagen' }, value: { text: 'Golf' } },
+            { category: { text: 'Volkswagen' }, value: { text: 'Polo', image: 'polo.png' } },
+        ],
+        categoryBaits: [{ image: 'fiat.png' }],
+        valueBaits: [],
+    };
+
+    it('can have the same item several times, but baits should be different', () => {
+        expect(codesOf(MATCH)).toEqual([]);
+        expect(codesOf({ ...MATCH, categoryBaits: [{ text: 'volkswagen' }], valueBaits: [{}] })).toEqual([
+            'valueBaitMissing',
+            'equalCategoryBait',
+        ]);
+        expect(codesOf({ ...MATCH, pairs: [...MATCH.pairs, toPair(['Opel'])] })).toEqual(['pairMissing']);
+    });
+
+    it('can be pasted', () => {
+        const [golf] = MATCH.pairs;
+        const added = addPairs([toPair([''])], [toPair(['Volkswagen', 'Golf'])]);
+        expect(added).toEqual([golf, { category: {}, value: {} }]);
+    });
+
+    it('lists the pictures of both sides and of baits', () => {
+        expect(listAssets(gameWith(MATCH))).toEqual(['fiat.png', 'polo.png']);
     });
 });
 

@@ -23,6 +23,8 @@ interface ItemsEditorProps<T extends Item> {
     /** What an item is called, e.g. "Hint 3". Also for screen readers. */
     nameOf(mark: string): string;
     addLabel: string;
+    /** Shown in empty texts. */
+    placeholder?: string;
     /** Without it, items can only have texts. */
     media?: MediaImporter | undefined;
     create(): T;
@@ -46,6 +48,7 @@ export function ItemsEditor<T extends Item>({
     markOf,
     nameOf,
     addLabel,
+    placeholder,
     media,
     create,
     onChange,
@@ -105,7 +108,7 @@ export function ItemsEditor<T extends Item>({
                                 <TextField
                                     label={itemName}
                                     hidesLabel
-                                    placeholder={t('items.text')}
+                                    placeholder={placeholder ?? t('items.text')}
                                     value={item.text ?? ''}
                                     onChange={(text) => {
                                         const { text: _old, ...rest } = item;

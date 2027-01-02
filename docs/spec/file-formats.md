@@ -297,6 +297,20 @@ The answer of an `imagePin` is a point or an area:
             "strikes": 3,
             "numbered": true,
             "entries": [{ "text": "Mount Everest | Sagarmatha", "detail": "8 849 m" }, { "text": "K2" }]
+        },
+        {
+            "kind": "match",
+            "question": "Which model belongs to which manufacturer?",
+            "nothingLeft": "fewestStrikes",
+            "strikes": 2,
+            "categoryLabel": "Manufacturer",
+            "valueLabel": "Model",
+            "pairs": [
+                { "category": { "text": "Volkswagen" }, "value": { "text": "Golf" } },
+                { "category": { "text": "Opel" }, "value": { "text": "Corsa" } }
+            ],
+            "categoryBaits": [{ "text": "Fiat" }],
+            "valueBaits": [{ "text": "Mustang" }]
         }
     ]
 }
@@ -308,7 +322,7 @@ See [the game](taking-turns.md) for the meaning of everything.
 | --- | --- |
 | `inheritance` | Optional, like everything in it. The values above are the standard ones. |
 | `defaults.kind` | The kind of new rounds. |
-| `rounds[].kind` | `sort` or `list` |
+| `rounds[].kind` | `sort`, `list` or `match` |
 | `rounds[].shortName` | Optional. Only used in the list of rounds in the Creator. |
 | `rounds[].question` | A single text. |
 | `rounds[].strikes`, `points`, `nothingLeft` | Optional, and inherited if they are missing. 1 to 3 strikes, 0 to 100 points, and `nobody`, `everyone` or `fewestStrikes`. |
@@ -331,6 +345,14 @@ For `list`:
 | --- | --- |
 | `numbered` | Whether the order of the entries is a ranking. |
 | `entries` | 2 to 50 entries. Other names in `text` are separated by `\|`. `detail` is optional. |
+
+For `match`:
+
+| Field | Explanation |
+| --- | --- |
+| `categoryLabel`, `valueLabel` | Optional. Headings of both sides. |
+| `pairs` | 2 to 20 pairs of a `category` and a `value`. Both have a `text`, an `image`, or both. |
+| `categoryBaits`, `valueBaits` | 0 to 5 items without a partner for each side. |
 
 ### Validation
 - The structure of every file is checked when loading. A broken file never crashes the app, but leads to an understandable message that names the file and the field.
