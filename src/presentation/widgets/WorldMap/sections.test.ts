@@ -1,12 +1,12 @@
 import type { MultiPolygon, Position } from 'geojson';
 import { describe, expect, it } from 'vitest';
 import { isInside, PRESETS, unwrap } from '@/domain/geo/bounds.ts';
+import { MAX_ZOOM } from '@/domain/geo/scale.ts';
 import {
     fitSection,
     isInShape,
     limitCamera,
     MAX_LATITUDE,
-    MAX_ZOOM,
     outsideOf,
     mainlandOf,
     sectionOfCountries,
@@ -106,6 +106,14 @@ describe('camera', () => {
             ...camera,
             latitude: MAX_LATITUDE,
         });
+    });
+
+    it('has no end to the sides on the flat world map', () => {
+        const far = { longitude: 500, latitude: 10, zoom: 3 };
+        expect(limitCamera('flat', PRESETS.world, size, far).longitude).toBe(500);
+        // All other sections do.
+        const limited = limitCamera('flat', PRESETS.africa, size, { ...far, longitude: 170 });
+        expect(limited.longitude).toBeLessThan(PRESETS.africa.east);
     });
 
     it('can reach the Antarctic on the flat map', () => {

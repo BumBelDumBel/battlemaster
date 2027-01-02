@@ -161,9 +161,10 @@ Players choose one of two buttons and then log it in. The app knows who is right
 | Look | `basic` (default): land and water, `physical`: heights, rivers and lakes |
 | Players can move the map | On by default. A globe can always be turned, as half of it would be unreachable otherwise. |
 
-- The section always fits completely into the space between question, players and answer panel. Everyone moves their own map, but nobody can leave the section. "Reset view" shows the whole section again. It is next to the button for logging in, or for the host above the players.
+- The section always fits completely into the space between question, players and answer panel. Everyone moves their own map, but nobody can leave the section. Only the flat world map has no end to the sides: the world repeats there, with all pins and the solution, and pins can be placed in every repetition. "Reset view" shows the whole section again. It is next to the button for logging in, or for the host above the players.
 - Regions are rectangles that overlap. Countries are exact: everything around them is faded, and pins are not possible there.
 - **Mainland only** leaves out all parts of a country that are more than 3° away from its largest part, e.g. Alaska, Hawaii or the Canaries. Close islands stay.
+- **Dots** mark parts of a solution that would be smaller than 12 pixels. They always have the same size, and disappear as soon as the area is large enough. Parts that are close together share one. A dot is only a mark, and does not make the area larger for judging.
 - There are no names on the map, as they would give away answers. Borders are mostly those of Natural Earth, which show who actually controls an area. Crimea belongs to Ukraine, and tiny areas belong to the country around them: Baikonur, Guantanamo Bay, and the British bases and the buffer zone on Cyprus.
 - Everything the map needs is part of the app, and loaded before a player can get ready. Maps need WebGL 2.
 
@@ -310,6 +311,8 @@ There are several ways to set the solution:
 - **Coordinates**, as copied from other maps: decimal, or with degrees, minutes and seconds.
 - **Search**: countries, states and natural regions are found while typing, without the internet. A button searches in OpenStreetMap. Results are shown on the map when pointing at them, and can be used as a point or, if there is an outline, as an area.
 - The **radius** turns a point into a circle. The **name** is optional and shown with the solution, instead of the coordinates.
+
+An area or circle that is smaller than 10 pixels even in the closest view of the players gets a warning, as nobody could hit it on purpose. "Use as a point" turns it into a point with the same name. For such search results, "Point" is highlighted instead of "Area".
 
 The outline is copied into the battle, so the solution never changes afterwards. Rounds from media start without a solution, as the rules of OpenStreetMap forbid automatic searches.
 

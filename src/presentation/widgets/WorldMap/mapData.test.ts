@@ -36,6 +36,16 @@ describe('the map data', () => {
         expect(at('country', lat, lng)).toBe(country);
     });
 
+    it.each([
+        ['Tarawa', 1.36, 173.15, 'Kiribati'],
+        ['Kiritimati', 1.85, -157.4, 'Kiribati'],
+    ])('has tiny islands like %s', (_, lat, lng, country) => {
+        const islands = regions.find(({ kind, name }) => kind === 'country' && name === country)?.shape;
+        const outlines = islands?.type === 'MultiPolygon' ? islands.coordinates : [];
+        const isNear = ([x = 0, y = 0]: number[]) => Math.hypot(x - lng, y - lat) < 0.5;
+        expect(outlines.some(([outline = []]) => outline.some(isNear))).toBe(true);
+    });
+
     it('has Baikonur as a part of the state around it', () => {
         expect(at('state', 45.96, 63.31)).toBe('Kyzylorda');
     });

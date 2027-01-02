@@ -5,7 +5,7 @@ import { useServices } from '@/presentation/state/services.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
 import { TextField } from '@/presentation/widgets/Fields.tsx';
 import type { Region } from '@/presentation/widgets/WorldMap/mapData.ts';
-import { areaOf, middleOf, searchRegions } from '@/presentation/widgets/WorldMap/regions.ts';
+import { areaOf, cornersOf, middleOf, searchRegions } from '@/presentation/widgets/WorldMap/regions.ts';
 import styles from './Editor.module.css';
 import { useGameTexts } from './texts.ts';
 
@@ -13,6 +13,8 @@ const MAX_LOCAL = 8;
 
 interface MapSearchProps {
     regions: readonly Region[];
+    /** Nobody could hit such an area, so a point is the better choice. */
+    isTooSmall(area: AreaTarget): boolean;
     /** Shows a result on the map. Null if none is under the mouse anymore. */
     onPreview(target: Target | null): void;
     onChoose(target: Target): void;
@@ -27,6 +29,7 @@ interface Result {
     /** Calculated only if it is needed. */
     point(): Place;
     area: (() => AreaTarget['polygons']) | null;
+    isTiny: boolean;
     isOnline: boolean;
 }
 
@@ -36,7 +39,7 @@ type Online =
     | { status: 'found'; text: string; places: readonly FoundPlace[] };
 
 /** What is part of the app is found while typing. Everything else needs a click, as it uses the internet. */
-export function MapSearch({ regions, onPreview, onChoose }: MapSearchProps) {
+export function MapSearch({ regions, isTooSmall, onPreview, onChoose }: MapSearchProps) {
     const t = useGameTexts();
     const { places, logger } = useServices();
     const [text, setText] = useState('');
@@ -52,6 +55,7 @@ export function MapSearch({ regions, onPreview, onChoose }: MapSearchProps) {
                 detail,
                 point: () => place,
                 area: polygons && (() => polygons),
+                isTiny: polygons !== null && isTooSmall({ type: 'area', polygons }),
                 isOnline: true,
             }));
         }
@@ -65,9 +69,10 @@ export function MapSearch({ regions, onPreview, onChoose }: MapSearchProps) {
                     : [t(`map.kinds.${region.kind}`), region.detail].filter(Boolean).join(' · '),
             point: () => middleOf(areaOf(region)),
             area: () => areaOf(region),
+            isTiny: isTooSmall({ type: 'area', polygons: cornersOf(region) }),
             isOnline: false,
         }));
-    }, [regions, text, online, t]);
+    }, [regions, text, online, isTooSmall, t]);
 
     const targetOf = ({ name, point, area, isOnline }: Result, isArea: boolean): Target => {
         const details = { name, ...(isOnline && { source: 'osm' as const }) };
@@ -122,7 +127,7 @@ export function MapSearch({ regions, onPreview, onChoose }: MapSearchProps) {
                     onMouseLeave={() => onPreview(null)}
                 >
                     {results.map((result) => {
-                        const { id, name, alias, detail, area } = result;
+                        const { id, name, alias, detail, area, isTiny } = result;
                         const preview = () => onPreview(targetOf(result, true));
                         return (
                             <li key={id} className={styles.result} onMouseEnter={preview} onFocus={preview}>
@@ -131,6 +136,7 @@ export function MapSearch({ regions, onPreview, onChoose }: MapSearchProps) {
                                     <span>{detail}</span>
                                 </p>
                                 <Button
+                                    look={isTiny ? 'primary' : 'normal'}
                                     aria-label={t('map.usePointOf', { name })}
                                     onClick={() => choose(result, false)}
                                 >
@@ -138,7 +144,7 @@ export function MapSearch({ regions, onPreview, onChoose }: MapSearchProps) {
                                 </Button>
                                 {area && (
                                     <Button
-                                        look="primary"
+                                        look={isTiny ? 'normal' : 'primary'}
                                         aria-label={t('map.useAreaOf', { name })}
                                         onClick={() => choose(result, true)}
                                     >

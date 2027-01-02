@@ -16,6 +16,8 @@ export const en = {
         tooManyDecimals: 'The answer has more decimals than the maximum.',
         targetOutside: 'The answer is outside of the section of the map.',
         targetTooSmall: 'The answer is tiny on a map that cannot be moved.',
+        areaTooSmall:
+            'Too small to be hit. A point is a better choice, as the closest player gets the points then.',
         bonusWithoutRadius: 'A single point cannot be hit, so nobody gets the bonus. Add a radius.',
     },
     notEditable: {
@@ -402,6 +404,7 @@ export const en = {
         radiusHint: 'Optional. Everything inside is a hit.',
         name: 'Name of the place',
         nameHint: 'Optional. Shown with the solution.',
+        useAsPoint: 'Use as a point',
         remove: 'Remove answer',
         osmCredit: 'Search results: © OpenStreetMap contributors',
     },

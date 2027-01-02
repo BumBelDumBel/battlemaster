@@ -70,9 +70,32 @@
     stroke-width: 1.2;
 }
 
+/* The same marker in all other repetitions of the world. */
+:is(.pin, .target) [data-copy] {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    justify-items: center;
+    font-style: normal;
+    transform: translateX(calc(var(--offset) * var(--map-world-size)));
+}
+
+.corner [data-copy] {
+    position: absolute;
+    inset: -0.15rem;
+    border: inherit;
+    border-radius: inherit;
+    background: inherit;
+    transform: translateX(calc(var(--offset) * var(--map-world-size)));
+}
+
+:is(.pin, .target) [data-label]::after {
+    content: attr(data-label);
+}
+
 /* Does not change where the tip is. */
-.pin span,
-.target span {
+:is(.pin, .target) span,
+:is(.pin, .target) [data-label]::after {
     position: absolute;
     top: 100%;
     max-width: 8rem;
@@ -87,11 +110,13 @@
     pointer-events: auto;
 }
 
-.pin span {
+.pin span,
+.pin [data-label]::after {
     border: 0.1rem solid var(--pin-color);
 }
 
-.target span {
+.target span,
+.target [data-label]::after {
     border: 0.1rem solid var(--bm-map-target);
 }
 
@@ -99,7 +124,8 @@
     z-index: 1;
 }
 
-:is(.pin, .target) span:hover {
+:is(.pin, .target) span:hover,
+:is(.pin, .target) [data-label]:hover::after {
     max-width: none;
 }
 

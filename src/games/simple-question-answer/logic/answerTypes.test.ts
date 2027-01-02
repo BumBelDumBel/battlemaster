@@ -261,6 +261,14 @@ describe('map', () => {
         expect(codes({ section: germany }, petra)).toEqual(['targetOutside']);
         expect(codes({ canMove: false }, petra)).toEqual(['targetTooSmall']);
         expect(codes({ canMove: false }, square)).toEqual([]);
+        // Too small in the closest view, which is the only one if the map cannot be moved.
+        const circle = (radius: number): Target => ({ type: 'point', lat: 0, lng: 20, radius });
+        expect(codes({}, circle(2))).toEqual(['areaTooSmall']);
+        expect(codes({}, circle(4))).toEqual([]);
+        expect(codes({ canMove: false }, circle(100))).toEqual(['areaTooSmall']);
+        expect(codes({ canMove: false, section: { type: 'countries', codes: ['GAB'] } }, circle(4))).toEqual(
+            [],
+        );
         expect(codes({ canMove: false, section: germany }, { type: 'point', lat: 50, lng: 9 })).toEqual([]);
         expect(codes({ points: points('closest') }, petra)).toEqual(['bonusWithoutRadius']);
         expect(codes({ points: points('closest') }, nearPetra)).toEqual([]);

@@ -13,10 +13,12 @@ import {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { isInside, PRESETS, unwrap, type Bounds } from '@/domain/geo/bounds.ts';
+import { isInside, isWholeWorld, PRESETS, unwrap, type Bounds } from '@/domain/geo/bounds.ts';
 import { boundsOfSection, type MapSettings } from '@/domain/geo/mapSettings.ts';
-import { boundsAround, outlineOf, wayBetween } from '@/domain/geo/shapes.ts';
+import { kilometersPerPixelAt, WORLD_SIZE } from '@/domain/geo/scale.ts';
+import { boundsAround, outlineOf, turnTo, wayBetween } from '@/domain/geo/shapes.ts';
 import { isInArea, type Corner, type Place, type Target } from '@/domain/geo/targets.ts';
+import { dotsFor, partsOf } from './dots.ts';
 import { RELIEF_MAX_ZOOM, RELIEF_TILE_SIZE, reliefTile, type MapData } from './mapData.ts';
 import {
     fitSection,
@@ -101,6 +103,8 @@ export class MapView {
     readonly #countries: MultiPolygon | null;
     /** In the Creator, everything can be reached. */
     readonly #isFree: boolean;
+    /** The same world again and again at the sides, without an end. */
+    readonly #isEndless: boolean;
     readonly #actions: MapActions;
     readonly #markers = new Map<string, Marker>();
     /** The parts that are free, of which the best one is used. */
@@ -110,6 +114,11 @@ export class MapView {
     #isDestroyed = false;
     #content = EMPTY_CONTENT;
     #drawn: { target: Target | null; lines: string } | null = null;
+    #parts: ReturnType<typeof partsOf> = [];
+    /** The zoom for which the dots were calculated. */
+    #dotZoom: number | null = null;
+    /** How often markers are repeated at each side. */
+    #repetitions = 0;
 
     constructor(
         container: HTMLElement,
@@ -131,6 +140,8 @@ export class MapView {
                 : null;
         this.#countries = countries?.shape ?? null;
         this.bounds = countries?.section ?? boundsOfSection(section) ?? PRESETS.world;
+
+        this.#isEndless = settings.shape === 'flat' && (isFree || isWholeWorld(this.bounds));
 
         // The surroundings of the map have to fit to the picture of the relief.
         if (look === 'physical') container.style.setProperty('--bm-map-water', RELIEF_SEA);
@@ -154,7 +165,7 @@ export class MapView {
             doubleClickZoom: false,
             boxZoom: false,
             // Otherwise, there would be several Europes next to each other.
-            renderWorldCopies: isFree || this.bounds.west < -180 || this.bounds.east > 180,
+            renderWorldCopies: isFree || this.#isEndless || this.bounds.west < -180 || this.bounds.east > 180,
             // By default, the world cannot be smaller than the screen.
             transformConstrain: (center, zoom) => {
                 const limited = this.#limit({ longitude: center.lng, latitude: center.lat, zoom });
@@ -177,6 +188,12 @@ export class MapView {
             map.on('mousemove', ({ point }) => this.#actions.onHover?.(this.#placeAt(point.x, point.y)));
             map.on('mouseout', () => this.#actions.onHover?.(null));
         }
+        // Also while the map moves by itself.
+        map.on('move', () => {
+            this.#repeatMarkers();
+            this.#updateDots();
+        });
+        map.on('resize', () => this.#repeatMarkers());
         map.getCanvas().addEventListener('keydown', (event) => this.#onKey(event));
         this.reset(false);
     }
@@ -251,6 +268,8 @@ export class MapView {
     /** What can currently be seen in the part that is not covered. */
     visibleBounds(): Bounds {
         const { width, height } = this.#playableSize();
+        // The same places are visible several times.
+        const isAllVisible = this.#isEndless && width >= this.#worldSize();
         const steps = 12;
         const corners: Corner[] = [];
         for (let i = 0; i <= steps; i++) {
@@ -272,8 +291,8 @@ export class MapView {
         const west = new LngLat(first, 0).wrap().lng;
         const limit = (lat: number) => Math.min(Math.max(lat, -MAX_LATITUDE), MAX_LATITUDE);
         return {
-            west,
-            east: west + Math.min(last - first, 360),
+            west: isAllVisible ? -180 : west,
+            east: isAllVisible ? 180 : west + Math.min(last - first, 360),
             south: limit(Math.min(...lats)),
             north: limit(Math.max(...lats)),
         };
@@ -306,6 +325,9 @@ export class MapView {
         const set = (name: string, data: GeoJSON) =>
             void this.map.getSource<GeoJSONSource>(name)?.setData(data);
         const polygons = target ? outlineOf(target) : [];
+        this.#parts = partsOf(target);
+        this.#dotZoom = null;
+        this.#updateDots();
         set('target', { type: 'MultiPolygon', coordinates: polygons });
         set('ways', {
             type: 'FeatureCollection',
@@ -316,6 +338,57 @@ export class MapView {
         set('drawing', drawn.length > 1 ? line(drawn) : NOTHING);
         const filled: Polygon = { type: 'Polygon', coordinates: [drawn] };
         set('drawnArea', first && isClosed ? filled : NOTHING);
+    }
+
+    /** Tiny parts of the solution would be invisible. Which ones these are depends on the zoom. */
+    #updateDots() {
+        const source = this.map.getSource<GeoJSONSource>('dots');
+        if (!source) return;
+        const isGlobe = this.#settings.shape === 'globe';
+        const center = this.map.getCenter().lat;
+        // On the globe, the same zoom is closer towards the poles.
+        const zoom = this.map.getZoom() - (isGlobe ? Math.log2(Math.cos((center * Math.PI) / 180)) : 0);
+        const rounded = Math.round(zoom * 10) / 10;
+        if (rounded === this.#dotZoom) return;
+        this.#dotZoom = rounded;
+        const scale = (latitude: number) => kilometersPerPixelAt(rounded, isGlobe ? 0 : latitude);
+        void source.setData({ type: 'MultiPoint', coordinates: dotsFor(this.#parts, scale) });
+    }
+
+    /** Width of the whole flat world, in pixels. */
+    #worldSize(): number {
+        return WORLD_SIZE * 2 ** this.map.getZoom();
+    }
+
+    /**
+     * The library shows every marker only once. So each of them contains copies of itself, which are moved by the
+     * width of the world.
+     */
+    #repeatMarkers() {
+        if (!this.#isEndless) return;
+        const size = this.#worldSize();
+        this.#container.style.setProperty('--map-world-size', `${size}px`);
+        // The library keeps a marker on the screen, or at most half a world away from the center.
+        const repetitions = Math.ceil(this.#container.clientWidth / size + 0.5);
+        if (repetitions === this.#repetitions) return;
+        this.#repetitions = repetitions;
+        for (const marker of this.#markers.values()) this.#repeat(marker.getElement());
+    }
+
+    #repeat(element: HTMLElement) {
+        for (const old of element.querySelectorAll(':scope > [data-copy]')) old.remove();
+        const picture = element.querySelector(':scope > svg');
+        // Not as text, as it would be read several times.
+        const label = element.querySelector(':scope > span')?.textContent;
+        for (let offset = -this.#repetitions; offset <= this.#repetitions; offset++) {
+            if (offset === 0) continue;
+            const copy = document.createElement('i');
+            copy.dataset.copy = '';
+            copy.style.setProperty('--offset', String(offset));
+            if (picture) copy.append(picture.cloneNode(true));
+            if (label) copy.dataset.label = label;
+            element.append(copy);
+        }
     }
 
     /** Everything that should look like other components, and not like the map. */
@@ -356,7 +429,10 @@ export class MapView {
             this.#markers.delete(key);
         }
         for (const [key, create] of wanted) {
-            if (!this.#markers.has(key)) this.#markers.set(key, create().addTo(this.map));
+            if (this.#markers.has(key)) continue;
+            const marker = create().addTo(this.map);
+            this.#repeat(marker.getElement());
+            this.#markers.set(key, marker);
         }
     }
 
@@ -432,7 +508,8 @@ export class MapView {
     }
 
     #isVisible([lng, lat]: Corner): boolean {
-        const { x, y } = this.map.project([unwrap(lng, this.bounds), lat]);
+        const closest = this.#isEndless ? turnTo(lng, this.map.getCenter().lng) : unwrap(lng, this.bounds);
+        const { x, y } = this.map.project([closest, lat]);
         const { width, height } = this.#playableSize();
         const { left, top } = this.#covered;
         if (x < left || x > left + width || y < top || y > top + height) return false;
@@ -508,6 +585,7 @@ export class MapView {
                 outside: source(outside ?? NOTHING),
                 lakes: source(lakes),
                 target: source(NOTHING),
+                dots: source(NOTHING),
                 ways: source(NOTHING),
                 drawing: source(NOTHING),
                 drawnArea: source(NOTHING),
@@ -588,6 +666,17 @@ export class MapView {
                     source: name,
                     paint: { 'line-color': target, 'line-width': 2.5 },
                 })),
+                {
+                    id: 'dots',
+                    type: 'circle',
+                    source: 'dots',
+                    paint: {
+                        'circle-radius': 5,
+                        'circle-color': target,
+                        'circle-stroke-color': color('color-background'),
+                        'circle-stroke-width': 1.5,
+                    },
+                },
                 {
                     id: 'ways',
                     type: 'line',

@@ -165,14 +165,26 @@ export function withShortEdges(ring: readonly Corner[]): Corner[] {
     });
 }
 
-/** The largest distance between the sides of the target, in kilometers. 0 for a point without a radius. */
-export function sizeOf(target: Target): number {
-    if (target.type === 'point') return 2 * (target.radius ?? 0);
-    const corners = target.polygons.flatMap(([outline = []]) => outline);
-    const lngs = corners.map(([lng]) => lng);
-    const lats = corners.map(([, lat]) => lat);
+/** The middle of an outline, and the longer one of its sides in kilometers. */
+export function measurePart(outline: readonly Corner[]): Place & { size: number } {
+    const lngs = outline.map(([lng]) => lng);
+    const lats = outline.map(([, lat]) => lat);
+    const [west, east] = [Math.min(...lngs), Math.max(...lngs)];
     const [south, north] = [Math.min(...lats), Math.max(...lats)];
-    const kilometers = (Math.PI / 180) * EARTH_RADIUS;
-    const width = (Math.max(...lngs) - Math.min(...lngs)) * Math.cos((((south + north) / 2) * Math.PI) / 180);
-    return Math.max(width, north - south) * kilometers;
+    const lat = (south + north) / 2;
+    const width = (east - west) * Math.cos((lat * Math.PI) / 180);
+    const size = Math.max(width, north - south) * (Math.PI / 180) * EARTH_RADIUS;
+    return { lat, lng: (west + east) / 2, size };
+}
+
+/**
+ * The largest part that can be hit, with its size in kilometers. 0 for a point without a radius.
+ *
+ * All parts together would be misleading, as every island of Tuvalu is tiny, but they are far apart.
+ */
+export function largestPartOf(target: Target): { lat: number; size: number } {
+    if (target.type === 'point') return { lat: target.lat, size: 2 * (target.radius ?? 0) };
+    return target.polygons
+        .map(([outline = []]) => measurePart(outline))
+        .reduce((largest, part) => (part.size > largest.size ? part : largest));
 }
