@@ -423,7 +423,10 @@ describe('timer', () => {
             action: { type: 'draft', answer: { text: 'typed' } },
         };
         const running = play(context, text('a'), draft);
-        expect(logic.nextEventAt?.(running)).toBe(17_000);
+        expect(logic.nextEventAt?.(running)).toBe(16_000);
+        const timeUp = logic.reduce(running, system, at(context, 16_000));
+        expect(timeUp.step).toBe('answering');
+        expect(logic.nextEventAt?.(timeUp)).toBe(17_000);
         expect(logic.reduce(running, system, at(context, 16_999)).step).toBe('answering');
         const closed = logic.reduce(running, system, at(context, 17_000));
         expect(closed).toMatchObject({
@@ -432,7 +435,8 @@ describe('timer', () => {
             awaited: ['b', 'c', 'd'],
         });
         const lenient = play(contextFor(typed('first', false), 'x'), text('a'));
-        expect(logic.nextEventAt?.(lenient)).toBeNull();
+        const lenientOver = logic.reduce(lenient, system, at(context, 16_000));
+        expect(logic.nextEventAt?.(lenientOver)).toBeNull();
         expect(logic.reduce(lenient, system, at(context, 99_000)).step).toBe('answering');
     });
 

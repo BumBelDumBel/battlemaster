@@ -53,6 +53,10 @@ interface BattleScreenProps {
     ping?: number | null;
     /** For the host, how long the current round has been going on. */
     roundTime?: RoundTime | null;
+    /** Shown in the upper right corner, below the time of the round. */
+    corner?: ReactNode;
+    /** Takes some space at the side from everything else. */
+    panel?: ReactNode;
     /** What the current game says about the players. */
     marks: PlayerMarks;
     /** What only the host can see and do. */
@@ -76,6 +80,8 @@ export function BattleScreen({
     battle,
     ping,
     roundTime,
+    corner,
+    panel,
     marks,
     host,
     renderAbove,
@@ -97,16 +103,17 @@ export function BattleScreen({
             <TopBar title={title} onBack={onBack} autoHide={!isLobby}>
                 {topBarExtra}
             </TopBar>
-            <div className={styles.content}>
+            <div className={styles.content} data-panel={panel ? true : undefined}>
                 {ping !== undefined && (
                     <p className={`${styles.ping} bm-ping`} aria-label={t('ping.explained')}>
                         {ping === null ? t('ping.unknown') : t('ping.value', { ping })}
                     </p>
                 )}
-                {/* A new instance for every round, so that it starts at zero right away. */}
-                {roundTime && (
-                    <QuestionTimer key={roundTime.since} time={roundTime} className={styles.ping} />
-                )}
+                <div className={styles.corner}>
+                    {/* A new instance for every round, so that it starts at zero right away. */}
+                    {roundTime && <QuestionTimer key={roundTime.since} time={roundTime} />}
+                    {corner}
+                </div>
                 <div className={styles.notices}>{notices}</div>
                 <div className={styles.view}>
                     <div
@@ -137,6 +144,7 @@ export function BattleScreen({
                         </div>
                     </div>
                 </div>
+                {panel}
             </div>
         </div>
     );

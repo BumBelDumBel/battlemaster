@@ -353,7 +353,7 @@ test('the host can resume the battle from the progress file after a reload', asy
     // It is saved in the background, and cannot be read while the browser replaces the file.
     await expect(async () => {
         const saved: unknown = JSON.parse((await readFile(host, 'Test battle.bpg')).toString());
-        expect(saved).toMatchObject({ formatVersion: 2, currentGame: { index: 0, roundIndex: 1 } });
+        expect(saved).toMatchObject({ formatVersion: 3, currentGame: { index: 0, roundIndex: 1 } });
     }).toPass({ timeout: 10_000 });
 
     host.once('dialog', (dialog) => void dialog.accept());
@@ -370,6 +370,10 @@ test('the host can resume the battle from the progress file after a reload', asy
     await expect(button(host, 'Resume battle')).toBeDisabled();
     await getReady(ben);
     await button(host, 'Resume battle').click();
+    await button(host, 'Log').click();
+    const log = host.getByRole('log');
+    await expect(log).toContainText('Ben +1 for a right answer (now 1)');
+    await expect(log).toContainText('The interrupted round starts again.');
     await expect(ben.getByText('It continues with round 2 of 2.')).toBeVisible({ timeout: 15_000 });
     await startFirstRound(host);
 
@@ -379,6 +383,43 @@ test('the host can resume the battle from the progress file after a reload', asy
     await expectPoints(host, 'Ben', 2);
     await button(host, 'Finish game').click();
     await expect(ben.getByText('Ben wins the battle!')).toBeVisible();
+});
+
+test('the host can follow the battle in the log', async ({ openApp }) => {
+    const file = await battleFile('test.battle', [
+        [
+            { question: 'First?', answer: 'x', answerType: BUZZER },
+            { question: 'Second?', answer: 'y', answerType: BUZZER },
+        ],
+    ]);
+    const [host, ben] = await Promise.all([openApp('Host'), openApp('Ben')]);
+    const code = await openLobby(host, file);
+    await button(host, 'Log').click();
+    const log = host.getByRole('log');
+    await expect(log).toContainText('Nothing has happened yet.');
+    await join(ben, code, file);
+    await expect(log).toContainText('Ben has joined');
+    await getReady(ben);
+    await host.screenshot({ path: 'test-results/log-lobby.png' });
+    await button(host, 'Start battle').click();
+    await startFirstRound(host);
+
+    // It stays open, and everything else can still be used.
+    await buzz(host, ben, 'Correct');
+    await expect(log.getByRole('heading')).toHaveText(['Lobby', 'Game 1: Game A', 'Round 1']);
+    await expect(log).toContainText('Ben +1 for a right answer (now 1)');
+    await expect(log.getByText('The round is over')).toBeInViewport();
+    await host.screenshot({ path: 'test-results/log-round.png' });
+    await button(host, 'Next round').click();
+
+    await host.getByRole('checkbox', { name: 'Players' }).uncheck();
+    await expect(log.getByText('Ben has joined')).toBeHidden();
+    await expect(log.getByText('Ben has buzzed')).toBeHidden();
+    await button(host, 'Close log').click();
+    await expect(log).toBeHidden();
+    await button(host, 'Log').click();
+    await expect(log.getByText('Ben has joined')).toBeHidden();
+    await expect(ben.getByRole('button', { name: 'Log' })).toHaveCount(0);
 });
 
 test('a player with a different battle file cannot get ready', async ({ openApp }) => {

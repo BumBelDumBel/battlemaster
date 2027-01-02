@@ -22,10 +22,11 @@ import {
     type Tie,
 } from '@/domain/battle/battle.ts';
 import { createJoinCode } from '@/domain/battle/joinCode.ts';
+import type { LogEntry } from '@/domain/battle/logEntry.ts';
 import type { Progress } from '@/domain/files/progressFile.ts';
 import { isSameUsername } from '@/domain/players/username.ts';
 import { rulesOf, type LoadedBattle, type LoadedGame } from '../battle/loadBattle.ts';
-import type { RoundContext } from '../gameModules/gameLogic.ts';
+import type { GameEvent, LoggedEvent, RoundContext } from '../gameModules/gameLogic.ts';
 import type { WritableFile } from '../ports/files.ts';
 import { NetworkError, type Connection, type HostEndpoint, type Network } from '../ports/network.ts';
 import type { BackupStore } from '../ports/storage.ts';
@@ -39,6 +40,15 @@ import {
     type PlayerMessage,
     type Refusal,
 } from '../protocol/messages.ts';
+import {
+    beforeResuming,
+    describeBattle,
+    isNewRound,
+    placeOf,
+    type BattleEvent,
+    type BattleEventCode,
+} from './battleEvents.ts';
+import { BattleLog } from './BattleLog.ts';
 import { PingMeter } from './PingMeter.ts';
 import { fromProgress, publicIdAt, toProgress } from './progressMapping.ts';
 import { ProgressSaver, serializeProgress, type SaveStatus } from './ProgressSaver.ts';
@@ -104,6 +114,8 @@ export interface HostState {
     /** Milliseconds by public player id. */
     pings: Record<string, number | null>;
     saveStatus: SaveStatus;
+    /** Everything important that has happened. Players never get it. */
+    log: readonly LogEntry[];
 }
 
 export interface HostDependencies {
@@ -151,6 +163,7 @@ export class HostSession {
     #round: unknown = null;
     #roundTime: RoundTime | null = null;
     #moduleState: unknown = null;
+    readonly #log: BattleLog;
 
     #cancelAnnouncement: (() => void) | null = null;
     #cancelRoundEvent: (() => void) | null = null;
@@ -164,6 +177,7 @@ export class HostSession {
         this.battle = battle;
         this.#hostName = hostName;
         this.#resume = resume;
+        this.#log = new BattleLog(resume?.log);
         this.#rules = rulesOf(battle, resume?.players.length ?? battle.battle.playersMax);
         this.#network = network;
         this.#system = system;
@@ -259,12 +273,24 @@ export class HostSession {
         if (!this.store.getState().canStart) return;
         if (this.#resume) {
             this.#moduleState = this.#resume.currentGame?.moduleState ?? null;
-            this.#changeBattle(fromProgress(this.#resume, this.#rules));
+            this.#continueBattle(this.#resume);
             return;
         }
         this.#seats.forEach((seat, index) => (seat.id = publicIdAt(index)));
         this.#rules = rulesOf(this.battle, this.#seats.length);
+        this.#record([{ kind: 'battle', code: 'battleStarted' }]);
         this.#changeBattle(startBattle(this.#seats.map(({ id }) => id)));
+    }
+
+    #continueBattle(resume: Progress): void {
+        const resumed = fromProgress(resume, this.#rules);
+        this.#record([{ kind: 'battle', code: 'battleResumed' }]);
+        const { phase, gameIndex, roundIndex } = resumed;
+        if (phase === 'announcement' && this.#log.isInterrupted(gameIndex, roundIndex)) {
+            const place = { game: gameIndex, round: roundIndex };
+            this.#record([{ kind: 'round', code: 'roundAgain' }], place);
+        }
+        this.#changeBattle(resumed, beforeResuming(resumed, resume.finishedGames.length));
     }
 
     /** Next round, next game, or whatever comes next. */
@@ -286,22 +312,32 @@ export class HostSession {
     }
 
     correctPoints(kind: PointKind, playerId: string, change: number): void {
-        if (!this.#progress) return;
-        this.#changeBattle(
-            correctPoints(this.#progress, kind, playerId, change, this.#allowsNegativePoints()),
-        );
+        const battle = this.#progress;
+        if (!battle) return;
+        const corrected = correctPoints(battle, kind, playerId, change, this.#allowsNegativePoints());
+        if (corrected === battle) return;
+        const total = corrected[kind][playerId] ?? 0;
+        this.#record([
+            {
+                kind: 'points',
+                code: kind === 'roundPoints' ? 'correctedRoundPoints' : 'correctedBattlePoints',
+                playerIds: [playerId],
+                // Less than wanted if it has stopped at 0.
+                values: { change: total - (battle[kind][playerId] ?? 0), total },
+            },
+        ]);
+        this.#changeBattle(corrected);
     }
 
     gameAction(action: unknown): void {
-        this.#reduceRound((game, context) =>
-            game.logic.reduce(this.#round, { from: 'host', action }, context),
-        );
+        this.#reduceRound(() => ({ from: 'host', action }));
     }
 
     removePlayer(playerId: string): void {
         const seat = this.#seats.find(({ id }) => id === playerId);
         if (!seat || this.#progress || this.#resume) return;
         this.#removedIds.add(seat.secretId);
+        this.#recordPlayer('removed', seat);
         this.#seats = this.#seats.filter((other) => other !== seat);
         if (seat.link) this.#dismiss(seat.link, { type: 'removed' });
         this.#publish();
@@ -314,6 +350,7 @@ export class HostSession {
         if (isSamePerson && !claim.seat.link) {
             claim.seat.secretId = claim.secretId;
             this.#takeSeat(claim.link, claim.seat);
+            this.#recordPlayer('reconnected', claim.seat);
             this.#refuseClaimsOf(claim.seat);
             this.#save();
         } else {
@@ -367,7 +404,9 @@ export class HostSession {
             seat.link = null;
             seat.fileLoaded = false;
             seat.ready = false;
-            if (!this.#progress && !this.#resume) this.#seats = this.#seats.filter((other) => other !== seat);
+            const isOpenLobby = !this.#progress && !this.#resume;
+            this.#recordPlayer(isOpenLobby ? 'left' : 'disconnected', seat);
+            if (isOpenLobby) this.#seats = this.#seats.filter((other) => other !== seat);
         }
         if (seat) this.#sendRoundEvent();
         if (seat || hadClaim) this.#publish();
@@ -430,14 +469,11 @@ export class HostSession {
             message.gameIndex === this.#progress?.gameIndex &&
             message.roundIndex === this.#progress.roundIndex;
         if (!isCurrent) return;
-        this.#reduceRound((game, context) => {
+        this.#reduceRound((game) => {
             const action = game.logic.playerActionSchema.safeParse(message.action);
-            if (!action.success) {
-                this.#logger.warn('Ignored an invalid game action of a player');
-                return this.#round;
-            }
-            const event = { from: 'player', playerId: seat.id, action: action.data } as const;
-            return game.logic.reduce(this.#round, event, context);
+            if (action.success) return { from: 'player', playerId: seat.id, action: action.data };
+            this.#logger.warn('Ignored an invalid game action of a player');
+            return null;
         });
     }
 
@@ -458,6 +494,7 @@ export class HostSession {
         const ownSeat = this.#seats.find(({ secretId }) => secretId === playerId);
         if (ownSeat) {
             if (ownSeat.link) this.#dismiss(ownSeat.link, { type: 'replaced' });
+            else this.#recordPlayer('reconnected', ownSeat);
             ownSeat.fileLoaded = false;
             ownSeat.ready = false;
             this.#takeSeat(link, ownSeat);
@@ -490,6 +527,7 @@ export class HostSession {
             };
             this.#seats = [...this.#seats, seat];
             this.#takeSeat(link, seat);
+            this.#recordPlayer('joined', seat);
             this.#publish();
         }
     }
@@ -527,10 +565,12 @@ export class HostSession {
         };
     }
 
-    #changeBattle(next: Battle): void {
+    /** @param loggedUntil What the log already knows about. */
+    #changeBattle(next: Battle, loggedUntil = this.#progress): void {
         const previous = this.#progress;
         if (next === previous) return;
         this.#progress = next;
+        this.#record(describeBattle(loggedUntil, next, this.#rules));
 
         if (next.phase !== 'round') {
             this.#round = null;
@@ -544,14 +584,12 @@ export class HostSession {
                 if (this.#progress) this.#changeBattle(finishAnnouncement(this.#progress));
             });
         }
-        const isNewRound =
-            next.phase === 'round' &&
-            !next.roundFinished &&
-            (previous?.phase !== 'round' || previous.roundIndex !== next.roundIndex);
         const game = this.#currentGame();
-        if (isNewRound && game) {
+        if (isNewRound(previous, next) && game) {
             this.#roundTime = { since: this.#system.now(), until: null };
-            this.#round = game.logic.startRound(this.#roundContext(game, next.roundIndex));
+            const context = this.#roundContext(game, next.roundIndex);
+            this.#round = game.logic.startRound(context);
+            this.#recordGame(game, null, this.#round, { from: 'system' }, context);
         }
         this.#planRoundEvent();
 
@@ -559,19 +597,24 @@ export class HostSession {
         this.#publish();
     }
 
-    #reduceRound(reduce: (game: LoadedGame, context: RoundContext<LoadedGame['game']>) => unknown): void {
+    /** @param eventFor Null if nothing should happen. */
+    #reduceRound(eventFor: (game: LoadedGame) => GameEvent<unknown, unknown> | null): void {
         const game = this.#currentGame();
         const battle = this.#progress;
         if (!game || battle?.phase !== 'round' || this.#round === null) return;
 
+        const event = eventFor(game);
+        if (!event) return;
+
         const context = this.#roundContext(game, battle.roundIndex);
         const previous = this.#round;
-        const next = reduce(game, context);
+        const next = game.logic.reduce(previous, event, context);
         if (next === previous) {
             this.#planRoundEvent();
             return;
         }
         this.#round = next;
+        this.#recordGame(game, previous, next, event, context);
 
         const { logic } = game;
         const isOver = !battle.roundFinished && logic.isFinished(next);
@@ -590,7 +633,7 @@ export class HostSession {
     }
 
     #sendRoundEvent(): void {
-        this.#reduceRound((game, context) => game.logic.reduce(this.#round, { from: 'system' }, context));
+        this.#reduceRound(() => ({ from: 'system' }));
     }
 
     /** Wakes up the round when something happens by itself. */
@@ -615,8 +658,50 @@ export class HostSession {
             joinCode,
         };
         this.#saver.save(
-            toProgress(this.#progress, this.#moduleState, this.#seats, identity, this.#system.now()),
+            toProgress(
+                this.#progress,
+                this.#moduleState,
+                this.#seats,
+                identity,
+                this.#log.entries,
+                this.#system.now(),
+            ),
         );
+    }
+
+    // ---- Log ----
+
+    #record(events: readonly BattleEvent[], place = placeOf(this.#progress)): void {
+        for (const event of events) this.#add(event, place);
+    }
+
+    #recordPlayer(code: BattleEventCode, { id }: Seat): void {
+        this.#record([{ kind: 'players', code, playerIds: [id] }]);
+    }
+
+    #recordGame(
+        { logic }: LoadedGame,
+        before: unknown,
+        after: unknown,
+        event: GameEvent<unknown, unknown>,
+        context: RoundContext<LoadedGame['game']>,
+    ): void {
+        const place = placeOf(this.#progress);
+        for (const logged of logic.describeEvents?.(before, after, event, context) ?? []) {
+            this.#add(logged, { ...place, gameType: logic.type });
+        }
+    }
+
+    #add({ kind, code, playerIds, values }: LoggedEvent, place: Partial<LogEntry>): void {
+        const nameOf = (id: string) => this.#seats.find((seat) => seat.id === id)?.name ?? [];
+        this.#log.add({
+            time: this.#system.now(),
+            ...place,
+            kind,
+            code,
+            ...(playerIds && { players: playerIds.flatMap(nameOf) }),
+            ...(values && { values }),
+        });
     }
 
     // ---- State for host and players ----
@@ -677,7 +762,7 @@ export class HostSession {
 
     #describe(): Pick<
         HostState,
-        'view' | 'round' | 'roundTime' | 'canStart' | 'nextStep' | 'tie' | 'claims'
+        'view' | 'round' | 'roundTime' | 'canStart' | 'nextStep' | 'tie' | 'claims' | 'log'
     > {
         return {
             view: this.#view(null, null),
@@ -687,6 +772,7 @@ export class HostSession {
             nextStep: this.#progress && nextStep(this.#progress, this.#rules),
             tie: this.#progress?.tie ?? null,
             claims: this.#claims.map(({ id, seat }) => ({ id, name: seat.name })),
+            log: this.#log.entries,
         };
     }
 

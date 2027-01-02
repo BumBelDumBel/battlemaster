@@ -90,6 +90,8 @@ export interface RoundState {
     /** All changes of the round points, in the order they have happened. */
     pointChanges: readonly Points[];
     timer: RunningTimer | null;
+    /** When the last timer has run out, so that this only happens once. */
+    timeUpAt: number | null;
     /** A timer only starts by itself once, unless it belongs to a buzz. */
     hasAutoStarted: boolean;
 }
@@ -136,7 +138,7 @@ export function roundOf({ game, roundIndex }: Context): Round {
     return round;
 }
 
-const isSolved = ({ step }: RoundState) => step === 'solution' || step === 'finished';
+export const isSolved = ({ step }: RoundState) => step === 'solution' || step === 'finished';
 
 /** The rules of every media file of the question, by its id. */
 function allRules(context: Context): [string, MediaRules][] {
@@ -174,6 +176,7 @@ export function startRound(context: Context): RoundState {
         ticked: [],
         pointChanges: [],
         timer: null,
+        timeUpAt: null,
         hasAutoStarted: false,
     };
 }
@@ -280,14 +283,24 @@ function closingAt({ step, timer }: RoundState): number | null {
     return step === 'answering' && timer?.autoLogin ? endOf(timer) + GRACE_MS : null;
 }
 
-/** When answering is closed, or the effects of an image are over. */
+/** When the timer runs out, or null if this has already happened. */
+function timeUpOf({ timer, timeUpAt }: RoundState): number | null {
+    return timer && endOf(timer) !== timeUpAt ? endOf(timer) : null;
+}
+
+/** When a timer runs out, answering is closed, or the effects of an image are over. */
 export function nextEventAt(state: RoundState): number | null {
-    const times = [closingAt(state), nextClipEnd(state.clips)].filter((time) => time !== null);
+    const times = [timeUpOf(state), closingAt(state), nextClipEnd(state.clips)].filter(
+        (time) => time !== null,
+    );
     return times.length > 0 ? Math.min(...times) : null;
 }
 
 function reduceSystem(before: RoundState, context: Context): RoundState {
-    const state = withClips(before, endClips(before.clips, context.now), context);
+    const timeUpAt = timeUpOf(before);
+    const isTimeUp = timeUpAt !== null && context.now >= timeUpAt;
+    const timed = isTimeUp ? { ...before, timeUpAt } : before;
+    const state = withClips(timed, endClips(timed.clips, context.now), context);
     const closesAt = closingAt(state);
     if (closesAt !== null && context.now >= closesAt) return closeAnswering(state, context);
     return updateTimer(state, context);

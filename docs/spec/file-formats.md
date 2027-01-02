@@ -260,7 +260,7 @@ The battle progress file is a single JSON file. It does not contain the battle i
 
 ```json
 {
-    "formatVersion": 2,
+    "formatVersion": 3,
     "battleId": "3f0c8f3e-6a56-4c0e-9d0b-5b8a4b7f1c22",
     "battleName": "The legendary big brain battle",
     "fingerprint": "9b74c9897bac770ffc029102a200c5de...",
@@ -279,7 +279,20 @@ The battle progress file is a single JSON file. It does not contain the battle i
         "roundIndex": 4,
         "roundPoints": { "a8d0...": 2, "c41f...": 2 },
         "moduleState": null
-    }
+    },
+    "log": [
+        { "time": 1798143300000, "kind": "players", "code": "joined", "players": ["Alice"] },
+        {
+            "time": 1798143612000,
+            "game": 1,
+            "round": 3,
+            "gameType": "simple-question-answer",
+            "kind": "points",
+            "code": "pointsCorrect",
+            "players": ["Bob"],
+            "values": { "change": 1, "total": 2 }
+        }
+    ]
 }
 ```
 
@@ -290,6 +303,7 @@ The battle progress file is a single JSON file. It does not contain the battle i
 | `currentGame` | Only for `inGame`. `roundIndex` is the round that will be played next, i.e. the one that was interrupted. Tiebreaker rounds are counted after all regular rounds. |
 | `finishedGames[].index` | Position of the game in the battle. Only there if it is not the same as the position in this list, i.e. if a tiebreaker game was played before all regular games were. |
 | `currentGame.moduleState` | For games that have to remember more between rounds than the points. Not used by simple-question-answer. |
+| `log` | What has happened so far, the latest at the end, at most 2 000 entries. It contains no finished texts, so that it can be translated: `code` is the key of a text of the app, or of the game if there is a `gameType`. `time` is in milliseconds since 1970. `game` and `round` are positions, and missing in the lobby or between rounds. `players` contains names. |
 
 If the `battleId` fits but the `fingerprint` does not, the .battle file was edited after the battle started. In this case, resuming is refused with a message that explains this.
 
@@ -302,7 +316,8 @@ The fingerprint is used for the .bpg file and to check whether a player has load
 - **Version 5** of the .battle file added effects for images. Older files are used as they are.
 - **Version 4** of the .battle file added settings for media. The standard values are what the app did before, so older files are used as they are.
 - **Version 3** of the .battle file added maps as answers. Nothing else has changed, so older files are used as they are.
-- **Version 2** of the .battle file added more answer types, points, timers and inheritance. Missing fields have the same meaning as in version 1, except for `autoStartTimer: true` of a buzzer, which becomes a `timer` that starts with a buzz for 5 seconds. Version 2 of the .bpg file allows negative round points.
+- **Version 2** of the .battle file added more answer types, points, timers and inheritance. Missing fields have the same meaning as in version 1, except for `autoStartTimer: true` of a buzzer, which becomes a `timer` that starts with a buzz for 5 seconds. 
+- **Version 3** of the .bpg file added the log. Older ones cannot be used anymore.
 - `formatVersion` is increased when a change is not compatible with older versions of the app.
-- Older files are converted when loading. The file on disk is only changed when the user saves.
+- Older .battle files are converted when loading. The file on disk is only changed when the user saves.
 - Files with a newer `formatVersion` than the app knows are refused, with a message to update the app (reload the page).

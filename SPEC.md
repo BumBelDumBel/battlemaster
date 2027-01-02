@@ -260,6 +260,20 @@ There is a lot missing in this image. Everything specific to the question-answer
 - The app is a static website, served over HTTPS (or localhost during development). Browser features for file access and hashing require this.
 - Players can use current desktop versions of Chrome, Edge, Firefox and Safari. For host and creator, Chrome or Edge is recommended because of file saving.
 
+### Log
+The host can open a log of everything important with a button in the upper right corner, from the Lobby to the BattleResults. Players never see or receive it.
+- It opens at the side and stays open while the host continues. Everything else gets less space, but nothing is covered or blocked.
+- **Battle**: started, resumed, tie decided, finished with its winners
+- **Games**: started, finished with winners and battle points
+- **Rounds**: started, answering closed by the host or the timer, reopened, solution revealed, ended early, finished, started again after an interruption
+- **Points**: gained or lost with the reason and the new total, and corrections. Several corrections in a row for the same player are one entry.
+- **Players**: joined, left, removed, disconnected, reconnected, buzzed, judged as correct or wrong, banned, allowed again, logged in, freed, answer revealed
+- **Media**: started, stopped, restarted, ended, hidden, shown, and effects finished early, with the name of the file. Hiding something is not mentioned if it only follows from stopping it.
+- **Timer**: started with its length, stopped, run out
+- Typing, moving a pin, seeking and the volume are not logged.
+- Each entry has the time of day and the time since the start of the round. They are grouped by game and round, and each kind can be hidden. The list follows the latest entry, unless the host has scrolled up.
+- The log is part of the progress file and the backup, and continues after resuming. If the page is closed during a round, the last entries of this round can be missing.
+
 ### Saving
 Only Chrome and Edge allow a website to repeatedly write to a file the user has chosen.
 

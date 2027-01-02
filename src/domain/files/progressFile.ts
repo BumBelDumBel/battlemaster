@@ -1,18 +1,9 @@
 import { z } from 'zod';
 import { joinCodeSchema } from '../battle/joinCode.ts';
-import {
-    checkStructure,
-    FileFormatError,
-    migrate,
-    parseJson,
-    readFormatVersion,
-    withFormatVersion,
-} from './fileFormat.ts';
+import { logEntrySchema } from '../battle/logEntry.ts';
+import { checkStructure, FileFormatError, parseJson, readFormatVersion } from './fileFormat.ts';
 
-export const PROGRESS_FORMAT_VERSION = 2;
-
-/** Version 2 allows negative round points. */
-const MIGRATIONS = [withFormatVersion(2)];
+export const PROGRESS_FORMAT_VERSION = 3;
 
 const points = z.int().min(0);
 const pointsByPlayer = z.record(z.string(), z.int());
@@ -50,6 +41,8 @@ export const progressSchema = z.object({
             moduleState: z.unknown(),
         })
         .optional(),
+    /** What has happened so far, the latest at the end. */
+    log: z.array(logEntrySchema),
 });
 
 export type Progress = z.infer<typeof progressSchema>;
@@ -57,7 +50,8 @@ export type Progress = z.infer<typeof progressSchema>;
 export function readProgress(text: string, file: string): Progress {
     const raw = parseJson(text, file);
     const version = readFormatVersion(raw, file, PROGRESS_FORMAT_VERSION);
-    return checkStructure(progressSchema, migrate(raw, version, MIGRATIONS), file);
+    if (version < PROGRESS_FORMAT_VERSION) throw new FileFormatError('olderVersion', file);
+    return checkStructure(progressSchema, raw, file);
 }
 
 /** Makes sure that a battle can be resumed with the given .battle file. */

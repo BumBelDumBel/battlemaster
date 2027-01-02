@@ -6,17 +6,35 @@
 }
 
 .content {
+    --panel-width: 0rem;
     position: relative;
     display: grid;
     flex: 1;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template:
+        'notices panel' auto
+        'view panel' minmax(0, 1fr)
+        / minmax(0, 1fr) var(--panel-width);
     min-height: 0;
 }
 
-.ping {
+.content[data-panel] {
+    --panel-width: 22rem;
+}
+
+.content > :global(.bm-log) {
+    grid-area: panel;
+}
+
+.corner {
+    display: grid;
+    justify-items: end;
+}
+
+.ping,
+.corner {
     position: absolute;
     top: var(--bm-space-xs);
-    right: var(--bm-space-s);
+    right: calc(var(--panel-width) + var(--bm-space-s));
     z-index: 1;
     color: var(--bm-color-text-muted);
     font-size: 0.8rem;
@@ -25,7 +43,12 @@
     pointer-events: none;
 }
 
+.corner > button {
+    pointer-events: auto;
+}
+
 .notices {
+    grid-area: notices;
     display: grid;
     gap: var(--bm-space-s);
 }
@@ -35,6 +58,8 @@
 }
 
 .view {
+    grid-area: view;
+    min-width: 0;
     min-height: 0;
     overflow: auto;
 }
@@ -79,7 +104,7 @@
 /* For the host, an enlarged picture never covers the right side. So nothing is darkened, as this would end there. */
 .stage[data-round='host'] {
     --enlarged-veil: transparent;
-    --enlarged-right: calc(max(24rem, 26vw) + var(--bm-space-xl) + var(--bm-space-s));
+    --enlarged-right: calc(max(24rem, 26vw) + var(--bm-space-xl) + var(--bm-space-s) + var(--panel-width));
     grid-template:
         'main host' auto
         'main side' minmax(0, 1fr)
@@ -149,6 +174,22 @@
 }
 
 @media (max-aspect-ratio: 1/1) {
+    /* Below everything, as there is no space at the side. */
+    .content[data-panel] {
+        --panel-width: 0rem;
+        grid-template:
+            'notices' auto
+            'view' minmax(0, 1fr)
+            'panel' 35%
+            / minmax(0, 1fr);
+    }
+
+    /* Scrolls instead of squeezing everything into the rest. */
+    .content[data-panel] .stage {
+        height: auto;
+        min-height: max(100%, 44rem);
+    }
+
     .stage,
     .stage[data-round='player'] {
         --center-width: 0rem;

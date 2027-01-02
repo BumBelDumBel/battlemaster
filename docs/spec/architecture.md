@@ -72,6 +72,7 @@ A game module provides:
 | Host logic | Takes the current state and an action (from a player or the host) and returns the new state. Without side effects. |
 | Player view of the state | Removes everything a player is not supposed to see yet |
 | Result of a round | Which players get how many round points, and how many a player can get at most per round (needed for `bestOf`) |
+| Log | Optional, describes what has changed in a round for the log of the host |
 | Module state | Optional, what has to be saved between rounds in the .bpg file |
 | Preparation | Optional, loads what is needed in addition to the file before a player can get ready, e.g. maps |
 | Rules | Short texts that explain the game in the GameIntro |
