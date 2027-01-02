@@ -2,6 +2,7 @@ import type { GameProblem } from '@/application/gameModules/gameLogic.ts';
 import { isInside, type Bounds } from '@/domain/geo/bounds.ts';
 import { boundsOfSection } from '@/domain/geo/mapSettings.ts';
 import { kilometersPerPixelAt, MAX_ZOOM } from '@/domain/geo/scale.ts';
+import { addItems, hasEqualItems, isEmptyItem, titleOf, type Item } from '@/domain/items.ts';
 import { findDuplicate, nameOfEntry } from '@/domain/texts/matching.ts';
 import { sizeOfSpot, type SpotTarget } from '@/domain/geo/flat.ts';
 import { distanceBetween, isInArea, largestPartOf, type Target } from '@/domain/geo/targets.ts';
@@ -25,7 +26,6 @@ import {
     type FieldCell,
     type Game,
     type ImagePinType,
-    type Item,
     type MapType,
     type MediaPart,
     type QuestionPart,
@@ -125,9 +125,6 @@ export interface RoundTemplate {
     answerType: AnswerType;
 }
 
-/** The name of a file without its extension. */
-export const titleOf = (fileName: string) => fileName.replace(/(?<=.)\.[^.]*$/, '');
-
 /** @param ratio Of a picture, which is needed to place pins on it. */
 export function createRoundFromMedia(
     template: RoundTemplate,
@@ -185,32 +182,18 @@ function fillItem<T extends Item>(item: T, fill: (text: string) => string): T {
     return item.text === undefined ? item : { ...item, text: fill(item.text) };
 }
 
-export const isEmptyItem = ({ text = '', image }: Item) => text.trim() === '' && image === undefined;
-
-/** One cell per line, e.g. `France | Paris`. Everything after the first `|` is the solution. */
-export function readCells(text: string): FieldCell[] {
-    return text.split('\n').flatMap((line) => {
-        if (line.trim() === '') return [];
-        const [shown = '', ...spellings] = line.split('|').map((part) => part.trim());
-        return [
-            { ...(shown && { text: shown }), answer: spellings.filter((part) => part !== '').join(' | ') },
-        ];
-    });
+/** From a pasted line like `France | Paris`. Everything after the first part is the solution. */
+export function toCell([shown = '', ...spellings]: readonly string[]): FieldCell {
+    return { ...(shown && { text: shown }), answer: spellings.filter((part) => part !== '').join(' | ') };
 }
 
-/** Empty ones only wait for some content, so new ones replace them. */
 export function addCells(cells: readonly FieldCell[], added: readonly FieldCell[]): FieldCell[] {
-    const filled = cells.filter((cell) => !isEmptyItem(cell) || cell.answer.trim() !== '');
-    const all = [...filled, ...added].slice(0, MAX_CELLS);
-    return [...all, ...Array.from({ length: Math.max(0, MIN_CELLS - all.length) }, () => ({ answer: '' }))];
-}
-
-/** Nobody could know which one of them belongs where. */
-function hasEqualItems(items: readonly Item[]): boolean {
-    const contents = items
-        .filter((item) => !isEmptyItem(item))
-        .map(({ text = '', image = '' }) => JSON.stringify([text.trim().toLowerCase(), image]));
-    return new Set(contents).size < contents.length;
+    return addItems<FieldCell>(cells, added, {
+        isEmpty: (cell) => isEmptyItem(cell) && cell.answer.trim() === '',
+        create: () => ({ answer: '' }),
+        min: MIN_CELLS,
+        max: MAX_CELLS,
+    });
 }
 
 /** The answers of a list without empty lines. */

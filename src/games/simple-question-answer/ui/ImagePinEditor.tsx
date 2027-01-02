@@ -15,9 +15,9 @@ import { NumberField } from '@/presentation/widgets/NumberField.tsx';
 import { ProblemArea } from '@/presentation/widgets/ProblemArea.tsx';
 import { isSpotTooSmall } from '../logic/editing.ts';
 import type { ImagePinType } from '../logic/schema.ts';
-import { common } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import styles from './Editor.module.css';
-import { MixedItems } from './ItemsEditor.tsx';
+import { MixedItems } from '@/presentation/widgets/ItemsEditor.tsx';
 import { useGameTexts } from './texts.ts';
 
 export interface SpotAnswer {

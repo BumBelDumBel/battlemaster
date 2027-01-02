@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import type { MediaImporter } from '@/presentation/gameModules/gameUi.ts';
-import { useMediaImport } from '@/presentation/state/useMediaImport.ts';
-import { Button } from '@/presentation/widgets/Button.tsx';
+import { AddPictures, PasteItems } from '@/presentation/widgets/AddItems.tsx';
 import { ChoiceField, Switch } from '@/presentation/widgets/Choices.tsx';
-import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
-import { ImportMessages } from '@/presentation/widgets/ImportMessages.tsx';
-import { Popup } from '@/presentation/widgets/Popup.tsx';
-import { addCells, readCells, titleOf } from '../logic/editing.ts';
+import { TextField } from '@/presentation/widgets/Fields.tsx';
+import { addCells, toCell } from '../logic/editing.ts';
 import {
     MAX_CELLS,
     MAX_COLUMNS,
@@ -16,11 +13,11 @@ import {
     type FieldCell,
     type FieldType,
 } from '../logic/schema.ts';
-import { common } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import editorStyles from './Editor.module.css';
 import { FieldGrid } from './FieldBoard.tsx';
 import styles from './FieldBoard.module.css';
-import { ItemsEditor, MixedItems } from './ItemsEditor.tsx';
+import { ItemsEditor, MixedItems } from '@/presentation/widgets/ItemsEditor.tsx';
 import { MediaList } from './MediaList.tsx';
 import { useGameTexts } from './texts.ts';
 
@@ -38,7 +35,6 @@ export function FieldEditor({ values, onChange, media }: FieldEditorProps) {
     const t = useGameTexts();
     const columns = common(values, (value) => value.columns);
     const cells = common(values, (value) => value.cells);
-    const [isPasting, setIsPasting] = useState(false);
     // The editors of the media belong to a position, so they have to start again if cells are moved.
     const [moves, setMoves] = useState(0);
 
@@ -103,10 +99,24 @@ export function FieldEditor({ values, onChange, media }: FieldEditorProps) {
                     }
                     actions={
                         <>
-                            {media && <AddPictures media={media} onAdd={add} />}
-                            <Button icon="plus" onClick={() => setIsPasting(true)}>
-                                {t('field.paste')}
-                            </Button>
+                            {media && (
+                                <AddPictures
+                                    media={media}
+                                    hint={t('field.addPicturesHint')}
+                                    onAdd={(pictures) =>
+                                        add(pictures.map(({ image, title }) => ({ image, answer: title })))
+                                    }
+                                />
+                            )}
+                            <PasteItems
+                                icon="field"
+                                label={t('field.paste')}
+                                hint={t('field.pasteText')}
+                                example={t('field.pasteExample')}
+                                listLabel={t('field.pasteLabel')}
+                                confirmLabel={t('field.pasteConfirm')}
+                                onAdd={(rows) => add(rows.map(toCell))}
+                            />
                         </>
                     }
                 />
@@ -121,79 +131,7 @@ export function FieldEditor({ values, onChange, media }: FieldEditorProps) {
                     </div>
                 </div>
             )}
-            {isPasting && (
-                <PastePopup
-                    onCancel={() => setIsPasting(false)}
-                    onAdd={(added) => {
-                        add(added);
-                        setIsPasting(false);
-                    }}
-                />
-            )}
         </>
-    );
-}
-
-interface AddPicturesProps {
-    media: MediaImporter;
-    onAdd(cells: FieldCell[]): void;
-}
-
-/** One cell for each file. */
-function AddPictures({ media, onAdd }: AddPicturesProps) {
-    const t = useGameTexts();
-    const { results, isImporting, choose } = useMediaImport(media, 'image', (files, names) =>
-        onAdd(files.map(({ path }, index) => ({ image: path, answer: titleOf(names[index] ?? '') }))),
-    );
-    return (
-        <>
-            <Button
-                icon="image"
-                title={t('field.addPicturesHint')}
-                disabled={isImporting}
-                onClick={() => void choose(true)}
-            >
-                {isImporting ? t('editor.importing') : t('field.addPictures')}
-            </Button>
-            <ImportMessages results={results} accepts="image" />
-        </>
-    );
-}
-
-interface PastePopupProps {
-    onAdd(cells: FieldCell[]): void;
-    onCancel(): void;
-}
-
-function PastePopup({ onAdd, onCancel }: PastePopupProps) {
-    const t = useGameTexts();
-    const [text, setText] = useState('');
-    const cells = readCells(text);
-    return (
-        <Popup
-            icon="field"
-            title={t('field.paste')}
-            onCancel={onCancel}
-            onSubmit={() => cells.length > 0 && onAdd(cells)}
-            actions={
-                <>
-                    <Button onClick={onCancel}>{t('field.cancel')}</Button>
-                    <Button type="submit" look="primary" disabled={cells.length === 0}>
-                        {t('field.pasteConfirm')}
-                    </Button>
-                </>
-            }
-        >
-            <TextArea
-                label={t('field.pasteLabel')}
-                hint={t('field.pasteText')}
-                placeholder={t('field.pasteExample')}
-                autoFocus
-                rows={8}
-                value={text}
-                onChange={setText}
-            />
-        </Popup>
     );
 }
 

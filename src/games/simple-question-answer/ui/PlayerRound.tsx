@@ -15,7 +15,7 @@ import { PlayerListRound } from './PlayerListRound.tsx';
 import { PlayerMapRound } from './PlayerMapRound.tsx';
 import { PlayerOrderRound } from './PlayerOrderRound.tsx';
 import { PlayerStage, type PlayerProps } from './PlayerStage.tsx';
-import { PointWinners } from './PointWinners.tsx';
+import { PointWinners } from '@/presentation/widgets/PointWinners.tsx';
 import styles from './Round.module.css';
 import { useGameTexts } from './texts.ts';
 import { ToleranceBoard } from './ToleranceBoard.tsx';

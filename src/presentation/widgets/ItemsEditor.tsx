@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
-import type { MediaImporter } from '@/presentation/gameModules/gameUi.ts';
-import { Button, IconButton } from '@/presentation/widgets/Button.tsx';
-import { TextField } from '@/presentation/widgets/Fields.tsx';
-import { ProblemArea } from '@/presentation/widgets/ProblemArea.tsx';
-import { useDragOrder } from '@/presentation/widgets/useDragOrder.ts';
-import type { Item } from '../logic/schema.ts';
+import type { MediaImporter } from '../gameModules/gameUi.ts';
+import { Button, IconButton } from './Button.tsx';
+import { TextField } from './Fields.tsx';
+import { ProblemArea } from './ProblemArea.tsx';
+import { useDragOrder } from './useDragOrder.ts';
+import type { Item } from '@/domain/items.ts';
 import { ItemPicture } from './ItemPicture.tsx';
-import styles from './Editor.module.css';
-import { useGameTexts } from './texts.ts';
+import styles from './ItemsEditor.module.css';
+import { useTexts } from '../i18n/texts.ts';
 
 interface ItemsEditorProps<T extends Item> {
     /** The name of the field for problems. */
@@ -53,7 +53,7 @@ export function ItemsEditor<T extends Item>({
     details,
     actions,
 }: ItemsEditorProps<T>) {
-    const t = useGameTexts();
+    const t = useTexts();
     const count = items.length;
     const order = useDragOrder((from, to) => {
         const moved = items[from];
@@ -75,18 +75,18 @@ export function ItemsEditor<T extends Item>({
                 </>
             }
         >
-            {hint !== undefined && <p className={styles.addHint}>{hint}</p>}
-            <ol className={styles.optionList} aria-label={label} {...order.listProps}>
+            {hint !== undefined && <p className={styles.hint}>{hint}</p>}
+            <ol className={styles.list} aria-label={label} {...order.listProps}>
                 {items.map((item, index) => {
                     const itemName = nameOf(markOf(index));
                     const change = (changed: T) => onChange(items.with(index, changed));
                     return (
                         <li key={index} className={styles.item} {...order.itemProps(index)}>
-                            <div className={styles.itemRow}>
+                            <div className={styles.row}>
                                 <span
-                                    className={styles.letter}
+                                    className={styles.mark}
                                     aria-label={t('items.move', { name: itemName })}
-                                    title={t('options.moveHint')}
+                                    title={t('items.moveHint')}
                                     {...order.handleProps(index)}
                                 >
                                     {markOf(index)}
@@ -131,10 +131,10 @@ export function ItemsEditor<T extends Item>({
 
 /** Rounds that are edited together only share their items if all of them are the same. */
 export function MixedItems({ text }: { text: string }) {
-    const t = useGameTexts();
+    const t = useTexts();
     return (
         <div className={styles.mixed}>
-            <strong>{t('editor.differentMedia')}</strong>
+            <strong>{t('common.multiple')}</strong>
             <p>{text}</p>
         </div>
     );

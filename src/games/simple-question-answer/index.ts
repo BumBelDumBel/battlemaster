@@ -3,7 +3,7 @@ import { logic } from './logic/index.ts';
 import { en } from './texts/en.ts';
 import { DefaultsEditor, RoundEditor, RoundNameEditor } from './ui/Editors.tsx';
 import { HostBubble, PlayerBubble } from './ui/Bubbles.tsx';
-import { pointDots } from './ui/pointDots.ts';
+import { pointDots } from '@/presentation/widgets/pointDots.ts';
 import { RoundsFromMedia } from './ui/RoundsFromMedia.tsx';
 import { prepare } from './ui/prepare.ts';
 import { rules } from './ui/rules.ts';

@@ -3,7 +3,7 @@ import type { MediaImporter } from '@/presentation/gameModules/gameUi.ts';
 import { ToggleTiles } from '@/presentation/widgets/Choices.tsx';
 import type { AnswerTypeOf } from '../logic/schema.ts';
 import type { AnswerTypeEditorProps } from './AnswerTypeChoice.tsx';
-import { common } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import { EstimationEditor } from './EstimationEditor.tsx';
 import { FieldEditor } from './FieldEditor.tsx';
 import { HintsEditor } from './HintsEditor.tsx';

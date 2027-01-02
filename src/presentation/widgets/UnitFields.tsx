@@ -1,7 +1,7 @@
 import { isMeasured, unitsOf, type UnitType } from '@/domain/numbers/units.ts';
-import { Dropdown, TextField } from '@/presentation/widgets/Fields.tsx';
-import type { CommonValue } from './common.ts';
-import { useGameTexts } from './texts.ts';
+import { Dropdown, TextField } from './Fields.tsx';
+import type { CommonValue } from './commonValue.ts';
+import { useTexts } from '../i18n/texts.ts';
 import { useUnitOptions } from './useUnitOptions.ts';
 
 interface UnitFieldsProps<Type extends UnitType> {
@@ -20,12 +20,12 @@ export function UnitFields<Type extends UnitType>({
     onUnitType,
     onUnit,
 }: UnitFieldsProps<Type>) {
-    const t = useGameTexts();
+    const t = useTexts();
     const options = useUnitOptions(unitsOf(unitType.value));
     return (
         <>
             <Dropdown
-                label={t('editor.unitType')}
+                label={t('unitFields.unitType')}
                 value={unitType.value}
                 isMixed={unitType.isMixed}
                 options={unitTypes.map((type) => ({ value: type, label: t(`unitTypes.${type}`) }))}
@@ -33,7 +33,7 @@ export function UnitFields<Type extends UnitType>({
             />
             {!unitType.isMixed && isMeasured(unitType.value) && (
                 <Dropdown
-                    label={t('editor.unit')}
+                    label={t('unitFields.unit')}
                     value={unit.value}
                     isMixed={unit.isMixed}
                     options={options}
@@ -43,8 +43,8 @@ export function UnitFields<Type extends UnitType>({
             {!unitType.isMixed && unitType.value === 'custom' && (
                 <TextField
                     name="unit"
-                    label={t('editor.customUnit')}
-                    placeholder={t('editor.customUnitExample')}
+                    label={t('unitFields.customUnit')}
+                    placeholder={t('unitFields.customUnitExample')}
                     value={unit.value}
                     isMixed={unit.isMixed}
                     onChange={onUnit}

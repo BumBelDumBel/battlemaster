@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import type { TimerSeconds } from '@/domain/timer.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
 import { entriesOf, unknownTexts } from '../logic/lists.ts';
 import { needsVerdicts, roundOf, type HostAction, type RoundState } from '../logic/round.ts';
 import type { Game } from '../logic/schema.ts';
-import type { TimerSeconds } from '../logic/settings.ts';
 import styles from './Round.module.css';
-import { SecondsChoice } from './SettingsFields.tsx';
+import { useTexts } from '@/presentation/i18n/texts.ts';
+import { SecondsChoice } from '@/presentation/widgets/SecondsChoice.tsx';
 import { useGameTexts } from './texts.ts';
 
 interface StartControlsProps {
@@ -17,11 +18,12 @@ interface StartControlsProps {
 /** Lets everyone answer as soon as the question is explained. */
 export function StartControls({ seconds: preselected, act }: StartControlsProps) {
     const t = useGameTexts();
+    const app = useTexts();
     const [seconds, setSeconds] = useState(preselected);
     return (
         <div className={styles.timer}>
             <p className={styles.hint}>{t('list.lockedHint')}</p>
-            <SecondsChoice isStretched label={t('host.timerLength')} value={seconds} onChange={setSeconds} />
+            <SecondsChoice isStretched label={app('timer.length')} value={seconds} onChange={setSeconds} />
             <Button
                 look="primary"
                 size="large"

@@ -1,3 +1,4 @@
+import { onlyChanges, pointsForWrong } from '@/domain/battle/buzzerPoints.ts';
 import type { RoundLimits } from '@/domain/battle/battle.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
 import { isInside } from '@/domain/geo/bounds.ts';
@@ -281,12 +282,6 @@ export function isClear(game: Game, round: Round, correct: readonly string[], an
 
 // ---- Points ----
 
-/** Without everyone whose points do not change. Null if nothing changes at all. */
-function onlyChanges(points: Points): Points | null {
-    const changes = Object.entries(points).filter(([, value]) => value !== 0);
-    return changes.length > 0 ? Object.fromEntries(changes) : null;
-}
-
 /** For someone who has answered after buzzing. */
 export function pointsForBuzz(
     game: Game,
@@ -300,17 +295,12 @@ export function pointsForBuzz(
 ): Points | null {
     const { points } = resolveSettings(game, answerType);
     if (!('wrongEffect' in points)) return null;
-    const { wrong, wrongEffect } = points;
-    const correct = 'correct' in points ? points.correct : steps ? pointsForHint(steps) : 0;
-    if (isCorrect) return onlyChanges({ [playerId]: correct });
-    if (wrongEffect === 'none') return null;
-    if (wrongEffect === 'lose') {
-        // Nobody can lose more than they have, unless points can be negative.
-        const loss = game.negativePoints ? wrong : Math.min(wrong, roundPoints[playerId] ?? 0);
-        return onlyChanges({ [playerId]: -loss });
+    if (!isCorrect) {
+        const { negativePoints = false } = game;
+        return pointsForWrong({ points, playerId, playerIds, roundPoints, negativePoints });
     }
-    const others = playerIds.filter((id) => id !== playerId);
-    return onlyChanges(Object.fromEntries(others.map((id) => [id, wrong])));
+    const correct = 'correct' in points ? points.correct : steps ? pointsForHint(steps) : 0;
+    return onlyChanges({ [playerId]: correct });
 }
 
 /** What someone gets in addition for an exact answer. */

@@ -3,7 +3,7 @@ import { findDuplicate } from '@/domain/texts/matching.ts';
 import { Switch } from '@/presentation/widgets/Choices.tsx';
 import { Notice } from '@/presentation/widgets/Notice.tsx';
 import type { NameManyType } from '../logic/schema.ts';
-import { common } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import { useGameTexts } from './texts.ts';
 
 interface ListEditorProps {

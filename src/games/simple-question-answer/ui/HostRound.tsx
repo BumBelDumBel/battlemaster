@@ -27,13 +27,13 @@ import { HostMap } from './HostMap.tsx';
 import { OrderOverview } from './OrderBoard.tsx';
 import { OrderControls } from './OrderControls.tsx';
 import { OrderTable } from './OrderTable.tsx';
-import { PointWinners } from './PointWinners.tsx';
+import { PointWinners } from '@/presentation/widgets/PointWinners.tsx';
 import { Question } from './Question.tsx';
 import styles from './Round.module.css';
 import { SolutionBanner } from './SolutionBanner.tsx';
 import { GuessForm, StepControls } from './StepControls.tsx';
 import { useGameTexts } from './texts.ts';
-import { TimerControls } from './TimerControls.tsx';
+import { AnswerTimer } from './AnswerTimer.tsx';
 import { ToleranceBoard } from './ToleranceBoard.tsx';
 
 type Props = HostRoundProps<Game, RoundState, HostAction>;
@@ -351,7 +351,7 @@ function BuzzerControls(props: StepProps) {
     if (state.step === 'buzzed' && state.buzzedBy !== null) {
         return (
             <Panel title={t('host.buzzed', { name: names([state.buzzedBy]) })}>
-                <TimerControls
+                <AnswerTimer
                     settings={resolveSettings(game, round.answerType).timer}
                     timer={state.timer}
                     hostNow={hostNow}
@@ -453,7 +453,7 @@ function AnswerControls(props: StepProps) {
                             })
                 }
             >
-                <TimerControls settings={timer} timer={state.timer} hostNow={hostNow} act={act} />
+                <AnswerTimer settings={timer} timer={state.timer} hostNow={hostNow} act={act} />
                 <Button
                     look={areAllDone ? 'primary' : 'normal'}
                     size="large"

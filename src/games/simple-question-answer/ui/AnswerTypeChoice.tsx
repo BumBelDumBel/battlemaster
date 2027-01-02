@@ -2,7 +2,7 @@ import { ChoiceField } from '@/presentation/widgets/Choices.tsx';
 import { DEFAULT_ANSWER_TYPES, ANSWER_TYPES } from '../logic/editing.ts';
 import type { AnswerType } from '../logic/schema.ts';
 import { ANSWER_TYPE_LOOK } from './answerTypeLook.ts';
-import { common } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import { useGameTexts } from './texts.ts';
 
 export interface AnswerTypeEditorProps {

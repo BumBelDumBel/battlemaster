@@ -4,8 +4,9 @@ import { ChoiceField, ToggleChip } from '@/presentation/widgets/Choices.tsx';
 import { TextField } from '@/presentation/widgets/Fields.tsx';
 import { IntegerField } from '@/presentation/widgets/NumberField.tsx';
 import { ProblemArea } from '@/presentation/widgets/ProblemArea.tsx';
+import { MixedItems } from '@/presentation/widgets/ItemsEditor.tsx';
 import { MAX_OPTIONS, MIN_OPTIONS, MIN_PICKS, type MultipleChoiceType } from '../logic/schema.ts';
-import { common } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import styles from './Editor.module.css';
 import { optionLetter } from './formatAnswer.ts';
 import { useGameTexts } from './texts.ts';
@@ -44,10 +45,7 @@ export function OptionsEditor({ values, onChange }: OptionsEditorProps) {
     return (
         <>
             {options.isMixed ? (
-                <div className={styles.mixed}>
-                    <strong>{t('editor.differentMedia')}</strong>
-                    <p>{t('options.different')}</p>
-                </div>
+                <MixedItems text={t('options.different')} />
             ) : (
                 <ProblemArea
                     name="options"

@@ -8,10 +8,10 @@ import { collectsAnswers, resolveSettings } from '../logic/settings.ts';
 import { CellSolution, FieldGrid, LargeCell, RevealedCell } from './FieldBoard.tsx';
 import styles from './FieldBoard.module.css';
 import { PlayerStage, type PlayerProps } from './PlayerStage.tsx';
-import { PointWinners } from './PointWinners.tsx';
+import { PointWinners } from '@/presentation/widgets/PointWinners.tsx';
 import roundStyles from './Round.module.css';
 import { useGameTexts } from './texts.ts';
-import { useDraft } from './useDraft.ts';
+import { useAnswerDraft } from './useAnswerDraft.ts';
 
 interface PlayerFieldRoundProps extends PlayerProps {
     round: Round;
@@ -211,7 +211,7 @@ interface FieldFormProps {
 function FieldForm({ texts, draft, onDraft, onLogIn }: FieldFormProps) {
     const t = useGameTexts();
     const answer = finishCells(texts) ? { cells: [...texts] } : null;
-    useDraft(answer, draft, onDraft);
+    useAnswerDraft(answer, draft, onDraft);
     return (
         <div className={roundStyles.timer}>
             <p className={roundStyles.hint}>{t('field.hint')}</p>

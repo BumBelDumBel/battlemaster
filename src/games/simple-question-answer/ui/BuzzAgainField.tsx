@@ -1,6 +1,6 @@
 import { ChoiceField } from '@/presentation/widgets/Choices.tsx';
 import { BUZZ_AGAIN, type BuzzAgain } from '../logic/schema.ts';
-import type { CommonValue } from './common.ts';
+import type { CommonValue } from '@/presentation/widgets/commonValue.ts';
 import { useGameTexts } from './texts.ts';
 
 interface BuzzAgainFieldProps extends CommonValue<BuzzAgain> {

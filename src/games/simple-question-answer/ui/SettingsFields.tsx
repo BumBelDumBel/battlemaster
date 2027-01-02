@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react';
+import type { BuzzerPoints } from '@/domain/battle/buzzerPoints.ts';
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import { MAX_STEP_SECONDS, MIN_STEP_SECONDS } from '@/domain/steps.ts';
+import { useTexts } from '@/presentation/i18n/texts.ts';
 import { FieldRow } from '@/presentation/widgets/Card.tsx';
 import { ChoiceField, Switch } from '@/presentation/widgets/Choices.tsx';
+import { BuzzerPointsFields, PointsField } from '@/presentation/widgets/PointsFields.tsx';
+import { SecondsChoice } from '@/presentation/widgets/SecondsChoice.tsx';
 import type { IconName } from '@/presentation/widgets/Icon.tsx';
 import { IntegerField } from '@/presentation/widgets/NumberField.tsx';
 import type { AnswerType, Game } from '../logic/schema.ts';
@@ -16,42 +20,27 @@ import {
     LIST_STRATEGIES,
     LOGIN_STARTS,
     ORDER_STRATEGIES,
-    MAX_POINTS,
     STANDARD_STEP_SECONDS,
     STRATEGIES,
-    TIMER_SECONDS,
-    WRONG_EFFECTS,
     type AnyPoints,
     type AnswerTypeName,
     type AnyTimer,
-    type BuzzerPoints,
     type CorrectPoints,
     type CountPoints,
     type HintPoints,
     type DistancePoints,
     type LoginTimer,
     type StepTypeName,
-    type TimerSeconds,
 } from '../logic/settings.ts';
-import { common, type CommonValue } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import styles from './Editor.module.css';
-import { InheritableGroup } from './InheritableGroup.tsx';
+import { InheritableGroup } from '@/presentation/widgets/InheritableGroup.tsx';
 import { useGameTexts } from './texts.ts';
 
 interface FieldsProps<Value> {
     /** More than one if several rounds are edited together. All of them are for the same answer type. */
     values: readonly Value[];
     onChange(change: (value: Value) => Value): void;
-}
-
-interface PointsFieldProps extends CommonValue<number> {
-    label: string;
-    disabled?: boolean;
-    onChange(value: number): void;
-}
-
-function PointsField(props: PointsFieldProps) {
-    return <IntegerField min={0} max={MAX_POINTS} {...props} />;
 }
 
 /** A pin can hit an area, and everything else can only be exactly right. */
@@ -116,38 +105,6 @@ function CorrectField<Value extends CorrectPoints>({ values, onChange }: FieldsP
             {...common(values, ({ correct }) => correct)}
             onChange={(correct) => onChange((value) => ({ ...value, correct }))}
         />
-    );
-}
-
-function BuzzerPointsFields({ values, onChange }: FieldsProps<BuzzerPoints | HintPoints>) {
-    const t = useGameTexts();
-    const hasCorrect = values.every((value) => 'correct' in value);
-    const effect = common(values, ({ wrongEffect }) => wrongEffect);
-    return (
-        <FieldRow>
-            {hasCorrect && (
-                <CorrectField
-                    values={values}
-                    onChange={(change) => onChange((value) => change(value as BuzzerPoints))}
-                />
-            )}
-            <ChoiceField
-                label={t('settings.wrongEffect')}
-                value={effect.value}
-                isMixed={effect.isMixed}
-                options={WRONG_EFFECTS.map((value) => ({
-                    value,
-                    label: t(`settings.wrongEffects.${value}`),
-                }))}
-                onChange={(wrongEffect) => onChange((value) => ({ ...value, wrongEffect }))}
-            />
-            <PointsField
-                label={t('settings.wrong')}
-                disabled={!effect.isMixed && effect.value === 'none'}
-                {...common(values, ({ wrong }) => wrong)}
-                onChange={(wrong) => onChange((value) => ({ ...value, wrong }))}
-            />
-        </FieldRow>
     );
 }
 
@@ -225,37 +182,6 @@ function CountPointsFields({
     );
 }
 
-interface SecondsProps {
-    label: string;
-    /** For the host, who has little space. */
-    isStretched?: boolean;
-    value: TimerSeconds;
-    isMixed?: boolean;
-    onChange(value: TimerSeconds): void;
-}
-
-const findSeconds = (text: string) => TIMER_SECONDS.find((count) => String(count) === text);
-
-export function SecondsChoice({ value, isStretched = false, onChange, ...rest }: SecondsProps) {
-    const t = useGameTexts();
-    return (
-        <ChoiceField
-            {...rest}
-            look={isStretched ? 'segments' : 'chips'}
-            isStretched={isStretched}
-            value={String(value)}
-            options={TIMER_SECONDS.map((count) => ({
-                value: String(count),
-                label: t('settings.secondsShort', { count }),
-            }))}
-            onChange={(chosen) => {
-                const seconds = findSeconds(chosen);
-                if (seconds) onChange(seconds);
-            }}
-        />
-    );
-}
-
 export function TimerFields({ type, values, onChange }: FieldsProps<AnyTimer> & { type: AnswerTypeName }) {
     const t = useGameTexts();
     const start = common<AnyTimer, AnyTimer['start']>(values, (value) => value.start);
@@ -330,6 +256,7 @@ export function StepFields({ type, values, onChange }: StepFieldsProps) {
 /** Describes settings in a few words, so that nobody has to open them. */
 export function useSettingTags() {
     const t = useGameTexts();
+    const app = useTexts();
     const signed = (value: number) => (value === 0 ? '0' : `+${formatNumber(value)}`);
     return {
         points: (points: AnyPoints, type: AnswerTypeName): string[] => {
@@ -369,7 +296,7 @@ export function useSettingTags() {
             seconds === null ? t('settings.tags.manual') : t('steps.tag', { count: seconds }),
         ],
         timer: (timer: AnyTimer): string[] => [
-            ...(timer.start === 'none' ? [] : [t('settings.secondsShort', { count: timer.seconds })]),
+            ...(timer.start === 'none' ? [] : [app('timer.seconds', { count: timer.seconds })]),
             t(`settings.tags.${timer.start}`),
             ...('autoLogin' in timer && !timer.autoLogin ? [t('settings.tags.noAutoLogin')] : []),
         ],

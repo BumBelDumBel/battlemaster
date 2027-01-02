@@ -31,7 +31,7 @@ import { mainlandOf } from '@/presentation/widgets/WorldMap/sections.ts';
 import { WorldMap, type FreeSpace } from '@/presentation/widgets/WorldMap/WorldMap.tsx';
 import { isTooSmall } from '../logic/editing.ts';
 import type { MapType } from '../logic/schema.ts';
-import { common } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import styles from './Editor.module.css';
 import { MapSearch } from './MapSearch.tsx';
 import { TargetFields } from './TargetFields.tsx';

@@ -16,8 +16,8 @@ import {
 } from '../logic/schema.ts';
 import styles from './Round.module.css';
 import { useGameTexts } from './texts.ts';
-import { useDraft } from './useDraft.ts';
-import { useUnitOptions } from './useUnitOptions.ts';
+import { useAnswerDraft } from './useAnswerDraft.ts';
+import { useUnitOptions } from '@/presentation/widgets/useUnitOptions.ts';
 
 interface AnswerFormProps {
     answerType: AnswerType;
@@ -57,7 +57,7 @@ type FormProps = Omit<AnswerFormProps, 'answerType' | 'choices'>;
 function useChosenText({ draft, onDraft }: FormProps) {
     const [text, setText] = useState(draft && 'text' in draft ? draft.text : null);
     const answer = text === null ? null : { text };
-    useDraft(answer, draft, onDraft);
+    useAnswerDraft(answer, draft, onDraft);
     return { text, setText, answer };
 }
 
@@ -114,7 +114,7 @@ function ChoiceForm({ type, choices, draft, onDraft, onLogIn }: ChoiceFormProps)
     const given = { choices: [...choices] };
     // The host only knows complete answers.
     const answer = isValidAnswer({ answerType: type }, given) ? given : null;
-    useDraft(answer, draft, onDraft);
+    useAnswerDraft(answer, draft, onDraft);
     const hint = {
         one: () => t('play.chooseOne'),
         exactly: () => t('play.chooseExactly', { count: pickLimits(type)[0], chosen: choices.length }),
@@ -131,7 +131,7 @@ function TextForm({ draft, onDraft, onLogIn }: FormProps) {
     const t = useGameTexts();
     const [text, setText] = useState(draft && 'text' in draft ? draft.text : '');
     const answer = text.trim() ? { text: text.trim() } : null;
-    useDraft(answer, draft, onDraft);
+    useAnswerDraft(answer, draft, onDraft);
     return (
         <Form answer={answer} onLogIn={onLogIn}>
             <TextField
@@ -161,7 +161,7 @@ function EstimationForm({ type, draft, onDraft, onLogIn }: FormProps & { type: E
     const fixedUnit =
         type.unitType === 'custom' ? type.unit : hasChoice ? undefined : unitSymbol(type.unitType, unit);
     const answer = value === null ? null : { value, ...(unit !== undefined && { unit }) };
-    useDraft(answer, draft, onDraft);
+    useAnswerDraft(answer, draft, onDraft);
     return (
         <Form answer={answer} onLogIn={onLogIn}>
             <div

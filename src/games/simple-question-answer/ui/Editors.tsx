@@ -22,7 +22,7 @@ import { AnswerDetails } from './AnswerDetails.tsx';
 import { AnswerField } from './AnswerField.tsx';
 import { AnswerMediaEditor } from './AnswerMediaEditor.tsx';
 import { AnswerTypeChoice } from './AnswerTypeChoice.tsx';
-import { common } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import styles from './Editor.module.css';
 import { QuestionEditor } from './QuestionEditor.tsx';
 import { InheritableSettings } from './SettingsFields.tsx';

@@ -1,15 +1,15 @@
 import { assetField } from '@/application/battle/findProblems.ts';
-import type { MediaImporter } from '@/presentation/gameModules/gameUi.ts';
-import { useFieldProblem } from '@/presentation/state/fieldProblems.ts';
-import { useFileDrop } from '@/presentation/state/useFileDrop.ts';
-import { useMediaImport } from '@/presentation/state/useMediaImport.ts';
-import { IconButton } from '@/presentation/widgets/Button.tsx';
-import { Icon } from '@/presentation/widgets/Icon.tsx';
-import { ImportMessages } from '@/presentation/widgets/ImportMessages.tsx';
-import { ItemImage } from '@/presentation/widgets/ItemCard.tsx';
-import { ProblemMessages } from '@/presentation/widgets/ProblemArea.tsx';
-import styles from './Editor.module.css';
-import { useGameTexts } from './texts.ts';
+import type { MediaImporter } from '../gameModules/gameUi.ts';
+import { useFieldProblem } from '../state/fieldProblems.ts';
+import { useFileDrop } from '../state/useFileDrop.ts';
+import { useMediaImport } from '../state/useMediaImport.ts';
+import { IconButton } from './Button.tsx';
+import { Icon } from './Icon.tsx';
+import { ImportMessages } from './ImportMessages.tsx';
+import { ItemImage } from './ItemCard.tsx';
+import { ProblemMessages } from './ProblemArea.tsx';
+import styles from './ItemsEditor.module.css';
+import { useTexts } from '../i18n/texts.ts';
 
 interface ItemPictureProps {
     label: string;
@@ -21,7 +21,7 @@ interface ItemPictureProps {
 
 /** A small button that chooses the picture of an item, or shows it. */
 export function ItemPicture({ label, path, media, onChange }: ItemPictureProps) {
-    const t = useGameTexts();
+    const t = useTexts();
     const { problem, attributes } = useFieldProblem(path === undefined ? undefined : assetField(path));
     const { results, isImporting, importFiles, choose } = useMediaImport(media, 'image', ([file]) => {
         if (file) onChange(file.path);
@@ -32,7 +32,7 @@ export function ItemPicture({ label, path, media, onChange }: ItemPictureProps) 
         return true;
     });
     return (
-        <div className={styles.itemPicture} {...attributes} {...dropArea}>
+        <div className={styles.picture} {...attributes} {...dropArea}>
             <button
                 type="button"
                 className={styles.pictureButton}

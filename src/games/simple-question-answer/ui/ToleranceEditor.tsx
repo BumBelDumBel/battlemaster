@@ -14,10 +14,10 @@ import {
     type ToleranceUnitType,
 } from '../logic/schema.ts';
 import { BuzzAgainField } from './BuzzAgainField.tsx';
-import { common, type CommonValue } from './common.ts';
+import { common, type CommonValue } from '@/presentation/widgets/commonValue.ts';
 import styles from './Editor.module.css';
 import { useGameTexts } from './texts.ts';
-import { UnitFields } from './UnitFields.tsx';
+import { UnitFields } from '@/presentation/widgets/UnitFields.tsx';
 
 interface ToleranceEditorProps {
     /** More than one if several rounds are edited together. */

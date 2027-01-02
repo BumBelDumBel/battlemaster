@@ -3,10 +3,10 @@ import { Button } from '@/presentation/widgets/Button.tsx';
 import { Countdown } from '@/presentation/widgets/Countdown.tsx';
 import type { GivenAnswer } from '../logic/round.ts';
 import type { PlayerProps } from './PlayerStage.tsx';
-import { PointWinners } from './PointWinners.tsx';
+import { PointWinners } from '@/presentation/widgets/PointWinners.tsx';
 import styles from './Round.module.css';
 import { useGameTexts } from './texts.ts';
-import { useDraft } from './useDraft.ts';
+import { useAnswerDraft } from './useAnswerDraft.ts';
 
 interface PinPanelProps extends Pick<PlayerProps, 'view' | 'players' | 'hostNow' | 'act'> {
     /** Where the pin is, or null if there is none. */
@@ -86,7 +86,7 @@ interface PinFormProps {
 /** Only exists as long as the pin can be changed, so that nothing is sent afterwards. */
 function PinForm({ countdown, reset, hint, place, draft, onDraft, onLogIn }: PinFormProps) {
     const t = useGameTexts();
-    useDraft(place, draft, onDraft);
+    useAnswerDraft(place, draft, onDraft);
     return (
         <form
             className={styles.form}
