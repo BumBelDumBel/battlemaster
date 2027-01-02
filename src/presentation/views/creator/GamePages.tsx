@@ -62,7 +62,7 @@ export function GameSettings({ editor, selected, onDuplicate, onDelete }: GameSe
     const SettingsEditor = useGameModule(logic.type)?.ui.SettingsEditor;
     const automaticRules = useAutomaticRules(entry);
     const media = useGameMedia(editor, key);
-    const showsRules = game.showRules ?? true;
+    const showsRules = game.showRules ?? false;
     const setBackground = (background: string | undefined) => {
         // The game might have been changed while the picture was imported.
         const current = editor.store.getState().draft.games.find((other) => other.key === key);

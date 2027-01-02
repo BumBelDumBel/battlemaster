@@ -129,7 +129,7 @@ Here is a brief overview of what all states do:
 - **Lobby** is where players assemble until the host starts the battle. Players load the .battle file locally themselves.
 - **BattleLoop** is the battle continually moving through the games that are to be played.
 - **GameAnnouncement** is a transitional state, in which an animation is played showing the number and name of the game. It covers the whole screen, but host and players can still be seen behind it. It then automatically moves on to the intro of the game.
-- **GameIntro** gives the host time to explain the rules before anyone sees the first question. It shows the rules of the game, how it is won, and the battle points it gives. The rules depend on the game type, unless the game has its own. They can be switched off for a game, so that only its name is shown. It is the same for all games, and only moves on when the host starts the round.
+- **GameIntro** gives the host time to explain the rules before anyone sees the first question. It shows the rules of the game, how it is won, and the battle points it gives. The rules depend on the game type, unless the game has its own. They have to be switched on for a game, otherwise only its name is shown. It is the same for all games, and only moves on when the host starts the round.
 - **GameInternalLogic** is the logic and the related views of the game itself. As these are different depending on the game being played, this is just a placeholder.
 - **GameResults** is a results screen being shown in between games. It shows current standings, and the amount of games left to play. It is also used as a break when players request it, because it only moves on once the host decides to go to the next game.
 - **BattleResults** shows a summary of all games played, and the final winner of the battle.
@@ -183,7 +183,7 @@ The creator view is quite simple: on the left is a column containing general set
   - **Overview**: all games with title, type and number of rounds and tiebreaker rounds, and a button to open each of them.
   - **Errors**: all errors and warnings of the battle, each with a button that leads to the affected field.
 - **Add game**: asks for the type of the game. Only one type exists for now.
-- **Settings** of a game: name, win condition, whether points can be negative, whether the rules are shown before the game, rules (optional, one per line, replacing the automatic ones of the game type), background image, and skin. The last two are only used while the game is played. The tab is marked if something on this page is wrong.
+- **Settings** of a game: name, win condition, whether points can be negative, whether the rules are shown before the game (off by default), rules (optional, one per line, replacing the automatic ones of the game type), background image, and skin. The last two are only used while the game is played. The tab is marked if something on this page is wrong.
 - **Files of a skin**, e.g. fonts and pictures, can be added below an imported skin, both for the battle and for games. The Creator lists which files the skin uses, and which of them are missing. Files are assigned by their name, and those that the skin does not use are not added.
 - **Defaults** of a game: values that are copied into every newly added round, e.g. the question and the answer type. Changing the defaults later does not change existing rounds. Several rounds can also be created at once from media files here.
 - **Inheritance** of a game, if its type supports it: values for all rounds that do not have their own. They are looked up and not copied, so changing them also affects existing rounds.
@@ -209,6 +209,7 @@ The creator view is quite simple: on the left is a column containing general set
 - A player can only click ready after the correct file has been loaded. Ready can be taken back.
 - The avatar of each player shows the state: file missing, not ready, ready.
 - The host can start the battle if all players have readied themselves and the number of players is within the limits of the battle.
+- The host sees how many players are there and how many are possible, highlighted if there are too few or if the battle is full. A resumed battle does not show this, as nobody new can join.
 - The host can remove a player from the lobby. A removed player gets a message and returns to the main menu.
 - A player who disconnects in the lobby is removed from the list and can simply join again.
 - If the host leaves, the lobby is closed for everyone.

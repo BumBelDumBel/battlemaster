@@ -42,6 +42,26 @@
     color: var(--bm-color-text-muted);
 }
 
+.playerCount {
+    justify-self: center;
+    padding: var(--bm-space-xs) var(--bm-space-m);
+    border: var(--bm-border-width) solid transparent;
+    border-radius: var(--bm-radius-m);
+}
+
+.playerCount[data-status] {
+    border-color: rgb(from var(--status-color) r g b / 45%);
+    background: rgb(from var(--status-color) r g b / 12%);
+}
+
+.playerCount[data-status='tooFew'] {
+    --status-color: var(--bm-color-accent);
+}
+
+.playerCount[data-status='full'] {
+    --status-color: var(--bm-color-correct);
+}
+
 .code {
     display: grid;
     justify-items: center;

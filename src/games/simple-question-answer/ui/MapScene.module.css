@@ -47,15 +47,23 @@
 
 .playable {
     display: flex;
+    flex-direction: column;
     grid-area: playable;
-    align-items: end;
-    justify-content: end;
+    align-items: center;
     gap: var(--bm-space-m);
     min-width: 0;
 }
 
+/* The section always fits into it. */
+.free {
+    display: flex;
+    flex: 1;
+    align-self: stretch;
+    align-items: end;
+    min-height: 0;
+}
+
 .credit {
-    margin-right: auto;
     padding: 0 var(--bm-space-s);
     border-radius: var(--bm-radius-s);
     background: var(--bm-color-surface);

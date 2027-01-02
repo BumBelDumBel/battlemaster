@@ -573,6 +573,11 @@ export const en = {
         copied: 'Copied',
         codeChanged: 'The old join code could not be used again. Give the new one to your players.',
         noPlayers: 'Nobody is here yet. Give the join code to your players.',
+        playerCount_one: '{{count}} player',
+        playerCount_other: '{{count}} players',
+        possibleCount: '{{min}} to {{max}} possible',
+        /** If the minimum is also the maximum. */
+        exactCount: 'exactly {{max}} possible',
         start: 'Start battle',
         resume: 'Resume battle',
         needPlayers_one: 'At least {{count}} player is needed.',

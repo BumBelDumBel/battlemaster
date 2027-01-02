@@ -13,6 +13,11 @@
     outline-offset: 0.15rem;
 }
 
+/* At the height of the input, not of its label. */
+.besideField {
+    align-self: end;
+}
+
 .addHint {
     color: var(--bm-color-text-muted);
     font-size: 0.9rem;

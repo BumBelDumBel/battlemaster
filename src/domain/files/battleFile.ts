@@ -80,7 +80,7 @@ export const baseGameShape = {
     tiebreakerCount: z.int().min(0).default(0),
     /** Replaces what the game type says about itself in the intro. One rule per line. */
     rules: z.string().optional(),
-    /** Whether the intro explains the game. Shown if it is missing. */
+    /** Whether the intro explains the game. Not if it is missing. */
     showRules: z.boolean().optional(),
     /** Whether round points can fall below 0. Not possible if it is missing. */
     negativePoints: z.boolean().optional(),

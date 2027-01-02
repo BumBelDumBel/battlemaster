@@ -48,7 +48,7 @@ export function GameIntro({ view, battle, children }: GameIntroProps) {
                     </p>
                 )}
             </div>
-            {loaded.game.showRules !== false && (
+            {loaded.game.showRules && (
                 <ul className={`${styles.rules} bm-intro-rules`}>
                     <Rules entry={loaded} />
                     <li>{goal}</li>
