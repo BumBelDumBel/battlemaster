@@ -49,7 +49,7 @@ The Creator checks when importing whether the browser can play the file. Not eve
 ### The battle.json
 ```json
 {
-    "formatVersion": 6,
+    "formatVersion": 7,
     "appVersion": "0.1.0",
     "id": "3f0c8f3e-6a56-4c0e-9d0b-5b8a4b7f1c22",
     "lastEdited": "2026-12-24T18:30:00Z",
@@ -230,9 +230,9 @@ These are also the standard values. Points are whole numbers from 0 to 100, and 
 ```
 
 - `section` is one of these:
-  - `{ "type": "preset", "name" }` with `world`, `europe`, `germany`, `asia`, `africa`, `northAmerica`, `southAmerica` or `oceania`
+  - `{ "type": "preset", "name" }` with `world`, `europe`, `africa`, `northAmerica`, `centralAmerica`, `southAmerica`, `asia`, `westAsia`, `centralAsia`, `southAsia`, `eastAsia`, `southeastAsia` or `oceania`
   - `{ "type": "bounds", "west", "south", "east", "north" }` in degrees. If it crosses the date line, `east` is larger than 180.
-  - `{ "type": "country", "code": "DEU" }` with the code of Natural Earth, which is mostly the one of ISO 3166 with three letters
+  - `{ "type": "countries", "codes": ["BEL", "NLD", "LUX"], "mainland": true }` with one or more codes of Natural Earth, which are mostly the ones of ISO 3166 with three letters. `mainland` leaves out everything far away from the largest part of each country, and is missing if it is off.
 - `answer` is a point as above, or `{ "type": "area", "polygons" }`. The polygons are structured as in GeoJSON (MultiPolygon, longitude first), and also have `name` and `source`.
 - `radius` in kilometers, `name` and `source` are optional. `source` is `osm` if the place is from OpenStreetMap. The app then shows its credit with the solution. Such outlines are subject to the ODbL.
 - The Creator simplifies outlines to about 2 000 corners, and adds corners to long edges, so that they are the same line on the globe and on the flat map.
@@ -297,6 +297,7 @@ If the `battleId` fits but the `fingerprint` does not, the .battle file was edit
 The fingerprint is used for the .bpg file and to check whether a player has loaded the same .battle file as the host. It is the SHA-256 hash of the sorted list of all files in the zip, each with path, uncompressed size and CRC-32 checksum. All of these can be read from the directory of the zip, so that large files do not have to be loaded completely.
 
 ## Versions
+- **Version 7** of the .battle file added more regions and several countries as the section of a map. Older files are used as they are, except for maps with the section `germany` or `country`, which cannot be opened anymore.
 - **Version 6** of the .battle file added media in answers. Older files are used as they are.
 - **Version 5** of the .battle file added effects for images. Older files are used as they are.
 - **Version 4** of the .battle file added settings for media. The standard values are what the app did before, so older files are used as they are.

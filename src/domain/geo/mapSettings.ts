@@ -22,8 +22,13 @@ export const mapSectionSchema = z.discriminatedUnion('type', [
         })
         .refine(({ west, east }) => west < east && east - west <= 360, { path: ['east'] })
         .refine(({ south, north }) => south < north, { path: ['north'] }),
-    /** With the code of Natural Earth, which is mostly the one of ISO 3166 with three letters. */
-    z.object({ type: z.literal('country'), code: z.string().min(1) }),
+    z.object({
+        type: z.literal('countries'),
+        /** Those of Natural Earth, which are mostly the ones of ISO 3166 with three letters. */
+        codes: z.array(z.string().min(1)).min(1),
+        /** Leaves out everything that is far away from the largest part of each country. */
+        mainland: z.boolean().optional(),
+    }),
 ]);
 
 export const mapSettingsShape = {
@@ -41,14 +46,14 @@ export type MapLook = (typeof MAP_LOOKS)[number];
 export type MapSection = z.infer<typeof mapSectionSchema>;
 export type MapSettings = z.infer<z.ZodObject<typeof mapSettingsShape>>;
 
-/** Null for a country, as its outline is only known by the map. */
+/** Null for countries, as their outline is only known by the map. */
 export function boundsOfSection(section: MapSection): Bounds | null {
     switch (section.type) {
         case 'preset':
             return PRESETS[section.name];
         case 'bounds':
             return section;
-        case 'country':
+        case 'countries':
             return null;
     }
 }

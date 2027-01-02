@@ -7,14 +7,20 @@ export interface Bounds {
     north: number;
 }
 
+/** They overlap, and also show parts of neighboring countries. */
 export const PRESETS = {
     world: { west: -180, south: -58, east: 180, north: 84 },
     europe: { west: -25, south: 34, east: 45, north: 72 },
-    germany: { west: 5, south: 47, east: 16, north: 55.5 },
-    asia: { west: 25, south: -11, east: 190, north: 78 },
     africa: { west: -20, south: -36, east: 53, north: 38 },
     northAmerica: { west: -170, south: 7, east: -50, north: 75 },
+    centralAmerica: { west: -118, south: 5, east: -58, north: 34 },
     southAmerica: { west: -83, south: -56, east: -33, north: 14 },
+    asia: { west: 25, south: -11, east: 190, north: 78 },
+    westAsia: { west: 25, south: 12, east: 61, north: 44 },
+    centralAsia: { west: 46, south: 35, east: 88, north: 56 },
+    southAsia: { west: 43, south: -1, east: 98, north: 40 },
+    eastAsia: { west: 73, south: 18, east: 150, north: 54 },
+    southeastAsia: { west: 91, south: -12, east: 142, north: 29 },
     oceania: { west: 110, south: -50, east: 215, north: 22 },
 } as const satisfies Record<string, Bounds>;
 export type PresetName = keyof typeof PRESETS;

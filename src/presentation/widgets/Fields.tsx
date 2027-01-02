@@ -1,4 +1,4 @@
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { Fragment, useId, type ComponentProps, type ReactNode } from 'react';
 import { FIRST_DATE, isDate, LAST_DATE } from '@/domain/numbers/dates.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useFieldProblem } from '../state/fieldProblems.ts';
@@ -203,7 +203,8 @@ export function TextArea({
 
 interface DropdownProps<Value extends string> extends Extra, Mixed {
     value: Value;
-    options: readonly { value: Value; label: string }[];
+    /** With `startsGroup`, there is a line above the option. */
+    options: readonly { value: Value; label: string; startsGroup?: boolean }[];
     /** Replaces the label of the chosen option as long as the list is closed. */
     shortText?: string;
     onChange(value: Value): void;
@@ -243,9 +244,10 @@ export function Dropdown<Value extends string>({
                             </option>
                         )}
                         {options.map((option) => (
-                            <option key={option.value} value={option.value}>
-                                {option.label}
-                            </option>
+                            <Fragment key={option.value}>
+                                {option.startsGroup && <hr />}
+                                <option value={option.value}>{option.label}</option>
+                            </Fragment>
                         ))}
                     </select>
                     {shortText !== undefined && (

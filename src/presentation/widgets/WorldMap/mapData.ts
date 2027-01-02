@@ -1,7 +1,15 @@
-import type { FeatureCollection, LineString, MultiLineString, MultiPolygon, Polygon } from 'geojson';
-import { feature, mesh } from 'topojson-client';
-import type { GeometryCollection, Topology } from 'topojson-specification';
+import type { Feature, FeatureCollection, LineString, MultiLineString, MultiPolygon, Polygon } from 'geojson';
+import { feature, merge, mesh } from 'topojson-client';
+import type {
+    GeometryCollection,
+    MultiPolygon as TopologyMultiPolygon,
+    Polygon as TopologyPolygon,
+    Topology,
+} from 'topojson-specification';
+import type { Bounds } from '@/domain/geo/bounds.ts';
+import { COUNTRY_ALIASES } from '@/domain/geo/countryNames.ts';
 import type { MapLook } from '@/domain/geo/mapSettings.ts';
+import { mainlandOf, sectionOfCountries } from './sections.ts';
 import regionsUrl from './regions.topojson?url';
 import reliefUrl from './relief.tiles?url';
 import watersUrl from './waters.topojson?url';
@@ -10,8 +18,15 @@ import worldUrl from './world.topojson?url';
 /** Built from Natural Earth by scripts/build-map-data.mjs and scripts/build-map-relief.mjs. */
 
 type Shapes<Properties> = GeometryCollection<Properties & object>;
+interface Country {
+    id: string;
+    name: string;
+    /** Codes of ISO 3166, if there are any. */
+    iso2: string | null;
+    iso3: string | null;
+}
 type World = Topology<{
-    countries: Shapes<{ id: string; name: string }>;
+    countries: Shapes<Country>;
     states: Shapes<{ id: string; name: string; country: string }>;
 }>;
 /** The largest ones have the lowest rank. */
@@ -21,13 +36,43 @@ interface Ranked {
 type NaturalRegions = Topology<{ regions: Shapes<{ name: string | null; kind: string }> }>;
 type Waters = Topology<{ lakes: Shapes<Ranked>; rivers: Shapes<Ranked> }>;
 
+export interface JoinedCountries {
+    /** Without the borders between them. */
+    shape: MultiPolygon;
+    section: Bounds;
+}
+
 export interface MapData {
-    countries: FeatureCollection<Polygon | MultiPolygon, { id: string; name: string }>;
+    countries: FeatureCollection<Polygon | MultiPolygon, Country>;
+    /** Several countries as one. Null if none of them exists. */
+    joinCountries(codes: readonly string[], mainland: boolean): JoinedCountries | null;
     /** Without coasts, as they are visible anyway. */
     countryBorders: MultiLineString;
     stateBorders: MultiLineString;
     lakes: FeatureCollection<Polygon | MultiPolygon, Ranked>;
     rivers: FeatureCollection<LineString | MultiLineString, Ranked>;
+}
+
+/** In degrees, instead of positions in the list of lines. */
+function outlineOf(world: World, shape: CountryShape): Polygon | MultiPolygon {
+    return (feature(world, shape) as Feature<Polygon | MultiPolygon>).geometry;
+}
+
+type CountryShape = TopologyPolygon | TopologyMultiPolygon;
+
+function joinCountries(world: World, codes: readonly string[], mainland: boolean): JoinedCountries | null {
+    const shapes = world.objects.countries.geometries
+        .filter(({ properties }) => codes.includes((properties as Country).id))
+        .map((country) => {
+            if (!mainland || country.type !== 'MultiPolygon') return country as CountryShape;
+            const parts = mainlandOf(outlineOf(world, country));
+            return { ...country, arcs: country.arcs.filter((_, index) => parts.includes(index)) };
+        });
+    if (shapes.length === 0) return null;
+    return {
+        shape: merge(world, shapes),
+        section: sectionOfCountries(shapes.map((shape) => outlineOf(world, shape))),
+    };
 }
 
 async function download(url: string): Promise<Response> {
@@ -59,6 +104,7 @@ const loadShapes = once(async (): Promise<MapData> => {
     const { lakes, rivers } = waters.objects;
     return {
         countries: feature(world, countries) as MapData['countries'],
+        joinCountries: (codes, mainland) => joinCountries(world, codes, mainland),
         countryBorders: mesh(world, countries, (a, b) => a !== b),
         stateBorders: mesh(world, states, (a, b) => a !== b),
         lakes: feature(waters, lakes) as MapData['lakes'],
@@ -74,6 +120,9 @@ export interface Region {
     detail: string;
     /** Only for countries, as in the settings of a map. */
     code?: string;
+    /** Other names, by which it can also be found. */
+    aliases?: readonly string[];
+    codes?: readonly string[];
     shape: Polygon | MultiPolygon;
 }
 
@@ -92,6 +141,8 @@ export const loadRegions = once(async (): Promise<Region[]> => {
             code: properties.id,
             name: properties.name,
             detail: '',
+            aliases: COUNTRY_ALIASES[properties.id] ?? [],
+            codes: [properties.iso2, properties.iso3].filter((code) => code !== null),
             shape: geometry as Region['shape'],
         })),
         ...states.map(({ properties, geometry }) => ({

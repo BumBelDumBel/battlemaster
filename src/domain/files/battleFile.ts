@@ -16,7 +16,7 @@ export const GAME_JSON = 'game.json';
 export const ASSETS_FOLDER = 'assets/';
 
 /** Version of the whole .battle file, i.e. battle.json and all game.json files. */
-export const BATTLE_FORMAT_VERSION = 6;
+export const BATTLE_FORMAT_VERSION = 7;
 
 /** One entry for each past version, see `migrate`. */
 const MIGRATIONS: readonly { battle: Migration; game: Migration }[] = [
@@ -30,6 +30,8 @@ const MIGRATIONS: readonly { battle: Migration; game: Migration }[] = [
     { battle: withFormatVersion(5), game: (data) => data },
     // Version 6 only adds media in answers.
     { battle: withFormatVersion(6), game: (data) => data },
+    // Version 7 changes the sections of maps. Older ones are not converted, so some files cannot be read anymore.
+    { battle: withFormatVersion(7), game: (data) => data },
 ];
 
 export function gameFolder(index: number): string {

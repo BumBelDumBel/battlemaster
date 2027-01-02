@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { isInside, PRESETS, unwrap } from '@/domain/geo/bounds.ts';
 import {
     fitSection,
-    isInCountry,
+    isInShape,
     limitCamera,
     MAX_LATITUDE,
     MAX_ZOOM,
     outsideOf,
-    sectionOfCountry,
+    mainlandOf,
+    sectionOfCountries,
 } from './sections.ts';
 
 const size = { width: 1200, height: 700, cameraDistance: 1600 };
@@ -36,24 +37,46 @@ describe('sections', () => {
 
     it('leaves out distant parts of a country, but keeps near islands', () => {
         const mainland = [box(-5, 42, 8, 51)];
-        const section = sectionOfCountry(country([box(-54, 2, -51, 6)], mainland, [box(8.5, 41, 9.5, 43)]));
+        const section = sectionOfCountries([
+            country([box(-54, 2, -51, 6)], mainland, [box(8.5, 41, 9.5, 43)]),
+        ]);
         expect(section.west).toBeGreaterThan(-6);
         expect(section.east).toBeGreaterThan(9.5);
         expect(section.south).toBeLessThan(41);
     });
 
     it('joins a country that is cut at the date line', () => {
-        const section = sectionOfCountry(country([box(30, 45, 180, 75)], [box(-180, 65, -170, 70)]));
+        const section = sectionOfCountries([country([box(30, 45, 180, 75)], [box(-180, 65, -170, 70)])]);
         expect(section.west).toBeGreaterThan(20);
         expect(section.east).toBeGreaterThan(190);
         expect(section.east).toBeLessThan(200);
     });
 
+    it('contains all countries of a grouping, no matter how far apart they are', () => {
+        const section = sectionOfCountries([
+            country([box(113, -39, 153, -11)]),
+            country([box(166, -47, 178, -34)], [box(-177, -44, -176, -43)]),
+        ]);
+        expect(section.west).toBeLessThan(113);
+        expect(section.east).toBeGreaterThan(184);
+        expect(section.east).toBeLessThan(190);
+        // Never more than the whole world, although there is a margin.
+        const around = sectionOfCountries([country([box(-178, 0, 178, 5)])]);
+        expect(around).toMatchObject({ west: -180, east: 180 });
+    });
+
+    it('knows what belongs to the mainland', () => {
+        const alaska = [box(-168, 54, -130, 71)];
+        const mainland = [box(-125, 25, -67, 49)];
+        const nearIsland = [box(-82, 24, -81, 24.5)];
+        expect(mainlandOf(country(alaska, mainland, nearIsland)).sort()).toEqual([1, 2]);
+    });
+
     it('knows that an enclosed country is outside', () => {
         const shape = country([box(16, -35, 33, -22), box(27, -31, 29, -28)]);
-        expect(isInCountry(20, -30, shape)).toBe(true);
-        expect(isInCountry(28, -30, shape)).toBe(false);
-        expect(isInCountry(10, -30, shape)).toBe(false);
+        expect(isInShape(20, -30, shape)).toBe(true);
+        expect(isInShape(28, -30, shape)).toBe(false);
+        expect(isInShape(10, -30, shape)).toBe(false);
         // The rest of the world with a hole, and the enclosed country.
         expect(outsideOf(PRESETS.world, shape)?.coordinates.map((rings) => rings.length)).toEqual([2, 1]);
     });

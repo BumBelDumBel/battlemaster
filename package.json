@@ -1,7 +1,7 @@
 {
     "name": "battlemaster",
     "private": true,
-    "version": "0.1.8",
+    "version": "0.1.9",
     "type": "module",
     "description": "A quiz app: one host, many players, one battle.",
     "engines": {

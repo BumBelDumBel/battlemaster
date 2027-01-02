@@ -156,13 +156,15 @@ Players choose one of two buttons and then log it in. The app knows who is right
 | Setting | Values |
 | --- | --- |
 | Shape | flat (Mercator, default) or globe |
-| Section | a preset (default: world), an own section, or a single country. Pins are only possible inside. |
+| Section | a region (default: world), an own section, a single country, or a grouping of several ones. Pins are only possible inside. |
 | Borders | none, countries (default), or also their states |
 | Look | `basic` (default): land and water, `physical`: heights, rivers and lakes |
 | Players can move the map | On by default. A globe can always be turned, as half of it would be unreachable otherwise. |
 
 - The section always fits completely into the space between question, players and answer panel. Everyone moves their own map, but nobody can leave the section. "Reset view" shows the whole section again. It is next to the button for logging in, or for the host above the players.
-- There are no names on the map, as they would give away answers. Borders show who actually controls an area, as in the data of Natural Earth.
+- Regions are rectangles that overlap. Countries are exact: everything around them is faded, and pins are not possible there.
+- **Mainland only** leaves out all parts of a country that are more than 3° away from its largest part, e.g. Alaska, Hawaii or the Canaries. Close islands stay.
+- There are no names on the map, as they would give away answers. Borders are mostly those of Natural Earth, which show who actually controls an area. Crimea belongs to Ukraine, and tiny areas belong to the country around them: Baikonur, Guantanamo Bay, and the British bases and the buffer zone on Cyprus.
 - Everything the map needs is part of the app, and loaded before a player can get ready. Maps need WebGL 2.
 
 ## Units
@@ -298,7 +300,12 @@ Having only one text is a limitation of the Creator, not of the file format. Fil
 The **defaults** of the game contain a text for the question, the answer, the answer hint, and the answer type including its options. In a new game, the default is `buzzer` with `openAgain` and `bannedAfterWrong` switched on, points and timer are inherited, and the rest is empty.
 
 ### Map editor
-The settings of the map are above a preview, which can always be moved. "Use visible section" next to the dropdown turns what is visible into an own section. There are several ways to set the solution:
+The settings of the map are above a preview, which can always be moved. "Use visible section" next to the dropdown turns what is visible into an own section. 
+- **Countries** are searched by typing. Abbreviations, codes and other names also work, e.g. "UK" or "Holland".
+- A **country grouping** contains any countries. Common ones like Benelux fill the list, which can still be changed. The battle only contains the countries, not the name of the grouping.
+- "Mainland only" is only shown if it makes a difference.
+
+There are several ways to set the solution:
 - **Click on the map**: a point, countries or states (several become one area, another click removes one), or the corners of a shape. A drawn shape is closed at its first corner. Afterwards, corners can be dragged, removed with a click, and added by clicking next to the shape. Edges must not cross each other.
 - **Coordinates**, as copied from other maps: decimal, or with degrees, minutes and seconds.
 - **Search**: countries, states and natural regions are found while typing, without the internet. A button searches in OpenStreetMap. Results are shown on the map when pointing at them, and can be used as a point or, if there is an outline, as an area.

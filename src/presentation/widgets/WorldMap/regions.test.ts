@@ -25,7 +25,7 @@ it('finds the region of a place', () => {
 });
 
 it('searches without accents, and for every word', () => {
-    const names = (text: string) => searchRegions(regions, text, 5).map(({ name }) => name);
+    const names = (text: string) => searchRegions(regions, text, 5).map(({ region }) => region.name);
     expect(names('ile')).toEqual(['Île de la Cité']);
     expect(names('cite')).toEqual(['Île de la Cité']);
     expect(names('NETHER')).toEqual(['Netherlands']);

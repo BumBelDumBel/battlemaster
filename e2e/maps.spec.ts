@@ -153,7 +153,7 @@ test(
                     answer: { type: 'point', lat: 52.52, lng: 13.405, radius: 100, name: 'Berlin' },
                     answerType: {
                         ...MAP,
-                        section: { type: 'country', code: 'DEU' },
+                        section: { type: 'countries', codes: ['DEU'] },
                         borders: 'states',
                         canMove: false,
                         timer: { start: 'first', seconds: 60, autoLogin: true },

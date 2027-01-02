@@ -19,6 +19,8 @@ export const MAX_ZOOM = 7;
 const WORLD_SIZE = 512;
 /** Islands further away from the rest of a country are not part of its section. */
 const MAX_GAP = 10;
+/** Without the Canaries, Alaska or Madeira, but with Corsica and the islands of Japan. */
+const MAX_MAINLAND_GAP = 3;
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
@@ -154,49 +156,78 @@ function boundsOf(ring: readonly Position[]): Bounds {
     };
 }
 
-/**
- * The section around a country. Starts with its largest part and adds everything that is not far away.
- * Otherwise, the section of France would reach from the Caribbean to the Indian Ocean.
- */
-export function sectionOfCountry(country: Polygon | MultiPolygon): Bounds {
+/** Starts with the largest part of a country and adds everything that is not further away than `maxGap` degrees. */
+function mainPart(country: Polygon | MultiPolygon, maxGap: number): { bounds: Bounds; indexes: number[] } {
     const area = ({ west, south, east, north }: Bounds) =>
         (east - west) * (north - south) * Math.cos(toRadians((north + south) / 2));
     const parts = polygonsOf(country)
-        .map(([outline = []]) => boundsOf(outline))
-        .sort((a, b) => area(b) - area(a));
-    let section = parts.shift() ?? PRESETS.world;
+        .map(([outline = []], index) => ({ index, part: boundsOf(outline) }))
+        .sort((a, b) => area(b.part) - area(a.part));
+    const largest = parts.shift();
+    if (!largest) return { bounds: PRESETS.world, indexes: [] };
+    let bounds = largest.part;
+    const indexes = [largest.index];
     let hasGrown = true;
     while (hasGrown) {
         hasGrown = false;
-        for (const [index, part] of parts.entries()) {
-            const shift = unwrap((part.west + part.east) / 2, section) - (part.west + part.east) / 2;
-            const west = part.west + shift;
-            const east = part.east + shift;
-            const gapX = Math.max(section.west - east, west - section.east);
-            const gapY = Math.max(section.south - part.north, part.south - section.north);
-            if (Math.max(gapX, gapY) > MAX_GAP) continue;
-            section = {
-                west: Math.min(section.west, west),
-                south: Math.min(section.south, part.south),
-                east: Math.max(section.east, east),
-                north: Math.max(section.north, part.north),
-            };
-            parts.splice(index, 1);
+        for (const [position, { index, part }] of parts.entries()) {
+            const near = turnBounds(part, bounds);
+            const gapX = Math.max(bounds.west - near.east, near.west - bounds.east);
+            const gapY = Math.max(bounds.south - near.north, near.south - bounds.north);
+            if (Math.max(gapX, gapY) > maxGap) continue;
+            bounds = joinBounds(bounds, near);
+            indexes.push(index);
+            parts.splice(position, 1);
             hasGrown = true;
             break;
         }
     }
+    return { bounds, indexes };
+}
+
+/** By whole circles, so that they are as close as possible to the other ones. */
+function turnBounds(bounds: Bounds, other: Bounds): Bounds {
+    const middle = (bounds.west + bounds.east) / 2;
+    const shift = unwrap(middle, other) - middle;
+    return { ...bounds, west: bounds.west + shift, east: bounds.east + shift };
+}
+
+function joinBounds(a: Bounds, b: Bounds): Bounds {
+    return {
+        west: Math.min(a.west, b.west),
+        south: Math.min(a.south, b.south),
+        east: Math.max(a.east, b.east),
+        north: Math.max(a.north, b.north),
+    };
+}
+
+/** The positions of all polygons that belong to the mainland, including close islands. */
+export function mainlandOf(country: Polygon | MultiPolygon): number[] {
+    return mainPart(country, MAX_MAINLAND_GAP).indexes;
+}
+
+/**
+ * The section around one or several countries. Distant parts of each of them are left out. Otherwise, the section
+ * of France would reach from the Caribbean to the Indian Ocean. Distant countries are never left out.
+ */
+export function sectionOfCountries(countries: readonly (Polygon | MultiPolygon)[]): Bounds {
+    const [first, ...others] = countries.map((country) => mainPart(country, MAX_GAP).bounds);
+    if (!first) return PRESETS.world;
+    const section = others.reduce((joined, next) => joinBounds(joined, turnBounds(next, joined)), first);
     const marginX = (section.east - section.west) * 0.04;
     const marginY = (section.north - section.south) * 0.04;
+    const west = section.west - marginX;
+    const east = section.east + marginX;
+    const isAround = east - west >= 360;
     return {
-        west: section.west - marginX,
+        west: isAround ? -180 : west,
         south: Math.max(section.south - marginY, -MAX_LATITUDE),
-        east: section.east + marginX,
+        east: isAround ? 180 : east,
         north: Math.min(section.north + marginY, MAX_LATITUDE),
     };
 }
 
-export function isInCountry(longitude: number, latitude: number, country: Polygon | MultiPolygon): boolean {
+export function isInShape(longitude: number, latitude: number, shape: Polygon | MultiPolygon): boolean {
     const isInRing = (ring: readonly Position[]) => {
         let isIn = false;
         for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -211,15 +242,15 @@ export function isInCountry(longitude: number, latitude: number, country: Polygo
         }
         return isIn;
     };
-    return polygonsOf(country).some(
+    return polygonsOf(shape).some(
         ([outline = [], ...holes]) => isInRing(outline) && !holes.some((hole) => isInRing(hole)),
     );
 }
 
 /** Everything outside of the section, to be drawn on top of the map. Null if there is nothing. */
-export function outsideOf(bounds: Bounds, country: Polygon | MultiPolygon | null): MultiPolygon | null {
-    if (country) {
-        const polygons = polygonsOf(country);
+export function outsideOf(bounds: Bounds, countries: Polygon | MultiPolygon | null): MultiPolygon | null {
+    if (countries) {
+        const polygons = polygonsOf(countries);
         const world = rectangle({ west: -180, south: -90, east: 180, north: 90 });
         return {
             type: 'MultiPolygon',

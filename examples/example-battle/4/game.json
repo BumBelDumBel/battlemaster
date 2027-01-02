@@ -141,7 +141,7 @@
             "answerType": {
                 "type": "map",
                 "shape": "flat",
-                "section": { "type": "country", "code": "DEU" },
+                "section": { "type": "countries", "codes": ["DEU"] },
                 "borders": "states",
                 "look": "basic",
                 "canMove": false,

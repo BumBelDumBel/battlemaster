@@ -21,6 +21,8 @@ interface MapSearchProps {
 interface Result {
     id: string;
     name: string;
+    /** The other name by which it was found. */
+    alias: string | null;
     detail: string;
     /** Calculated only if it is needed. */
     point(): Place;
@@ -46,15 +48,17 @@ export function MapSearch({ regions, onPreview, onChoose }: MapSearchProps) {
             return online.places.map(({ id, name, detail, place, polygons }) => ({
                 id,
                 name,
+                alias: null,
                 detail,
                 point: () => place,
                 area: polygons && (() => polygons),
                 isOnline: true,
             }));
         }
-        return searchRegions(regions, text, MAX_LOCAL).map((region, index) => ({
+        return searchRegions(regions, text, MAX_LOCAL).map(({ region, alias }, index) => ({
             id: `${region.kind}-${region.name}-${index}`,
             name: region.name,
+            alias,
             detail:
                 region.kind === 'natural'
                     ? region.detail
@@ -118,12 +122,12 @@ export function MapSearch({ regions, onPreview, onChoose }: MapSearchProps) {
                     onMouseLeave={() => onPreview(null)}
                 >
                     {results.map((result) => {
-                        const { id, name, detail, area } = result;
+                        const { id, name, alias, detail, area } = result;
                         const preview = () => onPreview(targetOf(result, true));
                         return (
                             <li key={id} className={styles.result} onMouseEnter={preview} onFocus={preview}>
                                 <p title={`${name}, ${detail}`}>
-                                    <strong>{name}</strong>
+                                    <strong>{alias === null ? name : `${name} (${alias})`}</strong>
                                     <span>{detail}</span>
                                 </p>
                                 <Button
