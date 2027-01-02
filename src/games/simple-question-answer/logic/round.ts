@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import type { GameEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
 import {
+    CLIP_AT_START,
+    clipPosition,
     clipsSchema,
     controlClip,
     endClips,
@@ -11,6 +13,7 @@ import {
     type ClipCommand,
     type Clips,
 } from '@/domain/media/clips.ts';
+import { effectsLength, removalSchema, type Removal } from '@/domain/media/effects.ts';
 import { spotSchema } from '@/domain/geo/flat.ts';
 import { placeSchema } from '@/domain/geo/targets.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
@@ -36,7 +39,7 @@ import {
     type Verdict,
     type Verdicts,
 } from './lists.ts';
-import { answerMediaId, mediaRules, startsWithSolution, type MediaRules } from './media.ts';
+import { answerMediaId, effectsOf, mediaRules, startsWithSolution, type MediaRules } from './media.ts';
 import { startOrderOf } from './order.ts';
 import { hasBuzzer, isCollected, MAX_CELLS, type Game, type Round, type Solution } from './schema.ts';
 import { collectsAnswers, resolveSettings, timerSecondsSchema, type TimerSeconds } from './settings.ts';
@@ -113,6 +116,8 @@ export interface RoundState {
     clips: Clips;
     /** The images and videos that only the host can see at the moment. */
     covered: readonly string[];
+    /** The videos that play on without their effects. */
+    removals: Readonly<Record<string, Removal>>;
     /** Counts how often the buzzers have been opened, so that late buzzes can be recognized. */
     opening: number;
     buzzedBy: string | null;
@@ -204,7 +209,7 @@ export type HostAction =
     | { type: 'clip'; id: string; command: ClipCommand }
     /** Goes to a position in seconds. Only after the solution was revealed. */
     | { type: 'seek'; id: string; position: number }
-    /** Lets the effects of an image run out quickly. Only after the solution was revealed. */
+    /** Lets the effects of an image or video run out quickly. A video plays on normally meanwhile. Only after the solution was revealed. */
     | { type: 'forward'; id: string }
     /** Only until the solution is revealed. */
     | { type: 'setCovered'; id: string; covered: boolean };
@@ -247,6 +252,7 @@ export function startRound(context: Context): RoundState {
                 ? {}
                 : controlClip({}, started, 'play', context.now, lengthOf(context, started)),
         covered: withRule(context, 'coverBefore').filter((id) => id !== started),
+        removals: {},
         opening: 1,
         buzzedBy: null,
         wrongBuzzes: [],
@@ -572,7 +578,8 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
 
         case 'forward': {
             const length = lengthOf(context, action.id);
-            return isSolved(state) && length !== undefined
+            if (length === undefined) return removeEffects(state, action.id, context);
+            return isSolved(state)
                 ? { ...state, clips: forwardClip(state.clips, action.id, length, context.now) }
                 : state;
         }
@@ -744,6 +751,15 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
     }
 }
 
+/** Only of a video. The length of an image is that of its effects, so it simply ends. */
+function removeEffects(state: RoundState, id: string, context: Context): RoundState {
+    const part = roundOf(context).question[Number(id)];
+    if (!isSolved(state) || part?.type !== 'video' || state.removals[id]) return state;
+    const position = clipPosition(state.clips[id] ?? CLIP_AT_START, context.now);
+    if (position >= effectsLength(effectsOf(context.game, part))) return state;
+    return { ...state, removals: { ...state.removals, [id]: { since: context.now, position } } };
+}
+
 /** Everyone sees the cell in large, together with the media of its solution. Null shows the grid. */
 function openCell(state: RoundState, cell: number | null, context: Context): RoundState {
     if (state.opened === cell) return state;
@@ -908,6 +924,8 @@ export const playerViewSchema = z.object({
     clips: clipsSchema,
     /** Images and videos that must not be shown. */
     covered: z.array(z.string()),
+    /** The videos whose effects were removed. */
+    removals: z.record(z.string(), removalSchema),
     opening: z.number(),
     buzzedBy: z.string().nullable(),
     wrongBuzzes: z.array(z.string()),
@@ -1008,6 +1026,7 @@ export function viewFor(state: RoundState, playerId: string, context: Context): 
         isLocked: state.isLocked,
         clips: state.clips,
         covered: [...state.covered],
+        removals: state.removals,
         opening: state.opening,
         buzzedBy: state.buzzedBy,
         wrongBuzzes: [...state.wrongBuzzes],

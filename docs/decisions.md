@@ -87,13 +87,15 @@ What was added, interpreted or done differently while implementing the first ver
 - **The search in OpenStreetMap** uses the public server of Nominatim, whose [rules](https://operations.osmfoundation.org/policies/nominatim/) allow one request per second for all users of an app together, and forbid searching while typing. So it needs a click, waits between requests, and remembers results. If the app gets many users, it needs an own server. Everything else in the Creator works without it.
 - If maps cannot be loaded or shown, players can still get ready, and are warned instead. The rest of the battle works.
 
-## Effects for images
+## Effects for images and videos
 
 - **Own shaders with WebGL 2** instead of CSS filters or a library. Filters do not have all effects and cannot be combined in any order, and a library would be large for nine short functions. WebGL 2 is already needed for maps.
 - **Everything is calculated from the position in seconds** and a random number, without any state from picture to picture. So stopping, reconnecting and the preview need nothing special, and everyone sees the same.
 - One WebGL context draws all images and copies them into normal canvases, as browsers only allow a few contexts at once.
 - What the strength means depends on the effect. With evenly shrinking blocks, a pixelated face was only recognized in the last quarter and then all at once, so blocks, blur and flashlight change by the same factor every second. The blocks end at 400 instead of the size of pixels: a faster last part would be noticed with any curve, and with a steady change to pixels, the image would be clear long before the end. With 200, the jump to the original was too visible. In addition, every effect has a curve, as no fixed one fits for all combinations. The preview draws it, so that it can be judged.
 - **The chaotic paths of the flashlight only use basic arithmetic**, whose results are the same in every browser. Functions like the sine may differ slightly, which would grow until everyone sees something else.
+- **A video stays a normal one** below its effects, which are drawn into a canvas on top of it. So sound, position and synchronization work as for all others. Meanwhile, it is transparent instead of only covered, because of the problem of Firefox with videos below something else.
+- Every picture of a video is copied to the graphics card once, and not for every picture of the screen. With a graphics card, this takes less than 1 ms in Full HD and about 1 ms in 4K (Chromium). Firefox still draws about 50 pictures per second in 4K. Without a graphics card, only 3 to 10 per second are left.
 - The settings of an image with effects are separate from those of a normal one, as it might change from one to the other through its game.
 
 ## Look of the app

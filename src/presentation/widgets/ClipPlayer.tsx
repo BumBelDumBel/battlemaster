@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type SyntheticEvent } from 'react';
+import { effectsLength } from '@/domain/media/effects.ts';
 import { CLIP_AT_START, clipPosition, type Clip, type ClipCommand } from '@/domain/media/clips.ts';
 import type { AssetSource } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
@@ -7,8 +8,9 @@ import { applyVolume, useVolume } from '../state/volume.ts';
 import { AudioVisualizer } from './AudioVisualizer.tsx';
 import { ClipButtons, ClipProgress, useClipEntries } from './ClipControls.tsx';
 import { ClipScrubber } from './ClipScrubber.tsx';
-import { Button } from './Button.tsx';
+import { Button, IconButton } from './Button.tsx';
 import { ContextMenu, useMenuAnchor } from './ContextMenu.tsx';
+import { VideoEffects, type EffectsOfVideo } from './ImageEffects/VideoEffects.tsx';
 import { MediaFrame } from './MediaFrame.tsx';
 import { AssetError, HiddenNote, useCoverEntry } from './Question.tsx';
 import styles from './Question.module.css';
@@ -34,6 +36,10 @@ interface ClipPlayerProps {
     onSeek?: ((position: number) => void) | undefined;
     /** Only as long as the host may cover it. */
     onCover?: ((covered: boolean) => void) | undefined;
+    /** Only for videos. */
+    effects?: EffectsOfVideo | undefined;
+    /** Lets the effects run out quickly. Only as long as the host may do this. */
+    onRemoveEffects?: (() => void) | undefined;
 }
 
 /** A video or audio that plays for everyone at the same time, controlled by the host. */
@@ -48,12 +54,17 @@ export function ClipPlayer({
     onCommand,
     onSeek,
     onCover,
+    effects,
+    onRemoveEffects,
 }: ClipPlayerProps) {
     const t = useTexts();
     const asset = useAssetUrl(assets, path);
     const element = useRef<HTMLMediaElement>(null);
+    /** The effects need it while rendering. */
+    const [video, setVideo] = useState<HTMLVideoElement | null>(null);
     const setElement = useCallback((media: HTMLMediaElement | null) => {
         element.current = media;
+        setVideo(media instanceof HTMLVideoElement ? media : null);
     }, []);
     const volume = useVolume((state) => state.volume);
     const [wasRefused, setWasRefused] = useState(false);
@@ -144,6 +155,18 @@ export function ClipPlayer({
         );
     };
 
+    const hasEffects =
+        effects !== undefined && !effects.removal && time.position < effectsLength(effects.effects);
+    const removeEntry = onRemoveEffects
+        ? [
+              {
+                  icon: 'forward',
+                  label: t('media.removeEffects'),
+                  disabled: !hasEffects,
+                  onSelect: onRemoveEffects,
+              } as const,
+          ]
+        : [];
     const onContextMenu = onCommand && openAt;
     const menu = onCommand && anchor && (
         <ContextMenu
@@ -151,7 +174,7 @@ export function ClipPlayer({
             anchor={anchor}
             onClose={close}
             title={t(`media.${kind}`)}
-            entries={[...clipEntries, ...coverEntry]}
+            entries={[...clipEntries, ...removeEntry, ...coverEntry]}
         />
     );
 
@@ -172,6 +195,14 @@ export function ClipPlayer({
         <div className={`${styles.controls} bm-clip-controls`}>
             {onCommand && (
                 <ClipButtons isPlaying={clip.playing} time={time} onCommand={onCommand}>
+                    {onRemoveEffects && (
+                        <IconButton
+                            icon="forward"
+                            label={t('media.removeEffects')}
+                            disabled={!hasEffects}
+                            onClick={onRemoveEffects}
+                        />
+                    )}
                     {kind === 'video' && progress}
                 </ClipButtons>
             )}
@@ -210,6 +241,15 @@ export function ClipPlayer({
                     disableRemotePlayback
                     {...events}
                 />
+                {effects && video && (
+                    <VideoEffects
+                        {...effects}
+                        video={video}
+                        clip={clip}
+                        hostNow={hostNow}
+                        isHost={onCommand !== undefined}
+                    />
+                )}
                 {!onCommand && (isCovered || isBlocked) && (
                     <div
                         className={`${styles.cover} bm-media-cover bm-video-cover`}

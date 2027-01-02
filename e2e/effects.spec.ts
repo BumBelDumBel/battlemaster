@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import {
     button,
     buzz,
+    chooseFile,
     endRound,
     expect,
     getReady,
@@ -170,7 +171,7 @@ test(
         await page.screenshot({ path: testInfo.outputPath('own-effects.png'), fullPage: true });
         // Without effects, it is a normal image.
         await button(page, 'Remove Black & white').click();
-        await expect(page.getByText('Without effects, the picture is visible right away.')).toBeVisible();
+        await expect(page.getByText('Without effects, everything is visible right away.')).toBeVisible();
         await expect(page.getByText('always visible')).toBeVisible();
     },
 );
@@ -225,4 +226,135 @@ test('every option of an effect changes the preview', { tag: '@graphics' }, asyn
     await expect.poll(pixels).not.toBe(gray);
     await section.scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath('color-layer.png') });
+});
+
+test(
+    'the effects of a video follow it, until the host removes them',
+    { tag: '@graphics' },
+    async ({ openApp }, testInfo) => {
+        const video = { type: 'video', value: 'fractal.mp4' } as const;
+        const question = { answer: 'x', answerType: BUZZER };
+        const short = [{ type: 'blur', offset: 0, length: 3, strength: 100 }];
+        const file = await battleFile(
+            'videos.battle',
+            [
+                [
+                    { ...question, question: 'What is it?', media: [video] },
+                    { ...question, question: 'And now?', media: [{ ...video, effects: short }] },
+                ],
+            ],
+            0,
+            0,
+            {
+                media: {
+                    // Longer than the video.
+                    videoEffects: [
+                        { type: 'puzzle', offset: 0, length: 60, strength: 100, pieces: 'small' },
+                        { type: 'move', offset: 0, length: 40, strength: 30, motion: 'rotateLeft' },
+                    ],
+                },
+            },
+        );
+        const [host, ada] = await Promise.all([openApp('Host'), openApp('Ada')]);
+        const code = await openLobby(host, file);
+        await join(ada, code, file);
+        await getReady(ada);
+        await button(host, 'Start battle').click();
+        await startFirstRound(host);
+
+        const original = (page: Page) => page.locator('.bm-clip video');
+        const overlay = (page: Page) => page.locator('.bm-clip canvas');
+        const pixels = (page: Page) =>
+            overlay(page).evaluate((element: HTMLCanvasElement) => element.toDataURL());
+        await expect(ada.getByTestId('video-cover')).toBeVisible();
+        await expect(original(ada)).toHaveCSS('opacity', '0');
+        // Looks at every single picture, as the original must not flash up either.
+        await ada.evaluate(() => {
+            const look = () => {
+                const clip = document.querySelector('.bm-clip video');
+                if (clip && getComputedStyle(clip).opacity !== '0')
+                    document.body.dataset.sawOriginal = 'true';
+                requestAnimationFrame(look);
+            };
+            look();
+        });
+        // Everything that takes long happens while it is stopped, as the video only has 8 seconds.
+        await expect(overlay(host)).toBeVisible();
+        const before = await pixels(host);
+        await button(host, 'Play').click();
+        await expect(ada.getByTestId('video-cover')).toHaveCount(0);
+        await button(host, 'Stop').click();
+        await expect(ada.getByTestId('video-cover')).toBeVisible();
+        await expect.poll(() => pixels(host)).not.toBe(before);
+        await host.screenshot({ path: testInfo.outputPath('host-stopped.png') });
+        await expect(button(host, 'Remove effects')).toHaveCount(0);
+
+        // They stay with the solution.
+        await endRound(host);
+        await expect(ada.getByTestId('video-cover')).toHaveCount(0);
+        await host.screenshot({ path: testInfo.outputPath('host-solved.png') });
+        await ada.screenshot({ path: testInfo.outputPath('player-solved.png') });
+        await expect(overlay(ada)).toBeVisible();
+        await expect(ada.locator('body')).not.toHaveAttribute('data-saw-original');
+        await button(host, 'Remove effects').click();
+        await expect(original(ada)).toHaveCSS('opacity', '1');
+        await expect(overlay(ada)).toBeHidden();
+        await expect(button(host, 'Remove effects')).toBeDisabled();
+        await button(host, 'Restart').click();
+        await expect.poll(() => original(ada).evaluate((clip: HTMLVideoElement) => clip.paused)).toBe(false);
+        await expect(original(ada)).toHaveCSS('opacity', '1');
+
+        // After the last effect, the video simply plays on.
+        await button(host, 'Next round').click();
+        await expect(original(ada)).toHaveCSS('opacity', '0');
+        await button(host, 'Play').click();
+        await expect(original(ada)).toHaveCSS('opacity', '1');
+        await expect(button(host, 'Stop')).toBeVisible();
+        // And if it starts again, so do they.
+        await button(host, 'Restart').click();
+        await button(host, 'Stop').click();
+        await expect(original(ada)).toHaveCSS('opacity', '0');
+    },
+);
+
+test('videos have their own effects in the Creator', { tag: '@graphics' }, async ({ openApp }, testInfo) => {
+    const page = await openApp('Ada');
+    await button(page, /^Create/).click();
+    const file = await battleFile('videos.battle', [
+        [
+            {
+                question: 'What?',
+                media: [{ type: 'video', value: 'fractal.mp4' }],
+                answer: 'x',
+                answerType: BUZZER,
+            },
+        ],
+    ]);
+    await chooseFile(page, 'Open .battle file', file);
+    await button(page, /^Game 1/).click();
+    await button(page, 'Inheritance').click();
+    const pictures = page.getByRole('region', { name: 'Effects for all pictures' });
+    const section = page.getByRole('region', { name: 'Effects for all videos' });
+    await expect(section.getByText('1 file', { exact: true })).toBeVisible();
+    await section.getByRole('heading').click();
+    await button(section, 'Add effect').click();
+    await expect(pictures.getByText('no effects')).toBeVisible();
+    await expect(section.getByText('The effects take longer than the video (8 s)')).toBeVisible();
+
+    const preview = section.getByRole('group', { name: 'Preview' });
+    const pixels = () =>
+        preview.locator('canvas').evaluate((element: HTMLCanvasElement) => element.toDataURL());
+    await expect(preview.locator('canvas')).toBeVisible();
+    const first = await pixels();
+    await preview.getByRole('slider', { name: 'Position' }).fill('4');
+    await expect.poll(pixels).not.toBe(first);
+    await button(preview, 'Play').click();
+    await expect(preview.getByText('0:05 / 0:30')).toBeVisible();
+    await section.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath('inheritance.png') });
+    // It ends together with the video.
+    await expect(preview.getByText('0:08 / 0:30')).toBeVisible({ timeout: 10_000 });
+    await expect(button(preview, 'Play')).toBeVisible();
+    await section.getByLabel('Lasts (s)').fill('5');
+    await expect(section.getByText('The effects take longer')).toHaveCount(0);
 });

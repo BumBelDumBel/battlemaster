@@ -1,11 +1,13 @@
 import { useEffect, useEffectEvent, useState, type CSSProperties } from 'react';
 import { effectsLength, hasRandomness, strengthAt, type Effect } from '@/domain/media/effects.ts';
+import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import type { AssetSource } from '../../gameModules/gameUi.ts';
 import { useTexts } from '../../i18n/texts.ts';
 import { useAssetUrl } from '../../state/useAssetUrl.ts';
 import { Button, IconButton } from '../Button.tsx';
 import { formatTime } from '../ClipControls.tsx';
 import { EffectCanvas } from './EffectCanvas.tsx';
+import { sizeOf } from './EffectRenderer.ts';
 import { exampleSource } from './exampleSource.ts';
 import styles from './ImageEffects.module.css';
 import { useEffectNames } from './useEffectNames.ts';
@@ -24,9 +26,17 @@ function curvePoints(effect: Effect, duration: number): string {
     return `0,1 ${heights.join(' ')} ${CURVE_STEPS},1`;
 }
 
+function goToInVideo(video: HTMLVideoElement, start: number, plays: boolean): void {
+    video.currentTime = start;
+    // It might be stopped before it has started.
+    if (plays) video.play().catch(() => undefined);
+    else video.pause();
+}
+
 interface EffectPreviewProps {
     /** An example is shown without a path. */
     path: string | undefined;
+    kind?: 'image' | 'video';
     assets: AssetSource;
     effects: readonly Effect[];
     seed: number;
@@ -35,29 +45,40 @@ interface EffectPreviewProps {
 }
 
 /** Shows exactly what players will see. */
-export function EffectPreview({ path, assets, effects, seed, onRoll }: EffectPreviewProps) {
+export function EffectPreview({ path, kind = 'image', assets, effects, seed, onRoll }: EffectPreviewProps) {
     const t = useTexts();
     const { nameOf } = useEffectNames();
     const asset = useAssetUrl(assets, path);
-    const file = useEffectSource(asset.status === 'loaded' ? asset.url : undefined, path);
+    const file = useEffectSource(asset.status === 'loaded' ? asset.url : undefined, path, kind);
     const [example] = useState(exampleSource);
     const source = path === undefined || asset.status === 'failed' ? example : file;
     const duration = effectsLength(effects);
+    const size = source && sizeOf(source);
+    const video = source instanceof HTMLVideoElement ? source : null;
+    const videoLength = video && Number.isFinite(video.duration) ? video.duration : Infinity;
+    /** A video can be over before its effects are. */
+    const end = Math.min(duration, videoLength);
     /** `since` is null as long as it is stopped. */
     const [clip, setClip] = useState<{ start: number; since: number | null }>({ start: 0, since: null });
     const [time, setTime] = useState(0);
     const [hasFailed, setHasFailed] = useState(false);
     const isPlaying = clip.since !== null;
     const position = () =>
-        Math.min(duration, clip.start + (clip.since === null ? 0 : (performance.now() - clip.since) / 1000));
+        Math.min(
+            end,
+            // While it goes to another position, it already has the new one.
+            video?.currentTime ??
+                clip.start + (clip.since === null ? 0 : (performance.now() - clip.since) / 1000),
+        );
 
     const goTo = (start: number, plays: boolean) => {
         setClip({ start, since: plays ? performance.now() : null });
         setTime(start);
+        if (video) goToInVideo(video, start, plays);
     };
     const update = useEffectEvent(() => {
         const now = position();
-        if (now >= duration) goTo(duration, false);
+        if (now >= end || video?.ended) goTo(end, false);
         else setTime(now);
     });
     useEffect(() => {
@@ -66,14 +87,14 @@ export function EffectPreview({ path, assets, effects, seed, onRoll }: EffectPre
         return () => clearInterval(timer);
     }, [isPlaying]);
 
-    const shown = Math.min(time, duration);
+    const shown = Math.min(time, end);
     const percent = (seconds: number) => `${duration > 0 ? (seconds / duration) * 100 : 0}%`;
     return (
         <div className={`${styles.preview} bm-effect-preview`} role="group" aria-label={t('effects.preview')}>
-            {source && (
+            {source && size && (
                 <div
                     className={styles.screen}
-                    style={{ '--ratio': source.width / source.height } as CSSProperties}
+                    style={{ '--ratio': size.width / size.height } as CSSProperties}
                 >
                     {hasFailed ? (
                         <p className={styles.message}>{t('effects.notPossible')}</p>
@@ -99,7 +120,7 @@ export function EffectPreview({ path, assets, effects, seed, onRoll }: EffectPre
                         icon="play"
                         label={t('media.play')}
                         disabled={duration === 0}
-                        onClick={() => goTo(shown >= duration ? 0 : shown, true)}
+                        onClick={() => goTo(shown >= end ? 0 : shown, true)}
                     />
                 )}
                 <input
@@ -110,12 +131,19 @@ export function EffectPreview({ path, assets, effects, seed, onRoll }: EffectPre
                     step={0.05}
                     disabled={duration === 0}
                     value={shown}
-                    onChange={({ target }) => goTo(Number(target.value), false)}
+                    onChange={({ target }) => goTo(Math.min(Number(target.value), end), false)}
                 />
                 <span className={styles.time}>
                     {formatTime(shown)} / {formatTime(duration)}
                 </span>
             </div>
+            {end < duration && (
+                <p className={styles.hint}>
+                    {t('effects.longerThanVideo', {
+                        seconds: formatNumber(Math.round(videoLength * 10) / 10),
+                    })}
+                </p>
+            )}
             {effects.length > 0 && (
                 <div className={styles.timeline} aria-hidden="true">
                     {effects.map((effect, index) => (

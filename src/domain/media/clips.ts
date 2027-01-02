@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { REMOVAL_SECONDS } from './effects.ts';
 
 /**
  * Videos, audios and images with effects that are controlled by the host for everyone. The state only describes since
@@ -83,15 +84,12 @@ export function seekClip(clips: Clips, id: string, position: number, now: number
     return { ...clips, [id]: { playing, position: Math.max(0, position), since: now } };
 }
 
-/** The rest runs out within this time. */
-const FORWARD_SECONDS = 1.5;
-
 /** Goes to the end quickly. Only possible if the length is known. */
 export function forwardClip(clips: Clips, id: string, length: number, now: number): Clips {
     const clip = clips[id] ?? CLIP_AT_START;
     if (clip.ended) return clips;
     const position = clipPosition(clip, now);
-    const speed = Math.max(1, (length - position) / FORWARD_SECONDS);
+    const speed = Math.max(1, (length - position) / REMOVAL_SECONDS);
     return {
         ...stopAllClips(clips, now),
         [id]: { playing: true, position, since: now, length, speed },

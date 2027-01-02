@@ -35,6 +35,7 @@ export function PlayerStage({ round, board, panel, game, view, you, assets, host
                             game={game}
                             clips={view.clips}
                             covered={view.covered}
+                            removals={view.removals}
                             assets={assets}
                             hostNow={hostNow}
                             isSolved={solution !== null}

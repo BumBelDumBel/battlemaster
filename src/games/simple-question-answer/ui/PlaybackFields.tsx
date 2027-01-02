@@ -123,7 +123,7 @@ export function MediaSettings({ game, part, canBuzz, assets, onChange }: MediaSe
     const change = (value: AnyPlayback) => onChange({ ...part, [key]: value });
     return (
         <div className={styles.mediaSettings}>
-            {part.type === 'image' && (
+            {part.type !== 'audio' && (
                 <EffectSettings game={game} part={part} assets={assets} onChange={onChange} />
             )}
             <InheritableGroup
@@ -145,13 +145,13 @@ export function MediaSettings({ game, part, canBuzz, assets, onChange }: MediaSe
     );
 }
 
-type ImagePart = Extract<MediaPart, { type: 'image' }>;
+type PartWithEffects = Extract<MediaPart, { type: 'image' | 'video' }>;
 
 interface EffectSettingsProps {
     game: Game;
-    part: ImagePart;
+    part: PartWithEffects;
     assets: AssetSource;
-    onChange(part: ImagePart): void;
+    onChange(part: PartWithEffects): void;
 }
 
 function EffectSettings({ game, part, assets, onChange }: EffectSettingsProps) {
@@ -163,6 +163,7 @@ function EffectSettings({ game, part, assets, onChange }: EffectSettingsProps) {
     const preview = (
         <EffectPreview
             path={part.value}
+            kind={part.type}
             assets={assets}
             effects={effects}
             seed={seedFor(part)}

@@ -3,7 +3,7 @@ import { randomFrom } from '../random.ts';
 import { chaosAt } from './chaos.ts';
 
 /**
- * Effects that make an image unrecognizable, and decrease over time. Everything only depends on the position
+ * Effects that make an image or video unrecognizable, and decrease over time. Everything only depends on the position
  * in seconds and a random number, so that everyone sees the same without any further synchronization.
  */
 
@@ -157,6 +157,30 @@ export const EFFECT_TYPES = Object.keys(NEW_EFFECTS) as EffectType[];
 /** When the last effect is gone, in seconds. */
 export function effectsLength(effects: readonly Effect[]): number {
     return Math.max(0, ...effects.map(({ offset, length }) => offset + length));
+}
+
+/** When the host has removed the effects of a video, which can play on without them. */
+export const removalSchema = z.object({
+    /** Time of the host in milliseconds. */
+    since: z.number(),
+    /** How far the effects were at this time, in seconds. */
+    position: z.number(),
+});
+export type Removal = z.infer<typeof removalSchema>;
+
+/** The rest runs out within this time. */
+export const REMOVAL_SECONDS = 1.5;
+
+/** How far the effects of a video are. They follow its position, unless they were removed. */
+export function effectsPosition(
+    position: number,
+    length: number,
+    removal: Removal | undefined,
+    now: number,
+): number {
+    if (!removal) return position;
+    const part = Math.min(1, Math.max(0, (now - removal.since) / 1000 / REMOVAL_SECONDS));
+    return Math.max(position, removal.position + part * (length - removal.position));
 }
 
 /** From 1 to 0. Always linear. */

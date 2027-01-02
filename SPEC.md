@@ -121,7 +121,7 @@ stateDiagram
 
 Here is a brief overview of what all states do:
 - **InitialPopup** makes people choose a username. The name is remembered in the browser, so the popup only appears on first use or when the user changes the name from the main menu.
-- **MainMenu** consists of three stylized buttons (Create, Host, Join) to move on to the proper menus. The version of the app is shown faintly at the bottom right.
+- **MainMenu** consists of three stylized buttons (Create, Host, Join) to move on to the proper menus. The version of the app is shown faintly at the bottom right. If the browser cannot draw maps and effects, the button for checking the browser says so.
 - **CreatePopup** asks for a battle file to edit, or creates a new battle file.
 - **Creator** is a view to create a battle by defining games and their rounds to be played.
 - **HostPopup** asks for the .battle file to be played, and optionally a .bpg file to resume a battle. Then starts the hosting of the battle and moves the host into the lobby.
@@ -168,7 +168,7 @@ During a battle, only the host has these menus. They are shortcuts: except for h
 | Player in the lobby | Remove, but not in a resumed battle |
 | Player during a round (tile or answer) | Raise or lower the round points, and whatever the game allows |
 | Player in the GameResults | Raise or lower the battle points |
-| Media of a question | Play or stop, restart, finish effects, hide from players or show |
+| Media of a question | Play or stop, restart, finish or remove effects, hide from players or show |
 | Games and rounds in the Creator | Duplicate, delete, move to or from the tiebreakers |
 | Media files in the Creator | Replace, move, remove |
 

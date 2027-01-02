@@ -3,6 +3,7 @@ import type { AssetSource } from '@/presentation/gameModules/gameUi.ts';
 import { AnimatedImage } from '@/presentation/widgets/AnimatedImage.tsx';
 import { ClipPlayer } from '@/presentation/widgets/ClipPlayer.tsx';
 import { MediaArea, QuestionBlock, QuestionImage, QuestionText } from '@/presentation/widgets/Question.tsx';
+import type { Removal } from '@/domain/media/effects.ts';
 import { answerMediaId, effectsOf, mediaRules, seedFor } from '../logic/media.ts';
 import { hasBuzzer, type Game, type QuestionPart, type Round } from '../logic/schema.ts';
 import styles from './QuestionMedia.module.css';
@@ -13,6 +14,8 @@ interface QuestionProps {
     clips: Clips;
     /** The images and videos that players must not see. */
     covered: readonly string[];
+    /** The videos whose effects were removed. */
+    removals: Readonly<Record<string, Removal>>;
     assets: AssetSource;
     hostNow(): number;
     isSolved: boolean;
@@ -108,6 +111,7 @@ function QuestionMedia({
     round,
     clips,
     covered,
+    removals,
     assets,
     hostNow,
     isSolved,
@@ -129,7 +133,9 @@ function QuestionMedia({
         hostNow,
         onCommand: control && ((command: ClipCommand) => control.command(id, command)),
     };
-    if (effects.length > 0) {
+    const hasEffects = effects.length > 0;
+    const onForward = control && isSolved && hasEffects ? () => control.forward(id) : undefined;
+    if (hasEffects && type === 'image') {
         return (
             <AnimatedImage
                 {...shared}
@@ -137,7 +143,7 @@ function QuestionMedia({
                 effects={effects}
                 seed={seedFor(part)}
                 isSolved={isSolved}
-                onForward={control && isSolved ? () => control.forward(id) : undefined}
+                onForward={onForward}
             />
         );
     }
@@ -147,6 +153,10 @@ function QuestionMedia({
             {...playing}
             kind={type}
             onSeek={control && isSolved ? (position) => control.seek(id, position) : undefined}
+            effects={
+                hasEffects ? { effects, seed: seedFor(part), removal: removals[id], isSolved } : undefined
+            }
+            onRemoveEffects={onForward}
         />
     ) : (
         <QuestionImage

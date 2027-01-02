@@ -782,7 +782,10 @@ export const en = {
             video: 'Videos',
             audio: 'Audios',
         },
-        allEffects: 'Effects for all pictures',
+        allEffects: {
+            image: 'Effects for all pictures',
+            video: 'Effects for all videos',
+        },
         usedBy_zero: 'not used yet',
         usedBy_one: '{{count}} file',
         usedBy_other: '{{count}} files',

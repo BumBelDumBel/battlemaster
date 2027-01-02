@@ -60,6 +60,7 @@ export function HostRound(props: Props) {
                 game={game}
                 clips={state.clips}
                 covered={state.covered}
+                removals={state.removals}
                 assets={assets}
                 hostNow={hostNow}
                 isSolved={isSolved}

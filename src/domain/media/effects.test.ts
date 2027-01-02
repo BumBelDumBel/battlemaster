@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     effectSchema,
     effectsLength,
+    effectsPosition,
     PIECE_SHAPES,
     framesAt,
     NEW_EFFECTS as STANDARD_EFFECTS,
@@ -189,5 +190,19 @@ describe('effects', () => {
         expect(frame(NEW_EFFECTS.flashlight, 9.999)).toMatchObject({
             radius: expect.closeTo(0.7, 1) as number,
         });
+    });
+});
+
+describe('removing the effects of a video', () => {
+    it('lets them run out within 1.5 seconds, no matter whether the video plays', () => {
+        const removal = { since: 1000, position: 4 };
+        const at = (position: number, now: number) => effectsPosition(position, 10, removal, now);
+        expect(effectsPosition(4, 10, undefined, 9999)).toBe(4);
+        expect(at(4, 1000)).toBe(4);
+        expect(at(4, 1750)).toBe(7);
+        expect(at(4, 2500)).toBe(10);
+        // They do not come back if the video starts again.
+        expect(at(0, 60_000)).toBe(10);
+        expect(at(20, 1500)).toBe(20);
     });
 });

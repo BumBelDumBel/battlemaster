@@ -22,3 +22,14 @@ test('the browser check shows limitations and tests the connection', async ({ op
     await button(page, 'Close').click();
     await expect(page.getByRole('dialog')).toBeHidden();
 });
+
+test('the main menu warns if the browser cannot draw maps and effects', async ({ openApp }) => {
+    const page = await openApp('Ada');
+    await expect(button(page, 'Check browser')).toBeVisible();
+    await page.addInitScript(() => {
+        HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await page.reload();
+    await button(page, 'Check browser: maps and effects do not work').click();
+    await expect(page.getByText('because WebGL 2 is missing')).toBeVisible();
+});
