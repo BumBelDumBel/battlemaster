@@ -31,7 +31,7 @@
     min-width: 0;
 }
 
-/* Up to 8 tiles share one row. If there are more, they are smaller and wrap. */
+/* Up to 8 tiles share one row, or 6 for the host if there is something between them. If there are more, they are smaller and wrap. */
 .row[data-crowded] .group {
     flex-wrap: wrap;
 }

@@ -211,12 +211,14 @@ export function PlayerRow({
 }: PlayerRowProps) {
     // With an odd number, the additional player is on the left.
     const half = Math.ceil(players.length / 2);
+    // The host has less space, as the whole right side is for buttons.
+    const mostInOneRow = hasCenter && rest.host ? 6 : 8;
     const groups = hasCenter ? [players.slice(0, half), players.slice(half)] : [players];
     return (
         <div
             className={`${styles.row} bm-player-row`}
             data-center={hasCenter || undefined}
-            data-crowded={players.length > 8 || undefined}
+            data-crowded={players.length > mostInOneRow || undefined}
         >
             {groups.map((group, side) => (
                 <ul key={side} className={styles.group}>

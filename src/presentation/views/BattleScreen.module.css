@@ -113,6 +113,44 @@
 }
 
 /*
+ * A list goes from the question to the bottom of the screen, between the players. What is not in it yet is on both
+ * sides, above the players. So the elements of the game are placed directly in this grid.
+ */
+.stage[data-uses-center] > :global(.bm-round) {
+    display: contents;
+}
+
+.stage[data-uses-center] > :global(.bm-round) > :first-child {
+    grid-area: question;
+}
+
+.stage[data-round='player'][data-uses-center] {
+    grid-template:
+        '. question question question host' auto
+        'pile pile list more host' auto
+        'pile pile list more side' minmax(0, 1fr)
+        'players players players players players' auto
+        / var(--side-width) minmax(0, 1fr) var(--center-width) minmax(0, 1fr) var(--side-width);
+}
+
+/* The list has taken its place. */
+.stage[data-round='player'][data-uses-center] > :global(.bm-center) {
+    grid-area: side;
+    align-self: center;
+    width: 100%;
+}
+
+.stage[data-round='host'][data-uses-center] {
+    --center-width: 21rem;
+    grid-template:
+        'question question question host' auto
+        'pile list more host' auto
+        'pile list more side' minmax(0, 1fr)
+        'players players players side' auto
+        / minmax(0, 1fr) var(--center-width) minmax(0, 1fr) minmax(24rem, 26%);
+}
+
+/*
  * A map is behind everything and fills the screen. Whatever is on top of it only takes clicks where there is
  * something to see. The empty column on the left is used for pictures of the question.
  */
@@ -205,6 +243,29 @@
         --enlarged-right: 0rem;
         grid-template:
             'main main' minmax(16rem, 1fr)
+            'host host' auto
+            'side side' auto
+            'players players' auto
+            / minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .stage[data-round][data-uses-center] {
+        --center-width: 0rem;
+        height: auto;
+        grid-template:
+            'question question' auto
+            'list list' minmax(20rem, auto)
+            'pile more' auto
+            'host side' auto
+            'players players' auto
+            / minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .stage[data-round='host'][data-uses-center] {
+        grid-template:
+            'question question' auto
+            'list list' minmax(20rem, auto)
+            'pile more' auto
             'host host' auto
             'side side' auto
             'players players' auto

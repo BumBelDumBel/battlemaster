@@ -1,4 +1,4 @@
-import type { DragEvent } from 'react';
+import type { CSSProperties, DragEvent } from 'react';
 import { formatUnitValue } from '@/domain/numbers/unitValues.ts';
 import type { AssetSource } from '@/presentation/gameModules/gameUi.ts';
 import { Icon } from '@/presentation/widgets/Icon.tsx';
@@ -21,18 +21,17 @@ interface SortBoardProps {
     controls: BoardControls;
 }
 
-/** With more items than this, they are smaller. */
-const FEW_ITEMS = 9;
+const SIDES = ['left', 'right'] as const;
 
-const isRightHalf = ({ currentTarget, clientX }: DragEvent<HTMLElement>) => {
-    const { left, width } = currentTarget.getBoundingClientRect();
-    return clientX > left + width / 2;
+const isLowerHalf = ({ currentTarget, clientY }: DragEvent<HTMLElement>) => {
+    const { top, height } = currentTarget.getBoundingClientRect();
+    return clientY > top + height / 2;
 };
 
-/** The list, which is read like a text, and the items that are not in it yet. */
+/** The list from top to bottom, and on both sides of it the items that are not in it yet. */
 export function SortBoard({ round, shown, assets, controls }: SortBoardProps) {
     const t = useGameTexts();
-    const board = useLatest<HTMLDivElement>(shown);
+    const board = useLatest<HTMLOListElement>(shown);
     const { isHolding, target, placeAt, itemProps, dropProps } = usePlacing(controls.onPlace);
     const { onShow, onShowValue } = controls;
     const { placed, values, revealed } = shown;
@@ -61,12 +60,10 @@ export function SortBoard({ round, shown, assets, controls }: SortBoardProps) {
                 data-target={target === place || undefined}
                 onClick={() => placeAt(place)}
             >
-                <Icon name={isHolding ? 'plus' : 'next'} />
+                {isHolding && <Icon name="plus" />}
             </button>
         ) : (
-            <span className={`${styles.gap} bm-sort-gap`} aria-hidden="true">
-                <Icon name="next" />
-            </span>
+            <span className={`${styles.gap} bm-sort-gap`} aria-hidden="true" />
         );
     const card = (item: number) => (
         <ItemCard {...items[item]} assets={assets} className={styles.card}>
@@ -78,20 +75,58 @@ export function SortBoard({ round, shown, assets, controls }: SortBoardProps) {
         </ItemCard>
     );
 
+    // The list just fits without scrolling as soon as it is complete.
+    const count = list.length + pile.length + (placed ? 1 : 0);
+    const hasPictures = items.some(({ image }) => image !== undefined);
+
     return (
-        <div
-            className={boardStyles.area}
-            data-wide={
-                items.length > FEW_ITEMS || items.some(({ image }) => image !== undefined) || undefined
-            }
-        >
+        <>
+            {/* Every item stays on its side, no matter which others are placed. */}
+            {SIDES.map((side) => {
+                const onSide = pile.filter((item) => item % 2 === SIDES.indexOf(side));
+                return (
+                    <section
+                        key={side}
+                        className={`${styles.pile} bm-sort-pile`}
+                        data-side={side}
+                        aria-label={t('board.pile')}
+                    >
+                        {onSide.length > 0 && (
+                            <>
+                                <p className={styles.pileTitle}>
+                                    {shown.hasTiebreaker ? t('board.tiebreakerPile') : t('board.pile')}
+                                </p>
+                                <ul className={`${styles.pileItems} ${boardStyles.scroller}`}>
+                                    {onSide.map((item) => (
+                                        <li key={item} className={`${styles.pileItem} bm-sort-item`}>
+                                            <Movable
+                                                label={t(onShow ? 'sort.show' : 'sort.choose', {
+                                                    name: nameOf(item),
+                                                })}
+                                                itemProps={itemProps(item)}
+                                                onClick={onShow && (() => onShow(item))}
+                                            >
+                                                {card(item)}
+                                            </Movable>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        )}
+                    </section>
+                );
+            })}
             <div
-                ref={board}
-                className={`${styles.board} ${boardStyles.scroller} bm-board bm-sort-board`}
-                data-dense={round.items.length > FEW_ITEMS || undefined}
+                className={`${styles.board} bm-board bm-sort-board`}
+                style={{ '--count': count } as CSSProperties}
+                data-pictures={hasPictures || undefined}
                 data-decided={isDecided(shown) || undefined}
             >
-                <ol className={`${styles.list} bm-sort-list`} aria-label={t('board.sorted')}>
+                <ol
+                    ref={board}
+                    className={`${styles.list} ${boardStyles.scroller} bm-sort-list`}
+                    aria-label={t('board.sorted')}
+                >
                     {round.startLabel && <li className={`${styles.end} bm-sort-end`}>{round.startLabel}</li>}
                     {withPlaced.map((item, index) => {
                         const isPlaced = item === placed?.item;
@@ -108,7 +143,7 @@ export function SortBoard({ round, shown, assets, controls }: SortBoardProps) {
                                 data-revealed={revealed.some((move) => move.item === item) || undefined}
                                 data-latest={item === latest || undefined}
                                 {...dropProps((event) =>
-                                    isRightHalf(event) && !isPlaced ? place + 1 : place,
+                                    isLowerHalf(event) && !isPlaced ? place + 1 : place,
                                 )}
                             >
                                 {gap(place)}
@@ -124,34 +159,12 @@ export function SortBoard({ round, shown, assets, controls }: SortBoardProps) {
                             </li>
                         );
                     })}
-                    <li className={styles.item} {...dropProps(() => list.length)}>
+                    <li className={styles.last} {...dropProps(() => list.length)}>
                         {gap(list.length)}
                     </li>
                     {round.endLabel && <li className={`${styles.end} bm-sort-end`}>{round.endLabel}</li>}
                 </ol>
-                {pile.length > 0 && (
-                    <section className={`${styles.pile} bm-sort-pile`} aria-label={t('board.pile')}>
-                        <p className={styles.pileTitle}>
-                            {shown.hasTiebreaker ? t('board.tiebreakerPile') : t('board.pile')}
-                        </p>
-                        <ul className={styles.list}>
-                            {pile.map((item) => (
-                                <li key={item} className={`${styles.item} bm-sort-item`}>
-                                    <Movable
-                                        label={t(onShow ? 'sort.show' : 'sort.choose', {
-                                            name: nameOf(item),
-                                        })}
-                                        itemProps={itemProps(item)}
-                                        onClick={onShow && (() => onShow(item))}
-                                    >
-                                        {card(item)}
-                                    </Movable>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                )}
             </div>
-        </div>
+        </>
     );
 }

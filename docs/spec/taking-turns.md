@@ -65,7 +65,7 @@ There is no time limit. The host can start a timer with 5, 10, 15, 20, 30 or 60 
 "Sort these films by their release."
 
 - The list starts with one **reference item** and its value. All other items are in a pile, in a mixed order and without values. The order is calculated from the contents, so it is the same for everyone.
-- The list is read like a text: from left to right, and then the next line. Labels at both ends can say what they mean, e.g. "oldest" and "newest".
+- The list goes from top to bottom in the middle of the screen, from the question down to the space between the players. Items that are not in it yet are on both sides of it. Labels at both ends can say what they mean, e.g. "oldest" and "newest".
 - The player says which item belongs between which others. Whether the place is right only depends on the neighbors, as everything in the list is always right. Equal values are right in both orders.
 - **Values stay hidden** from players until the round is decided, even those of correctly placed items. So the list shows the order, but not how large the gaps are. Afterwards, the host shows them one by one or all at once. Items that are still in the pile are put into their place with a click.
 - The host sees all values from the beginning, and for a placed item whether it is right.
@@ -98,7 +98,7 @@ If they are used up as well, `nothingLeft` decides. These are not the [tiebreake
 ## Views
 - **Question**: only a text, as the board needs the space.
 - **Board**: the same for everyone. If it does not fit, it scrolls, with a scrollbar that is always visible. Everyone scrolls on their own, but the latest change moves into view for everyone.
-- **Players** only watch. The center between them contains the timer, and at the end who got points.
+- **Players** only watch. The center between them contains the timer, and at the end who got points. With `sort`, this is below the tile of the host instead.
 - **Placing** something works by dragging, or by clicking on the item and then on the place. The latter also works with the keyboard.
 - **Host**: the solution and the buttons of the current step are on the right. The edit menu and the menu for a right click on a player contain the points, giving and taking back strikes, and giving the turn.
 - **Automatic rules** explain the kinds that occur in the game, the number of strikes, and who gets points if nothing is left.

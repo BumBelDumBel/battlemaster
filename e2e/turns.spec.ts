@@ -1,4 +1,4 @@
-import type { Page, TestInfo } from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
 import {
     button,
     createBattle,
@@ -38,6 +38,11 @@ async function screenshots(testInfo: TestInfo, name: string, host: Page, player?
         await page.screenshot({ path: testInfo.outputPath(`${name}-${who}.png`) });
         if (size) await page.setViewportSize(size);
     }
+}
+
+async function bottomOf(element: Locator): Promise<number> {
+    const box = await element.boundingBox();
+    return box ? box.y + box.height : 0;
 }
 
 const MOUNTAINS = [
@@ -214,6 +219,12 @@ test('items are sorted into a list, and tiebreaker items decide', async ({ openA
     await expect(ben.locator('.bm-sort-item[data-placed]')).toHaveText(/Speed/);
     await expect(host.getByText('It is wrong.')).toBeVisible();
     await screenshots(testInfo, 'sort-placed', host, ben);
+    // From top to bottom, also in the space between the players.
+    for (const page of [host, ben]) {
+        expect(await bottomOf(list(page).first())).toBeLessThan(await bottomOf(list(page).last()));
+        const bottomOfPlayers = await bottomOf(tile(page, 'Ben'));
+        expect(await bottomOf(page.locator('.bm-sort-board'))).toBeGreaterThan(bottomOfPlayers - 2);
+    }
     await button(host, 'Take back').click();
     await expect(list(ben)).toHaveText(['Alien1979']);
 
@@ -222,7 +233,7 @@ test('items are sorted into a list, and tiebreaker items decide', async ({ openA
         host
             .getByRole('button', { name: `Choose ${name}` })
             .dragTo(host.locator('.bm-sort-list .bm-sort-item').filter({ hasText: onto }), {
-                targetPosition: { x: 5, y: 10 },
+                targetPosition: { x: 20, y: 3 },
             });
     await host.getByRole('button', { name: 'Choose Speed' }).click();
     await button(host, 'Put after Alien').click();

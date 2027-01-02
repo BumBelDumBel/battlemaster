@@ -118,6 +118,11 @@ export interface GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView
     /** Only if the game has strikes. */
     strikesForPlayer?(view: PlayerView): PlayerStrikes;
     strikesForHost?(state: State): PlayerStrikes;
+    /**
+     * Whether the board of a round also needs the space between the players, down to the bottom of the screen. Then
+     * the elements of `main` are placed in the areas `list`, `pile` and `more`, see `BattleScreen.module.css`.
+     */
+    usesCenter?(game: Game, roundIndex: number): boolean;
     /** What is shown above the avatar of each player during a round, e.g. an answer. */
     PlayerBubble?: ComponentType<PlayerBubbleProps<Game, PlayerView>>;
     HostBubble?: ComponentType<HostBubbleProps<Game, State, HostAction>>;

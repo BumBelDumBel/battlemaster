@@ -22,6 +22,8 @@ export const takingTurns = defineGame(logic, {
     marksForHost,
     strikesForPlayer: strikesOnTiles,
     strikesForHost: strikesOnTiles,
+    // All items in a single column need the whole height.
+    usesCenter: ({ rounds }, roundIndex) => rounds[roundIndex]?.kind === 'sort',
     playerMenu,
     pointDots,
     DefaultsEditor,
