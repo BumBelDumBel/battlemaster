@@ -51,24 +51,11 @@ export async function battleFile(
     /** Additions to every game.json. */
     settings: object = {},
 ): Promise<TestFile> {
-    const zip = new ZipWriter(new BlobWriter('application/zip'));
-    const add = (path: string, content: unknown) => zip.add(path, new TextReader(JSON.stringify(content)));
-    await add('battle.json', {
-        // Older files still have to work.
-        formatVersion: 1,
-        appVersion: '0.1.0',
-        id: '0d3f7c6e-9f1b-4a55-8f5f-0d8f5c1f7a10',
-        lastEdited: '2026-01-01T12:00:00.000Z',
-        name: 'Test battle',
-        description: '',
-        playersMin: 1,
-        playersMax: 8,
-        winCondition: { type: 'playAll' },
-        pointAllocation: 'linear',
-        assets: {},
-        tiebreakerCount: tiebreakerGames,
-        games: games.map(() => ({ gameType: 'simple-question-answer' })),
-    });
+    const { zip, add, finish } = await startFile(
+        fileName,
+        games.map(() => 'simple-question-answer'),
+        tiebreakerGames,
+    );
     for (const [index, rounds] of games.entries()) {
         await add(`${index}/game.json`, {
             name: `Game ${String.fromCharCode(65 + index)}`,
@@ -99,8 +86,59 @@ export async function battleFile(
             await zip.add(`${index}/assets/${name}`, new BlobReader(new Blob([await readFile(VIDEO)])));
         }
     }
-    const blob = await zip.close();
-    return { name: fileName, mimeType: 'application/zip', buffer: Buffer.from(await blob.arrayBuffer()) };
+    return finish();
+}
+
+/** A single game in which players take turns. The rounds are as in the file. */
+export async function turnsFile(
+    fileName: string,
+    rounds: { kind: string; question: string; [key: string]: unknown }[],
+    /** Additions to the game.json. */
+    settings: object = {},
+): Promise<TestFile> {
+    const { zip, add, finish } = await startFile(fileName, ['taking-turns']);
+    await add('0/game.json', {
+        name: 'Game A',
+        winCondition: { type: 'playAll' },
+        defaults: { kind: rounds[0]?.kind },
+        ...settings,
+        rounds,
+    });
+    for (const name of new Set(picturesIn(rounds))) {
+        await zip.add(`0/assets/${name}`, new TextReader(PICTURE));
+    }
+    return finish();
+}
+
+/** Starts with the battle.json. */
+async function startFile(fileName: string, gameTypes: string[], tiebreakerCount = 0) {
+    const zip = new ZipWriter(new BlobWriter('application/zip'));
+    const add = (path: string, content: unknown) => zip.add(path, new TextReader(JSON.stringify(content)));
+    await add('battle.json', {
+        // Older files still have to work.
+        formatVersion: 1,
+        appVersion: '0.1.0',
+        id: '0d3f7c6e-9f1b-4a55-8f5f-0d8f5c1f7a10',
+        lastEdited: '2026-01-01T12:00:00.000Z',
+        name: 'Test battle',
+        description: '',
+        playersMin: 1,
+        playersMax: 8,
+        winCondition: { type: 'playAll' },
+        pointAllocation: 'linear',
+        assets: {},
+        tiebreakerCount,
+        games: gameTypes.map((gameType) => ({ gameType })),
+    });
+    const finish = async (): Promise<TestFile> => {
+        const blob = await zip.close();
+        return {
+            name: fileName,
+            mimeType: 'application/zip',
+            buffer: Buffer.from(await blob.arrayBuffer()),
+        };
+    };
+    return { zip, add, finish };
 }
 
 export async function exampleBattle(): Promise<TestFile> {

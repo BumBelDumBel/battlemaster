@@ -34,6 +34,7 @@ Arrows that skip a layer are left out: `app` also uses `presentation`, `games` a
 | the connection itself                 | `src/infrastructure/network`                                                             |
 | a view of the state chart             | `src/presentation/views`                                                                 |
 | the rules or views of the first game  | `src/games/simple-question-answer`                                                       |
+| the rules or views of "Taking turns"  | `src/games/taking-turns`                                                                 |
 | the contract that every game fulfills | `GameLogic` in `src/application/gameModules`, `GameUi` in `src/presentation/gameModules` |
 
 ## A running battle

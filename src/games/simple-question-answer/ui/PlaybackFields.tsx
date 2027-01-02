@@ -15,7 +15,7 @@ import {
 } from '../logic/media.ts';
 import type { Game, MediaPart } from '../logic/schema.ts';
 import styles from './Editor.module.css';
-import { InheritableGroup } from './InheritableGroup.tsx';
+import { InheritableGroup } from '@/presentation/widgets/InheritableGroup.tsx';
 import { useGameTexts } from './texts.ts';
 
 interface PlaybackFieldsProps {

@@ -99,30 +99,6 @@
     gap: var(--bm-space-s);
 }
 
-/* Points or timer: a line that says it all, and the fields only if the round has its own values. */
-.group {
-    display: grid;
-    gap: var(--bm-space-l);
-    padding: var(--bm-space-m);
-    border-radius: var(--bm-radius-m);
-    background: rgb(from var(--bm-color-surface-sunken) r g b / 45%);
-}
-
-.groupHead {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--bm-space-s) var(--bm-space-m);
-}
-
-.groupHead > svg {
-    color: var(--bm-color-accent);
-}
-
-.groupChoice {
-    margin-left: auto;
-}
-
 .inheritance {
     display: grid;
     gap: var(--bm-space-m);
@@ -248,69 +224,12 @@
     cursor: grabbing;
 }
 
-:is(.option, .item)[data-dragged] {
+.option[data-dragged] {
     opacity: 0.4;
 }
 
-.item {
-    display: grid;
-    position: relative;
-    gap: var(--bm-space-s);
-}
-
-/* The mark, perhaps a picture, and then the texts. */
-.itemRow {
-    display: flex;
-    align-items: center;
-    gap: var(--bm-space-m);
-}
-
-.itemRow > :global(.bm-field) {
-    flex: 1;
-    min-width: 0;
-}
-
-.itemRow > .letter {
-    flex: none;
-}
-
-.itemPicture {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    align-items: center;
-    max-width: 14rem;
-    border-radius: var(--bm-radius-s);
-}
-
-.itemPicture[data-drop] {
-    outline: 0.2rem dashed var(--bm-color-accent);
-}
-
-.pictureButton {
-    display: grid;
-    place-items: center;
-    width: 3.6rem;
-    height: 2.5rem;
-    padding: 0;
-    overflow: hidden;
-    border: var(--bm-border-width) dashed var(--bm-color-border);
-    border-radius: var(--bm-radius-s);
-    background: var(--bm-color-surface-sunken);
-    color: var(--bm-color-text-muted);
-    cursor: pointer;
-}
-
-.pictureButton:hover {
-    border-color: var(--bm-color-text-muted);
-}
-
-.pictureButton:has(img) {
-    border-style: solid;
-}
-
 /* Shows where the dragged answer will be inserted. */
-:is(.option, .item)[data-target]::after {
+.option[data-target]::after {
     content: '';
     position: absolute;
     right: 0;
@@ -320,11 +239,11 @@
     background: var(--bm-color-focus);
 }
 
-:is(.option, .item)[data-target='before']::after {
+.option[data-target='before']::after {
     top: -0.35rem;
 }
 
-:is(.option, .item)[data-target='after']::after {
+.option[data-target='after']::after {
     bottom: -0.35rem;
 }
 

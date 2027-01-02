@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import type { LoadedBattle } from '@/application/battle/loadBattle.ts';
 import type { BattleView, PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { RoundTime } from '@/application/hosting/HostSession.ts';
-import type { PlayerMarks } from '../gameModules/gameUi.ts';
+import type { PlayerMarks, PlayerStrikes } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useGameModule } from '../state/services.ts';
 import { isInTextField } from '../widgets/ContextMenu.tsx';
@@ -59,6 +59,9 @@ interface BattleScreenProps {
     panel?: ReactNode;
     /** What the current game says about the players. */
     marks: PlayerMarks;
+    strikes?: PlayerStrikes | undefined;
+    /** See `usesCenter` of the game. */
+    usesCenter?: boolean | undefined;
     /** What only the host can see and do. */
     host?: HostControls;
     /** What the current game shows above the avatar of a player. */
@@ -83,6 +86,8 @@ export function BattleScreen({
     corner,
     panel,
     marks,
+    strikes,
+    usesCenter = false,
     host,
     renderAbove,
     onBack,
@@ -119,6 +124,7 @@ export function BattleScreen({
                     <div
                         className={`${styles.stage} bm-stage`}
                         data-round={isRound ? (host ? 'host' : 'player') : undefined}
+                        data-uses-center={(isRound && usesCenter) || undefined}
                     >
                         {children}
                         <div className={styles.host}>
@@ -134,10 +140,11 @@ export function BattleScreen({
                                     inLobby={isLobby}
                                     pointsLook={pointsLook}
                                     marks={marks}
+                                    strikes={strikes}
                                     matchPoint={matchPoint}
                                     matchPointOf={isRound ? 'game' : 'battle'}
                                     host={host}
-                                    hasCenter={isRound && !host}
+                                    hasCenter={isRound && (usesCenter || !host)}
                                     renderAbove={renderAbove}
                                 />
                             )}

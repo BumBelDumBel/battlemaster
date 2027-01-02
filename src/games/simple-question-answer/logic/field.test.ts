@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { readRows } from '@/domain/items.ts';
 import type { GameEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
-import { addCells, createGame, findProblems, listAssets, readCells } from './editing.ts';
+import { addCells, createGame, findProblems, listAssets, toCell } from './editing.ts';
 import { cellKey, rowsOf } from './field.ts';
 import { logic } from './index.ts';
 import { limitsOf } from './judging.ts';
@@ -174,7 +175,7 @@ describe('revealing', () => {
 
 describe('editing', () => {
     it('reads cells from a text, and replaces empty ones', () => {
-        const read = readCells('France | Paris\n\nItaly|Rome | Roma\n | only\nSpain');
+        const read = readRows('France | Paris\n\nItaly|Rome | Roma\n | only\nSpain').map(toCell);
         expect(read).toEqual([
             { text: 'France', answer: 'Paris' },
             { text: 'Italy', answer: 'Rome | Roma' },

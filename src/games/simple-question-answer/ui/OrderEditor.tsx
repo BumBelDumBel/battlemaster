@@ -2,8 +2,8 @@ import type { MediaImporter } from '@/presentation/gameModules/gameUi.ts';
 import { FieldRow } from '@/presentation/widgets/Card.tsx';
 import { TextField } from '@/presentation/widgets/Fields.tsx';
 import { MAX_ITEMS, MIN_ITEMS, type OrderItem, type OrderType } from '../logic/schema.ts';
-import { common } from './common.ts';
-import { ItemsEditor, MixedItems } from './ItemsEditor.tsx';
+import { common } from '@/presentation/widgets/commonValue.ts';
+import { ItemsEditor, MixedItems } from '@/presentation/widgets/ItemsEditor.tsx';
 import { useGameTexts } from './texts.ts';
 
 interface OrderEditorProps {

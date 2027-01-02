@@ -1,0 +1,9 @@
+.editor {
+    display: grid;
+    gap: var(--bm-space-l);
+}
+
+.reference[aria-pressed='true'] {
+    background: var(--bm-color-accent);
+    color: var(--bm-color-accent-text);
+}

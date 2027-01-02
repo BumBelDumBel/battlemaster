@@ -6,10 +6,10 @@ import { Form } from './AnswerForm.tsx';
 import { OrderBoard } from './OrderBoard.tsx';
 import { OrderTable } from './OrderTable.tsx';
 import { PlayerStage, type PlayerProps } from './PlayerStage.tsx';
-import { PointWinners } from './PointWinners.tsx';
+import { PointWinners } from '@/presentation/widgets/PointWinners.tsx';
 import styles from './Round.module.css';
 import { useGameTexts } from './texts.ts';
-import { useDraft } from './useDraft.ts';
+import { useAnswerDraft } from './useAnswerDraft.ts';
 
 interface PlayerOrderRoundProps extends PlayerProps {
     round: Round;
@@ -87,7 +87,7 @@ interface OrderFormProps {
 function OrderForm({ order, draft, onDraft, onLogIn }: OrderFormProps) {
     const t = useGameTexts();
     const answer = { order: [...order] };
-    useDraft(answer, draft, onDraft);
+    useAnswerDraft(answer, draft, onDraft);
     return (
         <Form answer={answer} onLogIn={onLogIn}>
             <p className={styles.hint}>{t('order.hint')}</p>

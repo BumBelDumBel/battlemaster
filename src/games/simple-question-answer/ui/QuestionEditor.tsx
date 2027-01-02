@@ -3,7 +3,7 @@ import { Card } from '@/presentation/widgets/Card.tsx';
 import { TextArea } from '@/presentation/widgets/Fields.tsx';
 import { createQuestion, mediaOf, textOf } from '../logic/editing.ts';
 import type { Game, MediaPart, QuestionPart } from '../logic/schema.ts';
-import { common } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import { MediaList } from './MediaList.tsx';
 import { MediaSettings } from './PlaybackFields.tsx';
 import { useGameTexts } from './texts.ts';

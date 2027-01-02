@@ -3,7 +3,7 @@ import { normalizeColor } from '@/domain/numbers/colors.ts';
 import { formatDate } from '@/domain/numbers/dates.ts';
 import { formatNumber, formatRounded } from '@/domain/numbers/numberFormat.ts';
 import { nameOfEntry } from '@/domain/texts/matching.ts';
-import { unitSymbol } from '@/domain/numbers/units.ts';
+import { addUnit } from '@/domain/numbers/unitValues.ts';
 import { filledAnswers } from '../logic/editing.ts';
 import { startOrderOf } from '../logic/order.ts';
 import { countGiven, type GivenAnswer } from '../logic/round.ts';
@@ -32,8 +32,8 @@ export function itemLetter(answerType: OrderType, item: number): string {
 
 function withUnit(number: string, answerType: AnswerType, unit: string | undefined): string {
     if (!('unitType' in answerType)) return number;
-    const symbol = unitSymbol(answerType.unitType, answerType.unitType === 'custom' ? answerType.unit : unit);
-    return symbol ? `${number} ${symbol}` : number;
+    const { unitType } = answerType;
+    return addUnit(number, { unitType, unit: unitType === 'custom' ? answerType.unit : unit });
 }
 
 const unitOfSolution = (answerType: AnswerType) => ('unitType' in answerType ? answerType.unit : undefined);

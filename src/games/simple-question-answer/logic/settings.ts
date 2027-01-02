@@ -1,16 +1,10 @@
 import { z } from 'zod';
+import { buzzerPointsSchema, pointsSchema, type BuzzerPoints } from '@/domain/battle/buzzerPoints.ts';
 import { MAX_STEP_SECONDS, MIN_STEP_SECONDS } from '@/domain/steps.ts';
+import { timerSecondsSchema } from '@/domain/timer.ts';
 
 /** Points and timers, which rounds can inherit from their game. */
 
-export const MAX_POINTS = 100;
-export const TIMER_SECONDS = [5, 10, 15, 20, 30, 60, 90, 120, 180] as const;
-export type TimerSeconds = (typeof TIMER_SECONDS)[number];
-
-const pointsSchema = z.int().min(0).max(MAX_POINTS);
-export const timerSecondsSchema = z.literal(TIMER_SECONDS);
-
-export const WRONG_EFFECTS = ['none', 'lose', 'others'] as const;
 export const STRATEGIES = ['closest', 'ranked'] as const;
 /** For answers that consist of several parts. */
 export const ORDER_STRATEGIES = ['all', 'most', 'each'] as const;
@@ -23,12 +17,6 @@ export const LOGIN_STARTS = ['manual', 'round', 'first', 'last'] as const;
 /** Everyone answers until the time is up. With `host`, nobody can answer before the host has started the timer. */
 export const COLLECT_STARTS = ['host', 'round', 'none'] as const;
 
-const buzzerPointsSchema = z.object({
-    correct: pointsSchema,
-    /** Whether whoever is wrong loses points, or all others get them. */
-    wrongEffect: z.enum(WRONG_EFFECTS),
-    wrong: pointsSchema,
-});
 /** What a correct answer is worth depends on how many hints are still hidden. */
 const hintPointsSchema = buzzerPointsSchema.omit({ correct: true });
 const correctPointsSchema = z.object({ correct: pointsSchema });
@@ -54,7 +42,6 @@ const loginTimerSchema = z.object({
 /** It always closes answering at the end. Without a timer, players log in. */
 const collectTimerSchema = z.object({ start: z.enum(COLLECT_STARTS), seconds: timerSecondsSchema });
 
-export type BuzzerPoints = z.infer<typeof buzzerPointsSchema>;
 export type HintPoints = z.infer<typeof hintPointsSchema>;
 export type CorrectPoints = z.infer<typeof correctPointsSchema>;
 export type DistancePoints = z.infer<typeof distancePointsSchema>;

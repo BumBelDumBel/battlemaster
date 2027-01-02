@@ -49,7 +49,7 @@ The Creator checks when importing whether the browser can play the file. Not eve
 ### The battle.json
 ```json
 {
-    "formatVersion": 8,
+    "formatVersion": 9,
     "appVersion": "0.1.0",
     "id": "3f0c8f3e-6a56-4c0e-9d0b-5b8a4b7f1c22",
     "lastEdited": "2026-12-24T18:30:00Z",
@@ -265,6 +265,95 @@ The answer of an `imagePin` is a point or an area:
 - `radius` is relative to the longer side. It is optional, and so is `name`.
 - An area has up to 50 outlines with 3 to 500 corners each. They are closed, without repeating the first corner.
 
+#### game.json for taking-turns
+```json
+{
+    "name": "Order, please",
+    "winCondition": { "type": "firstToReach", "value": 3 },
+    "inheritance": { "strikes": 1, "points": 1, "nothingLeft": "nobody", "timerSeconds": 15 },
+    "defaults": { "kind": "sort" },
+    "rounds": [
+        {
+            "kind": "sort",
+            "question": "Sort these films by their release",
+            "unitType": "year",
+            "direction": "ascending",
+            "startLabel": "oldest",
+            "endLabel": "newest",
+            "reference": 1,
+            "items": [
+                { "text": "Jaws", "value": 1975 },
+                { "text": "Alien", "image": "alien.png", "value": 1979 },
+                { "text": "Speed", "value": 1994 }
+            ],
+            "tiebreaker": {
+                "release": "oneByOne",
+                "items": [{ "text": "Gravity", "value": 2013 }]
+            }
+        },
+        {
+            "kind": "list",
+            "question": "The highest mountains",
+            "strikes": 3,
+            "numbered": true,
+            "entries": [{ "text": "Mount Everest | Sagarmatha", "detail": "8 849 m" }, { "text": "K2" }]
+        },
+        {
+            "kind": "match",
+            "question": "Which model belongs to which manufacturer?",
+            "nothingLeft": "fewestStrikes",
+            "strikes": 2,
+            "categoryLabel": "Manufacturer",
+            "valueLabel": "Model",
+            "pairs": [
+                { "category": { "text": "Volkswagen" }, "value": { "text": "Golf" } },
+                { "category": { "text": "Opel" }, "value": { "text": "Corsa" } }
+            ],
+            "categoryBaits": [{ "text": "Fiat" }],
+            "valueBaits": [{ "text": "Mustang" }]
+        }
+    ]
+}
+```
+
+See [the game](taking-turns.md) for the meaning of everything.
+
+| Field | Explanation |
+| --- | --- |
+| `inheritance` | Optional, like everything in it. The values above are the standard ones. |
+| `defaults.kind` | The kind of new rounds. |
+| `rounds[].kind` | `sort`, `list` or `match` |
+| `rounds[].shortName` | Optional. Only used in the list of rounds in the Creator. |
+| `rounds[].question` | A single text. |
+| `rounds[].strikes`, `points`, `nothingLeft` | Optional, and inherited if they are missing. 1 to 3 strikes, 0 to 100 points, and `nobody`, `everyone` or `fewestStrikes`. |
+| `inheritance.timerSeconds` | 5, 10, 15, 20, 30 or 60. |
+
+For `sort`:
+
+| Field | Explanation |
+| --- | --- |
+| `unitType`, `unit` | Like those of `estimation`, see [Units](simple-question-answer.md#units). |
+| `direction` | `ascending` or `descending` |
+| `startLabel`, `endLabel` | Optional. What the ends of the list mean. |
+| `reference` | The position of the item that is in the list from the beginning, starting from 0. |
+| `items` | 3 to 20 items with a `text`, an `image`, or both, and a `value`: a number, or a date as `YYYY-MM-DD`. |
+| `tiebreaker` | Optional. `release` is `oneByOne` or `allAtOnce`, and `items` has 1 to 10 items like those above. |
+
+For `list`:
+
+| Field | Explanation |
+| --- | --- |
+| `numbered` | Whether the order of the entries is a ranking. |
+| `entries` | 2 to 50 entries. Other names in `text` are separated by `\|`. `detail` is optional. |
+
+For `match`:
+
+| Field | Explanation |
+| --- | --- |
+| `categoryLabel`, `valueLabel` | Optional. Headings of both sides. |
+| `pairs` | 2 to 20 pairs of a `category` and a `value`. Both have a `text`, an `image`, or both. |
+| `categoryBaits`, `valueBaits` | 0 to 5 items without a partner for each side. |
+
 ### Validation
 - The structure of every file is checked when loading. A broken file never crashes the app, but leads to an understandable message that names the file and the field.
 - The Creator can open and save unfinished battles, e.g. with empty questions or answers. It refuses battles that it cannot show completely, see [the editor of the game](simple-question-answer.md#editor).
@@ -330,7 +419,7 @@ The battle progress file is a single JSON file. It does not contain the battle i
 | `phase` | `inGame`, `gameResults` or `finished`. A finished battle cannot be resumed. |
 | `currentGame` | Only for `inGame`. `roundIndex` is the round that will be played next, i.e. the one that was interrupted. Tiebreaker rounds are counted after all regular rounds. |
 | `finishedGames[].index` | Position of the game in the battle. Only there if it is not the same as the position in this list, i.e. if a tiebreaker game was played before all regular games were. |
-| `currentGame.moduleState` | For games that have to remember more between rounds than the points. Not used by simple-question-answer. |
+| `currentGame.moduleState` | For games that have to remember more between rounds than the points. Not used by any game yet. |
 | `log` | What has happened so far, the latest at the end, at most 2 000 entries. It contains no finished texts, so that it can be translated: `code` is the key of a text of the app, or of the game if there is a `gameType`. `time` is in milliseconds since 1970. `game` and `round` are positions, and missing in the lobby or between rounds. `players` contains names. |
 
 If the `battleId` fits but the `fingerprint` does not, the .battle file was edited after the battle started. In this case, resuming is refused with a message that explains this.
@@ -339,6 +428,7 @@ If the `battleId` fits but the `fingerprint` does not, the .battle file was edit
 The fingerprint is used for the .bpg file and to check whether a player has loaded the same .battle file as the host. It is the SHA-256 hash of the sorted list of all files in the zip, each with path, uncompressed size and CRC-32 checksum. All of these can be read from the directory of the zip, so that large files do not have to be loaded completely.
 
 ## Versions
+- **Version 9** of the .battle file added the game type `taking-turns`. Older files are used as they are.
 - **Version 8** of the .battle file added the answer types `tolerance`, `hints` and `order`, and the unit type `year`. Older files are used as they are.
 - **Version 7** of the .battle file added more regions and several countries as the section of a map. Older files are used as they are, except for maps with the section `germany` or `country`, which cannot be opened anymore.
 - **Version 6** of the .battle file added media in answers. Older files are used as they are.

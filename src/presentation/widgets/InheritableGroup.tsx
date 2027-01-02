@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import { useTexts } from '@/presentation/i18n/texts.ts';
-import { ChoiceField, Tags } from '@/presentation/widgets/Choices.tsx';
-import { Icon, type IconName } from '@/presentation/widgets/Icon.tsx';
-import type { CommonValue } from './common.ts';
-import styles from './Editor.module.css';
-import { useGameTexts } from './texts.ts';
+import { ChoiceField, Tags } from './Choices.tsx';
+import { Icon, type IconName } from './Icon.tsx';
+import type { CommonValue } from './commonValue.ts';
+import styles from './InheritableGroup.module.css';
+import { useTexts } from '../i18n/texts.ts';
 
 interface InheritableGroupProps {
     icon: IconName;
@@ -29,15 +28,14 @@ export function InheritableGroup({
     onOwn,
     children,
 }: InheritableGroupProps) {
-    const t = useGameTexts();
-    const app = useTexts();
+    const t = useTexts();
     return (
         <div className={styles.group}>
             <div className={styles.groupHead}>
                 <Icon name={icon} />
                 <strong>{label}</strong>
                 {!isOwn.isMixed && !isOwn.value && <Tags items={tags} />}
-                {isOwn.isMixed && <Tags items={[app('common.multiple')]} />}
+                {isOwn.isMixed && <Tags items={[t('common.multiple')]} />}
                 <div className={styles.groupChoice}>
                     <ChoiceField
                         label={label}
@@ -46,7 +44,7 @@ export function InheritableGroup({
                         isMixed={isOwn.isMixed}
                         options={(['inherit', 'own'] as const).map((value) => ({
                             value,
-                            label: t(`settings.${value}`),
+                            label: t(`inheritance.${value}`),
                             // Only what is different from the rest of the game should stand out.
                             ...(value === 'inherit' && { color: 'var(--bm-color-text-muted)' }),
                         }))}

@@ -1,0 +1,4 @@
+.rows [data-stretched] {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(5, 1fr);
+}

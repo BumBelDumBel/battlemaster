@@ -22,7 +22,7 @@ import { AnswerDetails } from './AnswerDetails.tsx';
 import { AnswerField } from './AnswerField.tsx';
 import { AnswerMediaEditor } from './AnswerMediaEditor.tsx';
 import { AnswerTypeChoice } from './AnswerTypeChoice.tsx';
-import { common } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import styles from './Editor.module.css';
 import { QuestionEditor } from './QuestionEditor.tsx';
 import { InheritableSettings } from './SettingsFields.tsx';
@@ -90,27 +90,6 @@ export function RoundEditor({ game, rounds, onChange, media }: RoundEditorProps<
                 />
             </AnswerEditor>
         </div>
-    );
-}
-
-/** Part of the title of the page. */
-export function RoundNameEditor({ rounds, onChange }: Omit<RoundEditorProps<Game, Round>, 'media' | 'game'>) {
-    const t = useGameTexts();
-    const { value, isMixed } = common(rounds, ({ shortName }) => shortName ?? '');
-    return (
-        <TextField
-            label={t('editor.shortName')}
-            hidesLabel
-            placeholder={t('editor.shortName')}
-            title={t('editor.shortNameHint')}
-            value={value}
-            isMixed={isMixed}
-            onChange={(text) =>
-                onChange(({ shortName: _old, ...rest }) =>
-                    text === '' ? rest : { ...rest, shortName: text },
-                )
-            }
-        />
     );
 }
 

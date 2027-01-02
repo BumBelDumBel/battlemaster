@@ -73,6 +73,8 @@ export function HostScreen({ session, onLeave }: HostScreenProps) {
                 view={view}
                 battle={session.battle}
                 marks={round ? round.module.ui.marksForHost(round.state) : {}}
+                strikes={round?.module.ui.strikesForHost?.(round.state)}
+                usesCenter={round?.module.ui.usesCenter?.(round.game.game, round.roundIndex)}
                 host={host}
                 roundTime={state.roundTime}
                 corner={

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { freeAnswers, logIn, saveDraft, withoutPlayers } from '@/domain/answers.ts';
 import type { GameEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
 import {
     clipsSchema,
@@ -15,6 +16,7 @@ import { spotSchema } from '@/domain/geo/flat.ts';
 import { placeSchema } from '@/domain/geo/targets.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
 import { stepsSchema, type Steps } from '@/domain/steps.ts';
+import { endOfTimer, runningTimerSchema, type TimerSeconds } from '@/domain/timer.ts';
 import {
     buzzAgainOf,
     isClear,
@@ -39,7 +41,7 @@ import {
 import { answerMediaId, mediaRules, startsWithSolution, type MediaRules } from './media.ts';
 import { startOrderOf } from './order.ts';
 import { hasBuzzer, isCollected, MAX_CELLS, type Game, type Round, type Solution } from './schema.ts';
-import { collectsAnswers, resolveSettings, timerSecondsSchema, type TimerSeconds } from './settings.ts';
+import { collectsAnswers, resolveSettings } from './settings.ts';
 import {
     canWait,
     createSteps,
@@ -78,14 +80,11 @@ const givenAnswerSchema = z.union([
 ]);
 export type GivenAnswer = z.infer<typeof givenAnswerSchema>;
 
-const timerSchema = z.object({
-    /** Time of the host in milliseconds. */
-    since: z.number(),
-    seconds: timerSecondsSchema,
+const timerSchema = runningTimerSchema.extend({
     /** Whether answering is closed at the end. */
     autoLogin: z.boolean(),
 });
-export type RunningTimer = z.infer<typeof timerSchema>;
+type RunningTimer = z.infer<typeof timerSchema>;
 
 /** A number that someone has said after buzzing, in the unit of the solution. */
 const guessSchema = z.object({ playerId: z.string(), value: z.number() });
@@ -101,8 +100,6 @@ export type Step = (typeof STEPS)[number];
 
 /** Between the end of a timer and closing answering, so that everyone notices that the time is up. */
 const GRACE_MS = 1000;
-
-const endOf = ({ since, seconds }: RunningTimer) => since + seconds * 1000;
 
 /** The complete state, as the host knows it. */
 export interface RoundState {
@@ -289,10 +286,6 @@ function withStartAnswers(answers: Answers, context: Context): Answers {
     return { ...Object.fromEntries(context.players.map(({ id }) => [id, start])), ...answers };
 }
 
-function without<T>(record: Readonly<Record<string, T>>, ids: readonly string[]): Record<string, T> {
-    return Object.fromEntries(Object.entries(record).filter(([id]) => !ids.includes(id)));
-}
-
 export function isSameAnswer(a: GivenAnswer | null, b: GivenAnswer | null): boolean {
     if (a === null || b === null) return a === b;
     if ('text' in a) return 'text' in b && a.text === b.text;
@@ -348,18 +341,12 @@ function reducePlayer(
         const finished = finishAnswer(action.answer, context);
         // With such a timer, whatever is there at the end counts.
         if (!finished || collectsAnswers(resolveSettings(context.game, round.answerType).timer)) return state;
-        const answered = {
-            ...state,
-            drafts: without(state.drafts, [playerId]),
-            answers: { ...state.answers, [playerId]: finished },
-        };
-        return updateTimer(answered, context);
+        return updateTimer(logIn(state, playerId, finished), context);
     }
     if (isSameAnswer(state.drafts[playerId] ?? null, answer)) return state;
     // There is always an order.
     if (!answer && round.answerType.type === 'order') return state;
-    const others = without(state.drafts, [playerId]);
-    return { ...state, drafts: answer ? { ...others, [playerId]: answer } : others };
+    return saveDraft(state, playerId, answer);
 }
 
 /** What is left of an answer as soon as it cannot be changed anymore. Null if nothing is. */
@@ -389,7 +376,7 @@ function receiveLastDraft(
         action.type === 'draft' && state.awaited.includes(playerId) && !state.shown.includes(playerId);
     if (!isPossible || (action.answer && !isValidAnswer(roundOf(context), action.answer))) return state;
     const answer = action.answer && finishAnswer(action.answer, context);
-    const others = without(state.answers, [playerId]);
+    const others = withoutPlayers(state.answers, [playerId]);
     return {
         ...state,
         awaited: state.awaited.filter((id) => id !== playerId),
@@ -408,7 +395,7 @@ function updateTimer(state: RoundState, context: Context): RoundState {
     const missing = context.players.filter(({ id, connected }) => connected && !state.answers[id]).length;
     if (missing === 0) {
         // It is about to close answering, which must not be stopped by the last player.
-        const isClosing = state.timer?.autoLogin && context.now >= endOf(state.timer);
+        const isClosing = state.timer?.autoLogin && context.now >= endOfTimer(state.timer);
         return state.timer && !isClosing ? { ...state, timer: null } : state;
     }
     if (!('autoLogin' in timer)) return state;
@@ -420,12 +407,12 @@ function updateTimer(state: RoundState, context: Context): RoundState {
 
 /** When the timer closes answering, or null if it does not. */
 function closingAt({ step, timer }: RoundState): number | null {
-    return step === 'answering' && timer?.autoLogin ? endOf(timer) + GRACE_MS : null;
+    return step === 'answering' && timer?.autoLogin ? endOfTimer(timer) + GRACE_MS : null;
 }
 
 /** When the timer runs out, or null if this has already happened. */
 function timeUpOf({ timer, timeUpAt }: RoundState): number | null {
-    return timer && endOf(timer) !== timeUpAt ? endOf(timer) : null;
+    return timer && endOfTimer(timer) !== timeUpAt ? endOfTimer(timer) : null;
 }
 
 /** When a timer runs out, answering is closed, the effects of an image are over, or the next step comes. */
@@ -639,15 +626,8 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
         case 'stopTimer':
             return state.timer ? { ...state, timer: null } : state;
 
-        case 'free': {
-            const freed = Object.entries(state.answers).filter(([id]) => action.playerIds.includes(id));
-            if (step !== 'answering' || freed.length === 0) return state;
-            return {
-                ...state,
-                drafts: { ...state.drafts, ...Object.fromEntries(freed) },
-                answers: without(state.answers, action.playerIds),
-            };
-        }
+        case 'free':
+            return step === 'answering' ? freeAnswers(state, action.playerIds) : state;
 
         case 'closeAnswering':
             return step !== 'answering' || isBuzzer ? state : closeAnswering(state, context);
@@ -716,7 +696,7 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
             if (step !== 'closed' || !isCollected(answerType)) return state;
             // A cell only has a single solution.
             if (answerType.type === 'field' && typeof verdict === 'number') return state;
-            const others = without(state.verdicts, [key]);
+            const { [key]: _old, ...others } = state.verdicts;
             return { ...state, verdicts: verdict === null ? others : { ...others, [key]: verdict } };
         }
 

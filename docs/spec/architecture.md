@@ -52,6 +52,7 @@ src/
     games/
         registry.ts   list of all game modules
         simple-question-answer/
+        taking-turns/
 ```
 
 - Navigation follows the state chart in [SPEC.md](../../SPEC.md#program-state-chart). There are no separate addresses (URLs) for the views, because most of them make no sense without a running battle.
@@ -94,6 +95,22 @@ Games should rely on a common widgets library, which also helps with full skinni
 - edit menu of the host
 - standings
 - map with pins, areas and lines, the only code that uses the map library
+
+What several games need is not part of any of them. Besides the widgets above, these are:
+
+| Part | Where |
+| --- | --- |
+| Timer: state, lengths, buttons for the host | `domain/timer.ts`, `widgets/TimerControls.tsx` |
+| Strikes: who is out, the last one standing, who wins if nothing is left | `domain/strikes.ts`, `widgets/StrikeFields.tsx` |
+| Values that are inherited from the game, and editing several rounds at once | `widgets/InheritableGroup.tsx`, `widgets/commonValue.ts` |
+| Points of a buzzer: correct answer, effect of a wrong one | `domain/battle/buzzerPoints.ts`, `widgets/PointsFields.tsx` |
+| Numbers with a unit, years and dates | `domain/numbers/`, `widgets/UnitFields.tsx`, `widgets/UnitValueField.tsx` |
+| Drafts of answers, and logging them in | `domain/answers.ts`, `state/useDraft.ts` |
+| Items with a text or a picture: comparing, showing, editing, pasting | `domain/items.ts`, `widgets/ItemCard.tsx`, `widgets/ItemsEditor.tsx`, `widgets/AddItems.tsx` |
+| Comparing and searching texts | `domain/texts/` |
+| The short name of a round in the Creator | `widgets/RoundNameEditor.tsx` |
+| One round for each of several files | `widgets/RoundsFromFiles.tsx` |
+| Who gets how many points, and dots for the points | `widgets/PointWinners.tsx`, `widgets/pointDots.ts` |
 
 All widgets only use CSS variables for their look, and have the stable class names described in [Skins](file-formats.md#skins).
 

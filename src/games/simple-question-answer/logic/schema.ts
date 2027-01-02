@@ -3,10 +3,12 @@ import { assetPathSchema, baseGameShape } from '@/domain/files/battleFile.ts';
 import { mapSettingsShape } from '@/domain/geo/mapSettings.ts';
 import { spotTargetSchema, type SpotTarget } from '@/domain/geo/flat.ts';
 import { targetSchema, type Target } from '@/domain/geo/targets.ts';
+import { itemShape } from '@/domain/items.ts';
 import { normalizeColor } from '@/domain/numbers/colors.ts';
 import { isDate } from '@/domain/numbers/dates.ts';
 import { isGrowing } from '@/domain/numbers/tolerance.ts';
-import { isMeasured, isUnitOf, UNIT_TYPES, type UnitType } from '@/domain/numbers/units.ts';
+import { isUnitOf, UNIT_TYPES, type UnitType } from '@/domain/numbers/units.ts';
+import { hasFittingUnit } from '@/domain/numbers/unitValues.ts';
 import { mediaSettingsSchema, playbackShapes } from './media.ts';
 import {
     buzzerSettingsShape,
@@ -28,10 +30,6 @@ const questionPartSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('video'), value: assetPathSchema, ...playbackShapes.video }),
     z.object({ type: z.literal('audio'), value: assetPathSchema, ...playbackShapes.audio }),
 ]);
-
-/** A text, a picture, or both. Empty as long as the round is unfinished. */
-const itemShape = { text: z.string().optional(), image: assetPathSchema.optional() };
-export type Item = z.infer<z.ZodObject<typeof itemShape>>;
 
 /** Shown together with the solution. They have no effects, and are never hidden. */
 const answerMediaSchema = z.discriminatedUnion('type', [
@@ -73,9 +71,6 @@ export const MAX_TOLERANCES = 20;
 export const BUZZ_AGAIN = ['now', 'nextStep', 'never', 'endRound'] as const;
 export type BuzzAgain = (typeof BUZZ_AGAIN)[number];
 export const STEP_STARTS = ['manual', 'round'] as const;
-
-const hasFittingUnit = ({ unitType, unit }: { unitType: UnitType; unit?: string | undefined }) =>
-    !isMeasured(unitType) || isUnitOf(unitType, unit);
 
 const answerTypeUnion = z.discriminatedUnion('type', [
     z.object({

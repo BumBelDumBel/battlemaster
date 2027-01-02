@@ -1,0 +1,15 @@
+.timer {
+    display: grid;
+    gap: var(--bm-space-m);
+}
+
+.buttons {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: var(--bm-space-m);
+}
+
+.buttons > * {
+    padding-inline: var(--bm-space-s);
+}

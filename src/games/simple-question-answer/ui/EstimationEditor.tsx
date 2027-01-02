@@ -12,11 +12,11 @@ import { ChipGroup, ChoiceField, ToggleChip } from '@/presentation/widgets/Choic
 import { IntegerField } from '@/presentation/widgets/NumberField.tsx';
 import { allowedUnitsOf, unitsOfFilter } from '../logic/judging.ts';
 import { MAX_DECIMALS, UNIT_FILTERS, type EstimationType, type UnitFilter } from '../logic/schema.ts';
-import { common } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import styles from './Editor.module.css';
 import { useGameTexts } from './texts.ts';
-import { UnitFields } from './UnitFields.tsx';
-import { useUnitOptions } from './useUnitOptions.ts';
+import { UnitFields } from '@/presentation/widgets/UnitFields.tsx';
+import { useUnitOptions } from '@/presentation/widgets/useUnitOptions.ts';
 
 interface EstimationEditorProps {
     /** More than one if several rounds are edited together. */

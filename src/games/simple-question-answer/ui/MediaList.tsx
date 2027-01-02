@@ -5,7 +5,7 @@ import { useMediaImport, type ImportedFile } from '@/presentation/state/useMedia
 import { Button, IconButton } from '@/presentation/widgets/Button.tsx';
 import { ImportMessages } from '@/presentation/widgets/ImportMessages.tsx';
 import { MediaField } from '@/presentation/widgets/MediaField.tsx';
-import { common } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import styles from './Editor.module.css';
 import { useGameTexts } from './texts.ts';
 import { useMediaParts } from './useMediaParts.ts';

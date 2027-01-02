@@ -32,7 +32,7 @@ import type { FreeSpace } from '@/presentation/widgets/freeSpace.ts';
 import { WorldMap } from '@/presentation/widgets/WorldMap/WorldMap.tsx';
 import { isTooSmall } from '../logic/editing.ts';
 import type { MapType } from '../logic/schema.ts';
-import { common } from './common.ts';
+import { common } from '@/presentation/widgets/commonValue.ts';
 import styles from './Editor.module.css';
 import { MapSearch } from './MapSearch.tsx';
 import { TargetFields } from './TargetFields.tsx';

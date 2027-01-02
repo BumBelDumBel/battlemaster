@@ -1,13 +1,9 @@
 import { useState } from 'react';
-import type { NamedFile } from '@/application/ports/files.ts';
 import type { RoundsFromMediaProps } from '@/presentation/gameModules/gameUi.ts';
 import { pictureRatio } from '@/presentation/state/pictureRatio.ts';
-import { importAll, type ImportResult } from '@/presentation/state/useMediaImport.ts';
-import { Button } from '@/presentation/widgets/Button.tsx';
-import { Card } from '@/presentation/widgets/Card.tsx';
+import { useTexts } from '@/presentation/i18n/texts.ts';
 import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
-import { ImportMessages } from '@/presentation/widgets/ImportMessages.tsx';
-import { Popup } from '@/presentation/widgets/Popup.tsx';
+import { RoundsFromFiles, TemplatePopup, type RoundFile } from '@/presentation/widgets/RoundsFromFiles.tsx';
 import { createRoundFromMedia, TITLE_PLACEHOLDER, type RoundTemplate } from '../logic/editing.ts';
 import { answerKindOf, type AnswerKind, type AnswerType, type Game, type Round } from '../logic/schema.ts';
 import { AnswerDetails } from './AnswerDetails.tsx';
@@ -16,88 +12,43 @@ import { InheritableSettings } from './SettingsFields.tsx';
 import { formatValue } from './formatAnswer.ts';
 import { useGameTexts } from './texts.ts';
 
-const byName = new Intl.Collator(undefined, { numeric: true });
-
-type Step =
-    { type: 'closed' } | { type: 'template'; files: NamedFile[] } | { type: 'done'; results: ImportResult[] };
-
 /** Creates a round for each chosen file. */
 export function RoundsFromMedia({ game, media, onCreate }: RoundsFromMediaProps<Game, Round>) {
-    const t = useGameTexts();
-    const [step, setStep] = useState<Step>({ type: 'closed' });
-    const close = () => setStep({ type: 'closed' });
-
-    const choose = async () => {
-        const files = await media.choose('media', true);
-        if (files.length === 0) return;
-        setStep({ type: 'template', files: files.toSorted((a, b) => byName.compare(a.name, b.name)) });
-    };
-
-    const create = async (files: readonly NamedFile[], template: RoundTemplate) => {
-        const results = await importAll(media, 'media', files);
+    const create = async (files: readonly RoundFile[], template: RoundTemplate) => {
         const needsRatio = template.answerType.type === 'imagePin';
         const rounds: Round[] = [];
-        for (const { name, outcome } of results) {
-            if (outcome.type !== 'imported') continue;
-            const { kind, path } = outcome;
+        for (const { name, file } of files) {
+            const { kind, path } = file;
             const ratio = needsRatio && kind === 'image' ? await pictureRatio(media, path) : null;
             rounds.push(createRoundFromMedia(template, name, { type: kind, value: path }, ratio));
         }
-        if (rounds.length > 0) onCreate(rounds);
-        const needsAttention = results.some(({ outcome }) => outcome.type !== 'imported' || outcome.isLarge);
-        setStep(needsAttention ? { type: 'done', results } : { type: 'closed' });
+        onCreate(rounds);
     };
-
     return (
-        <Card icon="image" title={t('fromMedia.card')} hint={t('fromMedia.cardHint')}>
-            <div>
-                <Button icon="plus" onClick={() => void choose()}>
-                    {t('fromMedia.open')}
-                </Button>
-            </div>
-            {step.type === 'template' && (
-                <TemplatePopup
+        <RoundsFromFiles
+            media={media}
+            accepts="media"
+            template={({ onCreate: createFrom, ...props }) => (
+                <Template
                     game={game}
-                    count={step.files.length}
-                    onCreate={(template) => create(step.files, template)}
-                    onCancel={close}
+                    {...props}
+                    onCreate={(template) => void createFrom((files) => create(files, template))}
                 />
             )}
-            {step.type === 'done' && (
-                <Popup
-                    icon="image"
-                    title={t('fromMedia.doneTitle')}
-                    onCancel={close}
-                    onSubmit={close}
-                    actions={
-                        <Button type="submit" look="primary">
-                            {t('fromMedia.close')}
-                        </Button>
-                    }
-                >
-                    <p>
-                        {t('fromMedia.done', {
-                            count: step.results.filter(({ outcome }) => outcome.type === 'imported').length,
-                            total: step.results.length,
-                        })}
-                    </p>
-                    <ImportMessages results={step.results} accepts="media" />
-                </Popup>
-            )}
-        </Card>
+        />
     );
 }
 
-interface TemplatePopupProps {
+interface TemplateFieldsProps {
     game: Game;
     count: number;
-    onCreate(template: RoundTemplate): Promise<void>;
+    onCreate(template: RoundTemplate): void;
     onCancel(): void;
 }
 
-function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) {
+function Template({ game, count, onCreate, onCancel }: TemplateFieldsProps) {
     const t = useGameTexts();
-    const [isCreating, setIsCreating] = useState(false);
+    const appText = useTexts();
     const [template, setTemplate] = useState<RoundTemplate>(() => {
         const { question = '', answer = '', answerHint = '', answerType } = game.defaults;
         return {
@@ -120,33 +71,13 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
     const { answerType } = template;
     const changeType = (changed: (value: AnswerType) => AnswerType) =>
         change({ answerType: changed(answerType) });
-    const submit = () => {
-        if (isCreating) return;
-        setIsCreating(true);
-        void onCreate(template);
-    };
 
     return (
-        <Popup
-            icon="image"
-            title={t('fromMedia.title', { count })}
-            onCancel={isCreating ? undefined : onCancel}
-            onSubmit={submit}
-            actions={
-                <>
-                    <Button disabled={isCreating} onClick={onCancel}>
-                        {t('fromMedia.cancel')}
-                    </Button>
-                    <Button type="submit" look="primary" disabled={isCreating}>
-                        {isCreating ? t('editor.importing') : t('fromMedia.create', { count })}
-                    </Button>
-                </>
-            }
-        >
+        <TemplatePopup count={count} onCancel={onCancel} onSubmit={() => onCreate(template)}>
             <p>{t('fromMedia.explain', placeholder)}</p>
             <TextField
-                label={t('editor.shortName')}
-                hint={t('editor.shortNameHint')}
+                label={appText('roundName.label')}
+                hint={appText('roundName.hint')}
                 value={template.shortName}
                 onChange={(shortName) => change({ shortName })}
             />
@@ -170,7 +101,7 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
                 onChange={(answerHint) => change({ answerHint })}
             />
             <InheritableSettings game={game} values={[answerType]} onChange={changeType} />
-        </Popup>
+        </TemplatePopup>
     );
 }
 

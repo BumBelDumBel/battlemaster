@@ -1,0 +1,23 @@
+/* Points or timer: a line that says it all, and the fields only if the round has its own values. */
+.group {
+    display: grid;
+    gap: var(--bm-space-l);
+    padding: var(--bm-space-m);
+    border-radius: var(--bm-radius-m);
+    background: rgb(from var(--bm-color-surface-sunken) r g b / 45%);
+}
+
+.groupHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--bm-space-s) var(--bm-space-m);
+}
+
+.groupHead > svg {
+    color: var(--bm-color-accent);
+}
+
+.groupChoice {
+    margin-left: auto;
+}

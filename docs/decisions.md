@@ -75,6 +75,17 @@ What was added, interpreted or done differently while implementing the first ver
 - Which media are hidden is part of the state of the round, and not calculated from the settings. So the host can overrule them, and nothing else has to know the rules.
 - Media of the answer have ids of their own (`a0`, `a1`, ...) next to those of the question. Every app ignores them until the solution is revealed.
 
+## Taking turns
+
+- **All kinds of rounds share one reducer** for turns, strikes, the timer and the end. A kind only says whether a move is possible, whether it is right, whether anything is left, and what is missing. All of them describe a move with two numbers: what was placed, and where.
+- **Whoever gets back a strike also gets back the turn** if nothing else has happened since. Otherwise, a wrong click would cost the player the turn. Older strikes do not change whose turn it is.
+- **The list of `sort` goes from top to bottom** and also uses the space between the players, where other rounds have the buzzer. So even 20 items fit without scrolling. The items get smaller if there are many, and with pictures the list scrolls instead. The places between them are always there, so nothing moves when the host chooses an item.
+- Everyone calculates the list from the places of the moves. They are positions in the list at that moment, so they say nothing about values.
+- **Pairs of `match` are compared by their contents** and not by their positions, as the same item can occur several times. Each pair only counts once.
+- **The log does not name what was placed wrongly**, as not even the host should see earlier mistakes.
+- What was shown after the decision disappears again if the round goes on.
+- The protocol has the same version as before, as an older app cannot open a battle with this game anyway.
+
 ## Maps
 
 - **MapLibre GL JS** instead of an embedded map: it has a globe and a flat map, and works with own data. An embedded map would need the internet while playing, and shows names.

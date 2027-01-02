@@ -10,10 +10,10 @@ import { collectsAnswers, resolveSettings } from '../logic/settings.ts';
 import { FoundList, TextLists } from './ListBoard.tsx';
 import styles from './ListBoard.module.css';
 import { PlayerStage, type PlayerProps } from './PlayerStage.tsx';
-import { PointWinners } from './PointWinners.tsx';
+import { PointWinners } from '@/presentation/widgets/PointWinners.tsx';
 import roundStyles from './Round.module.css';
 import { useGameTexts } from './texts.ts';
-import { useDraft } from './useDraft.ts';
+import { useAnswerDraft } from './useAnswerDraft.ts';
 
 interface PlayerListRoundProps extends PlayerProps {
     round: Round;
@@ -169,7 +169,7 @@ function TextsForm({ typed, warning, draft, onChange, onDraft, onLogIn }: TextsF
     const { texts, text } = typed;
     const answer = answerOf(typed);
     const isFull = texts.length >= MAX_TEXTS;
-    useDraft(answer, draft, onDraft);
+    useAnswerDraft(answer, draft, onDraft);
     const add = () => {
         const added = text.trim();
         if (added === '' || isFull) return;

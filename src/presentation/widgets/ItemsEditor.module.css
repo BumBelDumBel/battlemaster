@@ -1,0 +1,123 @@
+.hint {
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
+}
+
+.mixed {
+    display: grid;
+    gap: var(--bm-space-xs);
+    padding: var(--bm-space-m);
+    border: var(--bm-border-width) dashed var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    color: var(--bm-color-text-muted);
+}
+
+.list {
+    display: grid;
+    gap: var(--bm-space-s);
+}
+
+.item {
+    display: grid;
+    position: relative;
+    gap: var(--bm-space-s);
+}
+
+/* The mark, perhaps a picture, and then the texts. */
+.row {
+    display: flex;
+    align-items: center;
+    gap: var(--bm-space-m);
+}
+
+.row > :global(.bm-field) {
+    flex: 1;
+    min-width: 0;
+}
+
+.mark {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--bm-color-surface-raised);
+    color: var(--bm-color-text-muted);
+    font-family: var(--bm-font-display);
+    font-size: 1.2rem;
+    font-weight: var(--bm-font-weight-display);
+    cursor: grab;
+    user-select: none;
+    transition:
+        background 160ms,
+        color 160ms;
+}
+
+.mark:hover {
+    box-shadow: 0 0 0 0.15rem var(--bm-color-border);
+}
+
+.mark:active {
+    cursor: grabbing;
+}
+
+.row > .mark {
+    flex: none;
+}
+
+.item[data-dragged] {
+    opacity: 0.4;
+}
+
+.item[data-target]::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 0.2rem;
+    border-radius: 1rem;
+    background: var(--bm-color-focus);
+}
+
+.item[data-target='before']::after {
+    top: -0.35rem;
+}
+
+.item[data-target='after']::after {
+    bottom: -0.35rem;
+}
+
+.picture {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    max-width: 14rem;
+    border-radius: var(--bm-radius-s);
+}
+
+.picture[data-drop] {
+    outline: 0.2rem dashed var(--bm-color-accent);
+}
+
+.pictureButton {
+    display: grid;
+    place-items: center;
+    width: 3.6rem;
+    height: 2.5rem;
+    padding: 0;
+    overflow: hidden;
+    border: var(--bm-border-width) dashed var(--bm-color-border);
+    border-radius: var(--bm-radius-s);
+    background: var(--bm-color-surface-sunken);
+    color: var(--bm-color-text-muted);
+    cursor: pointer;
+}
+
+.pictureButton:hover {
+    border-color: var(--bm-color-text-muted);
+}
+
+.pictureButton:has(img) {
+    border-style: solid;
+}
