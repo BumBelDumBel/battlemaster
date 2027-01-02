@@ -7,8 +7,36 @@ type Rule = keyof typeof en.rules;
 
 function ruleFor(game: Game, answerType: AnswerType): Rule {
     const resolved = resolveSettings(game, answerType);
-    if (resolved.type === 'estimation' || resolved.type === 'color' || resolved.type === 'map') {
+    if (
+        resolved.type === 'estimation' ||
+        resolved.type === 'color' ||
+        resolved.type === 'map' ||
+        resolved.type === 'imagePin'
+    ) {
         return resolved.points.strategy === 'ranked' ? `${resolved.type}Ranked` : resolved.type;
+    }
+    if (resolved.type === 'order') {
+        const { strategy } = resolved.points;
+        return strategy === 'all' ? 'order' : strategy === 'most' ? 'orderMost' : 'orderEach';
+    }
+    if (resolved.type === 'nameMany') {
+        const { strategy } = resolved.points;
+        switch (strategy) {
+            case 'most':
+                return 'nameMany';
+            case 'ranked':
+                return 'nameManyRanked';
+            case 'each':
+                return 'nameManyEach';
+            case 'risky':
+                return 'nameManyRisky';
+            case 'full':
+                return 'nameManyFull';
+        }
+    }
+    if (resolved.type === 'field') {
+        const { strategy } = resolved.points;
+        return strategy === 'most' ? 'field' : strategy === 'ranked' ? 'fieldRanked' : 'fieldEach';
     }
     return resolved.type;
 }

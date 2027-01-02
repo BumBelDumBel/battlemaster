@@ -3,7 +3,13 @@ import { Tags } from '@/presentation/widgets/Choices.tsx';
 import { Icon } from '@/presentation/widgets/Icon.tsx';
 import { ANSWER_TYPES } from '../logic/editing.ts';
 import type { Game } from '../logic/schema.ts';
-import { inheritedSettings, type AnswerTypeName, type Settings } from '../logic/settings.ts';
+import {
+    inheritedSettings,
+    inheritedStepSeconds,
+    isStepType,
+    type AnswerTypeName,
+    type Settings,
+} from '../logic/settings.ts';
 import { EffectPreview } from '@/presentation/widgets/ImageEffects/EffectPreview.tsx';
 import { EffectsEditor } from '@/presentation/widgets/ImageEffects/EffectsEditor.tsx';
 import { useEffectNames } from '@/presentation/widgets/ImageEffects/useEffectNames.ts';
@@ -12,7 +18,7 @@ import { mediaOf } from '../logic/editing.ts';
 import { PlaybackFields, usePlaybackTags } from './PlaybackFields.tsx';
 import { ANSWER_TYPE_LOOK } from './answerTypeLook.ts';
 import styles from './Editor.module.css';
-import { PointsFields, TimerFields, useSettingTags } from './SettingsFields.tsx';
+import { PointsFields, StepFields, TimerFields, useSettingTags } from './SettingsFields.tsx';
 import { useGameTexts } from './texts.ts';
 
 const EFFECT_KINDS = ['image', 'video'] as const;
@@ -75,7 +81,7 @@ export function InheritanceEditor({ game, assets, onChange }: InheritanceEditorP
         game.rounds.filter(({ answerType }) => answerType.type === type).length;
     // Editing does not change which types are used, so nothing moves meanwhile.
     const sorted = ANSWER_TYPES.toSorted((a, b) => Number(countOf(b) > 0) - Number(countOf(a) > 0));
-    const change = (type: AnswerTypeName, changes: Partial<Settings>) => {
+    const change = (type: AnswerTypeName, changes: Partial<Settings> | { stepSeconds: number | null }) => {
         // Points and timer always belong to the type, but the compiler cannot know that.
         const inheritance = {
             ...game.inheritance,
@@ -90,6 +96,7 @@ export function InheritanceEditor({ game, assets, onChange }: InheritanceEditorP
                 const { points, timer } = inheritedSettings(game, type);
                 const { icon, color } = ANSWER_TYPE_LOOK[type];
                 const count = countOf(type);
+                const stepSeconds = isStepType(type) ? inheritedStepSeconds(game, type) : undefined;
                 return (
                     <section key={type} aria-label={t(`answerTypes.${type}`)}>
                         <details className={styles.inherited} open={count > 0}>
@@ -99,10 +106,29 @@ export function InheritanceEditor({ game, assets, onChange }: InheritanceEditorP
                                 </span>
                                 <h3>{t(`answerTypes.${type}`)}</h3>
                                 <span className={styles.usage}>{t('settings.usedBy', { count })}</span>
-                                <Tags items={[...describe.points(points, type), ...describe.timer(timer)]} />
+                                <Tags
+                                    items={[
+                                        ...(stepSeconds === undefined ? [] : describe.steps(stepSeconds)),
+                                        ...describe.points(points, type),
+                                        ...describe.timer(timer),
+                                    ]}
+                                />
                                 <Icon name="down" className={styles.arrow} />
                             </summary>
                             <div className={styles.inheritedFields}>
+                                {isStepType(type) && stepSeconds !== undefined && (
+                                    <>
+                                        <h4>
+                                            <Icon name="forward" />
+                                            {t('steps.title')}
+                                        </h4>
+                                        <StepFields
+                                            type={type}
+                                            values={[stepSeconds]}
+                                            onChange={(changed) => change(type, { stepSeconds: changed })}
+                                        />
+                                    </>
+                                )}
                                 <h4>
                                     <Icon name="star" />
                                     {t('settings.points')}
@@ -119,6 +145,7 @@ export function InheritanceEditor({ game, assets, onChange }: InheritanceEditorP
                                     {t('settings.timer')}
                                 </h4>
                                 <TimerFields
+                                    type={type}
                                     values={[timer]}
                                     onChange={(changeTimer) => change(type, { timer: changeTimer(timer) })}
                                 />

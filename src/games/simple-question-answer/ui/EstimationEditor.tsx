@@ -9,13 +9,13 @@ import {
 } from '@/domain/numbers/units.ts';
 import { FieldRow } from '@/presentation/widgets/Card.tsx';
 import { ChipGroup, ChoiceField, ToggleChip } from '@/presentation/widgets/Choices.tsx';
-import { Dropdown, TextField } from '@/presentation/widgets/Fields.tsx';
 import { IntegerField } from '@/presentation/widgets/NumberField.tsx';
 import { allowedUnitsOf, unitsOfFilter } from '../logic/judging.ts';
 import { MAX_DECIMALS, UNIT_FILTERS, type EstimationType, type UnitFilter } from '../logic/schema.ts';
 import { common } from './common.ts';
 import styles from './Editor.module.css';
 import { useGameTexts } from './texts.ts';
+import { UnitFields } from './UnitFields.tsx';
 import { useUnitOptions } from './useUnitOptions.ts';
 
 interface EstimationEditorProps {
@@ -35,8 +35,8 @@ export function EstimationEditor({ values, onChange, children }: EstimationWithA
     const unitType = common(values, (value) => value.unitType);
     const unit = common(values, (value) => value.unit ?? '');
     const maxDecimals = common(values, (value) => value.maxDecimals ?? Infinity);
-    const options = useUnitOptions(unitsOf(unitType.value));
-    const isDate = !unitType.isMixed && unitType.value === 'date';
+    // Dates have no decimals, and years are always whole numbers.
+    const hasDecimals = unitType.isMixed || (unitType.value !== 'date' && unitType.value !== 'year');
 
     const changeUnitType = (chosen: UnitType) => {
         const preselected = preselectedUnit(chosen);
@@ -55,34 +55,15 @@ export function EstimationEditor({ values, onChange, children }: EstimationWithA
     return (
         <>
             <FieldRow>
-                <Dropdown
-                    label={t('editor.unitType')}
-                    value={unitType.value}
-                    isMixed={unitType.isMixed}
-                    options={UNIT_TYPES.map((type) => ({ value: type, label: t(`unitTypes.${type}`) }))}
-                    onChange={changeUnitType}
+                <UnitFields
+                    unitTypes={UNIT_TYPES}
+                    unitType={unitType}
+                    unit={unit}
+                    onUnitType={changeUnitType}
+                    onUnit={changeUnit}
                 />
-                {!unitType.isMixed && isMeasured(unitType.value) && (
-                    <Dropdown
-                        label={t('editor.unit')}
-                        value={unit.value}
-                        isMixed={unit.isMixed}
-                        options={options}
-                        onChange={changeUnit}
-                    />
-                )}
-                {!unitType.isMixed && unitType.value === 'custom' && (
-                    <TextField
-                        name="unit"
-                        label={t('editor.customUnit')}
-                        placeholder={t('editor.customUnitExample')}
-                        value={unit.value}
-                        isMixed={unit.isMixed}
-                        onChange={changeUnit}
-                    />
-                )}
                 {children}
-                {!isDate && (
+                {hasDecimals && (
                     <IntegerField
                         label={t('editor.maxDecimals')}
                         value={maxDecimals.value}

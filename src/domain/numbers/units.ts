@@ -118,10 +118,11 @@ export const UNITS = {
 } as const satisfies Record<string, Record<string, Unit>>;
 
 export type MeasuredUnitType = keyof typeof UNITS;
-export type UnitType = 'number' | 'custom' | 'date' | MeasuredUnitType;
+/** A `year` is a whole number without grouping, negative before Christ. */
+export type UnitType = 'number' | 'custom' | 'date' | 'year' | MeasuredUnitType;
 
 export const MEASURED_UNIT_TYPES = Object.keys(UNITS) as MeasuredUnitType[];
-export const UNIT_TYPES: readonly UnitType[] = ['number', 'custom', 'date', ...MEASURED_UNIT_TYPES];
+export const UNIT_TYPES: readonly UnitType[] = ['number', 'custom', 'date', 'year', ...MEASURED_UNIT_TYPES];
 
 /** The unit that is selected before the user chooses one. It says nothing about the solution. */
 const PRESELECTED_UNITS: Record<MeasuredUnitType, string> = {

@@ -10,10 +10,12 @@ export interface SearchOption extends Searchable {
     value: string;
 }
 
-interface SearchDropdownProps extends Pick<FieldProps, 'label' | 'hint' | 'name'> {
+interface SearchDropdownProps extends Pick<FieldProps, 'label' | 'hidesLabel' | 'hint' | 'name'> {
     /** In the order in which they are shown without a search. */
     options: readonly SearchOption[];
     selected: readonly string[];
+    /** Shown if nothing is chosen. */
+    placeholder?: string;
     /** Several can be chosen, but never none. Otherwise, choosing one replaces the other. */
     isMulti?: boolean;
     onChange(selected: string[]): void;
@@ -32,6 +34,7 @@ export function SearchDropdown({
     options,
     selected,
     isMulti = false,
+    placeholder = '',
     onChange,
     ...field
 }: SearchDropdownProps) {
@@ -167,7 +170,13 @@ export function SearchDropdown({
                             aria-describedby={describedBy}
                             aria-invalid={invalid}
                             placeholder={
-                                isMulti ? t('search.add') : isOpen ? nameOf(selected[0] ?? '') : undefined
+                                isMulti
+                                    ? t('search.add')
+                                    : selected[0] === undefined
+                                      ? placeholder
+                                      : isOpen
+                                        ? nameOf(selected[0])
+                                        : undefined
                             }
                             value={isOpen || isMulti ? text : nameOf(selected[0] ?? '')}
                             onChange={(event) => {

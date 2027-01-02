@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { randomFrom } from '../random.ts';
 import { chaosAt } from './chaos.ts';
 
 /**
@@ -198,26 +199,6 @@ function remainingPart(effect: Effect, position: number): number {
 /** From 1 (100 %) to 0 (gone). See "How strong it looks" for what this means for each effect. */
 export function strengthAt(effect: Effect, position: number): number {
     return (effect.strength / 100) * remainingPart(effect, position);
-}
-
-// ---- Randomness ----
-
-/** A number for a text, e.g. so that every file has its own random order. */
-export function seedOf(text: string): number {
-    let hash = 2166136261;
-    for (const character of text) hash = Math.imul(hash ^ (character.codePointAt(0) ?? 0), 16777619);
-    return hash >>> 0;
-}
-
-/** Always returns the same numbers from 0 to 1 for the same seed (Mulberry32). */
-function randomFrom(seed: number): () => number {
-    let state = seed >>> 0;
-    return () => {
-        state = (state + 0x6d2b79f5) >>> 0;
-        let value = Math.imul(state ^ (state >>> 15), state | 1);
-        value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-        return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-    };
 }
 
 // ---- How strong it looks ----

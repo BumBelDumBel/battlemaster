@@ -90,6 +90,86 @@ describe('log of a round', () => {
         ]);
     });
 
+    it('follows a growing tolerance', () => {
+        const answerType: AnswerType = {
+            type: 'tolerance',
+            unitType: 'year',
+            steps: [0, 3],
+            start: 'manual',
+            buzzAgain: 'never',
+        };
+        expect(
+            logged({ answerType, answer: 1971 }, [
+                [1000, host({ type: 'startSteps' })],
+                [2000, buzz('a')],
+                [3000, host({ type: 'guess', value: 1980 })],
+                [8000, { from: 'system' }],
+                [9000, buzz('b', 2)],
+                [9500, host({ type: 'guess', value: 1974 })],
+            ]),
+        ).toEqual([
+            'growthStarted',
+            'buzzed a',
+            'judgedWrong a',
+            'pointsWrongOther b 1 6',
+            'pointsWrongOther c 1 6',
+            'toleranceGrown 3',
+            'buzzed b',
+            'judgedCorrect b',
+            'pointsCorrect b 1 7',
+        ]);
+    });
+
+    it('follows hints and what they are worth', () => {
+        const answerType: AnswerType = {
+            type: 'hints',
+            hints: [{ text: 'hard' }, { text: 'easy' }],
+            start: 'manual',
+            buzzAgain: 'never',
+        };
+        expect(
+            logged({ answerType, answer: 'x' }, [
+                [0, host({ type: 'startSteps' })],
+                [10_000, { from: 'system' }],
+                [11_000, buzz('a')],
+                [12_000, host({ type: 'judgeBuzz', correct: true })],
+            ]),
+        ).toEqual(['hintShown 1', 'hintShown 2', 'buzzed a', 'judgedCorrect a', 'pointsCorrect a 1 6']);
+    });
+
+    it('follows an order that is revealed place by place', () => {
+        const answerType: AnswerType = {
+            type: 'order',
+            items: [{ text: '1' }, { text: '2' }, { text: '3' }],
+        };
+        const reveal = (index: number) => host({ type: 'reveal', index });
+        expect(
+            logged({ answerType }, [
+                [0, player('a', { type: 'answer', answer: { order: [0, 1, 2] } })],
+                [0, player('b', { type: 'answer', answer: { order: [1, 0, 2] } })],
+                [0, player('c', { type: 'answer', answer: { order: [1, 2, 0] } })],
+                [0, host({ type: 'closeAnswering' })],
+                [0, host({ type: 'showAnswers' })],
+                [0, reveal(2)],
+                [0, reveal(0)],
+                [0, reveal(1)],
+            ]),
+        ).toEqual([
+            'loggedIn a',
+            'loggedIn b',
+            'loggedIn c',
+            'closedByHost',
+            'answersShown',
+            'placeShown 3',
+            'placeShown 1',
+            'placeShown 2',
+            'counted a 3',
+            'counted b 1',
+            'counted c 0',
+            'pointsCorrect a 1 6',
+        ]);
+    });
+
     it('follows typed answers up to the points', () => {
         const draft = player('c', { type: 'draft', answer: { text: 'typing' } });
         const log = logged({}, [

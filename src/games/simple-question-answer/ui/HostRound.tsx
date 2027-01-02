@@ -9,20 +9,32 @@ import { answerColor } from '@/presentation/widgets/answerColor.ts';
 import { ToggleChip } from '@/presentation/widgets/Choices.tsx';
 import { Icon } from '@/presentation/widgets/Icon.tsx';
 import { ConfirmDialog } from '@/presentation/widgets/Popup.tsx';
+import { acceptedRange } from '@/domain/numbers/tolerance.ts';
 import { filledAnswers } from '../logic/editing.ts';
 import { totalPoints, type HostAction, type RoundState } from '../logic/round.ts';
 import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
-import { resolveSettings } from '../logic/settings.ts';
+import { collectsAnswers, resolveSettings } from '../logic/settings.ts';
+import { judgeGuess, toleranceAt } from '../logic/stepRounds.ts';
 import { AnswerPreviews } from './AnswerPreviews.tsx';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
+import { FieldControls, HostField } from './HostField.tsx';
+import { HintBoard, HintStatus } from './HintBoard.tsx';
+import { HostImage } from './HostImage.tsx';
+import { HostLists } from './HostLists.tsx';
+import { ListControls, StartControls } from './ListControls.tsx';
 import { HostMap } from './HostMap.tsx';
+import { OrderOverview } from './OrderBoard.tsx';
+import { OrderControls } from './OrderControls.tsx';
+import { OrderTable } from './OrderTable.tsx';
 import { PointWinners } from './PointWinners.tsx';
 import { Question } from './Question.tsx';
 import styles from './Round.module.css';
 import { SolutionBanner } from './SolutionBanner.tsx';
+import { GuessForm, StepControls } from './StepControls.tsx';
 import { useGameTexts } from './texts.ts';
 import { TimerControls } from './TimerControls.tsx';
+import { ToleranceBoard } from './ToleranceBoard.tsx';
 
 type Props = HostRoundProps<Game, RoundState, HostAction>;
 type StepProps = Props & { round: Round };
@@ -59,6 +71,53 @@ export function HostRound(props: Props) {
                     cover: (id, covered) => act({ type: 'setCovered', id, covered }),
                 }}
             />
+            {answerType.type === 'tolerance' && (
+                <ToleranceBoard
+                    answerType={answerType}
+                    state={state}
+                    players={props.players}
+                    solution={isSolved ? (round.answer ?? null) : null}
+                    hostNow={hostNow}
+                />
+            )}
+            {answerType.type === 'hints' && (
+                <HintBoard answerType={answerType} state={state} assets={assets} isSolved={isSolved} isHost />
+            )}
+            {answerType.type === 'order' &&
+                (step === 'answering' ? (
+                    <OrderOverview answerType={answerType} assets={assets} phase="open" />
+                ) : (
+                    <OrderTable
+                        answerType={answerType}
+                        orders={state.answers}
+                        hidden={Object.keys(state.answers).filter((id) => !state.shown.includes(id))}
+                        revealed={state.revealed}
+                        isSolved={isSolved}
+                        isHost
+                        players={props.players}
+                        assets={assets}
+                        onReveal={step === 'closed' ? (index) => act({ type: 'reveal', index }) : undefined}
+                    />
+                ))}
+            {answerType.type === 'field' && (
+                <HostField
+                    answerType={answerType}
+                    state={state}
+                    players={props.players}
+                    assets={assets}
+                    hostNow={hostNow}
+                    act={act}
+                />
+            )}
+            {answerType.type === 'nameMany' && (
+                <HostLists
+                    round={round}
+                    state={state}
+                    players={props.players}
+                    isSolved={isSolved}
+                    act={act}
+                />
+            )}
             <AnswerBoard round={round} isSolved={isSolved} ticked={state.ticked} />
             {isSolved && <SolutionBanner answer={round.answer} answerType={answerType} />}
         </>
@@ -77,6 +136,17 @@ export function HostRound(props: Props) {
                         >
                             {main}
                         </HostMap>
+                    ) : answerType.type === 'imagePin' ? (
+                        <HostImage
+                            round={round}
+                            answerType={answerType}
+                            state={state}
+                            players={props.players}
+                            assets={assets}
+                            isSolved={isSolved}
+                        >
+                            {main}
+                        </HostImage>
                     ) : (
                         main
                     )
@@ -111,7 +181,7 @@ export function HostRound(props: Props) {
                     !isBuzzer && (
                         <>
                             <Button
-                                disabled={step !== 'closed'}
+                                disabled={step !== 'closed' || state.revealed.length > 0}
                                 onClick={() => (state.shown.length > 0 ? setIsReopening(true) : reopen())}
                             >
                                 {t('host.reopen')}
@@ -185,20 +255,37 @@ function EndRound({ round, state, players, act, isDisabled }: StepProps & { isDi
 }
 
 function SolutionCard(props: StepProps) {
-    const { round, assets } = props;
+    const { round, assets, state } = props;
+    const { answer, answerType } = round;
     const t = useGameTexts();
     const format = useAnswerFormat();
     const color = colorOf(round.answer, round.answerType);
     const isList = round.answerType.type === 'multibuzzer';
+    // Every cell already shows its solution.
+    const isField = round.answerType.type === 'field';
+    if (isField && !round.answerHint?.trim() && !round.answerMedia?.length) return null;
     return (
         <section className={`${styles.card} bm-host-solution`} aria-label={t('host.solution')}>
-            {isList ? (
+            {isField ? null : isList ? (
                 <TickList {...props} />
             ) : (
                 <p className={styles.cardText} {...answerColor(color)}>
                     <Icon name="check" />
                     <span>{format.solution(round)}</span>
                 </p>
+            )}
+            {answerType.type === 'tolerance' && typeof answer === 'number' && state.step !== 'finished' && (
+                <p className={styles.cardHint}>
+                    {t('tolerance.accepted', {
+                        range: format.range(
+                            acceptedRange(answer, toleranceAt(answerType, state.steps)),
+                            answerType,
+                        ),
+                    })}
+                </p>
+            )}
+            {answerType.type === 'nameMany' && !answerType.isComplete && (
+                <p className={styles.cardHint}>{t('list.incompleteHint')}</p>
             )}
             {round.answerHint?.trim() && <p className={styles.cardHint}>{round.answerHint}</p>}
             <AnswerPreviews media={round.answerMedia ?? []} assets={assets} />
@@ -254,42 +341,77 @@ function BuzzerControls(props: StepProps) {
     const t = useGameTexts();
     const { game, round, state, players, act, hostNow } = props;
     const names = useNames(players);
+    const isHints = round.answerType.type === 'hints';
+    const hintStatus = isHints && <HintStatus state={state} hostNow={hostNow} />;
 
     if (state.step === 'buzzed' && state.buzzedBy !== null) {
         return (
             <Panel title={t('host.buzzed', { name: names([state.buzzedBy]) })}>
+                {hintStatus}
                 <TimerControls
                     settings={resolveSettings(game, round.answerType).timer}
                     timer={state.timer}
                     hostNow={hostNow}
                     act={act}
                 />
-                <div className={styles.buttons}>
-                    <Button
-                        look="wrong"
-                        size="large"
-                        icon="close"
-                        onClick={() => act({ type: 'judgeBuzz', correct: false })}
-                    >
-                        {t('host.wrong')}
-                    </Button>
-                    <Button
-                        look="correct"
-                        size="large"
-                        icon="check"
-                        onClick={() => act({ type: 'judgeBuzz', correct: true })}
-                    >
-                        {t('host.correct')}
-                    </Button>
-                </div>
+                {round.answerType.type === 'tolerance' ? (
+                    <GuessForm
+                        key={state.opening}
+                        answerType={round.answerType}
+                        judge={(value) => judgeGuess(round, state.steps, value)}
+                        act={act}
+                    />
+                ) : (
+                    <div className={styles.buttons}>
+                        <Button
+                            look="wrong"
+                            size="large"
+                            icon="close"
+                            onClick={() => act({ type: 'judgeBuzz', correct: false })}
+                        >
+                            {t('host.wrong')}
+                        </Button>
+                        <Button
+                            look="correct"
+                            size="large"
+                            icon="check"
+                            onClick={() => act({ type: 'judgeBuzz', correct: true })}
+                        >
+                            {t('host.correct')}
+                        </Button>
+                    </div>
+                )}
             </Panel>
         );
     }
-    const canSomeoneBuzz = players.some(({ id, connected }) => connected && !state.banned.includes(id));
-    return (
-        <p className={canSomeoneBuzz ? styles.hint : styles.status}>
-            {canSomeoneBuzz ? t('host.waitForBuzz') : t('host.nobodyLeft')}
+    const connected = players.filter((player) => player.connected);
+    const canSomeoneBuzz = connected.some(({ id }) => !state.banned.includes(id));
+    const isSomeoneWaiting = connected.some(({ id }) => state.waiting.includes(id));
+    const status = (
+        <p className={canSomeoneBuzz || isSomeoneWaiting ? styles.hint : styles.status}>
+            {state.isLocked
+                ? t('hints.startHint')
+                : canSomeoneBuzz
+                  ? t('host.waitForBuzz')
+                  : isSomeoneWaiting
+                    ? t('host.allWaiting')
+                    : t('host.nobodyLeft')}
         </p>
+    );
+    return state.steps ? (
+        <section className={`${styles.panel} bm-host-panel`}>
+            {status}
+            {hintStatus}
+            <StepControls
+                steps={state.steps}
+                isLocked={state.isLocked}
+                startLabel={t(isHints ? 'hints.showFirst' : 'tolerance.startGrowth')}
+                nextLabel={t(isHints ? 'hints.next' : 'tolerance.next')}
+                act={act}
+            />
+        </section>
+    ) : (
+        status
     );
 }
 
@@ -313,6 +435,14 @@ function AnswerControls(props: StepProps) {
     const { game, round, state, players, act, hostNow } = props;
     const { step, answers } = state;
 
+    const { timer } = resolveSettings(game, round.answerType);
+    if (state.isLocked) {
+        return (
+            <Panel title={t('list.locked')}>
+                <StartControls seconds={timer.seconds} act={act} />
+            </Panel>
+        );
+    }
     if (step === 'answering') {
         const connected = players.filter((player) => player.connected);
         const missing = connected.filter(({ id }) => !answers[id]);
@@ -320,20 +450,17 @@ function AnswerControls(props: StepProps) {
         return (
             <Panel
                 title={
-                    areAllDone
-                        ? t('host.allAnswered')
-                        : t('host.missingAnswers', {
-                              answered: connected.length - missing.length,
-                              count: connected.length,
-                          })
+                    collectsAnswers(timer)
+                        ? t('list.open')
+                        : areAllDone
+                          ? t('host.allAnswered')
+                          : t('host.missingAnswers', {
+                                answered: connected.length - missing.length,
+                                count: connected.length,
+                            })
                 }
             >
-                <TimerControls
-                    settings={resolveSettings(game, round.answerType).timer}
-                    timer={state.timer}
-                    hostNow={hostNow}
-                    act={act}
-                />
+                <TimerControls settings={timer} timer={state.timer} hostNow={hostNow} act={act} />
                 <Button
                     look={areAllDone ? 'primary' : 'normal'}
                     size="large"
@@ -341,6 +468,27 @@ function AnswerControls(props: StepProps) {
                 >
                     {t('host.close')}
                 </Button>
+            </Panel>
+        );
+    }
+    if (step === 'closed' && round.answerType.type === 'order') {
+        return (
+            <Panel title={t('host.closed')}>
+                <OrderControls answerType={round.answerType} state={state} act={act} />
+            </Panel>
+        );
+    }
+    if (step === 'closed' && round.answerType.type === 'field') {
+        return (
+            <Panel title={t('host.closed')}>
+                <FieldControls answerType={round.answerType} state={state} act={act} />
+            </Panel>
+        );
+    }
+    if (step === 'closed' && round.answerType.type === 'nameMany') {
+        return (
+            <Panel title={t('host.closed')}>
+                <ListControls game={game} roundIndex={props.roundIndex} state={state} act={act} />
             </Panel>
         );
     }

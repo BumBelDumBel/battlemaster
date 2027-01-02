@@ -1,0 +1,45 @@
+/* Most of the layout is the same as for a map, see `MapScene.module.css`. */
+.scene {
+    gap: var(--bm-space-s) var(--bm-space-m);
+}
+
+/*
+ * For the host, there is less space above the players, so the question is next to the picture. The solution is
+ * already on the right side.
+ */
+@media (min-aspect-ratio: 1/1) {
+    [data-round='host'] .scene {
+        grid-template:
+            'question playable' auto
+            'media playable' minmax(0, 1fr)
+            / minmax(13rem, 17vw) minmax(0, 1fr);
+    }
+
+    [data-round='host'] .scene > :global(.bm-question) {
+        justify-self: stretch;
+        min-width: 0;
+        max-height: 16rem;
+    }
+}
+
+[data-round='host'] .scene > :global(.bm-solution) {
+    display: none;
+}
+
+/* Next to most pictures, so that they do not get smaller. */
+.scene .controls {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--bm-space-s);
+}
+
+.controls .buttons {
+    flex-direction: column;
+}

@@ -8,7 +8,6 @@ import {
     setWorkerUrl,
     type ExpressionSpecification,
     type GeoJSONSource,
-    type PaddingOptions,
     type StyleSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -30,14 +29,12 @@ import {
     type Size,
 } from './sections.ts';
 import styles from './WorldMap.module.css';
+import type { Covered } from '../freeSpace.ts';
 
 setWorkerUrl(workerUrl);
 // Every map uses the same workers, so that they are not loaded again in the middle of a battle.
 prewarm();
 addProtocol('relief', ({ url }) => Promise.resolve({ data: reliefTile(url) }));
-
-/** What is covered by other components at each side, in pixels. */
-export type Covered = Required<PaddingOptions>;
 
 export interface MapPin {
     id: string;

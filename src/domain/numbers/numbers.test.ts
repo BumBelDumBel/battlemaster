@@ -52,6 +52,11 @@ describe('editNumber', () => {
         expect(editNumber('1 23', 1)).toEqual({ accepted: true, text: '123', cursor: 1 });
     });
 
+    it('does not group years', () => {
+        expect(editNumber('-1971', 5, 0, false)).toEqual({ accepted: true, text: '-1971', cursor: 5 });
+        expect(formatNumber(1971, false)).toBe('1971');
+    });
+
     it('does not group decimals', () => {
         expect(editNumber('1234.56789', 10)).toEqual({ accepted: true, text: '1 234.56789', cursor: 11 });
     });

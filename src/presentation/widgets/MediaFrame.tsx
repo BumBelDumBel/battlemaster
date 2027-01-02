@@ -19,6 +19,8 @@ interface MediaFrameProps {
     /** Not for normal images. */
     isPlaying?: boolean;
     className?: string;
+    /** Uses the whole space without an outline, as long as it is not enlarged. Parts of it can be cut off. */
+    fills?: boolean;
     children: ReactNode;
     /** Lies on top and can be clicked. */
     overlay?: ReactNode;
@@ -37,6 +39,7 @@ export function MediaFrame({
     phase,
     isPlaying,
     className,
+    fills = false,
     children,
     overlay,
     bar,
@@ -62,6 +65,7 @@ export function MediaFrame({
         <div
             className={styles.space}
             data-enlarged={isEnlarged ? true : undefined}
+            data-fills={(fills && !isEnlarged) || undefined}
             // The area around it.
             onClick={(event) => {
                 if (event.target === event.currentTarget) setEnlargedIn(null);

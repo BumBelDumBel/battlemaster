@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { NamedFile } from '@/application/ports/files.ts';
-import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import type { RoundsFromMediaProps } from '@/presentation/gameModules/gameUi.ts';
+import { pictureRatio } from '@/presentation/state/pictureRatio.ts';
 import { importAll, type ImportResult } from '@/presentation/state/useMediaImport.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
 import { Card } from '@/presentation/widgets/Card.tsx';
@@ -13,6 +13,7 @@ import { answerKindOf, type AnswerKind, type AnswerType, type Game, type Round }
 import { AnswerDetails } from './AnswerDetails.tsx';
 import { AnswerTypeChoice } from './AnswerTypeChoice.tsx';
 import { InheritableSettings } from './SettingsFields.tsx';
+import { formatValue } from './formatAnswer.ts';
 import { useGameTexts } from './texts.ts';
 
 const byName = new Intl.Collator(undefined, { numeric: true });
@@ -34,11 +35,14 @@ export function RoundsFromMedia({ game, media, onCreate }: RoundsFromMediaProps<
 
     const create = async (files: readonly NamedFile[], template: RoundTemplate) => {
         const results = await importAll(media, 'media', files);
-        const rounds = results.flatMap(({ name, outcome }) =>
-            outcome.type === 'imported'
-                ? [createRoundFromMedia(template, name, { type: outcome.kind, value: outcome.path })]
-                : [],
-        );
+        const needsRatio = template.answerType.type === 'imagePin';
+        const rounds: Round[] = [];
+        for (const { name, outcome } of results) {
+            if (outcome.type !== 'imported') continue;
+            const { kind, path } = outcome;
+            const ratio = needsRatio && kind === 'image' ? await pictureRatio(media, path) : null;
+            rounds.push(createRoundFromMedia(template, name, { type: kind, value: path }, ratio));
+        }
         if (rounds.length > 0) onCreate(rounds);
         const needsAttention = results.some(({ outcome }) => outcome.type !== 'imported' || outcome.isLarge);
         setStep(needsAttention ? { type: 'done', results } : { type: 'closed' });
@@ -101,7 +105,7 @@ function TemplatePopup({ game, count, onCreate, onCancel }: TemplatePopupProps) 
             question,
             answer:
                 typeof answer === 'number'
-                    ? formatNumber(answer)
+                    ? formatValue(answer, answerType)
                     : Array.isArray(answer)
                       ? answer.join('\n')
                       : typeof answer === 'object'
@@ -179,7 +183,7 @@ interface TemplateAnswerProps {
 /** Always a text, so that it can contain the placeholder. */
 function TemplateAnswer({ kind, value, onChange }: TemplateAnswerProps) {
     const t = useGameTexts();
-    if (kind === 'none' || kind === 'map') return null;
+    if (kind === 'none' || kind === 'map' || kind === 'spot') return null;
     if (kind === 'list') {
         return (
             <TextArea

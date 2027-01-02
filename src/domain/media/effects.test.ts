@@ -6,10 +6,10 @@ import {
     PIECE_SHAPES,
     framesAt,
     NEW_EFFECTS as STANDARD_EFFECTS,
-    seedOf,
     strengthAt,
     type Effect,
 } from './effects.ts';
+import { seedOf } from '../random.ts';
 
 /** All with a length of 10 seconds, which is easier to calculate with. */
 const NEW_EFFECTS = Object.fromEntries(
