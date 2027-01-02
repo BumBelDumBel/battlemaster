@@ -1,7 +1,8 @@
 import type { GameProblem } from '@/application/gameModules/gameLogic.ts';
 import { isInside, type Bounds } from '@/domain/geo/bounds.ts';
 import { boundsOfSection } from '@/domain/geo/mapSettings.ts';
-import { distanceBetween, isInArea, sizeOf, type Target } from '@/domain/geo/targets.ts';
+import { kilometersPerPixelAt, MAX_ZOOM } from '@/domain/geo/scale.ts';
+import { distanceBetween, isInArea, largestPartOf, type Target } from '@/domain/geo/targets.ts';
 import { normalizeColor } from '@/domain/numbers/colors.ts';
 import { isDate } from '@/domain/numbers/dates.ts';
 import { countDecimals, parseNumber } from '@/domain/numbers/numberFormat.ts';
@@ -190,13 +191,14 @@ const PROBLEMS = {
     tooManyDecimals: { field: 'answer', unfilled: false },
     targetOutside: { field: 'answer', unfilled: false },
     targetTooSmall: { field: 'answer', unfilled: false, severity: 'warning' },
+    areaTooSmall: { field: 'answer', unfilled: false, severity: 'warning' },
     bonusWithoutRadius: { field: 'answer', unfilled: false, severity: 'warning' },
 } as const satisfies Record<string, Omit<GameProblem, 'code' | 'roundIndex'>>;
 type ProblemCode = keyof typeof PROBLEMS;
 
 /** Roughly how much space the section has on a usual screen, in pixels. */
 const MAP_SPACE = { width: 1000, height: 600 };
-/** Smaller targets, in pixels, can hardly be hit on a map that cannot be moved. */
+/** Smaller targets, in pixels, can hardly be hit. */
 const MIN_TARGET = 10;
 /** From this many kilometers per pixel, a single point can only be guessed. */
 const MAX_COARSENESS = 10;
@@ -207,6 +209,19 @@ function kilometersPerPixel({ west, south, east, north }: Bounds): number {
     // In two parts, as the shortest way is in the other direction from 180 degrees on.
     const width = 4 * distanceBetween({ lat, lng: 0 }, { lat, lng: (east - west) / 4 });
     return Math.max(width / MAP_SPACE.width, height / MAP_SPACE.height);
+}
+
+/** Kilometers per pixel in the closest view that players can reach. */
+function closestScale({ section, canMove }: MapType, latitude: number): number {
+    const closest = kilometersPerPixelAt(MAX_ZOOM, latitude);
+    const bounds = boundsOfSection(section);
+    return canMove || !bounds ? closest : Math.max(kilometersPerPixel(bounds), closest);
+}
+
+/** Whether an area or circle is so small that nobody could hit it on purpose. */
+export function isTooSmall(target: Target, answerType: MapType): boolean {
+    const { lat, size } = largestPartOf(target);
+    return size > 0 && size < closestScale(answerType, lat) * MIN_TARGET;
 }
 
 /** An area only has to be partly inside. */
@@ -223,14 +238,13 @@ function problemsOfMap(game: Game, target: Target | null, answerType: MapType): 
     if (!target) return [];
     const bounds = boundsOfSection(answerType.section);
     const { bonus } = resolveSettings(game, answerType).points;
-    const size = sizeOf(target);
-    const scale = bounds && !answerType.canMove ? kilometersPerPixel(bounds) : 0;
+    const isPoint = target.type === 'point' && target.radius === undefined;
+    const isCoarse = bounds !== null && !answerType.canMove && kilometersPerPixel(bounds) > MAX_COARSENESS;
     return [
         ...(bounds && !isTargetInside(target, bounds) ? ['targetOutside' as const] : []),
-        ...((size === 0 ? scale > MAX_COARSENESS : size < scale * MIN_TARGET)
-            ? ['targetTooSmall' as const]
-            : []),
-        ...(size === 0 && bonus > 0 ? ['bonusWithoutRadius' as const] : []),
+        ...(isPoint && isCoarse ? ['targetTooSmall' as const] : []),
+        ...(isTooSmall(target, answerType) ? ['areaTooSmall' as const] : []),
+        ...(isPoint && bonus > 0 ? ['bonusWithoutRadius' as const] : []),
     ];
 }
 

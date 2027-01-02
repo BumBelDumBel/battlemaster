@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
     distanceBetween,
     isInArea,
+    largestPartOf,
     measureTo,
-    sizeOf,
     targetSchema,
     withShortEdges,
     type AreaTarget,
@@ -114,9 +114,14 @@ describe('an area as target', () => {
 
 describe('sizes', () => {
     it('are the longer side', () => {
-        expect(sizeOf({ type: 'point', ...paris })).toBe(0);
-        expect(sizeOf({ type: 'point', ...paris, radius: 50 })).toBe(100);
-        expect(sizeOf(colorado)).toBeCloseTo(604, -1);
+        expect(largestPartOf({ type: 'point', ...paris }).size).toBe(0);
+        expect(largestPartOf({ type: 'point', ...paris, radius: 50 }).size).toBe(100);
+        expect(largestPartOf(colorado).size).toBeCloseTo(604, -1);
+    });
+
+    it('do not depend on how far the parts are apart', () => {
+        const islands = area([box(0, 0, 0.1, 0.1)], [box(50, 0, 50.2, 0.1)]);
+        expect(largestPartOf(islands).size).toBeCloseTo(22.2, 0);
     });
 });
 

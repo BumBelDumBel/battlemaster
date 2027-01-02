@@ -5,7 +5,7 @@ import type { Region } from './mapData.ts';
 
 /** Finding countries, states and natural regions, either by name or on the map. */
 
-const cornersOf = ({ shape }: Region): Corner[][][] =>
+export const cornersOf = ({ shape }: Region): Corner[][][] =>
     (shape.type === 'Polygon' ? [shape.coordinates] : shape.coordinates) as Corner[][][];
 
 interface Box {

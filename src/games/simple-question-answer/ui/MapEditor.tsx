@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PRESET_NAMES, type Bounds, type PresetName } from '@/domain/geo/bounds.ts';
 import { findGrouping, GROUPING_NAMES, GROUPINGS } from '@/domain/geo/groupings.ts';
 import {
@@ -26,9 +26,10 @@ import { Notice } from '@/presentation/widgets/Notice.tsx';
 import { SearchDropdown } from '@/presentation/widgets/SearchDropdown.tsx';
 import { loadRegions, type Region } from '@/presentation/widgets/WorldMap/mapData.ts';
 import type { MapContent, MapView } from '@/presentation/widgets/WorldMap/MapView.ts';
-import { regionAt, toggleRegion } from '@/presentation/widgets/WorldMap/regions.ts';
+import { middleOf, regionAt, toggleRegion } from '@/presentation/widgets/WorldMap/regions.ts';
 import { mainlandOf } from '@/presentation/widgets/WorldMap/sections.ts';
 import { WorldMap, type FreeSpace } from '@/presentation/widgets/WorldMap/WorldMap.tsx';
+import { isTooSmall } from '../logic/editing.ts';
 import type { MapType } from '../logic/schema.ts';
 import { common } from './common.ts';
 import styles from './Editor.module.css';
@@ -368,6 +369,14 @@ function MapTools({ settings, regions, view, onReady, answer }: MapToolsProps) {
             ...(keepsName && old?.name && { name: old.name }),
         });
     };
+    const isTiny = useCallback((area: Target) => isTooSmall(area, settings), [settings]);
+    const turnIntoPoint = () => {
+        if (!target) return;
+        const { name, source } = target;
+        const { lat, lng } = target.type === 'point' ? target : middleOf(target.polygons);
+        setTool('point');
+        change({ type: 'point', lat, lng, ...(name && { name }), ...(source && { source }) });
+    };
     const clickMap = (place: Place) => {
         if (!answer) return;
         if (tool === 'point') changePlace(place, false);
@@ -445,20 +454,27 @@ function MapTools({ settings, regions, view, onReady, answer }: MapToolsProps) {
     const toolHint = tool === 'draw' && drawn?.isClosed ? t('map.drawnHint') : t(`map.toolHints.${tool}`);
     return (
         <>
-            <MapSearch regions={regions} onPreview={setPreview} onChoose={choose} />
+            <MapSearch regions={regions} isTooSmall={isTiny} onPreview={setPreview} onChoose={choose} />
             <Field name="answer" label={t('editor.answer')} hint={toolHint} isGroup>
                 {() => (
                     <>
-                        <ChoiceField
-                            label={t('map.tool')}
-                            hidesLabel
-                            value={tool}
-                            options={TOOLS.map((value) => ({ value, label: t(`map.tools.${value}`) }))}
-                            onChange={(chosen) => {
-                                setTool(chosen);
-                                setDrawing(null);
-                            }}
-                        />
+                        <FieldRow>
+                            <ChoiceField
+                                label={t('map.tool')}
+                                hidesLabel
+                                value={tool}
+                                options={TOOLS.map((value) => ({ value, label: t(`map.tools.${value}`) }))}
+                                onChange={(chosen) => {
+                                    setTool(chosen);
+                                    setDrawing(null);
+                                }}
+                            />
+                            {target && !answer.isMixed && isTiny(target) && (
+                                <Button icon="map" onClick={turnIntoPoint}>
+                                    {t('map.useAsPoint')}
+                                </Button>
+                            )}
+                        </FieldRow>
                         {map}
                     </>
                 )}

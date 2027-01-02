@@ -1,6 +1,7 @@
 import type { MultiPolygon, Polygon, Position } from 'geojson';
 import { isWholeWorld, PRESETS, unwrap, type Bounds } from '@/domain/geo/bounds.ts';
 import type { MapShape } from '@/domain/geo/mapSettings.ts';
+import { MAX_ZOOM, WORLD_SIZE } from '@/domain/geo/scale.ts';
 
 /** What the camera has to show, and where it can go. All angles are in degrees. */
 
@@ -13,10 +14,6 @@ export interface Size {
 
 /** The poles are infinitely far away on a flat map. */
 export const MAX_LATITUDE = 85;
-/** More would only look precise, as the data does not support it. */
-export const MAX_ZOOM = 7;
-/** Width of the whole world in pixels at zoom 0. */
-const WORLD_SIZE = 512;
 /** Islands further away from the rest of a country are not part of its section. */
 const MAX_GAP = 10;
 /** Without the Canaries, Alaska or Madeira, but with Corsica and the islands of Japan. */
@@ -125,6 +122,8 @@ export function limitCamera(shape: MapShape, bounds: Bounds, size: Size, camera:
     }
     const zoom = clamp(camera.zoom, start.zoom, MAX_ZOOM);
     const scale = WORLD_SIZE * 2 ** zoom;
+    // The world repeats at the sides, so there is no end.
+    const isEndless = isWholeWorld(bounds);
     const halfWidth = (size.width / scale / 2) * 360;
     const halfHeight = size.height / scale / 2;
     const y = clampOrCenter(
@@ -133,7 +132,9 @@ export function limitCamera(shape: MapShape, bounds: Bounds, size: Size, camera:
         mercatorY(limits.south) - halfHeight,
     );
     return {
-        longitude: clampOrCenter(longitude, limits.west + halfWidth, limits.east - halfWidth),
+        longitude: isEndless
+            ? camera.longitude
+            : clampOrCenter(longitude, limits.west + halfWidth, limits.east - halfWidth),
         latitude: latitudeOf(y),
         zoom,
     };

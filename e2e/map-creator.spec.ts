@@ -46,6 +46,23 @@ test(
         await expect(name).toHaveValue('Colorado');
         await expect(coordinates).toHaveValue('');
 
+        // Nobody could hit the Vatican, so a point is the better choice.
+        await page.getByLabel('Search', { exact: true }).fill('vatican');
+        await expect(button(page, 'Use Vatican City as a point').first()).toHaveAttribute(
+            'data-look',
+            'primary',
+        );
+        await button(page, 'Use Vatican City as an area').first().click();
+        await expect(page.getByText('Too small to be hit.', { exact: false })).toBeVisible();
+        await page.waitForTimeout(1200);
+        await page.locator('.bm-map').screenshot({ path: testInfo.outputPath('dot.png') });
+        await button(page, 'Use as a point').click();
+        await expect(page.getByText('Too small to be hit.', { exact: false })).toHaveCount(0);
+        await expect(name).toHaveValue('Vatican City');
+        await expect(coordinates).toHaveValue(/^41\.9/);
+        await page.getByLabel('Search', { exact: true }).fill('colorado');
+        await button(page, 'Use Colorado as an area').click();
+
         await page.getByLabel('Section', { exact: true }).selectOption({ label: 'Europe' });
         await expect(page.getByText('The answer is outside of the section of the map.')).toBeVisible();
         await page.getByLabel('Section', { exact: true }).selectOption({ label: 'Single country' });
@@ -134,6 +151,54 @@ test(
         await expect(button(page, 'Remove Germany')).toBeDisabled();
     },
 );
+
+test('the flat world map has no end to the sides', { tag: '@graphics' }, async ({ openApp }, testInfo) => {
+    const page = await openApp('Ada');
+    await createMapRound(page);
+    const map = page.locator('.bm-map');
+    const coordinates = page.getByLabel('Coordinates');
+    const longitude = async () => Number((await coordinates.inputValue()).split(', ')[1]);
+    const drag = async (from: { x: number; y: number }, by: number) => {
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        await page.mouse.move(from.x + by, from.y, { steps: 10 });
+        // Otherwise, the map would continue to move.
+        await page.waitForTimeout(300);
+        await page.mouse.up();
+        await page.waitForTimeout(300);
+    };
+    await clickMap(page, 0.5, 0.4);
+    await expect(coordinates).toHaveValue(/\d/);
+    const before = await longitude();
+    const worldSize = await map.evaluate((element) =>
+        parseFloat(element.style.getPropertyValue('--map-world-size')),
+    );
+    const box = await map.boundingBox();
+    if (!box) throw new Error('There is no map');
+    expect(worldSize).toBeLessThan(box.width);
+
+    // Once around the world, everything looks the same, and the solution is still there.
+    const start = { x: box.x + 60, y: box.y + box.height * 0.7 };
+    await drag(start, worldSize);
+    await page.screenshot({ path: testInfo.outputPath('endless.png') });
+    await clickMap(page, 0.5, 0.4);
+    expect(Math.abs((await longitude()) - before)).toBeLessThan(1);
+    await drag(start, worldSize / 4);
+    await clickMap(page, 0.5, 0.4);
+    expect(Math.abs((await longitude()) - (before - 90))).toBeLessThan(1);
+
+    // Every repetition of the solution can be moved.
+    await clickMap(page, 0.1, 0.4);
+    const left = await longitude();
+    const star = page.locator('.bm-map-target');
+    const boxes = await Promise.all(
+        (await star.locator('[data-copy] svg').all()).map((copy) => copy.boundingBox()),
+    );
+    const copy = boxes.find((other) => other && other.x > box.x + 20 && other.x < box.x + box.width - 100);
+    if (!copy) throw new Error('The solution is only visible once');
+    await drag({ x: copy.x + copy.width / 2, y: copy.y + copy.height / 2 }, worldSize / 12);
+    expect(Math.abs((await longitude()) - (left + 30))).toBeLessThan(1);
+});
 
 test('OpenStreetMap is only asked with the button', { tag: '@graphics' }, async ({ openApp }) => {
     const page = await openApp('Ada');

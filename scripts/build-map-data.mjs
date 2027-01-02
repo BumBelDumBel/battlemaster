@@ -61,11 +61,15 @@ const FILES = {
         `-erase target=countries source=crimea`,
         `-each target=crimea id='UKR'`,
         `-merge-layers target=countries,crimea force name=countries`,
+        // Only the largest part of a shape is always kept. So every island is a shape of its own meanwhile.
+        `-dissolve target=countries id copy-fields=name,iso2,iso3`,
+        `-dissolve target=states key copy-fields=id,name,country`,
+        `-explode target=countries,states`,
+        `-simplify target=* 25% keep-shapes`,
         `-dissolve target=countries id copy-fields=name,iso2,iso3`,
         `-dissolve target=states key copy-fields=id,name,country`,
         `-filter-fields target=countries id,name,iso2,iso3`,
         `-filter-fields target=states id,name,country`,
-        `-simplify target=* 25% keep-shapes`,
     ],
     'waters.topojson': [
         `-i ${LAKES}.geojson ${RIVERS}.geojson combine-files`,
