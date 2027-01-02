@@ -18,7 +18,8 @@ export default defineConfig({
         baseURL: `http://127.0.0.1:${APP_PORT}`,
         viewport: { width: 1600, height: 900 },
         actionTimeout: 15_000,
-        trace: 'retain-on-failure',
+        // Recording every test takes time. On GitHub, a failed test is repeated anyway.
+        trace: isCi ? 'on-first-retry' : 'retain-on-failure',
     },
     projects: [
         {

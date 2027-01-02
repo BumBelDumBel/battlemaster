@@ -5,7 +5,7 @@ import { BattleEditor, type EditorDependencies } from '@/application/editing/Bat
 import { checkEditable } from '@/application/editing/checkEditable.ts';
 import { draftFrom, emptyDraft } from '@/application/editing/draft.ts';
 import type { GameCatalog } from '@/application/gameModules/gameLogic.ts';
-import { HostSession } from '@/application/hosting/HostSession.ts';
+import { ANNOUNCEMENT_MS, HostSession } from '@/application/hosting/HostSession.ts';
 import { JoinAttempts } from '@/application/playing/JoinAttempts.ts';
 import { PlayerSession } from '@/application/playing/PlayerSession.ts';
 import { gameModules } from '@/games/registry.ts';
@@ -67,7 +67,13 @@ export function createServices(): Services {
         inspectBrowser: () => inspectBrowser(network, files),
         testConnection: () => network.testConnection(),
         host(options) {
-            const session = new HostSession(options, { network, backups, system, logger });
+            const session = new HostSession(options, {
+                network,
+                backups,
+                system,
+                logger,
+                announcementMs: Number(import.meta.env.VITE_ANNOUNCEMENT_MS ?? ANNOUNCEMENT_MS),
+            });
             session.open();
             return session;
         },
