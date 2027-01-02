@@ -59,6 +59,7 @@ test('a game has its own skin, background and rules on top of those of the battl
         await button(page, 'Add game').click();
         await button(page, 'Simple question-answer').click();
         await page.getByLabel('Name', { exact: true }).fill(name);
+        await page.getByLabel('Show before the game').check();
         await button(page, 'Add round').click();
         await page.getByRole('textbox', { name: 'Question', exact: true }).fill('Who?');
         await page.getByLabel('Answer', { exact: true }).fill('Me');

@@ -85,9 +85,15 @@ test('a round on the map', { tag: '@graphics' }, async ({ openApp }, testInfo) =
         if (/^https?:/.test(request.url())) requests.push(request.url());
     });
     await button(host, 'Start battle').click();
+    // Rules are only shown if they were switched on.
+    await expect(ben.locator('.bm-intro-name')).toBeVisible({ timeout: 15_000 });
+    await expect(ben.locator('.bm-intro-rules')).toHaveCount(0);
     await startFirstRound(host);
 
     await expect(button(ben, 'Log in answer')).toBeDisabled();
+    const reset = button(ben.locator('.bm-center'), 'Reset view');
+    await expect(reset).toBeVisible();
+    await expect(button(host.locator('.bm-map-scene'), 'Reset view')).toBeVisible();
     // Somewhere in America, and somewhere in Africa.
     await placePin(ben, 0.22, 0.52);
     await expect(answer(host, 'Ben')).toContainText('km off');
@@ -97,6 +103,13 @@ test('a round on the map', { tag: '@graphics' }, async ({ openApp }, testInfo) =
     await shot('answering');
     await button(ben, 'Log in answer').click();
     await expect(ben.getByText('Your pin is logged in.')).toBeVisible();
+    // The panel stays as high as before, so that the map does not move.
+    await button(host, 'Start timer').click();
+    await expect(ben.locator('.bm-countdown')).toBeVisible();
+    await shot('logged-in');
+    const heightOf = async (page: Page, panel: string) =>
+        (await page.locator(`.bm-center ${panel}`).boundingBox())?.height ?? 0;
+    expect(await heightOf(ben, '.bm-own-answer')).toBeCloseTo(await heightOf(cleo, 'form'), -1);
     await button(cleo, 'Log in answer').click();
     await expect(cleo.locator('.bm-map-pin')).toHaveCount(1);
 
@@ -111,6 +124,7 @@ test('a round on the map', { tag: '@graphics' }, async ({ openApp }, testInfo) =
     await expect(ben.getByText('Ben gets the point')).toBeVisible();
     await expectPoints(host, 'Ben', 1);
     await ben.waitForTimeout(1200);
+    await expect(reset).toBeVisible();
     await shot('solution');
 
     await button(host, 'Next round').click();

@@ -385,21 +385,42 @@
     text-wrap: balance;
 }
 
-.mapHint {
+.mapHint,
+.pinStatus {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: var(--bm-space-m);
+}
+
+.mapHint {
     min-height: 3.2rem;
 }
 
-.mapHint :global(.bm-countdown) {
+:is(.mapHint, .pinStatus) :global(.bm-countdown) {
     flex: 0 1 8rem;
+}
+
+.mapActions {
+    display: flex;
+    align-items: stretch;
+    gap: var(--bm-space-s);
+}
+
+.mapActions > [type='submit'] {
+    flex: 1;
 }
 
 /* As high as the form before, so that the map stays where it is. */
 .mapStatus {
     display: grid;
     align-content: center;
+    justify-items: center;
+    gap: var(--bm-space-s);
     min-height: 7.9rem;
+}
+
+/* Lets the texts use the whole width before they wrap. */
+.mapStatus > [role='status'] {
+    width: 100%;
 }

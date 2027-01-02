@@ -142,11 +142,12 @@ Data attributes in the last column only exist while they apply, e.g. `.bm-player
 
 ### Lobby
 
-| Class                                                       | Element                                                       |
-| ----------------------------------------------------------- | ------------------------------------------------------------- |
-| `bm-lobby`                                                  | Main area with logo and description                           |
-| `bm-battle-logo`, `bm-battle-name`, `bm-battle-description` | About the battle. The name is only shown if there is no logo. |
-| `bm-join-code`                                              | Box with the join code, only for the host                     |
+| Class                                                       | Element                                                                                       |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `bm-lobby`                                                  | Main area with logo and description                                                           |
+| `bm-battle-logo`, `bm-battle-name`, `bm-battle-description` | About the battle. The name is only shown if there is no logo.                                 |
+| `bm-join-code`                                              | Box with the join code, only for the host                                                     |
+| `bm-player-count`                                           | How many players are there and can join, only for the host. `data-status`: `tooFew` or `full` |
 
 ### Players
 

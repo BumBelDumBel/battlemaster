@@ -9,7 +9,7 @@ import styles from './Lobby.module.css';
 export function HostLobby({ session, state }: { session: HostSession; state: HostState }) {
     const t = useTexts();
     const { view, joinCode, joinCodeChanged, canStart } = state;
-    const { playersMin } = session.battle.battle;
+    const { playersMin, playersMax } = session.battle.battle;
 
     const hint = () => {
         if (view.resumed) {
@@ -30,11 +30,24 @@ export function HostLobby({ session, state }: { session: HostSession; state: Hos
                 <JoinCode code={joinCode} />
             )}
             {joinCodeChanged && <Notice tone="warning">{t('lobby.codeChanged')}</Notice>}
+            {/* Nobody new can join a resumed battle. */}
+            {!view.resumed && <PlayerCount count={view.players.length} min={playersMin} max={playersMax} />}
             <Button look="primary" size="large" disabled={!canStart} onClick={() => session.startBattle()}>
                 {view.resumed ? t('lobby.resume') : t('lobby.start')}
             </Button>
             <p className={styles.hint}>{hint()}</p>
         </Lobby>
+    );
+}
+
+function PlayerCount({ count, min, max }: { count: number; min: number; max: number }) {
+    const t = useTexts();
+    const status = count < min ? 'tooFew' : count >= max ? 'full' : undefined;
+    return (
+        <p className={`${styles.playerCount} bm-player-count`} data-status={status}>
+            <strong>{t('lobby.playerCount', { count })}</strong>,{' '}
+            {min === max ? t('lobby.exactCount', { max }) : t('lobby.possibleCount', { min, max })}
+        </p>
     );
 }
 

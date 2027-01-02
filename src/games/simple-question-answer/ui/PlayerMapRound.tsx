@@ -4,10 +4,11 @@ import type { Place } from '@/domain/geo/targets.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
 import { Countdown } from '@/presentation/widgets/Countdown.tsx';
 import { GameStage } from '@/presentation/widgets/GameStage.tsx';
+import type { MapView } from '@/presentation/widgets/WorldMap/MapView.ts';
 import { TurnGlow } from '@/presentation/widgets/TurnGlow.tsx';
 import { revealedSolution, type GivenAnswer, type PlayerAction, type PlayerView } from '../logic/round.ts';
 import { targetOf, type Game, type MapType, type Round } from '../logic/schema.ts';
-import { MapScene, pinsOf } from './MapScene.tsx';
+import { MapScene, pinsOf, ResetView } from './MapScene.tsx';
 import { PointWinners } from './PointWinners.tsx';
 import { Question } from './Question.tsx';
 import styles from './Round.module.css';
@@ -26,6 +27,7 @@ const placeOf = (answer: GivenAnswer | null): Place | null => (answer && 'lat' i
 export function PlayerMapRound(props: PlayerMapRoundProps) {
     const { round, answerType, view, you, players, assets, hostNow, act } = props;
     const [chosen, setChosen] = useState(() => placeOf(view.ownAnswer ?? view.ownDraft));
+    const [mapView, setMapView] = useState<MapView | null>(null);
     const canPlace = view.step === 'answering' && !view.ownAnswer;
     const own = canPlace ? chosen : placeOf(view.ownAnswer);
     const solution = revealedSolution(round, view);
@@ -44,6 +46,7 @@ export function PlayerMapRound(props: PlayerMapRoundProps) {
 
     // Next to the text, as it would cover the map otherwise.
     const countdown = <Countdown timer={view.timer} hostNow={hostNow} />;
+    const reset = <ResetView answerType={answerType} isSolved={isSolved} view={mapView} />;
     return (
         <>
             <TurnGlow isOn={view.timer !== null} timer={view.timer} hostNow={hostNow} />
@@ -56,6 +59,8 @@ export function PlayerMapRound(props: PlayerMapRoundProps) {
                         shown={Object.keys(view.shown)}
                         target={target}
                         isSolved={isSolved}
+                        view={mapView}
+                        onReady={setMapView}
                         onPlace={canPlace ? setChosen : undefined}
                     >
                         <Question
@@ -75,22 +80,26 @@ export function PlayerMapRound(props: PlayerMapRoundProps) {
                         {canPlace ? (
                             <PinForm
                                 countdown={countdown}
+                                reset={reset}
                                 place={chosen}
                                 draft={placeOf(view.ownDraft)}
                                 onDraft={(answer) => act({ type: 'draft', answer })}
                                 onLogIn={(answer) => act({ type: 'answer', answer })}
                             />
                         ) : (
-                            <div className={`${styles.mapStatus} bm-own-answer`} role="status">
-                                {view.points ? (
-                                    <PointWinners points={view.points} players={players} />
-                                ) : (
-                                    <PinStatus
-                                        countdown={countdown}
-                                        hasPin={own !== null}
-                                        isOpen={view.step === 'answering'}
-                                    />
-                                )}
+                            <div className={`${styles.mapStatus} bm-own-answer`}>
+                                <div role="status">
+                                    {view.points ? (
+                                        <PointWinners points={view.points} players={players} />
+                                    ) : (
+                                        <PinStatus
+                                            countdown={countdown}
+                                            hasPin={own !== null}
+                                            isOpen={view.step === 'answering'}
+                                        />
+                                    )}
+                                </div>
+                                {reset}
                             </div>
                         )}
                     </div>
@@ -109,16 +118,19 @@ interface PinStatusProps {
 function PinStatus({ countdown, hasPin, isOpen }: PinStatusProps) {
     const t = useGameTexts();
     return (
-        <>
-            <p>{hasPin ? t('play.pinLoggedIn') : t('play.noAnswer')}</p>
+        <div className={styles.pinStatus}>
+            <div>
+                <p>{hasPin ? t('play.pinLoggedIn') : t('play.noAnswer')}</p>
+                <p className={styles.hint}>{isOpen ? t('play.waitForOthers') : t('play.judging')}</p>
+            </div>
             {countdown}
-            <p className={styles.hint}>{isOpen ? t('play.waitForOthers') : t('play.judging')}</p>
-        </>
+        </div>
     );
 }
 
 interface PinFormProps {
     countdown: ReactNode;
+    reset: ReactNode;
     place: Place | null;
     /** What the host knows. */
     draft: Place | null;
@@ -127,7 +139,7 @@ interface PinFormProps {
 }
 
 /** Only exists as long as the pin can be changed, so that nothing is sent afterwards. */
-function PinForm({ countdown, place, draft, onDraft, onLogIn }: PinFormProps) {
+function PinForm({ countdown, reset, place, draft, onDraft, onLogIn }: PinFormProps) {
     const t = useGameTexts();
     useDraft(place, draft, onDraft);
     return (
@@ -142,9 +154,12 @@ function PinForm({ countdown, place, draft, onDraft, onLogIn }: PinFormProps) {
                 <p>{place ? t('play.movePin') : t('play.placePin')}</p>
                 {countdown}
             </div>
-            <Button type="submit" look="primary" size="large" disabled={!place}>
-                {t('play.logIn')}
-            </Button>
+            <div className={styles.mapActions}>
+                {reset}
+                <Button type="submit" look="primary" size="large" disabled={!place}>
+                    {t('play.logIn')}
+                </Button>
+            </div>
         </form>
     );
 }

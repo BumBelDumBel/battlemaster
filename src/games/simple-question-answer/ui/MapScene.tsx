@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, type ReactNode } from 'react';
 import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { MapSettings } from '@/domain/geo/mapSettings.ts';
 import { circleAround } from '@/domain/geo/shapes.ts';
@@ -59,17 +59,38 @@ interface MapSceneProps {
     /** Null as long as it is not revealed. For the host, it is always there. */
     target: Target | null;
     isSolved: boolean;
+    /** Null until the map is ready. Belongs to whoever shows the button for resetting it. */
+    view: MapView | null;
+    onReady(view: MapView): void;
+    /** In the middle below the section, so that they do not cover it. */
+    controls?: ReactNode;
     onPlace?: ((place: Place) => void) | undefined;
     /** Question and solution. */
     children: ReactNode;
 }
 
+interface ResetViewProps {
+    answerType: MapType;
+    isSolved: boolean;
+    view: MapView | null;
+}
+
+/** Only if the map can be moved at all. */
+export function ResetView({ answerType, isSolved, view }: ResetViewProps) {
+    const t = useGameTexts();
+    if (!answerType.canMove && !isSolved && answerType.shape !== 'globe') return null;
+    return (
+        <Button icon="restart" onClick={() => view?.reset(true)}>
+            {t('play.resetMap')}
+        </Button>
+    );
+}
+
 /** A map that fills the whole screen, with everything else on top of it. */
 export function MapScene(props: MapSceneProps) {
-    const { answerType, pins, ownPin = null, shown, target, isSolved, onPlace, children } = props;
+    const { answerType, pins, ownPin = null, shown, target, isSolved, view, onReady, onPlace } = props;
     const t = useGameTexts();
     const playable = useRef<HTMLDivElement>(null);
-    const [view, setView] = useState<MapView | null>(null);
     const { shape, section, borders, look, canMove } = answerType;
     const settings = useMemo<MapSettings>(
         () => ({ shape, section, borders, look, canMove }),
@@ -123,19 +144,17 @@ export function MapScene(props: MapSceneProps) {
                     content={content}
                     label={t('play.map')}
                     onPlace={onPlace}
-                    onReady={setView}
+                    onReady={onReady}
                 />
             </div>
-            {children}
-            <div ref={playable} className={styles.playable}>
-                {isSolved && target?.source === 'osm' && (
-                    <span className={`${styles.credit} bm-map-credit`}>{t('play.osmCredit')}</span>
-                )}
-                {(canMove || isSolved || shape === 'globe') && (
-                    <Button icon="restart" onClick={() => view?.reset(true)}>
-                        {t('play.resetMap')}
-                    </Button>
-                )}
+            {props.children}
+            <div className={styles.playable}>
+                <div ref={playable} className={styles.free}>
+                    {isSolved && target?.source === 'osm' && (
+                        <span className={`${styles.credit} bm-map-credit`}>{t('play.osmCredit')}</span>
+                    )}
+                </div>
+                {props.controls}
             </div>
         </div>
     );

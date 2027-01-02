@@ -89,7 +89,7 @@ The Creator checks when importing whether the browser can play the file. Not eve
 ### The game.json
 Every *game.json* has the fields `name`, `winCondition` (same structure as in *battle.json*) and `tiebreakerCount`. The latter says how many rounds at the end of the list are [tiebreaker rounds](../../SPEC.md#ties), and is 0 if it is missing. The others are optional:
 - `rules` is a text with one rule per line, which replaces the rules of the game type in the intro.
-- `showRules` is false if the intro only shows the name of the game.
+- `showRules` is true if the intro explains the game. Otherwise, it only shows its name.
 - `negativePoints` is true if round points can fall below 0.
 - `inheritance` contains values for all rounds that do not have their own. Its structure is defined by the game type.
 - `assets.background` is the background image during this game.

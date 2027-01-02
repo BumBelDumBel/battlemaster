@@ -161,7 +161,7 @@ Players choose one of two buttons and then log it in. The app knows who is right
 | Look | `basic` (default): land and water, `physical`: heights, rivers and lakes |
 | Players can move the map | On by default. A globe can always be turned, as half of it would be unreachable otherwise. |
 
-- The section always fits completely into the space between question, players and answer panel. Everyone moves their own map, but nobody can leave the section.
+- The section always fits completely into the space between question, players and answer panel. Everyone moves their own map, but nobody can leave the section. "Reset view" shows the whole section again. It is next to the button for logging in, or for the host above the players.
 - There are no names on the map, as they would give away answers. Borders show who actually controls an area, as in the data of Natural Earth.
 - Everything the map needs is part of the app, and loaded before a player can get ready. Maps need WebGL 2.
 
@@ -298,7 +298,7 @@ Having only one text is a limitation of the Creator, not of the file format. Fil
 The **defaults** of the game contain a text for the question, the answer, the answer hint, and the answer type including its options. In a new game, the default is `buzzer` with `openAgain` and `bannedAfterWrong` switched on, points and timer are inherited, and the rest is empty.
 
 ### Map editor
-The settings of the map are above a preview, which can always be moved. "Use visible section" turns what is visible into an own section. There are several ways to set the solution:
+The settings of the map are above a preview, which can always be moved. "Use visible section" next to the dropdown turns what is visible into an own section. There are several ways to set the solution:
 - **Click on the map**: a point, countries or states (several become one area, another click removes one), or the corners of a shape. A drawn shape is closed at its first corner. Afterwards, corners can be dragged, removed with a click, and added by clicking next to the shape. Edges must not cross each other.
 - **Coordinates**, as copied from other maps: decimal, or with degrees, minutes and seconds.
 - **Search**: countries, states and natural regions are found while typing, without the internet. A button searches in OpenStreetMap. Results are shown on the map when pointing at them, and can be used as a point or, if there is an outline, as an area.

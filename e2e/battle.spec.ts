@@ -23,15 +23,19 @@ const inParallel = (pages: readonly Page[], action: (page: Page, index: number) 
     Promise.all(pages.map(action));
 
 test('a battle with all answer types is played to the end', async ({ openApp }) => {
-    const file = await battleFile('test.battle', [
+    const games = [
         [
             { question: 'Who?', answer: 'Me', answerType: BUZZER },
             { question: 'Capital of France?', answer: 'Paris', answerType: INPUT },
         ],
         [{ question: 'How high?', answer: 100, answerType: METERS }],
-    ]);
+    ];
+    const file = await battleFile('test.battle', games, 0, 0, { showRules: true });
     const [host, ben, cleo] = await Promise.all([openApp('Host'), openApp('Ben'), openApp('Cleo')]);
     const code = await openLobby(host, file);
+    const playerCount = host.locator('.bm-player-count');
+    await expect(playerCount).toHaveText('0 players, 1 to 8 possible');
+    await expect(playerCount).toHaveAttribute('data-status', 'tooFew');
     await expect(button(host, 'Start battle')).toBeDisabled();
     await join(ben, code, file);
     await getReady(ben);
@@ -39,6 +43,9 @@ test('a battle with all answer types is played to the end', async ({ openApp }) 
     await join(cleo, ` ${code.toLowerCase().slice(0, 3)} ${code.toLowerCase().slice(3)}`, file);
     await expect(button(host, 'Start battle')).toBeDisabled();
     await getReady(cleo);
+    await expect(playerCount).toHaveText('2 players, 1 to 8 possible');
+    await expect(playerCount).not.toHaveAttribute('data-status');
+    await host.screenshot({ path: 'test-results/lobby-host.png' });
     await button(host, 'Start battle').click();
 
     await inParallel([host, ben, cleo], (page) =>

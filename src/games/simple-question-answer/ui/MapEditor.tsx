@@ -178,9 +178,11 @@ function SectionFields({ value, isMixed, regions, view, onChange }: SectionField
                         onChange={(code) => onChange({ type: 'country', code })}
                     />
                 )}
-                <Button icon="image" disabled={!view} onClick={useVisible}>
-                    {t('map.useSection')}
-                </Button>
+                <div className={styles.besideField}>
+                    <Button icon="image" disabled={!view} onClick={useVisible}>
+                        {t('map.useSection')}
+                    </Button>
+                </div>
             </FieldRow>
             <p className={styles.addHint}>{t('map.useSectionHint')}</p>
         </>
