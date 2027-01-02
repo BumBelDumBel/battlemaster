@@ -52,7 +52,7 @@ export function Question(props: QuestionProps) {
                 <div
                     className={styles.media}
                     data-layout={
-                        round.answerType.type === 'map'
+                        round.answerType.type === 'map' || round.answerType.type === 'imagePin'
                             ? 'column'
                             : answerMedia.length === 0
                               ? undefined

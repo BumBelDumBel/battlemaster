@@ -6,11 +6,12 @@ import { measureTo, type Corner, type Place, type Target } from '@/domain/geo/ta
 import { avatarColor } from '@/presentation/widgets/avatarColor.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
 import type { MapContent, MapPin, MapView } from '@/presentation/widgets/WorldMap/MapView.ts';
-import { WorldMap, type FreeSpace } from '@/presentation/widgets/WorldMap/WorldMap.tsx';
+import { WorldMap } from '@/presentation/widgets/WorldMap/WorldMap.tsx';
 import type { Answers } from '../logic/judging.ts';
 import type { MapType } from '../logic/schema.ts';
 import styles from './MapScene.module.css';
 import { useGameTexts } from './texts.ts';
+import { useSceneSpace } from './useSceneSpace.ts';
 
 /** Of everyone who has a pin. */
 export function pinsOf(
@@ -29,24 +30,6 @@ export function pinsOf(
 function cornersOf(target: Target): Corner[] {
     if (target.type === 'area') return target.polygons.flatMap(([outline = []]) => outline);
     return target.radius === undefined ? [[target.lng, target.lat]] : circleAround(target, target.radius);
-}
-
-/** The space between the players on the left and those on the right, which reaches further down. */
-function findMiddle(playable: HTMLElement | null): DOMRect | null {
-    const panel = document.querySelector('.bm-center form, .bm-center .bm-own-answer');
-    if (!playable || !panel) return null;
-    const [main, below] = [playable.getBoundingClientRect(), panel.getBoundingClientRect()];
-    const space = 16;
-    let { left, right } = main;
-    for (const tile of document.querySelectorAll('.bm-player-tile')) {
-        const { left: from, right: to, top, bottom } = tile.getBoundingClientRect();
-        if (bottom <= main.bottom) continue;
-        // In portrait format, the players are not next to the panel.
-        if (top >= below.bottom || bottom <= below.top) return null;
-        if (to <= below.left) left = Math.max(left, to + space);
-        else right = Math.min(right, from - space);
-    }
-    return new DOMRect(left, main.top, right - left, below.top - space - main.top);
 }
 
 interface MapSceneProps {
@@ -114,10 +97,7 @@ export function MapScene(props: MapSceneProps) {
         [pins, ownPin, target, isSolved],
     );
 
-    const space = useMemo<FreeSpace>(
-        () => ({ main: playable, findOther: () => findMiddle(playable.current), around: '.bm-center > *' }),
-        [],
-    );
+    const space = useSceneSpace(playable);
 
     const cornerOf = ({ place }: MapPin): Corner => [place.lng, place.lat];
     const showRevealed = useEffectEvent((map: MapView) => {

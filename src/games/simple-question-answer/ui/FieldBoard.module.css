@@ -1,0 +1,302 @@
+.grid {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--bm-space-s);
+    min-height: 12rem;
+    overflow: auto;
+}
+
+/* The cells need the space more than the question. */
+:global(.bm-question):has(~ :is(.grid, .board, .revealed)) {
+    min-height: 0;
+    padding-block: var(--bm-space-s);
+}
+
+/* Above the players, there is only a number, which needs less space than an answer and its buttons. */
+@media not (max-aspect-ratio: 1/1) {
+    [data-round='player'] .grid {
+        margin-bottom: -2.3rem;
+    }
+
+    [data-round='host'] .grid {
+        margin-bottom: -4rem;
+    }
+}
+
+.row {
+    display: flex;
+    flex: 1 1 0;
+    justify-content: center;
+    gap: var(--bm-space-s);
+    min-height: 4.5rem;
+}
+
+.cell {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    position: relative;
+    width: calc((100% - (var(--columns) - 1) * var(--bm-space-s)) / var(--columns));
+    min-height: 0;
+    overflow: hidden;
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface);
+}
+
+.cell[data-revealed] {
+    border-color: var(--bm-color-accent);
+}
+
+.cell[data-result] {
+    border-width: max(0.2rem, var(--bm-border-width));
+}
+
+.cell[data-result='right'] {
+    border-color: var(--bm-color-correct);
+}
+
+.cell[data-result='wrong'] {
+    border-color: var(--bm-color-wrong);
+}
+
+.cell:focus-within {
+    border-color: var(--bm-color-focus);
+}
+
+.content {
+    display: grid;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+}
+
+button.content {
+    cursor: pointer;
+}
+
+button.content:hover {
+    background: var(--bm-color-surface-raised);
+}
+
+/* The cell already has a border. The picture takes whatever space the text leaves. */
+.cell :global(.bm-item) {
+    --item-picture-height: 0;
+
+    min-height: 0;
+    --item-padding: var(--bm-space-xs);
+
+    border: 0;
+    border-radius: 0;
+    background: none;
+    text-align: center;
+}
+
+.cell[data-covered] .content {
+    visibility: hidden;
+}
+
+.cell[data-covered] {
+    background: repeating-linear-gradient(
+        -45deg,
+        var(--bm-color-surface-raised) 0 0.6rem,
+        var(--bm-color-surface) 0.6rem 1.2rem
+    );
+}
+
+.number {
+    display: grid;
+    position: absolute;
+    inset: 0;
+    place-items: center;
+    color: var(--bm-color-text-muted);
+    font-family: var(--bm-font-display);
+    font-size: 1.8rem;
+    font-weight: var(--bm-font-weight-display);
+}
+
+/* The field of a player. */
+.cell input {
+    height: 2rem;
+    padding: 0 var(--bm-space-s);
+    border-radius: 0;
+    border-width: var(--bm-border-width) 0 0;
+    text-align: center;
+}
+
+.fakeField {
+    flex: none;
+    height: 2rem;
+    border-top: var(--bm-border-width) solid var(--bm-color-border);
+    background: var(--bm-color-surface-sunken);
+}
+
+.solution {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: var(--bm-space-xs);
+    min-width: 0;
+    padding: 0 var(--bm-space-xs);
+    color: var(--bm-color-correct);
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.solution svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+}
+
+.own {
+    flex: none;
+    min-height: 1.5em;
+    overflow: hidden;
+    color: var(--bm-color-text-muted);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.own[data-result='right'] {
+    color: var(--bm-color-correct);
+}
+
+.own[data-result='wrong'] {
+    color: var(--bm-color-wrong);
+    text-decoration: line-through;
+}
+
+.revealed {
+    display: grid;
+    flex: 1 1 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--bm-space-m);
+    min-height: 12rem;
+}
+
+.revealed[data-media] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.large {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--bm-space-m);
+    min-width: 0;
+    min-height: 0;
+}
+
+.largeItem {
+    --item-picture-height: 0;
+
+    flex: 1 1 0;
+    min-height: 6rem;
+    font-size: 2rem;
+    text-align: center;
+}
+
+.large .solution {
+    padding: var(--bm-space-s);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-accent);
+    color: var(--bm-color-accent-text);
+    font-family: var(--bm-font-display);
+    font-size: 2rem;
+    font-weight: var(--bm-font-weight-display);
+}
+
+.large .solution svg {
+    width: 1.6rem;
+    height: 1.6rem;
+}
+
+/* Only the host sees it. */
+.large .solution[data-hidden] {
+    border: var(--bm-border-width) dashed var(--bm-color-border);
+    background: none;
+    color: var(--bm-color-text-muted);
+}
+
+.largeRow {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--bm-space-s);
+}
+
+.board {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 12rem;
+}
+
+/* Only for the host. */
+.texts {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--bm-space-xs);
+    max-height: 50%;
+    padding: 0 var(--bm-space-xs) var(--bm-space-xs);
+    overflow: auto;
+}
+
+.text {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--bm-space-xs);
+    max-width: 100%;
+    padding: 0 var(--bm-space-s);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: 1rem;
+    background: var(--bm-color-surface-sunken);
+    color: var(--bm-color-wrong);
+    font-size: 0.9rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+button.text {
+    cursor: pointer;
+}
+
+button.text:hover {
+    border-color: currentcolor;
+}
+
+.text[aria-pressed='true'] {
+    color: var(--bm-color-correct);
+}
+
+.dot {
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: var(--player-color);
+}
+
+.preview {
+    display: flex;
+    height: 24rem;
+    padding: var(--bm-space-m);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+}

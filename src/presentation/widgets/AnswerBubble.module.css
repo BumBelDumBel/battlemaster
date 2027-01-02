@@ -9,8 +9,17 @@
     margin-bottom: var(--bm-space-m);
 }
 
+/* Whatever is behind the empty part can still be clicked, e.g. the lowest cells of a board. */
+div.space {
+    pointer-events: none;
+}
+
+.space > * {
+    pointer-events: auto;
+}
+
 .space[data-controls] {
-    height: 8.6rem;
+    height: var(--answer-space, 8.6rem);
 }
 
 .space > button {
@@ -62,6 +71,11 @@
     font-weight: 500;
 }
 
+/* Others do not see it yet. */
+.bubble[data-state='hidden'] {
+    border-style: dashed;
+}
+
 .bubble[data-state='blank'] {
     background: repeating-linear-gradient(
         -45deg,
@@ -75,9 +89,24 @@
     animation: pop 320ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
 
+.bubble[data-state='count'] .text {
+    animation: bump 250ms ease-out;
+}
+
+@keyframes bump {
+    from {
+        transform: scale(1.5);
+    }
+}
+
 .bubble[data-correct] {
     border-color: var(--bm-color-correct);
     color: var(--bm-color-correct);
+}
+
+.bubble[data-wrong] {
+    border-color: var(--bm-color-wrong);
+    color: var(--bm-color-wrong);
 }
 
 /* The answer is a color. The border still shows the state. */
@@ -98,7 +127,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .bubble[data-state='shown'] {
+    .bubble[data-state='shown'],
+    .bubble[data-state='count'] .text {
         animation: none;
     }
 }

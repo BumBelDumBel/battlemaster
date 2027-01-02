@@ -1,0 +1,98 @@
+.board {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--bm-space-m);
+    min-height: 8rem;
+}
+
+.status {
+    display: grid;
+    justify-items: center;
+    gap: var(--bm-space-xs);
+    color: var(--bm-color-text-muted);
+    text-align: center;
+}
+
+.points {
+    color: var(--bm-color-accent);
+    font-family: var(--bm-font-display);
+    font-size: 2rem;
+    font-weight: var(--bm-font-weight-display);
+    line-height: 1.1;
+}
+
+/* Always as high as the countdown, so that nothing moves when it stops. */
+.time {
+    display: grid;
+    align-items: center;
+    width: min(20rem, 100%);
+    min-height: 2.2rem;
+}
+
+.waiting {
+    padding: var(--bm-space-l);
+    color: var(--bm-color-text-muted);
+    font-size: 1.2rem;
+    text-align: center;
+}
+
+.list {
+    display: grid;
+    flex: 0 1 auto;
+    align-content: start;
+    gap: var(--bm-space-s);
+    min-height: 0;
+    overflow: auto;
+}
+
+/* From top to bottom, like a list in a newspaper. */
+.list[data-many] {
+    display: block;
+    columns: 2;
+    column-gap: var(--bm-space-m);
+}
+
+.list[data-many] .hint {
+    margin-bottom: var(--bm-space-s);
+    break-inside: avoid;
+}
+
+.list[data-pictures] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+
+.hint {
+    display: grid;
+    min-width: 0;
+    /* Must not have an effect afterwards, as an enlarged picture would stay inside of the hint then. */
+    animation: appear 350ms ease-out;
+}
+
+/* Without a movement, as the list would get a scrollbar for a moment. */
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hint {
+        animation: none;
+    }
+}
+
+/* Not needed in the end, or only visible for the host until now. */
+.hint[data-hidden] > * {
+    border-style: dashed;
+    color: var(--bm-color-text-muted);
+}
+
+.hint[data-hidden] img {
+    opacity: 0.5;
+}
+
+.hint[data-next] > * {
+    border-color: var(--bm-color-accent);
+}

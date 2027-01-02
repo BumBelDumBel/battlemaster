@@ -28,7 +28,8 @@ import { loadRegions, type Region } from '@/presentation/widgets/WorldMap/mapDat
 import type { MapContent, MapView } from '@/presentation/widgets/WorldMap/MapView.ts';
 import { middleOf, regionAt, toggleRegion } from '@/presentation/widgets/WorldMap/regions.ts';
 import { mainlandOf } from '@/presentation/widgets/WorldMap/sections.ts';
-import { WorldMap, type FreeSpace } from '@/presentation/widgets/WorldMap/WorldMap.tsx';
+import type { FreeSpace } from '@/presentation/widgets/freeSpace.ts';
+import { WorldMap } from '@/presentation/widgets/WorldMap/WorldMap.tsx';
 import { isTooSmall } from '../logic/editing.ts';
 import type { MapType } from '../logic/schema.ts';
 import { common } from './common.ts';

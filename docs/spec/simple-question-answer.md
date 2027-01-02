@@ -13,9 +13,15 @@ The host asks a question and the players answer. Each round is one question with
 | `multipleChoice` | Everyone chooses from up to 8 answers | Everyone who is right |
 | `color` | Everyone chooses a color | Like `estimation` |
 | `map` | Everyone places a pin on a map | Everyone with a hit, otherwise the closest player |
+| `imagePin` | Everyone places a pin on a picture | Like `map` |
 | `multibuzzer` | Like `buzzer`, but the round goes on after correct answers | Everyone for each correct answer |
+| `tolerance` | First to buzz says a number, which has to be close enough | The first player within the tolerance, which grows step by step |
+| `hints` | Like `buzzer`, while one hint after another is shown | The first player who is right, the earlier the more |
+| `order` | Everyone sorts 3 to 8 items | Everyone who is completely right, whoever has the most right, or everyone for each right place |
+| `nameMany` | Everyone types as many answers as possible | Whoever has the most correct ones, everyone according to their rank, or everyone for each correct one |
+| `field` | Everyone writes an answer below each picture or text of a grid | The same as for `nameMany`, for every correct cell |
 
-The answer types can be mixed within a game. `buzzer` and `multibuzzer` are the **buzzer types**, all others are the **login types**: everyone answers at the same time and logs in the answer.
+The answer types can be mixed within a game. `buzzer`, `multibuzzer`, `tolerance` and `hints` are the **buzzer types**, all others are the **login types**: everyone answers at the same time and logs in the answer.
 
 ## Round flow
 
@@ -47,11 +53,11 @@ The host can **end the round** at any time until the solution is revealed. This 
 The host decides when to move on. The only thing that can end by itself is answering, see [Timer](#timer).
 
 ### Timer
-A timer takes 5, 10, 15, 20, 30 or 60 seconds. It can run while someone is answering after buzzing, or while answering is open for login types. Everyone sees it as a number that counts down. The last 5 seconds are ticks that light up one after another, and turn red at the end. The screen of whoever is answering glows, which pulsates with the ticks and also turns red. For login types, this applies to all players as long as the timer is running.
+A timer takes 5, 10, 15, 20, 30, 60, 90, 120 or 180 seconds. It can run while someone is answering after buzzing, or while answering is open for login types. Everyone sees it as a number that counts down. The last 5 seconds are ticks that light up one after another, and turn red at the end. The screen of whoever is answering glows, which pulsates with the ticks and also turns red. For login types, this applies to all players as long as the timer is running.
 
 | Setting | Buzzer types | Login types |
 | --- | --- | --- |
-| Start automatically (`start`) | `manual`: never, `buzz`: with every buzz | `manual`: never, `first`: when the first player has logged in, `last`: when only one player is left to log in |
+| Start automatically (`start`) | `manual`: never, `buzz`: with every buzz | `manual`: never, `round`: together with the round, `first`: when the first player has logged in, `last`: when only one player is left to log in |
 | Length (`seconds`) | 5 by default | 30 by default |
 | Auto-login (`autoLogin`) | | on by default |
 
@@ -59,6 +65,7 @@ A timer takes 5, 10, 15, 20, 30 or 60 seconds. It can run while someone is answe
 - The automatic start of login types happens at most once per round, and never replaces a running timer. Only connected players count, so it can also be caused by someone who disconnects. As soon as all of them have logged in, the timer disappears.
 - The host can start a timer at any time, with any length and with or without auto-login. The settings of the round are preselected. It replaces a running one, and the host can also stop it.
 - It disappears when the answer is judged, answering is closed, or the round ends.
+- The Creator warns if the values (`detail`) neither rise nor fall from item to item. Only numbers and dates with the same unit are compared, everything else is ignored.
 
 If the browser of the host closes, the interrupted round is played again from the start of step 1.
 
@@ -68,8 +75,12 @@ Round points change immediately when an answer after a buzz is judged, and for l
 | Answer type | Settings |
 | --- | --- |
 | `buzzer`, `multibuzzer` | Points for a correct answer (1), and what happens after a wrong one: nothing (default), the player loses points, or all other players get points |
+| `tolerance` | The same as for `buzzer`, but by default all other players get 1 point after a wrong answer |
+| `hints` | Only what happens after a wrong answer, with the same default. A correct one is worth the number of hints that are still hidden, plus one. |
 | `input`, `yesNo`, `multipleChoice` | Points for a correct answer (1) |
-| `estimation`, `color`, `map` | Strategy, points for the closest answer (1), bonus for being exactly right, or for a hit on a map (0) |
+| `nameMany` | Strategy, and points for a correct answer (1), see [Name as many as you can](#name-as-many-as-you-can) |
+| `field` | Strategy, and points for a correct answer (1), see [Board](#board) |
+| `estimation`, `color`, `map`, `imagePin` | Strategy, points for the closest answer (1), bonus for being exactly right, or for a hit on a map (0) |
 
 - With the strategy `closest`, the closest player gets the points. The host decides if several are equally close or nobody has answered.
 - With `ranked` and X players in the battle, the closest one gets X - 1 points, the second one X - 2, and so on. Equally close players get the points of the better place, and the following places are skipped (3, 3, 1, 0). X includes disconnected players, and whoever has not answered gets nothing. The host does not have to decide anything.
@@ -107,6 +118,89 @@ For questions with many correct answers. It works like `buzzer`, with these diff
 - The round goes on until the host closes it, which has to be confirmed.
 - There is a list of correct answers instead of a single one. At least one is needed, but the list does not have to be complete, and ticking them off is optional. The host sees all of them and can tick them off, players only see those that were ticked off. While someone is answering, ticking one off also judges the answer as correct. At any other time, it does not change any points.
 - Ticking off all of them does not end the round. At the end, everyone sees the whole list.
+
+### Tolerance
+For questions that nobody knows exactly, e.g. "When was the first email sent?". It works like `buzzer`, with these differences:
+- The solution is a number with a [unit](#units), but not a complete date. Guesses always have the unit of the solution, as they are spoken.
+- There is a list of 1 to 20 growing **tolerances** (`steps`), by default 0, 1, 2, 3, 5, 10 and 15. Everyone sees the current one in large type, all others, and the time until the next one. The last one stays until the round ends.
+- Players can buzz from the beginning. The growth starts when the host clicks (`start: manual`, default), or with the round.
+- The next step comes after some seconds (`stepSeconds`, 1 to 60, 5 by default), or only when the host clicks. This is a setting of the round, or inherited like points and timer. The host can switch between both during the round, and go on early, which also starts the growth.
+- A buzz stops the time. After a wrong answer, the time of the current step starts from the beginning. Videos and audios have no influence on it.
+- The tolerance at the moment when the host receives the buzz counts.
+- The host types what the player has said. The button already says whether it is correct, and a click or Enter confirms it. The app decides: the border of the tolerance still counts, and the first player within it gets the points. Without a useful number, the host marks the answer as wrong.
+- During the round, only the host sees the guesses. With the solution, everyone sees them, and how far each one was off.
+- The host sees the solution and what is accepted at the moment from the beginning, e.g. "1968 to 1974".
+
+| `buzzAgain` | After a wrong answer |
+| --- | --- |
+| `now` | Buzzers open again right away for everyone. |
+| `nextStep` | The player has to wait for the next step. After the last one, this means not anymore. |
+| `never` | The player is out for this round (default). |
+| `endRound` | The round goes to Finished. Nobody gets the points for a correct answer. |
+
+This setting also exists for [hints](#hints). The Creator can suggest the steps: 0, 1, 2, 3, 5, 10 and 15 percent of the solution, rounded to simple numbers, and to whole ones if the solution is whole and enough steps are left. This is not offered for years.
+
+### Hints
+Something is searched, e.g. a game, a character or a film, and the hints get easier and easier. It works like `buzzer`, with these differences:
+- There are 2 to 20 hints (`hints`), 10 in new rounds. Each has a text, a picture, or both. The first one is hidden until the host shows it, and nobody can buzz before.
+- The next hint comes after some seconds (`stepSeconds`, 10 by default), or only when the host clicks. Everything about these steps is the same as for a [tolerance](#tolerance), also what happens after a wrong answer (`buzzAgain`, by default `nextStep`). The first hint and the time for the next one only start when the host wants it (`start`: `manual`), or together with the round (`round`).
+- **Points**: the number of hints that are still hidden, plus one. With 10 hints, the first one gives 10 points and the last one 1. Everyone sees how many points are possible at the moment, and when the next hint comes: players directly above the buzzer, the host on the right side.
+- Hints stay visible. With the solution, the ones that were not needed are shown as well, but grayed out.
+- The host sees all hints from the beginning, with the next one highlighted.
+
+### Put in order
+Everyone sorts 3 to 8 items, each with a text, a picture, or both. Labels can say what the first and the last place mean, e.g. "oldest" and "newest".
+- All players start with the same mixed order, which is never the solution. It is calculated from the contents of the items, so it also stays the same after reconnecting. Each item has a letter for its position in this order.
+- The start order **counts as an answer**. Whoever does nothing has answered with it when answering is closed, also without a connection.
+- As soon as answering is closed, a **table** replaces the items and the answers above the avatars. Each row is a place, and each player has a column. With more than 6 players, it only shows the avatar. Below it is the list of letters.
+    1. The host reveals the players, one by one or all at once.
+    2. Then the host reveals the places one by one, in any order, or all at once. Solution, item and its value (`detail`) are empty until then, and the letters of all players are marked as right or wrong.
+    3. The last place finishes the round and gives the points. The app knows who is right, so the host does not have to confirm anything.
+- Answering cannot be reopened anymore after the first place was revealed.
+
+Whoever has no item in the right place gets nothing, no matter how points are given (`strategy`):
+
+| `strategy` | Points |
+| --- | --- |
+| `all` (default) | For everyone who has all items in the right place |
+| `most` | For whoever has the most items in the right place. Several players with the same number all get them. |
+| `each` | For every item in the right place |
+
+In the Creator, items are entered in the correct order. Two identical items are an error, as nobody could know which one belongs where.
+
+### Name as many as you can
+"All countries that start with K."
+
+- **Timer**: answering is locked until the host has explained the question and starts the timer (`host`, default, 60 seconds). It can also start with the round (`round`). At its end, answering is closed, and whatever is in the list counts, so there is no login button. Without a timer (`none`), players log in.
+- **Playing**: players type an answer and press Enter. It appears in their own list, where it can be removed again. An answer that they already have is refused. There are at most 100 per player. Everyone sees how many answers each player has, but not what they are, or whether they are right. Only the host sees all lists.
+- **Comparing**: upper and lower case, accents, spaces, hyphens and punctuation do not matter. Typing errors are not recognized.
+- **Closed**: the host sees everything that is not in the list, each text only once. It can be assigned to an entry, accepted as an additional correct answer, or rejected. Without a decision, it is wrong at the end. A click copies the text, e.g. to look it up. All decisions can be changed until the solution is revealed. The host reveals the players one by one, or all at once, before or after deciding. As long as a text is not decided, it is neither right nor wrong for the players either. Two answers for the same entry only count once.
+- **Solution**: the whole list, and who has found which entry. If the list is not complete, it is called "Examples".
+
+| `strategy` | Points |
+| --- | --- |
+| `most` (default) | For whoever has the most correct answers. Several players with the same number all get them. |
+| `ranked` | The same as for an estimation: with 4 players, 3, 2, 1 and 0 |
+| `each` | For every correct answer |
+| `risky` | For every correct answer, but nothing with a single wrong one. The host has to judge all unknown answers before the solution. |
+| `full` | For every correct answer, minus 1 for every wrong one, but never less than 0 in a round |
+
+Nobody gets points without a correct answer. When answering is closed, the text that is still in the field also counts, except for `risky` and `full`, where an unfinished word would cost points.
+
+### Board
+In files and in the code, it is called `field`.
+
+"Whose logo is that?" A grid of 2 to 30 cells in 2 to 8 columns, each with a text, a picture, or both, and a field for the answer. The last row is centered if it is not full.
+
+- **Timer**: the same as for [Name as many as you can](#name-as-many-as-you-can), with 120 seconds. Until it starts, the cells are covered.
+- **Playing**: a click on a cell makes it large, only for this player. Tab and Shift+Tab go to the next and previous answer, in the grid as well as in large, and from the last one to the first one and back. Enter also goes to the next one, and Escape back to the grid. Everyone sees how many cells each player has filled, but not with what. Empty ones are not wrong, just not answered.
+- **Closed**: the host opens one cell after another with a click or "Next". It is large for everyone, at first without anything else. "Reveal answers" shows what all players have written, and "Reveal solution" the solution, its media, and which answers are right. All cells that are left can also be revealed at once. Going back shows the grid, where the revealed cells have their solution, and for players a green or red outline for their own answer. A cell without an answer also gets a red one. A click opens one of them again.
+- **Judging**: texts are compared as for "Name as many as you can". The host sees all answers from the beginning, and can correct each of them until the end. This applies to everyone who has written the same in this cell.
+- When all cells are revealed, the host finishes the round, which gives the points. Answering cannot be opened again as soon as a cell is revealed.
+
+The points are the same as for "Name as many as you can", with `most` (default), `ranked` and `each`. Wrong answers have no consequence.
+
+**Creator**: "Add pictures" creates a cell for each file, with its name as the solution. "Paste texts" creates one for each line, like `France | Paris`. Both replace cells that are completely empty. The preview shows the grid, with a warning if the cells get too small.
 
 ### Input
 - Players type an answer (up to 200 characters) and log it in with a button or Enter. A logged in answer cannot be changed.
@@ -168,6 +262,14 @@ Players choose one of two buttons and then log it in. The app knows who is right
 - There are no names on the map, as they would give away answers. Borders are mostly those of Natural Earth, which show who actually controls an area. Crimea belongs to Ukraine, and tiny areas belong to the country around them: Baikonur, Guantanamo Bay, and the British bases and the buffer zone on Cyprus.
 - Everything the map needs is part of the app, and loaded before a player can get ready. Maps need WebGL 2.
 
+### Pin on an image
+The same as a [map](#map), but with any picture, e.g. a photo, a floor plan or a historical map.
+
+- **Playing**: the picture is behind everything else, and as large as possible between the question, the players and the answer panel. When it is enlarged, it uses the whole screen. For the host, the question is next to it. Everyone enlarges it with the mouse wheel up to 8 times and moves it by dragging, only for themselves. "Reset view" shows all of it again. A click places the pin, and it can be dragged or moved with the arrow keys (with Shift in larger steps).
+- **Distance**: in percent of the longer side of the picture, to the edge of a circle or area. 0 is a hit.
+- **Solution**: everyone sees the whole picture with the solution, all pins, and a line from each pin to the solution. If there is a solution picture, it appears on top of the other one. It can be transparent, e.g. with an outline, or a complete picture. Everyone can switch between both.
+- For a question that is just right or wrong, the points for the closest are set to 0 and the hit bonus to 1. This also works for maps.
+
 ## Units
 
 Base units are bold.
@@ -184,9 +286,9 @@ Base units are bold.
 | `power` | nanowatt, microwatt, milliwatt, **watt**, kilowatt, megawatt, gigawatt, terawatt, metricHorsepower | mechanicalHorsepower | |
 | `data` | | | bit, **byte**, kilobyte, megabyte, gigabyte, terabyte, petabyte, exabyte |
 
-Without units: `number` is just a number, `custom` has one freely chosen label (e.g. "Goals", "Jumps" or "People"), and `date` is a day from year 1 to 9999 in the Gregorian calendar.
+Without units: `number` is just a number, `custom` has one freely chosen label (e.g. "Goals", "Jumps" or "People"), `date` is a day from year 1 to 9999 in the Gregorian calendar, and `year` is a whole number that is written without grouping, negative for years before Christ.
 
-- For `number` and `custom`, there is no dropdown. The custom label is shown behind the input field, and looks like a dropdown without a choice.
+- For `number`, `custom` and `year`, there is no dropdown. The custom label is shown behind the input field, and looks like a dropdown without a choice.
 - For all others, `allowedUnits` decides which units players can choose from: only the unit of the answer (default for new rounds), all metric, all imperial, all units, or a list. A single one is shown as a fixed label, several in a dropdown. The dropdown shows the short form of the chosen unit, and the full names in its list. The base unit is preselected, for temperature it is celsius. If it is not allowed, the first one is. The unit of the solution is only hinted at if it is the only one.
 - The Creator chooses the unit of the solution from the same list.
 - Factors that are not obvious: 1 year = 365.25 days, 1 lightyear = 9 460 730 472 580 800 m, 1 mph = 0.44704 m/s, 1 astronomical unit = 149 597 870 700 m, 1 solar mass = 1.98841 × 10³⁰ kg, Mach 1 = 343 m/s, 1 PS = 735.49875 W, 1 hp = 745.69987158227 W, 1 kilobyte = 1000 bytes.
@@ -198,7 +300,7 @@ This applies to players and to the Creator.
 - Negative numbers are allowed.
 - The number of decimals can be limited with `maxDecimals` (2 in new rounds), for players as well as for the solution. More are not accepted, and a short hint explains why. If the limit is lowered below the decimals of an existing solution, this is an error in the Creator.
 - Pasted text is accepted if it is a valid number after removing spaces, otherwise it is ignored.
-- Numbers are displayed the same way everywhere in the app.
+- Numbers are displayed the same way everywhere in the app. Only years have no spaces.
 
 ## Media
 
@@ -290,9 +392,9 @@ The `answerHint` is never shown to players.
 The Creator shows these fields for a round, in this order:
 - **Short name** (optional): next to the number of the round in the title. Only used in the list of rounds in the Creator.
 - **Question**: one text, and below any number of images, videos and audios. At least one of them is needed. Media files are chosen from disk or dropped on the question, copied into the battle, and can be previewed, replaced, reordered and removed. Below each of them are its [settings](#media). Their type is recognized by the file ending.
-- **Answer**: first the answer type, as everything else depends on it. Then the answer, together with everything that belongs to the type: what happens after a wrong answer (`buzzer`), the quantity, the units and the decimals of an estimation, or the options of a multiple choice question, which are reordered by dragging their letter. A map has [its own editor](#map-editor). When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
+- **Answer**: first the answer type, as everything else depends on it. Then the answer, together with everything that belongs to the type: what happens after a wrong answer (`buzzer`), the quantity, the units and the decimals of an estimation, the steps of a tolerance, the hints, or the options of a multiple choice question, which are reordered by dragging their letter. Hints are reordered in the same way, and each can have a picture, which is chosen or dropped next to its text. The defaults of a game cannot contain pictures. A map has [its own editor](#map-editor). When switching the answer type, the answer is kept if it is valid for the new type. The answer hint (optional) is only shown to the host.
 - **Shown with the solution** (optional): any number of [media of the answer](#media-of-the-answer), below the answer. They are edited like those of the question.
-- **Fine-tuning**: points and timer. A summary shows what is inherited, and the fields only appear for own values.
+- **Fine-tuning**: points and timer, and the time until the next step of a tolerance or hint. A summary shows what is inherited, and the fields only appear for own values.
 
 Fields that have no effect because of another one are grayed out, e.g. the points for a wrong answer if it has no effect. Fields that make no sense for the answer type are hidden.
 
@@ -318,11 +420,18 @@ The outline is copied into the battle, so the solution never changes afterwards.
 
 A solution outside of the section is an error. Warnings are shown for a tiny target on a map that cannot be moved, and for a bonus if the solution cannot be hit.
 
+### Picture editor
+Both pictures are chosen or dropped above a preview, where the solution is marked:
+
+- **Point**: a click, optionally with a radius in percent of the longer side.
+- **Shapes**: corner by corner, closed at the first one. There can be several, and hitting one is enough. Corners are dragged, removed with a click, and added by clicking on an edge. Edges must not cross each other.
+- Warnings are shown for a solution that is smaller than 12 pixels even at the largest zoom (with a button for using it as a point), for a replaced picture, as the solution stays at the same position, and for a solution picture with other proportions, as it is stretched.
+
 ### Rounds from media
 The defaults have a button for creating one round for each of the chosen media files. A popup shows the short name and all defaults, which can be changed for these rounds.
 - `%title%` is replaced with the name of the file without its ending, in all text fields. The short name is prefilled with it.
 - The answer is converted to what the answer type needs, e.g. a number or a date (`2026-12-24`). If this is not possible, the round is created without an answer.
-- The rounds are sorted by file name and added behind the regular rounds. Files that cannot be used are skipped and listed afterwards.
+- The rounds are sorted by file name and added behind the regular rounds. Files that cannot be used are skipped and listed afterwards. With "Pin on an image", a chosen picture becomes the one to place pins on, and is not added to the question.
 
 ### Editing several rounds
 If several rounds are selected, the same fields are shown for all of them (see [SPEC.md](../../SPEC.md)).

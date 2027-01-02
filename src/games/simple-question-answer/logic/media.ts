@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { effectsLength, effectsSchema, seedOf, seedSchema, type Effect } from '@/domain/media/effects.ts';
+import { effectsLength, effectsSchema, seedSchema, type Effect } from '@/domain/media/effects.ts';
+import { seedOf } from '@/domain/random.ts';
 
 /** How images, videos and audios behave in a round. Media files can inherit this from their game. */
 

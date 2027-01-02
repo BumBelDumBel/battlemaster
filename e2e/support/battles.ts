@@ -27,6 +27,16 @@ export const BUZZER = { type: 'buzzer', openAgain: true, bannedAfterWrong: true 
 export const INPUT = { type: 'input' };
 export const METERS = { type: 'estimation', unitType: 'length', unit: 'meter' };
 
+/** All pictures that belong to the answer type, e.g. those of hints. */
+function picturesIn(value: unknown): string[] {
+    if (typeof value !== 'object' || value === null) return [];
+    return Object.entries(value).flatMap(([key, content]) =>
+        (key === 'image' || key === 'solutionImage') && typeof content === 'string'
+            ? [content]
+            : picturesIn(content),
+    );
+}
+
 const PICTURE =
     '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#b5483a"/></svg>';
 
@@ -79,7 +89,10 @@ export async function battleFile(
     for (const [index, rounds] of games.entries()) {
         const media = rounds.flatMap((round) => [...(round.media ?? []), ...(round.answerMedia ?? [])]);
         const images = media.filter(({ type }) => type === 'image').map(({ value }) => value);
-        for (const name of new Set([...rounds.flatMap(({ pictures = [] }) => pictures), ...images])) {
+        for (const name of new Set([
+            ...rounds.flatMap(({ pictures = [], answerType }) => [...pictures, ...picturesIn(answerType)]),
+            ...images,
+        ])) {
             await zip.add(`${index}/assets/${name}`, new TextReader(PICTURE));
         }
         for (const name of new Set(media.filter(({ type }) => type === 'video').map(({ value }) => value))) {
@@ -97,3 +110,10 @@ export async function exampleBattle(): Promise<TestFile> {
         buffer: await readFile(new URL('../../examples/example.battle', import.meta.url)),
     };
 }
+
+/** For choosing a file in the Creator. */
+export const PICTURE_FILE: TestFile = {
+    name: 'picture.svg',
+    mimeType: 'image/svg+xml',
+    buffer: Buffer.from(PICTURE),
+};

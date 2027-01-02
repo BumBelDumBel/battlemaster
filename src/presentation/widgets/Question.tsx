@@ -65,6 +65,8 @@ interface QuestionImageProps {
     onCover?: ((covered: boolean) => void) | undefined;
     /** Only the host sees it anyway. */
     isHost?: boolean;
+    /** See `MediaFrame`. */
+    fills?: boolean;
 }
 
 /** Tells the host that players do not see this. */
@@ -120,6 +122,7 @@ export function QuestionImage({
     hasCoverButton = false,
     onCover,
     isHost = false,
+    fills = false,
 }: QuestionImageProps) {
     const t = useTexts();
     const asset = useAssetUrl(assets, path);
@@ -133,6 +136,7 @@ export function QuestionImage({
             ratio={ratio}
             phase={phase}
             className="bm-question-image"
+            fills={fills}
             overlay={isHost && isCovered && <HiddenNote />}
             bar={
                 onCover &&

@@ -11,19 +11,25 @@ interface AnswerFieldProps {
     value: Solution | undefined;
     isMixed: boolean;
     /** Only for numbers. */
-    maxDecimals: number | undefined;
+    maxDecimals: number;
+    /** Years are written without grouping. */
+    isGrouped: boolean;
+    /** Only for a list. */
+    listHint?: string | undefined;
     /** Null removes the answer. */
     onChange(value: Solution | null): void;
 }
 
 /** The solution, in whatever way it is written for the answer type. */
-export function AnswerField({ kind, value, isMixed, maxDecimals, onChange }: AnswerFieldProps) {
+export function AnswerField(props: AnswerFieldProps) {
+    const { kind, value, isMixed, maxDecimals, isGrouped, listHint, onChange } = props;
     const t = useGameTexts();
     const common = { name: 'answer', label: t('editor.answer'), isMixed };
     const text = typeof value === 'string' ? value : null;
     switch (kind) {
         // Has its own editor.
         case 'map':
+        case 'spot':
         case 'none':
             return null;
         case 'number':
@@ -32,6 +38,7 @@ export function AnswerField({ kind, value, isMixed, maxDecimals, onChange }: Ans
                     {...common}
                     value={typeof value === 'number' ? value : null}
                     maxDecimals={maxDecimals}
+                    isGrouped={isGrouped}
                     onChange={onChange}
                 />
             );
@@ -66,7 +73,7 @@ export function AnswerField({ kind, value, isMixed, maxDecimals, onChange }: Ans
                 <TextArea
                     {...common}
                     label={t('editor.answerList')}
-                    hint={t('editor.answerListHint')}
+                    hint={listHint ?? t('editor.answerListHint')}
                     value={Array.isArray(value) ? value.join('\n') : ''}
                     // Empty lines are kept while typing, and ignored when playing.
                     onChange={(changed) => onChange(changed === '' ? null : changed.split('\n'))}

@@ -89,3 +89,25 @@ it('adds dropped files, or replaces the one below the mouse', async () => {
     expect(round.question).toEqual([imported, imported]);
     expect(screen.getByText('notes.txt')).toBeInTheDocument();
 });
+
+it('edits the steps of a tolerance as a list, and suggests them', async () => {
+    const user = userEvent.setup();
+    render(<Editor />);
+    await user.click(screen.getByRole('radio', { name: 'Tolerance' }));
+    await user.type(screen.getByLabelText('Answer'), '1971');
+    // Years are written without grouping.
+    expect(screen.getByLabelText('Answer')).toHaveValue('1971');
+    expect(screen.queryByRole('button', { name: 'Suggest' })).not.toBeInTheDocument();
+
+    const steps = screen.getByLabelText('Tolerances');
+    await user.clear(steps);
+    await user.type(steps, '1, 5, 2');
+    expect(screen.getByRole('alert')).toHaveTextContent('growing numbers');
+    expect(round.answerType).toMatchObject({ steps: [1, 5] });
+    await user.tab();
+    expect(steps).toHaveValue('1, 5');
+
+    await user.selectOptions(screen.getByLabelText('Quantity'), 'Length');
+    await user.click(screen.getByRole('button', { name: 'Suggest' }));
+    expect(round.answerType).toMatchObject({ unit: 'meter', steps: [0, 20, 40, 60, 100, 200, 300] });
+});

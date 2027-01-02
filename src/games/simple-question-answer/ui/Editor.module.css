@@ -86,6 +86,14 @@
     padding-bottom: var(--bm-edge-depth);
 }
 
+/* The button is next to the field, and not next to its hint. */
+.tolerances {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--bm-space-s);
+}
+
 .units {
     display: grid;
     gap: var(--bm-space-s);
@@ -240,12 +248,69 @@
     cursor: grabbing;
 }
 
-.option[data-dragged] {
+:is(.option, .item)[data-dragged] {
     opacity: 0.4;
 }
 
+.item {
+    display: grid;
+    position: relative;
+    gap: var(--bm-space-s);
+}
+
+/* The mark, perhaps a picture, and then the texts. */
+.itemRow {
+    display: flex;
+    align-items: center;
+    gap: var(--bm-space-m);
+}
+
+.itemRow > :global(.bm-field) {
+    flex: 1;
+    min-width: 0;
+}
+
+.itemRow > .letter {
+    flex: none;
+}
+
+.itemPicture {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    max-width: 14rem;
+    border-radius: var(--bm-radius-s);
+}
+
+.itemPicture[data-drop] {
+    outline: 0.2rem dashed var(--bm-color-accent);
+}
+
+.pictureButton {
+    display: grid;
+    place-items: center;
+    width: 3.6rem;
+    height: 2.5rem;
+    padding: 0;
+    overflow: hidden;
+    border: var(--bm-border-width) dashed var(--bm-color-border);
+    border-radius: var(--bm-radius-s);
+    background: var(--bm-color-surface-sunken);
+    color: var(--bm-color-text-muted);
+    cursor: pointer;
+}
+
+.pictureButton:hover {
+    border-color: var(--bm-color-text-muted);
+}
+
+.pictureButton:has(img) {
+    border-style: solid;
+}
+
 /* Shows where the dragged answer will be inserted. */
-.option[data-target]::after {
+:is(.option, .item)[data-target]::after {
     content: '';
     position: absolute;
     right: 0;
@@ -255,11 +320,11 @@
     background: var(--bm-color-focus);
 }
 
-.option[data-target='before']::after {
+:is(.option, .item)[data-target='before']::after {
     top: -0.35rem;
 }
 
-.option[data-target='after']::after {
+:is(.option, .item)[data-target='after']::after {
     bottom: -0.35rem;
 }
 
@@ -269,6 +334,14 @@
     overflow: hidden;
     border: var(--bm-border-width) solid var(--bm-color-border);
     border-radius: var(--bm-radius-m);
+}
+
+/* With a picture that is enlarged inside. */
+.picturePreview {
+    height: 30rem;
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface-sunken);
 }
 
 /* Only for measuring. */

@@ -1,6 +1,11 @@
 import { useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 
-const STEPS: Record<string, number | undefined> = { ArrowUp: -1, ArrowDown: 1 };
+const STEPS: Record<string, number | undefined> = {
+    ArrowUp: -1,
+    ArrowDown: 1,
+    ArrowLeft: -1,
+    ArrowRight: 1,
+};
 
 /** Reorders a list by dragging the handle of an item, or with the arrow keys while the handle is focused. */
 export function useDragOrder(onMove: (from: number, to: number) => void, count: number) {

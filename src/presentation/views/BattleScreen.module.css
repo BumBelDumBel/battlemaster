@@ -112,6 +112,11 @@
         / minmax(0, 1fr) minmax(24rem, 26%);
 }
 
+/* There is more above the buzzer. */
+.stage[data-round='player']:has(:global(.bm-hint-status)) {
+    --enlarged-bottom: 19.5rem;
+}
+
 /*
  * A map is behind everything and fills the screen. Whatever is on top of it only takes clicks where there is
  * something to see. The empty column on the left is used for pictures of the question.
@@ -127,12 +132,12 @@
         dialog,
         form,
         :global(.bm-map),
+        :global(.bm-image-map),
         :global(.bm-question),
         :global(.bm-question-media) > *,
         :global(.bm-answer-media) > *,
         :global(.bm-solution),
         :global(.bm-own-answer),
-        :global(.bm-player-tile),
         :global(.bm-host-buttons),
         :global(.bm-side) > *
     ),
@@ -146,6 +151,11 @@
 
 .stage[data-round='player'] :global(.bm-map-scene) {
     grid-template-columns: minmax(13rem, 17vw) minmax(0, 1fr);
+}
+
+/* Distances are always short, so there is more space for the picture. */
+.stage[data-round='host']:has(:global(.bm-image-map)) {
+    --answer-space: 5.8rem;
 }
 
 .host {
@@ -165,6 +175,8 @@
     align-self: end;
     grid-area: players;
     min-width: 0;
+    /* See `PlayerTile.module.css`. */
+    pointer-events: none;
 }
 
 .nobody {

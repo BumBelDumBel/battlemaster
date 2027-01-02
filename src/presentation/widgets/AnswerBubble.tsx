@@ -5,10 +5,12 @@ import { answerColor } from './answerColor.ts';
 interface AnswerBubbleProps {
     /**
      * `draft` and `hidden` are answers that only the host can read, `blank` is one that is hidden from
-     * whoever sees it.
+     * whoever sees it. `count` is a number that grows.
      */
-    state: 'empty' | 'draft' | 'hidden' | 'blank' | 'shown';
+    state: 'empty' | 'draft' | 'hidden' | 'blank' | 'count' | 'shown';
     isCorrect?: boolean;
+    /** Only if nobody can think that an unmarked answer is right. */
+    isWrong?: boolean;
     text?: string;
     /** Shows this color behind the text. */
     color?: string | undefined;
@@ -24,6 +26,7 @@ const LONG_TEXT = 28;
 export function AnswerBubble({
     state,
     isCorrect = false,
+    isWrong = false,
     text,
     color,
     details,
@@ -33,11 +36,12 @@ export function AnswerBubble({
         <div className={styles.space} data-controls={controls !== undefined || undefined}>
             {(state !== 'empty' || text !== undefined) && (
                 <div
-                    // Makes a revealed answer pop up.
-                    key={state === 'shown' ? 'shown' : 'other'}
+                    // Makes a revealed answer and every new number pop up.
+                    key={state === 'shown' ? 'shown' : state === 'count' ? `count ${text}` : 'other'}
                     className={`${styles.bubble} bm-answer`}
                     data-state={state}
                     data-correct={isCorrect || undefined}
+                    data-wrong={isWrong || undefined}
                     {...answerColor(color)}
                 >
                     <span className={styles.text} data-long={(text?.length ?? 0) > LONG_TEXT || undefined}>
