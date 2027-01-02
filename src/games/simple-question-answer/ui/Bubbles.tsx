@@ -69,16 +69,19 @@ function CountBubble({ parts, controls }: { parts: readonly Part[]; controls?: R
 function CellBubble({
     text,
     part,
+    isHidden = false,
     controls,
 }: {
     text: string | undefined;
     part: Part | undefined;
+    /** Only the host sees it until now. */
+    isHidden?: boolean;
     controls?: ReactNode;
 }) {
     const t = useGameTexts();
     return text ? (
         <AnswerBubble
-            state="shown"
+            state={isHidden ? 'hidden' : 'shown'}
             text={text}
             isCorrect={part?.result === 'right'}
             isWrong={part?.result === 'wrong'}
@@ -99,6 +102,7 @@ export function PlayerBubble({ game, roundIndex, player, view }: PlayerBubblePro
     if (round.answerType.type === 'order' && view.step !== 'answering') return null;
     if (round.answerType.type === 'field' && view.opened !== null) {
         const answer = view.shown[player.id];
+        if (!view.shownCells.includes(view.opened)) return <AnswerBubble state="empty" />;
         return (
             <CellBubble
                 text={answer && 'cells' in answer ? answer.cells[view.opened] : undefined}
@@ -199,6 +203,7 @@ export function HostBubble({
             <CellBubble
                 text={text}
                 part={part}
+                isHidden={!state.shownCells.includes(state.opened)}
                 controls={
                     text ? (
                         <Button

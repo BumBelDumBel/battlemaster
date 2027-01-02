@@ -3,7 +3,7 @@ import type { GameEvent, RoundContext } from '@/application/gameModules/gameLogi
 import { createGame, findProblems, listAssets } from './editing.ts';
 import { logic } from './index.ts';
 import { limitsOf } from './judging.ts';
-import { startOrderOf } from './order.ts';
+import { isInOrder, startOrderOf } from './order.ts';
 import { totalPoints, type HostAction, type PlayerAction, type RoundState } from './round.ts';
 import { gameSchema, type Game, type OrderType } from './schema.ts';
 
@@ -141,6 +141,32 @@ describe('editing an order', () => {
             findProblems(contextFor({ items }).game).map(({ code }) => code);
         expect(codes([{}, {}, { text: 'a' }])).toEqual(['itemMissing']);
         expect(codes([{ text: 'A' }, { text: ' a' }, { text: 'b' }])).toEqual(['equalItems']);
+        expect(
+            codes([
+                { text: 'a', detail: '1979' },
+                { text: 'b', detail: '1975' },
+                { text: 'c', detail: '1994' },
+            ]),
+        ).toEqual(['itemsNotInOrder']);
         expect(codes([{ image: 'a.png' }, { image: 'a.png', text: 'a' }, { text: 'a' }])).toEqual([]);
+    });
+});
+
+describe('the values of an order', () => {
+    it.each([
+        ['rising', ['1975', '1979', '1994'], true],
+        ['falling', ['8 849 m', '8 611 m', '999 m'], true],
+        ['equal ones', ['5', '5', '7'], true],
+        ['mixed up', ['1975', '1994', '1979'], false],
+        ['large numbers', ['1,200,000', '900,000', '1 000 000'], false],
+        ['decimals', ['2.9 billion $', '2,8 billion $', '2.5 billion $'], true],
+        ['dates', ['24.12.1999', '1.1.2000', '2000-01-02'], true],
+        ['mixed up dates', ['1.1.2000', '24.12.1999', '2000-01-02'], false],
+        ['negative numbers', ['-10 °C', '-5 °C', '3 °C'], true],
+        ['different units', ['900 g', '1 kg', '2 kg'], true],
+        ['missing ones', ['1975', '', 'unknown', '1979', '1977'], false],
+        ['only texts', ['red', 'blue', 'F16'], true],
+    ] as const)('compares %s', (_, details, expected) => {
+        expect(isInOrder(details)).toBe(expected);
     });
 });

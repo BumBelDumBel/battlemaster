@@ -1,52 +1,36 @@
-/* The media are next to the picture, see `QuestionMedia.module.css`. */
+/* Most of the layout is the same as for a map, see `MapScene.module.css`. */
 .scene {
-    display: grid;
-    flex: 1;
-    grid-template:
-        'media question' auto
-        'media solution' auto
-        'media picture' minmax(12rem, 1fr)
-        'media controls' auto
-        / auto minmax(0, 1fr);
     gap: var(--bm-space-s) var(--bm-space-m);
-    min-height: 0;
 }
 
-.scene > :global(.bm-question) {
-    grid-area: question;
-    justify-self: center;
-    width: auto;
-    min-width: min(24rem, 100%);
-    max-width: 100%;
-    min-height: 0;
-    max-height: 9rem;
-    padding: var(--bm-space-s) var(--bm-space-l);
+/*
+ * For the host, there is less space above the players, so the question is next to the picture. The solution is
+ * already on the right side.
+ */
+@media (min-aspect-ratio: 1/1) {
+    [data-round='host'] .scene {
+        grid-template:
+            'question playable' auto
+            'media playable' minmax(0, 1fr)
+            / minmax(13rem, 17vw) minmax(0, 1fr);
+    }
+
+    [data-round='host'] .scene > :global(.bm-question) {
+        justify-self: stretch;
+        min-width: 0;
+        max-height: 16rem;
+    }
 }
 
-.scene :global(.bm-question-text) {
-    font-size: 1.6rem;
+[data-round='host'] .scene > :global(.bm-solution) {
+    display: none;
 }
 
-.scene > :global(.bm-solution) {
-    grid-area: solution;
-    justify-self: center;
-    max-width: 100%;
-    padding: var(--bm-space-xs) var(--bm-space-l);
-}
-
-.scene > :global(.bm-solution) p {
-    font-size: 1.7rem;
-}
-
-.picture {
-    grid-area: picture;
-    min-width: 0;
-    min-height: 0;
-}
-
-.controls {
-    grid-area: controls;
-    justify-self: center;
+/* Next to most pictures, so that they do not get smaller. */
+.scene .controls {
+    position: absolute;
+    bottom: 0;
+    left: 0;
 }
 
 .buttons {
@@ -54,4 +38,8 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--bm-space-s);
+}
+
+.controls .buttons {
+    flex-direction: column;
 }

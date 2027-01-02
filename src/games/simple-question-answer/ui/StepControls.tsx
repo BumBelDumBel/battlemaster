@@ -12,12 +12,13 @@ import { useGameTexts } from './texts.ts';
 
 interface StepControlsProps {
     steps: Steps;
+    startLabel: string;
     nextLabel: string;
     act(action: HostAction): void;
 }
 
 /** Lets the host start the steps, go on early, or go on only by hand. */
-export function StepControls({ steps, nextLabel, act }: StepControlsProps) {
+export function StepControls({ steps, startLabel, nextLabel, act }: StepControlsProps) {
     const t = useGameTexts();
     const isLast = isLastStep(steps);
     return (
@@ -31,7 +32,7 @@ export function StepControls({ steps, nextLabel, act }: StepControlsProps) {
             <div className={styles.buttons}>
                 {steps.isAuto && !steps.hasStarted && !isLast && (
                     <Button look="primary" icon="play" onClick={() => act({ type: 'startSteps' })}>
-                        {t('tolerance.startGrowth')}
+                        {startLabel}
                     </Button>
                 )}
                 <Button icon="forward" disabled={isLast} onClick={() => act({ type: 'nextStep' })}>
@@ -44,15 +45,18 @@ export function StepControls({ steps, nextLabel, act }: StepControlsProps) {
 
 interface GuessFormProps {
     answerType: ToleranceType;
+    /** What the app would decide. Null if it cannot be judged. */
+    judge(value: number): boolean | null;
     act(action: HostAction): void;
 }
 
 /** What the player has said. Nobody else sees it before it is checked. */
-export function GuessForm({ answerType, act }: GuessFormProps) {
+export function GuessForm({ answerType, judge, act }: GuessFormProps) {
     const t = useGameTexts();
     const [value, setValue] = useState<number | null>(null);
     const { unitType, unit } = answerType;
     const symbol = unitSymbol(unitType, unit);
+    const isRight = value === null ? null : judge(value);
     return (
         <form
             className={styles.form}
@@ -72,20 +76,32 @@ export function GuessForm({ answerType, act }: GuessFormProps) {
                 />
                 {symbol && <FixedField label={t('play.unit')} text={symbol} />}
             </div>
-            <div className={styles.buttons}>
+            {isRight === null ? (
+                <div className={styles.buttons}>
+                    <Button
+                        look="wrong"
+                        size="large"
+                        icon="close"
+                        title={t('host.wrongWithoutGuess')}
+                        onClick={() => act({ type: 'judgeBuzz', correct: false })}
+                    >
+                        {t('host.wrong')}
+                    </Button>
+                    <Button type="submit" look="primary" size="large" icon="check" disabled>
+                        {t('host.checkGuess')}
+                    </Button>
+                </div>
+            ) : (
+                // Says what happens before it does, e.g. if there was a typing error.
                 <Button
-                    look="wrong"
+                    type="submit"
+                    look={isRight ? 'correct' : 'wrong'}
                     size="large"
-                    icon="close"
-                    title={t('host.wrongWithoutGuess')}
-                    onClick={() => act({ type: 'judgeBuzz', correct: false })}
+                    icon={isRight ? 'check' : 'close'}
                 >
-                    {t('host.wrong')}
+                    {t(isRight ? 'host.guessIsRight' : 'host.guessIsWrong')}
                 </Button>
-                <Button type="submit" look="primary" size="large" icon="check" disabled={value === null}>
-                    {t('host.checkGuess')}
-                </Button>
-            </div>
+            )}
         </form>
     );
 }

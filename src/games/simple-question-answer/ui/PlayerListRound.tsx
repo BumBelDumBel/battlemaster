@@ -60,6 +60,7 @@ export function PlayerListRound(props: PlayerListRoundProps) {
                     players={players}
                     answers={view.shown}
                     parts={view.parts}
+                    you={you}
                 />
             );
         }

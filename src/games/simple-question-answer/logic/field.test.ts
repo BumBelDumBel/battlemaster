@@ -94,6 +94,42 @@ describe('revealing', () => {
         expect(logic.reduce(state, host({ type: 'reopen' }), context)).toBe(state);
     });
 
+    it('opens a cell first, then shows the answers, and the solution at last', () => {
+        const context = contextFor();
+        const opened = play(context, ...answered, host({ type: 'openCell', index: 0 }));
+        expect(logic.viewFor(opened, 'c', context)).toMatchObject({
+            opened: 0,
+            shownCells: [],
+            revealed: [],
+            shown: {},
+            parts: {},
+        });
+        expect(opened.clips).toEqual({});
+        const shown = logic.reduce(opened, host({ type: 'showCell' }), context);
+        // Nobody knows yet who is right.
+        expect(logic.viewFor(shown, 'c', context)).toMatchObject({
+            shownCells: [0],
+            revealed: [],
+            shown: { a: { cells: ['paris', '', ''] }, b: { cells: ['Lyon', '', ''] } },
+            parts: {},
+        });
+        const solved = logic.reduce(shown, reveal(0), context);
+        expect(solved).toMatchObject({ opened: 0, shownCells: [0], revealed: [0] });
+        const next = [host({ type: 'openCell', index: 2 }), host({ type: 'showCell' })].reduce(
+            (state, event) => logic.reduce(state, event, context),
+            solved,
+        );
+        const view = logic.viewFor(next, 'c', context);
+        expect(view.shown.a).toEqual({ cells: ['paris', '', 'Mailand'] });
+        expect(view.parts.a?.map(({ result }) => result)).toEqual(['right', 'empty', 'empty']);
+        // Until then, answering can be opened again.
+        expect(logic.reduce(shown, host({ type: 'reopen' }), context)).toMatchObject({
+            step: 'answering',
+            opened: null,
+            shownCells: [],
+        });
+    });
+
     it('plays the media of a cell only while it is open', () => {
         const context = contextFor();
         const command = host({ type: 'clip', id: 'c0-1', command: 'play' });

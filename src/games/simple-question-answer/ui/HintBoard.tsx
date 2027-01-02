@@ -20,11 +20,10 @@ interface HintBoardProps {
     isSolved: boolean;
     /** The host also sees what comes next. */
     isHost?: boolean;
-    hostNow(): number;
 }
 
-/** All hints until now, when the next one comes, and how many points are still possible. */
-export function HintBoard({ answerType, state, assets, isSolved, isHost = false, hostNow }: HintBoardProps) {
+/** All hints until now. */
+export function HintBoard({ answerType, state, assets, isSolved, isHost = false }: HintBoardProps) {
     const t = useGameTexts();
     const { steps } = state;
     const index = steps?.index;
@@ -35,32 +34,12 @@ export function HintBoard({ answerType, state, assets, isSolved, isHost = false,
         list.current?.children[index]?.scrollIntoView({ block: 'nearest' });
     }, [index]);
     if (!steps) return null;
-    const { since, seconds } = steps;
     const { hints } = answerType;
     const known = isSolved || isHost ? hints : hints.slice(0, steps.index + 1);
     const hasPictures = hints.some(({ image }) => image !== undefined);
 
-    const status = () => {
-        if (state.step === 'buzzed') return t('hints.paused');
-        return isLastStep(steps) ? t('hints.last') : t('hints.byHost');
-    };
-
     return (
         <section className={`${styles.board} bm-hints`} aria-label={t('hints.title')}>
-            {!isSolved && (
-                <div className={styles.head}>
-                    <p className={`${styles.points} bm-hint-points`}>
-                        {t('hints.possible', { count: pointsForHint(steps) })}
-                    </p>
-                    <div className={styles.time}>
-                        {since === null ? (
-                            <p className={styles.status}>{status()}</p>
-                        ) : (
-                            <Countdown timer={{ since, seconds }} hostNow={hostNow} />
-                        )}
-                    </div>
-                </div>
-            )}
             <ol
                 ref={list}
                 className={styles.list}
@@ -88,5 +67,37 @@ export function HintBoard({ answerType, state, assets, isSolved, isHost = false,
                 })}
             </ol>
         </section>
+    );
+}
+
+interface HintStatusProps {
+    state: HintBoardProps['state'];
+    hostNow(): number;
+}
+
+/** How many points are still possible, and when the next hint comes. Shown where everyone buzzes. */
+export function HintStatus({ state, hostNow }: HintStatusProps) {
+    const t = useGameTexts();
+    const { step, steps } = state;
+    if (!steps) return null;
+    const { since, seconds, isAuto, hasStarted } = steps;
+    const status = () => {
+        if (step === 'buzzed') return t('hints.paused');
+        if (isLastStep(steps)) return t('hints.last');
+        return isAuto && !hasStarted ? t('hints.waiting') : t('hints.byHost');
+    };
+    return (
+        <div className={`${styles.status} bm-hint-status`}>
+            <p className={`${styles.points} bm-hint-points`}>
+                {t('hints.possible', { count: pointsForHint(steps) })}
+            </p>
+            <div className={styles.time}>
+                {since === null ? (
+                    <p>{status()}</p>
+                ) : (
+                    <Countdown timer={{ since, seconds }} hostNow={hostNow} />
+                )}
+            </div>
+        </div>
     );
 }

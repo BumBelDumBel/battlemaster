@@ -34,9 +34,7 @@ export function createSteps(game: Game, answerType: AnswerType, now: number): St
         hasStarted: false,
         since: null,
     };
-    // The first hint is there together with the question.
-    const startsWithRound = answerType.type === 'hints' || answerType.start === 'round';
-    return startsWithRound ? startSteps(created, now) : created;
+    return answerType.start === 'round' ? startSteps(created, now) : created;
 }
 
 /** How many steps a round has at most. */

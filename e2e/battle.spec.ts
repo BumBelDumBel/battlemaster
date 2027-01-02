@@ -631,7 +631,7 @@ test('eight players play the example battle', { tag: '@graphics' }, async ({ ope
     await button(ada, 'Buzz').click();
     await host.getByLabel('What was said').fill('1972');
     await screenshot('18-tolerance');
-    await button(host, 'Check').click();
+    await button(host, 'Check: correct').click();
     await expect(ada.locator('.bm-solution')).toHaveText('1971');
     await button(host, 'Finish game').click();
     // Without a graphics card, nine maps are too much for the computers that run the checks. The tiles of

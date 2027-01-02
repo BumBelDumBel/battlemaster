@@ -124,7 +124,7 @@ export interface RoundState {
     waiting: readonly string[];
     /** Only for rounds that go on step by step. */
     steps: Steps | null;
-    /** In the order they were said. Everyone can see them. */
+    /** In the order they were said. Players see them together with the solution. */
     guesses: readonly Guess[];
     /** What players have typed, but not logged in yet. */
     drafts: Answers;
@@ -135,8 +135,10 @@ export interface RoundState {
     shown: readonly string[];
     /** The places of an `order`, or the cells of a `field`, that everyone can see the solution of. */
     revealed: readonly number[];
-    /** The revealed cell that everyone sees in large. */
+    /** The cell that everyone sees in large. */
     opened: number | null;
+    /** The cells of a `field` whose answers everyone can see. Always before their solution is revealed. */
+    shownCells: readonly number[];
     /** What the host has decided about single parts of the answers. */
     verdicts: Verdicts;
     /** Who gets the point. A suggestion that can be changed until the round is finished. */
@@ -181,10 +183,14 @@ export type HostAction =
     /** All at once. */
     | { type: 'showAnswers' }
     /**
-     * The solution for one place of an `order`. The last one finishes the round. Of a `field`, a cell, which
-     * also gets large. It can be opened again afterwards.
+     * The solution for one place of an `order`. The last one finishes the round. Of a `field`, the solution of a
+     * cell, which also gets large.
      */
     | { type: 'reveal'; index: number }
+    /** Everyone sees a cell of a `field` in large, at first without any answer. */
+    | { type: 'openCell'; index: number }
+    /** What everyone has written in the opened cell. */
+    | { type: 'showCell' }
     /** All cells of a `field` that are left, without opening them. */
     | { type: 'revealAll' }
     /** Everyone sees the grid again. */
@@ -253,6 +259,7 @@ export function startRound(context: Context): RoundState {
         shown: [],
         revealed: [],
         opened: null,
+        shownCells: [],
         verdicts: {},
         correct: [],
         ticked: [],
@@ -642,7 +649,15 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
         case 'reopen':
             // Nobody may answer again after seeing a part of the solution.
             return step === 'closed' && state.revealed.length === 0
-                ? { ...state, step: 'answering', drafts: state.answers, answers: {}, awaited: [], shown: [] }
+                ? {
+                      ...openCell(state, null, context),
+                      step: 'answering',
+                      drafts: state.answers,
+                      answers: {},
+                      awaited: [],
+                      shown: [],
+                      shownCells: [],
+                  }
                 : state;
 
         case 'showAnswer': {
@@ -676,10 +691,21 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
             return revealed.length === answerType.items.length ? showSolution(next, context) : next;
         }
 
-        case 'revealAll':
-            return step === 'closed' && answerType.type === 'field'
-                ? { ...openCell(state, null, context), revealed: answerType.cells.map((_, index) => index) }
+        case 'revealAll': {
+            if (step !== 'closed' || answerType.type !== 'field') return state;
+            const all = answerType.cells.map((_, index) => index);
+            return { ...openCell(state, null, context), shownCells: all, revealed: all };
+        }
+
+        case 'openCell': {
+            const isPossible = step === 'closed' && answerType.type === 'field';
+            return isPossible && answerType.cells[action.index]
+                ? openCell(state, action.index, context)
                 : state;
+        }
+
+        case 'showCell':
+            return step === 'closed' && state.opened !== null ? showCell(state, state.opened) : state;
 
         case 'closeCell':
             return openCell(state, null, context);
@@ -727,12 +753,17 @@ function openCell(state: RoundState, cell: number | null, context: Context): Rou
     return { ...stopped, opened: cell };
 }
 
+function showCell(state: RoundState, index: number): RoundState {
+    const { shownCells } = state;
+    return shownCells.includes(index) ? state : { ...state, shownCells: [...shownCells, index] };
+}
+
 /** Its media only start by themselves for the first time. */
 function revealCell(state: RoundState, index: number, context: Context): RoundState {
     const { answerType } = roundOf(context);
     const cell = answerType.type === 'field' ? answerType.cells[index] : undefined;
     if (state.step !== 'closed' || !cell) return state;
-    const opened = openCell(state, index, context);
+    const opened = showCell(openCell(state, index, context), index);
     if (state.revealed.includes(index)) return opened;
     const started = cell.answerMedia?.findIndex(startsWithSolution) ?? -1;
     return {
@@ -881,6 +912,7 @@ export const playerViewSchema = z.object({
     /** Those of them who can buzz again after the next step. */
     waiting: z.array(z.string()),
     steps: stepsSchema.nullable(),
+    /** Empty until the solution is revealed. */
     guesses: z.array(guessSchema),
     timer: timerSchema.nullable(),
     /** The positions of the answers in the list that have been found. */
@@ -900,6 +932,8 @@ export const playerViewSchema = z.object({
     revealed: z.array(z.number()),
     /** The cell that everyone sees in large. */
     opened: z.number().nullable(),
+    /** The cells of a `field` whose answers everyone can see. */
+    shownCells: z.array(z.number()),
     /** Null until it is revealed. */
     solution: solutionSchema.nullable(),
     /** Who gets the point. Null until the round is finished. */
@@ -927,17 +961,36 @@ export function revealedSolution(
     return solution !== null && isKnown ? (answer ?? '') : solution;
 }
 
-/** What everyone can see of the answers. Of a field, these are only the texts in the revealed cells. */
+/** Only the texts in the given cells. */
+function onlyCells(answer: GivenAnswer, visible: readonly number[]): GivenAnswer {
+    return 'cells' in answer
+        ? { cells: answer.cells.map((text, index) => (visible.includes(index) ? text : '')) }
+        : answer;
+}
+
+/** What everyone can see of the answers. Of a field, these are only the texts in some cells. */
 function shownAnswers(state: RoundState, { answerType }: Round): [string, GivenAnswer][] {
-    const { answers, revealed } = state;
+    const { answers, shownCells } = state;
     if (answerType.type !== 'field' || isSolved(state)) {
         return Object.entries(answers).filter(([id]) => state.shown.includes(id));
     }
-    if (revealed.length === 0) return [];
-    return Object.entries(answers).flatMap(([id, answer]) =>
-        'cells' in answer
-            ? [[id, { cells: answer.cells.map((text, index) => (revealed.includes(index) ? text : '')) }]]
-            : [],
+    if (shownCells.length === 0) return [];
+    return Object.entries(answers).map(([id, answer]) => [id, onlyCells(answer, shownCells)]);
+}
+
+/** What the visible answers are worth. An answer in a cell says nothing before its solution is revealed. */
+function shownParts(
+    shown: readonly [string, GivenAnswer][],
+    state: RoundState,
+    round: Round,
+): PlayerView['parts'] {
+    const isField = round.answerType.type === 'field' && !isSolved(state);
+    if (!isCollected(round.answerType) || (isField && state.revealed.length === 0)) return {};
+    return Object.fromEntries(
+        shown.map(([id, answer]) => [
+            id,
+            partsOf(round, isField ? onlyCells(answer, state.revealed) : answer, state.verdicts),
+        ]),
     );
 }
 
@@ -958,7 +1011,7 @@ export function viewFor(state: RoundState, playerId: string, context: Context): 
         banned: [...state.banned],
         waiting: [...state.waiting],
         steps: state.steps,
-        guesses: [...state.guesses],
+        guesses: isOver ? [...state.guesses] : [],
         timer: state.timer,
         ticked: [...state.ticked],
         answered: Object.keys(answers),
@@ -970,11 +1023,10 @@ export function viewFor(state: RoundState, playerId: string, context: Context): 
                   context.players.map(({ id }) => [id, countGiven(answers[id] ?? state.drafts[id])]),
               )
             : {},
-        parts: hasParts
-            ? Object.fromEntries(shown.map(([id, answer]) => [id, partsOf(round, answer, state.verdicts)]))
-            : {},
+        parts: shownParts(shown, state, round),
         revealed: [...state.revealed],
         opened: state.opened,
+        shownCells: [...state.shownCells],
         solution: isOver || step === 'solution' ? solutionOf(context) : null,
         correct: isOver ? [...state.correct] : null,
         points: isOver ? totalPoints(state) : null,

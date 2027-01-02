@@ -144,6 +144,8 @@ const answerTypeUnion = z.discriminatedUnion('type', [
         type: z.literal('hints'),
         /** From the hardest to the easiest. The first one is there from the beginning. */
         hints: z.array(z.object(itemShape)).min(MIN_HINTS).max(MAX_HINTS),
+        /** Whether the host starts the time for the next hint, or it starts together with the round. */
+        start: z.enum(STEP_STARTS).default('manual'),
         buzzAgain: z.enum(BUZZ_AGAIN),
         ...hintSettingsShape,
     }),

@@ -52,16 +52,35 @@ test('hints follow each other, and are worth less and less', async ({ openApp },
     await expect(host.locator('.bm-hint')).toHaveCount(4);
     await expect(host.locator('.bm-hint[data-next] img')).toBeVisible();
 
+    // Nothing starts by itself.
+    await expect(ben.getByText('The host decides when the next hint comes.')).toBeVisible();
+
     await button(ben, 'Buzz').click();
     await button(host, 'Wrong').click();
     await expectPoints(cleo, 'Cleo', 1);
     await expect(button(ben, 'Buzz')).toBeDisabled();
+    // A new hint must not cause a scrollbar for a moment.
+    await ben.evaluate(() => {
+        const list = document.querySelector('.bm-hints ol');
+        const watch = () => {
+            if (list && list.scrollHeight > list.clientHeight) document.body.dataset.scrolled = 'true';
+            requestAnimationFrame(watch);
+        };
+        watch();
+    });
     await button(host, 'Next hint').click();
     await expect(hints).toHaveCount(2);
     await expect(button(ben, 'Buzz')).toBeEnabled();
     await button(host, 'Next hint').click();
     await expect(hints).toHaveCount(3);
     await shot('hints');
+    await expect(ben.locator('body')).not.toHaveAttribute('data-scrolled');
+
+    // Enlarged, a picture uses most of the screen, but the buzzer stays visible.
+    await ben.locator('.bm-hint').nth(2).getByRole('button', { name: 'Enlarge' }).click();
+    const image = ben.locator('[data-enlarged] img');
+    await expect.poll(async () => (await image.boundingBox())?.height ?? 0).toBeGreaterThan(450);
+    await shot('enlarged');
 
     await button(ben, 'Buzz').click();
     await button(host, 'Correct').click();

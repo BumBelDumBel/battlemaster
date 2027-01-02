@@ -130,12 +130,14 @@ describe('guesses', () => {
         expect(totalPoints(at(1967))).toEqual({ b: 1, c: 1 });
     });
 
-    it('stay visible for everyone, but without the solution', () => {
+    it('are only visible for players together with the solution', () => {
         const context = contextFor();
         const state = play(context, [0, buzz('a', 1)], [0, guess(1950)]);
         const view = logic.viewFor(state, 'b', context);
-        expect(view).toMatchObject({ guesses: [{ playerId: 'a', value: 1950 }], solution: null });
+        expect(view).toMatchObject({ guesses: [], solution: null });
         expect(logic.playerViewSchema.parse(JSON.parse(JSON.stringify(view)))).toEqual(view);
+        const over = logic.reduce(state, host({ type: 'endRound' }), context);
+        expect(logic.viewFor(over, 'b', context).guesses).toEqual([{ playerId: 'a', value: 1950 }]);
     });
 
     it('are judged by the app, except for those without a number', () => {

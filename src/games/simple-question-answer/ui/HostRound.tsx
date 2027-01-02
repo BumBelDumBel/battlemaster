@@ -14,12 +14,12 @@ import { filledAnswers } from '../logic/editing.ts';
 import { totalPoints, type HostAction, type RoundState } from '../logic/round.ts';
 import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
 import { collectsAnswers, resolveSettings } from '../logic/settings.ts';
-import { toleranceAt } from '../logic/stepRounds.ts';
+import { judgeGuess, toleranceAt } from '../logic/stepRounds.ts';
 import { AnswerPreviews } from './AnswerPreviews.tsx';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
 import { FieldControls, HostField } from './HostField.tsx';
-import { HintBoard } from './HintBoard.tsx';
+import { HintBoard, HintStatus } from './HintBoard.tsx';
 import { HostImage } from './HostImage.tsx';
 import { HostLists } from './HostLists.tsx';
 import { ListControls, StartControls } from './ListControls.tsx';
@@ -80,14 +80,7 @@ export function HostRound(props: Props) {
                 />
             )}
             {answerType.type === 'hints' && (
-                <HintBoard
-                    answerType={answerType}
-                    state={state}
-                    assets={assets}
-                    isSolved={isSolved}
-                    isHost
-                    hostNow={hostNow}
-                />
+                <HintBoard answerType={answerType} state={state} assets={assets} isSolved={isSolved} isHost />
             )}
             {answerType.type === 'order' &&
                 (step === 'answering' ? (
@@ -347,10 +340,13 @@ function BuzzerControls(props: StepProps) {
     const t = useGameTexts();
     const { game, round, state, players, act, hostNow } = props;
     const names = useNames(players);
+    const isHints = round.answerType.type === 'hints';
+    const hintStatus = isHints && <HintStatus state={state} hostNow={hostNow} />;
 
     if (state.step === 'buzzed' && state.buzzedBy !== null) {
         return (
             <Panel title={t('host.buzzed', { name: names([state.buzzedBy]) })}>
+                {hintStatus}
                 <TimerControls
                     settings={resolveSettings(game, round.answerType).timer}
                     timer={state.timer}
@@ -358,7 +354,12 @@ function BuzzerControls(props: StepProps) {
                     act={act}
                 />
                 {round.answerType.type === 'tolerance' ? (
-                    <GuessForm key={state.opening} answerType={round.answerType} act={act} />
+                    <GuessForm
+                        key={state.opening}
+                        answerType={round.answerType}
+                        judge={(value) => judgeGuess(round, state.steps, value)}
+                        act={act}
+                    />
                 ) : (
                     <div className={styles.buttons}>
                         <Button
@@ -397,9 +398,11 @@ function BuzzerControls(props: StepProps) {
     return state.steps ? (
         <section className={`${styles.panel} bm-host-panel`}>
             {status}
+            {hintStatus}
             <StepControls
                 steps={state.steps}
-                nextLabel={t(round.answerType.type === 'hints' ? 'hints.next' : 'tolerance.next')}
+                startLabel={t(isHints ? 'hints.startTime' : 'tolerance.startGrowth')}
+                nextLabel={t(isHints ? 'hints.next' : 'tolerance.next')}
                 act={act}
             />
         </section>

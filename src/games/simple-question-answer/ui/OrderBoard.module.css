@@ -130,6 +130,7 @@
 
 .legend li > * {
     --item-picture-height: 4rem;
-    padding: var(--bm-space-xs) var(--bm-space-s);
+    --item-padding: var(--bm-space-xs) var(--bm-space-s);
+
     font-size: 1rem;
 }

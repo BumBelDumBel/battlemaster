@@ -7,7 +7,7 @@ import { isSolutionOf, judgeCell, textsInCell } from '../logic/field.ts';
 import type { UnknownText } from '../logic/lists.ts';
 import type { HostAction, RoundState } from '../logic/round.ts';
 import type { FieldType } from '../logic/schema.ts';
-import { CellSolution, FieldGrid, RevealedCell } from './FieldBoard.tsx';
+import { CellSolution, FieldGrid, OpenedCell } from './FieldBoard.tsx';
 import styles from './FieldBoard.module.css';
 import roundStyles from './Round.module.css';
 import { useGameTexts } from './texts.ts';
@@ -28,10 +28,11 @@ export function HostField({ answerType, state, players, assets, hostNow, act }: 
     const cell = opened === null ? undefined : answerType.cells[opened];
     if (cell && opened !== null) {
         return (
-            <RevealedCell
+            <OpenedCell
                 key={opened}
                 cell={cell}
                 index={opened}
+                isRevealed={revealed.includes(opened)}
                 assets={assets}
                 clips={state.clips}
                 hostNow={hostNow}
@@ -52,10 +53,8 @@ export function HostField({ answerType, state, players, assets, hostNow, act }: 
             actionOf={(index) =>
                 isClosed
                     ? {
-                          label: t(revealed.includes(index) ? 'field.open' : 'field.reveal', {
-                              number: index + 1,
-                          }),
-                          onClick: () => act({ type: 'reveal', index }),
+                          label: t('field.open', { number: index + 1 }),
+                          onClick: () => act({ type: 'openCell', index }),
                       }
                     : undefined
             }
@@ -127,14 +126,16 @@ function Dots({ players, playerIds }: { players: readonly PlayerInfo[]; playerId
     );
 }
 
-/** Reveals one cell after another, and gives the points at the end. */
+/** Opens one cell after another, with the answers first and then the solution. Gives the points at the end. */
 export function FieldControls({
     answerType,
     state,
     act,
 }: Pick<HostFieldProps, 'answerType' | 'state' | 'act'>) {
     const t = useGameTexts();
-    const { revealed, opened } = state;
+    const { revealed, opened, shownCells } = state;
+    const isOpen = opened !== null && !revealed.includes(opened);
+    const hasAnswers = opened !== null && shownCells.includes(opened);
     const total = answerType.cells.length;
     // After the one that is open, so that the host can also start in the middle.
     const hidden = answerType.cells.map((_, index) => index).filter((index) => !revealed.includes(index));
@@ -143,7 +144,15 @@ export function FieldControls({
         <>
             <p className={roundStyles.hint}>{t('field.revealed', { count: revealed.length, total })}</p>
             <p className={roundStyles.hint}>
-                {t(next === undefined ? 'field.finishHint' : 'field.revealHint')}
+                {t(
+                    next === undefined
+                        ? 'field.finishHint'
+                        : !isOpen
+                          ? 'field.openHint'
+                          : hasAnswers
+                            ? 'field.solutionHint'
+                            : 'field.answersHint',
+                )}
             </p>
             {opened !== null && <Button onClick={() => act({ type: 'closeCell' })}>{t('field.back')}</Button>}
             {next === undefined ? (
@@ -153,9 +162,27 @@ export function FieldControls({
             ) : (
                 <>
                     <Button onClick={() => act({ type: 'revealAll' })}>{t('field.revealAll')}</Button>
-                    <Button look="primary" size="large" onClick={() => act({ type: 'reveal', index: next })}>
-                        {t('field.nextReveal')}
-                    </Button>
+                    {!isOpen ? (
+                        <Button
+                            look="primary"
+                            size="large"
+                            onClick={() => act({ type: 'openCell', index: next })}
+                        >
+                            {t('field.nextReveal')}
+                        </Button>
+                    ) : hasAnswers ? (
+                        <Button
+                            look="primary"
+                            size="large"
+                            onClick={() => act({ type: 'reveal', index: opened })}
+                        >
+                            {t('field.showSolution')}
+                        </Button>
+                    ) : (
+                        <Button look="primary" size="large" onClick={() => act({ type: 'showCell' })}>
+                            {t('field.showAnswers')}
+                        </Button>
+                    )}
                 </>
             )}
         </>

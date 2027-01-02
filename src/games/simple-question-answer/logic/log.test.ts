@@ -124,15 +124,17 @@ describe('log of a round', () => {
         const answerType: AnswerType = {
             type: 'hints',
             hints: [{ text: 'hard' }, { text: 'easy' }],
+            start: 'manual',
             buzzAgain: 'never',
         };
         expect(
             logged({ answerType, answer: 'x' }, [
+                [0, host({ type: 'startSteps' })],
                 [10_000, { from: 'system' }],
                 [11_000, buzz('a')],
                 [12_000, host({ type: 'judgeBuzz', correct: true })],
             ]),
-        ).toEqual(['hintShown 2', 'buzzed a', 'judgedCorrect a', 'pointsCorrect a 1 6']);
+        ).toEqual(['hintsStarted', 'hintShown 2', 'buzzed a', 'judgedCorrect a', 'pointsCorrect a 1 6']);
     });
 
     it('follows an order that is revealed place by place', () => {

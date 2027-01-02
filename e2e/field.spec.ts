@@ -66,6 +66,12 @@ test('a field is filled, and revealed cell by cell', async ({ openApp }, testInf
     await expect(answer(3)).toBeFocused();
     await ben.keyboard.press('Shift+Tab');
     await expect(answer(2)).toBeFocused();
+    // From one end to the other.
+    await answer(1).focus();
+    await ben.keyboard.press('Shift+Tab');
+    await expect(answer(5)).toBeFocused();
+    await ben.keyboard.press('Tab');
+    await expect(answer(1)).toBeFocused();
     await shot('typing');
 
     await button(ben, 'Enlarge cell 3').click();
@@ -87,17 +93,33 @@ test('a field is filled, and revealed cell by cell', async ({ openApp }, testInf
     await expect(button(host, 'Finish round')).toHaveCount(0);
     await shot('closed');
 
+    // First only the cell, then the answers, and then the solution.
     await button(host, 'Next').click();
+    await expect(cleo.locator('.bm-field-large')).toBeVisible();
+    const tower = cleo.locator('.bm-answer', { hasText: 'eiffel tower' });
+    await expect(host.locator('.bm-field-solution')).toHaveText('Tower');
+    await shot('opened');
+    await expect(tower).toHaveCount(0);
+    await button(host, 'Reveal answers').click();
+    await expect(tower).toBeVisible();
+    await shot('answers');
+    await expect(tower).not.toHaveAttribute('data-correct');
+    await expect(cleo.locator('.bm-field-solution')).toHaveCount(0);
+    await button(host, 'Reveal solution').click();
     await expect(cleo.locator('.bm-field-solution')).toHaveText('Tower');
-    await expect(cleo.locator('.bm-answer', { hasText: 'eiffel tower' })).toHaveAttribute('data-correct');
+    await expect(tower).toHaveAttribute('data-correct');
     await shot('tower');
     await button(host, 'Next').click();
+    await button(host, 'Reveal answers').click();
+    await button(host, 'Reveal solution').click();
     const paris = cleo.locator('.bm-answer', { hasText: 'Pariss' });
     await expect(paris).toHaveAttribute('data-wrong');
     await button(host, 'The answer of Ben is right').click();
     await expect(paris).toHaveAttribute('data-correct');
     await button(host, 'Back to the grid').click();
     await expect(cleo.locator('.bm-field-cell[data-revealed]')).toHaveCount(2);
+    await expect(ben.locator('.bm-field-cell[data-result="right"]')).toHaveCount(2);
+    await expect(cleo.locator('.bm-field-cell[data-result="wrong"]')).toHaveCount(2);
     await shot('revealed');
     await button(host, 'Reveal all').click();
     await button(host, 'Finish round').click();

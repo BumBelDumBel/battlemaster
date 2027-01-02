@@ -4,11 +4,9 @@ import { isGrowing } from '@/domain/numbers/tolerance.ts';
 import { preselectedUnit } from '@/domain/numbers/units.ts';
 import { Button } from '@/presentation/widgets/Button.tsx';
 import { FieldRow } from '@/presentation/widgets/Card.tsx';
-import { ChoiceField } from '@/presentation/widgets/Choices.tsx';
 import { TextField } from '@/presentation/widgets/Fields.tsx';
 import {
     MAX_TOLERANCES,
-    STEP_STARTS,
     TOLERANCE_UNIT_TYPES,
     type ToleranceType,
     type ToleranceUnitType,
@@ -17,6 +15,7 @@ import { BuzzAgainField } from './BuzzAgainField.tsx';
 import { common, type CommonValue } from './common.ts';
 import styles from './Editor.module.css';
 import { useGameTexts } from './texts.ts';
+import { StepStartField } from './StepStartField.tsx';
 import { UnitFields } from './UnitFields.tsx';
 
 interface ToleranceEditorProps {
@@ -33,7 +32,6 @@ interface ToleranceEditorProps {
 export function ToleranceEditor({ values, onChange, onSuggest, children }: ToleranceEditorProps) {
     const t = useGameTexts();
     const unitType = common(values, (value) => value.unitType);
-    const start = common(values, (value) => value.start);
 
     const changeUnitType = (chosen: ToleranceUnitType) => {
         const preselected = preselectedUnit(chosen);
@@ -72,16 +70,10 @@ export function ToleranceEditor({ values, onChange, onSuggest, children }: Toler
                     </Button>
                 )}
             </div>
-            <ChoiceField
+            <StepStartField
                 label={t('tolerance.start')}
-                value={start.value}
-                isMixed={start.isMixed}
-                options={STEP_STARTS.map((value) => ({
-                    value,
-                    label: t(`tolerance.starts.${value}`),
-                    hint: t(`tolerance.startHints.${value}`),
-                }))}
-                onChange={(chosen) => onChange((value) => ({ ...value, start: chosen }))}
+                {...common(values, ({ start }) => start)}
+                onChange={(start) => onChange((value) => ({ ...value, start }))}
             />
             <BuzzAgainField
                 {...common(values, (value) => value.buzzAgain)}

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { SpotTarget } from '@/domain/geo/flat.ts';
 import type { AssetSource } from '@/presentation/gameModules/gameUi.ts';
@@ -14,7 +14,9 @@ import type { Answers } from '../logic/judging.ts';
 import type { GivenAnswer } from '../logic/round.ts';
 import type { ImagePinType } from '../logic/schema.ts';
 import styles from './ImageScene.module.css';
+import sceneStyles from './MapScene.module.css';
 import { useGameTexts } from './texts.ts';
+import { useSceneSpace } from './useSceneSpace.ts';
 
 /** Of everyone who has a pin. */
 export function spotPinsOf(
@@ -82,23 +84,24 @@ interface ImageSceneProps {
     /** Null as long as it is not revealed. For the host, it is always there. */
     target: SpotTarget | null;
     onPlace?: ((spot: GivenAnswer & { x: number; y: number }) => void) | undefined;
-    /** Below the picture. */
+    /** In the corner of the space that is left. */
     controls?: ReactNode;
     /** Question and solution. */
     children: ReactNode;
 }
 
-/** A picture that gets all the space that is left, with the question above and its media next to it. */
+/** Like a map, the picture is behind everything else, so that it can use the whole screen when it is enlarged. */
 export function ImageScene(props: ImageSceneProps) {
     const { answerType, control, assets, pins, ownPin = null, target, onPlace, controls, children } = props;
     const t = useGameTexts();
+    const playable = useRef<HTMLDivElement>(null);
+    const space = useSceneSpace(playable);
     const { image, solutionImage, ratio = 1 } = answerType;
     const { view, isSolved, showsSolutionImage, change } = control;
     const topPath = isSolved && showsSolutionImage ? solutionImage : undefined;
     return (
-        <div className={styles.scene}>
-            {children}
-            <div className={styles.picture}>
+        <div className={`${sceneStyles.scene} ${styles.scene} bm-map-scene`}>
+            <div className={sceneStyles.space}>
                 {image !== undefined && (
                     <ImageMap
                         path={image}
@@ -106,6 +109,7 @@ export function ImageScene(props: ImageSceneProps) {
                         ratio={ratio}
                         assets={assets}
                         label={t('play.imageMap')}
+                        space={space}
                         view={view}
                         onView={(changed) => change({ view: changed })}
                         pins={pins}
@@ -116,7 +120,11 @@ export function ImageScene(props: ImageSceneProps) {
                     />
                 )}
             </div>
-            {controls !== undefined && <div className={styles.controls}>{controls}</div>}
+            {children}
+            <div className={sceneStyles.playable}>
+                <div ref={playable} className={sceneStyles.free} />
+                {controls !== undefined && <div className={styles.controls}>{controls}</div>}
+            </div>
         </div>
     );
 }

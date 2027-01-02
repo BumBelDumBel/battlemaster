@@ -73,6 +73,8 @@ test('everyone names as many as possible, and the host judges the rest', async (
     await expectPoints(cleo, 'Ben', 3);
     await expectPoints(cleo, 'Cleo', 2);
     await expect(ben.locator('.bm-found-list [data-found]')).toHaveCount(5);
+    // Everyone sees what they have found themselves.
+    await expect(cleo.locator('.bm-found-list [data-own]')).toHaveCount(2);
     await shot('solution');
 });
 
