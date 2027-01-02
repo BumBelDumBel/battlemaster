@@ -1,0 +1,110 @@
+.box {
+    position: relative;
+}
+
+/* Looks like a normal field, but contains the chosen entries as well. */
+.input {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--bm-space-xs);
+    padding-right: 2.2rem;
+    cursor: text;
+}
+
+.input:focus-within {
+    border-color: var(--bm-color-accent);
+}
+
+.input input {
+    flex: 1 1 6rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-overflow: ellipsis;
+}
+
+.input input::placeholder {
+    color: var(--bm-color-text-muted);
+    opacity: 0.75;
+}
+
+.chosen {
+    display: flex;
+    align-items: center;
+    gap: var(--bm-space-xs);
+    padding: 0.1rem var(--bm-space-s);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-s);
+    background: var(--bm-color-surface-raised);
+    color: inherit;
+    font: inherit;
+    font-size: 0.92rem;
+    cursor: pointer;
+}
+
+.chosen:hover:not(:disabled),
+.chosen:focus-visible {
+    border-color: var(--bm-color-accent);
+    outline: 0;
+}
+
+/* One entry is always needed. */
+.chosen:disabled {
+    cursor: default;
+}
+
+.chosen:disabled svg {
+    display: none;
+}
+
+.chosen svg {
+    width: 0.8em;
+    height: 0.8em;
+}
+
+.list {
+    position: absolute;
+    top: calc(100% + var(--bm-space-xs));
+    right: 0;
+    left: 0;
+    z-index: 5;
+    max-height: 18rem;
+    margin: 0;
+    padding: var(--bm-space-xs);
+    overflow: auto;
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-s);
+    background: var(--bm-color-surface-raised);
+    box-shadow: 0 0.6rem 1.6rem rgb(0 0 0 / 45%);
+    list-style: none;
+}
+
+.option {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--bm-space-s);
+    padding: 0.3rem var(--bm-space-s);
+    border-radius: var(--bm-radius-s);
+    cursor: pointer;
+}
+
+.option[data-active] {
+    background: rgb(from var(--bm-color-accent) r g b / 18%);
+}
+
+.option[aria-selected='true'] {
+    color: var(--bm-color-accent);
+    font-weight: 600;
+}
+
+.nothing {
+    padding: 0.3rem var(--bm-space-s);
+    color: var(--bm-color-text-muted);
+}

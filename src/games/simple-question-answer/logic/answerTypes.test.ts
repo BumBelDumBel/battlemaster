@@ -255,7 +255,7 @@ describe('map', () => {
     it('checks the solution in the Creator', () => {
         const codes = (changes: Partial<MapType>, answer?: Target) =>
             findProblems(contextFor(type(changes), answer).game).map(({ code }) => code);
-        const germany = { type: 'preset', name: 'germany' } as const;
+        const germany = { type: 'bounds', west: 5, south: 47, east: 16, north: 55.5 } as const;
         expect(codes({})).toEqual(['answerMissing']);
         expect(codes({}, petra)).toEqual([]);
         expect(codes({ section: germany }, petra)).toEqual(['targetOutside']);
@@ -267,7 +267,7 @@ describe('map', () => {
     });
 
     it('is saved with its settings, and does not keep places for other answer types', () => {
-        const { game } = contextFor(type({ section: { type: 'country', code: 'JOR' } }), nearPetra);
+        const { game } = contextFor(type({ section: { type: 'countries', codes: ['JOR'] } }), nearPetra);
         expect(gameSchema.parse(JSON.parse(JSON.stringify(game)))).toEqual(game);
         const answering = { answerType: type(), answer: petra };
         expect(changeAnswerType(answering, { type: 'input' })).toEqual({ answerType: { type: 'input' } });

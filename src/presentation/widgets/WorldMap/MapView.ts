@@ -1,4 +1,4 @@
-import type { Feature, FeatureCollection, GeoJSON, Polygon } from 'geojson';
+import type { Feature, FeatureCollection, GeoJSON, MultiPolygon, Polygon } from 'geojson';
 import {
     addProtocol,
     LngLat,
@@ -20,11 +20,10 @@ import { isInArea, type Corner, type Place, type Target } from '@/domain/geo/tar
 import { RELIEF_MAX_ZOOM, RELIEF_TILE_SIZE, reliefTile, type MapData } from './mapData.ts';
 import {
     fitSection,
-    isInCountry,
+    isInShape,
     limitCamera,
     MAX_LATITUDE,
     outsideOf,
-    sectionOfCountry,
     type Camera,
     type Size,
 } from './sections.ts';
@@ -98,7 +97,8 @@ export class MapView {
     readonly bounds: Bounds;
     readonly #container: HTMLElement;
     readonly #settings: MapSettings;
-    readonly #country: MapData['countries']['features'][number]['geometry'] | null;
+    /** Null if the section is a rectangle. */
+    readonly #countries: MultiPolygon | null;
     /** In the Creator, everything can be reached. */
     readonly #isFree: boolean;
     readonly #actions: MapActions;
@@ -125,20 +125,18 @@ export class MapView {
         this.#spaces = spaces;
         this.#actions = actions;
         this.#isFree = isFree;
-        this.#country =
-            section.type === 'country'
-                ? (data.countries.features.find(({ properties }) => properties.id === section.code)
-                      ?.geometry ?? null)
+        const countries =
+            section.type === 'countries'
+                ? data.joinCountries(section.codes, section.mainland ?? false)
                 : null;
-        this.bounds = this.#country
-            ? sectionOfCountry(this.#country)
-            : (boundsOfSection(section) ?? PRESETS.world);
+        this.#countries = countries?.shape ?? null;
+        this.bounds = countries?.section ?? boundsOfSection(section) ?? PRESETS.world;
 
         // The surroundings of the map have to fit to the picture of the relief.
         if (look === 'physical') container.style.setProperty('--bm-map-water', RELIEF_SEA);
         else container.style.removeProperty('--bm-map-water');
         // The library draws nothing beyond the poles of the flat map.
-        container.toggleAttribute('data-limited', outsideOf(this.bounds, this.#country) !== null);
+        container.toggleAttribute('data-limited', outsideOf(this.bounds, this.#countries) !== null);
         const start = this.#fit(this.bounds);
         this.map = new LibraryMap({
             container,
@@ -190,7 +188,7 @@ export class MapView {
     }
 
     #isInSection({ lat, lng }: Place): boolean {
-        return this.#country ? isInCountry(lng, lat, this.#country) : isInside(lng, lat, this.bounds);
+        return this.#countries ? isInShape(lng, lat, this.#countries) : isInside(lng, lat, this.bounds);
     }
 
     /** Only for the Creator, where places outside of the section are possible. */
@@ -497,7 +495,7 @@ export class MapView {
         const color = (name: string) => readColor(variables.getPropertyValue(`--bm-${name}`));
         // The closer, the more of them. The largest ones have the lowest rank.
         const byRank: ExpressionSpecification = ['<=', ['get', 'rank'], ['+', ['zoom'], 2]];
-        const outside = outsideOf(this.bounds, this.#country);
+        const outside = outsideOf(this.bounds, this.#countries);
         const source = (data: GeoJSON) => ({ type: 'geojson' as const, data, maxzoom: MAX_TILE_ZOOM });
         const target = color('map-target');
         return {

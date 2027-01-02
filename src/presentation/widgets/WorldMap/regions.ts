@@ -1,3 +1,4 @@
+import { matchName } from '@/domain/texts/search.ts';
 import { simplify } from '@/domain/geo/shapes.ts';
 import { isInArea, type AreaTarget, type Corner, type Place, type Target } from '@/domain/geo/targets.ts';
 import type { Region } from './mapData.ts';
@@ -80,30 +81,26 @@ export function toggleRegion(
     };
 }
 
-const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-
 const KINDS: readonly Region['kind'][] = ['country', 'state', 'natural'];
 
-/** The best matches first: the whole name, then its start, then the start of a word. */
-export function searchRegions(regions: readonly Region[], text: string, limit: number): Region[] {
-    const wanted = normalize(text);
-    if (wanted.length < 2) return [];
+export interface FoundRegion {
+    region: Region;
+    /** The other name by which it was found. */
+    alias: string | null;
+}
+
+/** The best matches first. */
+export function searchRegions(regions: readonly Region[], text: string, limit: number): FoundRegion[] {
+    if (text.trim().length < 2) return [];
     return regions
         .flatMap((region) => {
-            const name = normalize(region.name);
-            const rank =
-                name === wanted
-                    ? 0
-                    : name.startsWith(wanted)
-                      ? 1
-                      : name.split(/[\s-]+/).some((word) => word.startsWith(wanted))
-                        ? 2
-                        : 3;
-            return rank === 3 ? [] : [{ region, order: rank * 10 + KINDS.indexOf(region.kind) }];
+            const match = matchName(region, text);
+            if (!match) return [];
+            return [{ region, alias: match.alias, order: match.rank * 10 + KINDS.indexOf(region.kind) }];
         })
         .sort((a, b) => a.order - b.order || a.region.name.length - b.region.name.length)
         .slice(0, limit)
-        .map(({ region }) => region);
+        .map(({ region, alias }) => ({ region, alias }));
 }
 
 /** A place inside of an area that stands for the whole of it: the middle of its largest part. */

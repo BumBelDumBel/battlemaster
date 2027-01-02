@@ -10,6 +10,11 @@ export const en = {
         loading: 'Loading…',
         multiple: 'multiple',
     },
+    search: {
+        add: 'Add…',
+        nothing: 'Nothing was found.',
+        remove: 'Remove {{name}}',
+    },
     topBar: {
         back: 'Back',
         settings: 'Settings',

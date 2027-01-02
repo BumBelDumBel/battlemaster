@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PRESET_NAMES, type Bounds, type PresetName } from '@/domain/geo/bounds.ts';
+import { findGrouping, GROUPING_NAMES, GROUPINGS } from '@/domain/geo/groupings.ts';
 import {
     MAP_BORDERS,
     MAP_LOOKS,
@@ -22,9 +23,11 @@ import { FieldRow } from '@/presentation/widgets/Card.tsx';
 import { ChoiceField, Switch } from '@/presentation/widgets/Choices.tsx';
 import { Dropdown, Field } from '@/presentation/widgets/Fields.tsx';
 import { Notice } from '@/presentation/widgets/Notice.tsx';
+import { SearchDropdown } from '@/presentation/widgets/SearchDropdown.tsx';
 import { loadRegions, type Region } from '@/presentation/widgets/WorldMap/mapData.ts';
 import type { MapContent, MapView } from '@/presentation/widgets/WorldMap/MapView.ts';
 import { regionAt, toggleRegion } from '@/presentation/widgets/WorldMap/regions.ts';
+import { mainlandOf } from '@/presentation/widgets/WorldMap/sections.ts';
 import { WorldMap, type FreeSpace } from '@/presentation/widgets/WorldMap/WorldMap.tsx';
 import type { MapType } from '../logic/schema.ts';
 import { common } from './common.ts';
@@ -127,7 +130,8 @@ interface SectionFieldsProps {
     onChange(section: MapSection): void;
 }
 
-type SectionChoice = PresetName | 'bounds' | 'country';
+type SectionChoice = PresetName | 'bounds' | 'country' | 'grouping';
+type CountriesSection = Extract<MapSection, { type: 'countries' }>;
 
 /** Two decimals are about a kilometer. */
 const roundBounds = ({ west, south, east, north }: Bounds): Bounds => {
@@ -137,28 +141,41 @@ const roundBounds = ({ west, south, east, north }: Bounds): Bounds => {
 
 function SectionFields({ value, isMixed, regions, view, onChange }: SectionFieldsProps) {
     const t = useGameTexts();
-    const countries = useMemo(
-        () =>
-            regions
-                .flatMap(({ kind, code, name }) =>
-                    kind === 'country' && code ? [{ value: code, label: name }] : [],
-                )
-                .sort((a, b) => a.label.localeCompare(b.label)),
-        [regions],
-    );
-    const choice: SectionChoice = value.type === 'preset' ? value.name : value.type;
-    // An own section is only chosen with the button.
-    const choices: SectionChoice[] = [
-        ...PRESET_NAMES,
-        'country',
-        ...(value.type === 'bounds' ? (['bounds'] as const) : []),
+    // A grouping stays one, even if there is only a single country left.
+    const [grouped, setGrouped] = useState<MapSection | null>(null);
+    const isGrouping = value.type === 'countries' && (value.codes.length > 1 || value === grouped);
+    const choice: SectionChoice =
+        value.type === 'preset'
+            ? value.name
+            : value.type === 'bounds'
+              ? 'bounds'
+              : isGrouping
+                ? 'grouping'
+                : 'country';
+    const [world, ...parts] = PRESET_NAMES;
+    const choices: { value: SectionChoice; startsGroup?: boolean }[] = [
+        { value: world },
+        { value: 'country' },
+        { value: 'grouping' },
+        ...parts.map((name, index) => ({ value: name, startsGroup: index === 0 })),
+        // An own section is only chosen with the button.
+        ...(value.type === 'bounds' ? [{ value: 'bounds' as const, startsGroup: true }] : []),
     ];
     const useVisible = () => {
         if (view) onChange({ type: 'bounds', ...roundBounds(view.visibleBounds()) });
     };
+    const changeGrouping = (section: CountriesSection) => {
+        setGrouped(section);
+        onChange(section);
+    };
     const choose = (chosen: SectionChoice) => {
-        if (chosen === 'country') onChange({ type: 'country', code: 'DEU' });
-        else if (chosen !== 'bounds') onChange({ type: 'preset', name: chosen });
+        const old = value.type === 'countries' ? value : null;
+        if (chosen === 'country') {
+            setGrouped(null);
+            onChange({ type: 'countries', codes: [old?.codes[0] ?? 'DEU'] });
+        } else if (chosen === 'grouping') {
+            changeGrouping({ type: 'countries', codes: old ? [...old.codes] : [...GROUPINGS.benelux] });
+        } else if (chosen !== 'bounds') onChange({ type: 'preset', name: chosen });
     };
     return (
         <>
@@ -167,16 +184,14 @@ function SectionFields({ value, isMixed, regions, view, onChange }: SectionField
                     label={t('map.section')}
                     value={choice}
                     isMixed={isMixed}
-                    options={choices.map((option) => ({ value: option, label: t(`map.sections.${option}`) }))}
+                    options={choices.map((option) => ({
+                        ...option,
+                        label: t(`map.sections.${option.value}`),
+                    }))}
                     onChange={choose}
                 />
-                {!isMixed && value.type === 'country' && (
-                    <Dropdown
-                        label={t('map.country')}
-                        value={value.code}
-                        options={countries}
-                        onChange={(code) => onChange({ type: 'country', code })}
-                    />
+                {!isMixed && value.type === 'countries' && !isGrouping && (
+                    <CountryChoice value={value} regions={regions} onChange={onChange} />
                 )}
                 <div className={styles.besideField}>
                     <Button icon="image" disabled={!view} onClick={useVisible}>
@@ -184,8 +199,92 @@ function SectionFields({ value, isMixed, regions, view, onChange }: SectionField
                     </Button>
                 </div>
             </FieldRow>
+            {!isMixed && value.type === 'countries' && isGrouping && (
+                <>
+                    <CountryChoice value={value} regions={regions} isGrouping onChange={changeGrouping} />
+                    <ChoiceField
+                        look="chips"
+                        label={t('map.grouping')}
+                        hint={t('map.groupingHint')}
+                        value={findGrouping(value.codes)}
+                        options={GROUPING_NAMES.map((name) => ({
+                            value: name,
+                            label: t(`map.groupings.${name}`),
+                        }))}
+                        onChange={(name) => changeGrouping({ ...value, codes: [...GROUPINGS[name]] })}
+                    />
+                </>
+            )}
+            {!isMixed && value.type === 'countries' && (
+                <MainlandSwitch
+                    value={value}
+                    regions={regions}
+                    onChange={isGrouping ? changeGrouping : onChange}
+                />
+            )}
             <p className={styles.addHint}>{t('map.useSectionHint')}</p>
         </>
+    );
+}
+
+interface CountriesProps {
+    value: CountriesSection;
+    regions: readonly Region[];
+    onChange(section: CountriesSection): void;
+}
+
+/** One or several countries, which can be found by typing. */
+function CountryChoice({
+    value,
+    regions,
+    isGrouping = false,
+    onChange,
+}: CountriesProps & { isGrouping?: boolean }) {
+    const t = useGameTexts();
+    const countries = useMemo(
+        () =>
+            regions
+                .flatMap(({ kind, code, name, aliases, codes }) =>
+                    kind === 'country' && code ? [{ value: code, name, aliases, codes }] : [],
+                )
+                .sort((a, b) => a.name.localeCompare(b.name)),
+        [regions],
+    );
+    return (
+        <SearchDropdown
+            label={t(isGrouping ? 'map.countries' : 'map.country')}
+            options={countries}
+            selected={value.codes}
+            isMulti={isGrouping}
+            onChange={(codes) => onChange({ ...value, codes })}
+        />
+    );
+}
+
+/** Only if it makes a difference. */
+function MainlandSwitch({ value, regions, onChange }: CountriesProps) {
+    const t = useGameTexts();
+    const { codes, mainland = false } = value;
+    const hasDistantParts = useMemo(
+        () =>
+            regions.some(
+                ({ kind, code, shape }) =>
+                    kind === 'country' &&
+                    code !== undefined &&
+                    codes.includes(code) &&
+                    shape.type === 'MultiPolygon' &&
+                    mainlandOf(shape).length < shape.coordinates.length,
+            ),
+        [regions, codes],
+    );
+    if (!hasDistantParts) return null;
+    return (
+        <Switch
+            label={t('map.mainland')}
+            hints={{ on: t('map.mainlandOn'), off: t('map.mainlandOff') }}
+            checked={mainland}
+            onChange={(checked) => onChange({ type: 'countries', codes, ...(checked && { mainland: true }) })}
+        />
     );
 }
 
@@ -341,8 +440,8 @@ function MapTools({ settings, regions, view, onReady, answer }: MapToolsProps) {
             </Field>
         );
     }
-    // Sections are checked together with all other problems, but the outline of a country is only known here.
-    const isOutside = section.type === 'country' && target !== null && view?.isOutside(target) === true;
+    // Sections are checked together with all other problems, but the outlines of countries are only known here.
+    const isOutside = section.type === 'countries' && target !== null && view?.isOutside(target) === true;
     const toolHint = tool === 'draw' && drawn?.isClosed ? t('map.drawnHint') : t(`map.toolHints.${tool}`);
     return (
         <>

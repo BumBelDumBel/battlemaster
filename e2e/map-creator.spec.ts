@@ -49,7 +49,7 @@ test(
         await page.getByLabel('Section', { exact: true }).selectOption({ label: 'Europe' });
         await expect(page.getByText('The answer is outside of the section of the map.')).toBeVisible();
         await page.getByLabel('Section', { exact: true }).selectOption({ label: 'Single country' });
-        await expect(page.getByLabel('Country', { exact: true })).toHaveValue('DEU');
+        await expect(page.getByLabel('Country', { exact: true })).toHaveValue('Germany');
         await expect(page.getByText(/so nobody could hit it/)).toBeVisible();
 
         await button(page, 'Remove answer').click();
@@ -78,6 +78,60 @@ test(
 
         await button(page, 'Use visible section').click();
         await expect(page.getByLabel('Section', { exact: true })).toHaveValue('bounds');
+    },
+);
+
+test(
+    'countries are found by any name, and can be grouped',
+    { tag: '@graphics' },
+    async ({ openApp }, testInfo) => {
+        const page = await openApp('Ada');
+        await createMapRound(page);
+        const section = page.getByLabel('Section', { exact: true });
+        const country = page.getByRole('combobox', { name: 'Country', exact: true });
+        const countries = page.getByRole('combobox', { name: 'Countries', exact: true });
+        const mainland = page.getByLabel('Mainland only');
+
+        await section.selectOption({ label: 'Single country' });
+        await expect(mainland).toHaveCount(0);
+        await country.fill('uk');
+        await expect(page.getByRole('listbox').getByRole('option').first()).toHaveText('United Kingdom (UK)');
+        await page.screenshot({ path: testInfo.outputPath('search.png') });
+        await country.press('Enter');
+        await expect(country).toHaveValue('United Kingdom');
+        await country.fill('usa');
+        await page.getByRole('listbox').getByRole('option', { name: 'United States of America' }).click();
+        await expect(country).toHaveValue('United States of America');
+        await mainland.check({ force: true });
+        await expect(mainland).toBeChecked();
+        await page.waitForTimeout(500);
+        await page.locator('.bm-map').screenshot({ path: testInfo.outputPath('mainland.png') });
+        // Escape only closes the list.
+        await country.click();
+        await expect(page.getByRole('listbox')).toBeVisible();
+        await country.press('Escape');
+        await expect(page.getByRole('listbox')).toHaveCount(0);
+
+        await section.selectOption({ label: 'Country grouping' });
+        await page.getByRole('radio', { name: 'Benelux' }).check({ force: true });
+        // Three islands in the Caribbean belong to the Netherlands.
+        await expect(mainland).not.toBeChecked();
+        for (const name of ['Belgium', 'Netherlands', 'Luxembourg']) {
+            await expect(button(page, `Remove ${name}`)).toBeVisible();
+        }
+        await countries.fill('germ');
+        await countries.press('Enter');
+        await expect(button(page, 'Remove Germany')).toBeVisible();
+        await countries.press('Escape');
+        await expect(page.getByRole('radio', { name: 'Benelux' })).not.toBeChecked();
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: testInfo.outputPath('grouping.png'), fullPage: true });
+        // It stays a grouping, even with a single country.
+        for (const name of ['Belgium', 'Netherlands', 'Luxembourg'])
+            await button(page, `Remove ${name}`).click();
+        await expect(section).toHaveValue('grouping');
+        await expect(mainland).toHaveCount(0);
+        await expect(button(page, 'Remove Germany')).toBeDisabled();
     },
 );
 
