@@ -20,7 +20,7 @@ interface TextListsProps {
     hidden?: readonly string[];
 }
 
-const RESULT_TEXTS = { right: 'isRight', wrong: 'isWrong', repeated: 'isRepeated' } as const;
+const RESULT_TEXTS = { right: 'isRight', wrong: 'isWrong', repeated: 'isRepeated', open: 'isOpen' } as const;
 
 /** What everyone has typed, side by side. */
 export function TextLists({ players, answers, parts, hidden = [] }: TextListsProps) {
@@ -68,10 +68,12 @@ interface FoundListProps {
     players: readonly PlayerInfo[];
     answers: Answers;
     parts: Parts;
+    /** Highlights what this player has found. */
+    you?: string;
 }
 
 /** All correct answers, and who has found them. */
-export function FoundList({ entries, isComplete, players, answers, parts }: FoundListProps) {
+export function FoundList({ entries, isComplete, players, answers, parts, you }: FoundListProps) {
     const t = useGameTexts();
     const names = useNames(players);
     const finders = new Map<string, { name: string; playerIds: string[] }>(
@@ -105,6 +107,7 @@ export function FoundList({ entries, isComplete, players, answers, parts }: Foun
                         <li
                             key={key}
                             data-found={playerIds.length > 0 || undefined}
+                            data-own={(you !== undefined && playerIds.includes(you)) || undefined}
                             title={playerIds.length > 0 ? t('list.foundBy', { names: names(playerIds) }) : ''}
                         >
                             {name}

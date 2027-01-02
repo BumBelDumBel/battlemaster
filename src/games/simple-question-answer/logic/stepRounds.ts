@@ -34,9 +34,7 @@ export function createSteps(game: Game, answerType: AnswerType, now: number): St
         hasStarted: false,
         since: null,
     };
-    // The first hint is there together with the question.
-    const startsWithRound = answerType.type === 'hints' || answerType.start === 'round';
-    return startsWithRound ? startSteps(created, now) : created;
+    return answerType.start === 'round' ? startSteps(created, now) : created;
 }
 
 /** How many steps a round has at most. */
@@ -72,9 +70,10 @@ export function reduceSteps(state: RoundState, action: StepAction, now: number):
     }
     // While someone is answering, everything else waits.
     if (step !== 'answering') return state;
-    if (action.type === 'nextStep') return goToNext(state, steps, now);
+    // Without the first hint, there is nothing that could follow.
+    if (action.type === 'nextStep' && !state.isLocked) return goToNext(state, steps, now);
     const started = startSteps(steps, now);
-    return started === steps ? state : { ...state, steps: started };
+    return started === steps ? state : { ...state, steps: started, isLocked: false };
 }
 
 /** When the next step comes by itself. */

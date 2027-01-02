@@ -83,6 +83,25 @@
     object-fit: contain;
 }
 
+/* Part of a card, which already has an outline. */
+.space[data-fills] .frame {
+    width: 100cqw;
+    height: 100cqh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.space[data-fills] .screen {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+}
+
+.space[data-fills] img {
+    object-fit: cover;
+}
+
 /*
  * Firefox draws videos behind the page and cuts a hole for them. With a second video in the background, it puts an
  * enlarged one behind everything else, depending on the size of the window. A filter prevents that. The change is

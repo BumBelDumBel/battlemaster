@@ -76,9 +76,9 @@
 
 /* A picture is next to its text, as there is more space at the side. */
 .item .card {
+    --item-padding: 0.1rem var(--bm-space-s);
+
     flex-direction: row;
-    align-items: center;
-    padding: 0.1rem var(--bm-space-s);
     font-size: var(--text-size);
     line-height: 1.1;
 }
@@ -89,6 +89,15 @@
 
 .board[data-pictures] .card > :first-child:not(:only-child) {
     flex: 0 0 6rem;
+    position: relative;
+    height: auto;
+    min-height: var(--item-picture-height);
+}
+
+/* As high as the card, without making it higher. */
+.item .card img {
+    position: absolute;
+    inset: 0;
 }
 
 .board[data-pictures] .card > :last-child:not(:only-child) {
@@ -155,7 +164,8 @@
 
 .pileItem .card {
     --item-picture-height: 4rem;
-    padding: 0.35rem var(--bm-space-s);
+    --item-padding: 0.35rem var(--bm-space-s);
+
     font-size: 1.05rem;
 }
 

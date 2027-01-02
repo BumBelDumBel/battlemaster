@@ -8,7 +8,7 @@ import { hasBuzzer, type Round } from '../logic/schema.ts';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { AnswerForm } from './AnswerForm.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
-import { HintBoard } from './HintBoard.tsx';
+import { HintBoard, HintStatus } from './HintBoard.tsx';
 import { PlayerImageRound } from './PlayerImageRound.tsx';
 import { PlayerFieldRound } from './PlayerFieldRound.tsx';
 import { PlayerListRound } from './PlayerListRound.tsx';
@@ -65,7 +65,6 @@ export function PlayerRound(props: PlayerProps) {
                             state={view}
                             assets={assets}
                             isSolved={isSolved}
-                            hostNow={hostNow}
                         />
                     )}
                     <AnswerBoard
@@ -81,7 +80,7 @@ export function PlayerRound(props: PlayerProps) {
             }
             panel={
                 hasBuzzer(round.answerType) ? (
-                    <BuzzerPanel {...props} />
+                    <BuzzerPanel {...props} isHints={round.answerType.type === 'hints'} />
                 ) : (
                     <AnswerPanel {...props} round={round} choices={choices} />
                 )
@@ -103,7 +102,7 @@ function toggleChoice(choices: readonly number[], index: number, { answerType }:
     return choices.length < max ? [...choices, index].sort((a, b) => a - b) : choices;
 }
 
-function BuzzerPanel({ view, you, players, act }: PlayerProps) {
+function BuzzerPanel({ view, you, players, hostNow, act, isHints }: PlayerProps & { isHints: boolean }) {
     const t = useGameTexts();
     const names = useNames(players);
     const { step, buzzedBy, opening } = view;
@@ -117,16 +116,18 @@ function BuzzerPanel({ view, you, players, act }: PlayerProps) {
         if (buzzedBy !== null) {
             return <p className={styles.hint}>{t('play.otherBuzzed', { name: names([buzzedBy]) })}</p>;
         }
+        if (view.isLocked) return <p className={styles.hint}>{t('hints.locked')}</p>;
         if (view.waiting.includes(you)) return <p className={styles.hint}>{t('play.waitForStep')}</p>;
         return <p className={styles.hint}>{isBanned ? t('play.banned') : t('play.buzzHint')}</p>;
     };
 
     return (
         <>
+            {isHints && step !== 'finished' && <HintStatus state={view} hostNow={hostNow} />}
             <Buzzer
                 label={t('play.buzz')}
                 opening={opening}
-                disabled={step !== 'answering' || isBanned}
+                disabled={step !== 'answering' || isBanned || view.isLocked}
                 isFirst={isFirst}
                 onBuzz={() => act({ type: 'buzz', opening })}
             />

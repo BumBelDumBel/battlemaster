@@ -9,8 +9,17 @@
     margin-bottom: var(--bm-space-m);
 }
 
+/* Whatever is behind the empty part can still be clicked, e.g. the lowest cells of a board. */
+div.space {
+    pointer-events: none;
+}
+
+.space > * {
+    pointer-events: auto;
+}
+
 .space[data-controls] {
-    height: 8.6rem;
+    height: var(--answer-space, 8.6rem);
 }
 
 .space > button {
@@ -60,6 +69,11 @@
 .bubble[data-state='draft'] .text {
     font-style: italic;
     font-weight: 500;
+}
+
+/* Others do not see it yet. */
+.bubble[data-state='hidden'] {
+    border-style: dashed;
 }
 
 .bubble[data-state='blank'] {

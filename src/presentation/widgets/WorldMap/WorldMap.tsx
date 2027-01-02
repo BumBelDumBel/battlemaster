@@ -1,9 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
 import type { MapLook, MapSettings } from '@/domain/geo/mapSettings.ts';
 import { useTexts } from '../../i18n/texts.ts';
+import { observeFreeSpace, type Covered, type FreeSpace } from '../freeSpace.ts';
 import { Notice } from '../Notice.tsx';
 import { canShowMaps, loadMapData, type MapData } from './mapData.ts';
-import type { Covered, MapActions, MapContent, MapView } from './MapView.ts';
+import type { MapActions, MapContent, MapView } from './MapView.ts';
 import styles from './WorldMap.module.css';
 
 interface LoadedMap {
@@ -47,51 +48,15 @@ function useMap(look: MapLook): { map: LoadedMap | null; hasFailed: boolean } {
     return { map, hasFailed: !map && state?.look === look };
 }
 
-export interface FreeSpace {
-    /** Has the size of the part that is not covered by anything else. */
-    main: RefObject<HTMLElement | null>;
-    /** Another part, which is used if the section is larger there. */
-    findOther?: (() => DOMRect | null) | undefined;
-    /** Whatever decides about the size of the other part. */
-    around?: string | undefined;
-}
-
-function useCovered(
-    { main, findOther, around }: FreeSpace,
-    container: RefObject<HTMLElement | null>,
-): Covered[] | null {
+function useCovered(space: FreeSpace, container: RefObject<HTMLElement | null>): Covered[] | null {
     const [covered, setCovered] = useState<Covered[] | null>(null);
-    const findOtherPart = useEffectEvent(() => findOther?.() ?? null);
-    // Not a layout effect, as the other element can come later in the page.
-    useEffect(() => {
-        const [inner, outer] = [main.current, container.current];
-        if (!inner || !outer) return;
-        const measure = () => {
-            const a = outer.getBoundingClientRect();
-            const side = (value: number) => Math.max(Math.round(value), 0);
-            const next = [inner.getBoundingClientRect(), findOtherPart()].flatMap((b) =>
-                b
-                    ? [
-                          {
-                              top: side(b.top - a.top),
-                              right: side(a.right - b.right),
-                              bottom: side(a.bottom - b.bottom),
-                              left: side(b.left - a.left),
-                          },
-                      ]
-                    : [],
-            );
-            setCovered((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
-        };
-        measure();
-        const observer = new ResizeObserver(measure);
-        observer.observe(inner);
-        observer.observe(outer);
-        if (around) {
-            for (const element of document.querySelectorAll(around)) observer.observe(element);
-        }
-        return () => observer.disconnect();
-    }, [main, around, container]);
+    useEffect(
+        () =>
+            observeFreeSpace(space, container.current, (next) => {
+                setCovered((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
+            }),
+        [space, container],
+    );
     return covered;
 }
 

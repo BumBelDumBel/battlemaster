@@ -1,6 +1,5 @@
 .frame {
     position: relative;
-    container-type: size;
     width: 100%;
     height: 100%;
     overflow: hidden;
@@ -14,7 +13,13 @@
     cursor: crosshair;
 }
 
-/* The point at --x and --y is in the middle of the frame. */
+/* The picture can be larger than that. */
+.part {
+    position: absolute;
+    container-type: size;
+}
+
+/* The point at --x and --y is in the middle of the part. */
 .picture {
     --width: calc(var(--zoom) * min(100cqw, 100cqh * var(--ratio)));
     position: absolute;

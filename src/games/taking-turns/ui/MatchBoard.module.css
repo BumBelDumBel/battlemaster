@@ -97,7 +97,8 @@
 }
 
 .board[data-dense] :is(.name, .value) {
-    padding: 0.25rem var(--bm-space-s);
+    --item-padding: 0.25rem var(--bm-space-s);
+
     font-size: 0.95rem;
 }
 

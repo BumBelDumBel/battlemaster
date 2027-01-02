@@ -52,6 +52,7 @@ test('pins are placed on a picture, and the solution is shown on top of it', asy
     // The whole picture is moved, and not the pin.
     const picture = ben.locator('.bm-image-map');
     await picture.hover();
+    await shot('placed');
     const before = await ben.locator('.bm-image-map img').boundingBox();
     await ben.mouse.wheel(0, -300);
     await expect

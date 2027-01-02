@@ -4,7 +4,6 @@ import { AnswerBubble } from '@/presentation/widgets/AnswerBubble.tsx';
 import { Button } from '@/presentation/widgets/Button.tsx';
 import {
     countGiven,
-    needsVerdicts,
     partsOf,
     revealedSolution,
     type GivenAnswer,
@@ -55,11 +54,21 @@ function Distance({ round, answer }: { round: Round; answer: GivenAnswer }) {
 function CountBubble({ parts, controls }: { parts: readonly Part[]; controls?: ReactNode }) {
     const t = useGameTexts();
     const { right, wrong } = countParts(parts);
+    const open = parts.filter(({ result }) => result === 'open').length;
     return (
         <AnswerBubble
             state="shown"
             text={t('list.right', { count: right })}
-            details={wrong > 0 && <span>{t('list.wrong', { count: wrong })}</span>}
+            details={
+                wrong + open > 0 && (
+                    <span>
+                        {[
+                            ...(wrong > 0 ? [t('list.wrong', { count: wrong })] : []),
+                            ...(open > 0 ? [t('list.undecided', { count: open })] : []),
+                        ].join(', ')}
+                    </span>
+                )
+            }
             controls={controls}
         />
     );
@@ -69,16 +78,19 @@ function CountBubble({ parts, controls }: { parts: readonly Part[]; controls?: R
 function CellBubble({
     text,
     part,
+    isHidden = false,
     controls,
 }: {
     text: string | undefined;
     part: Part | undefined;
+    /** Only the host sees it until now. */
+    isHidden?: boolean;
     controls?: ReactNode;
 }) {
     const t = useGameTexts();
     return text ? (
         <AnswerBubble
-            state="shown"
+            state={isHidden ? 'hidden' : 'shown'}
             text={text}
             isCorrect={part?.result === 'right'}
             isWrong={part?.result === 'wrong'}
@@ -99,6 +111,7 @@ export function PlayerBubble({ game, roundIndex, player, view }: PlayerBubblePro
     if (round.answerType.type === 'order' && view.step !== 'answering') return null;
     if (round.answerType.type === 'field' && view.opened !== null) {
         const answer = view.shown[player.id];
+        if (!view.shownCells.includes(view.opened)) return <AnswerBubble state="empty" />;
         return (
             <CellBubble
                 text={answer && 'cells' in answer ? answer.cells[view.opened] : undefined}
@@ -190,7 +203,7 @@ export function HostBubble({
 
     const { answerType } = round;
     if (answerType.type === 'field' && !state.isLocked && step !== 'answering') {
-        const parts = answer ? partsOf(round, answer, state.verdicts) : [];
+        const parts = answer ? partsOf(round, answer, state) : [];
         if (state.opened === null) return <CountBubble parts={parts} controls={null} />;
         const text = answer && 'cells' in answer ? answer.cells[state.opened] : undefined;
         const part = parts[state.opened];
@@ -199,6 +212,7 @@ export function HostBubble({
             <CellBubble
                 text={text}
                 part={part}
+                isHidden={!state.shownCells.includes(state.opened)}
                 controls={
                     text ? (
                         <Button
@@ -222,11 +236,11 @@ export function HostBubble({
         );
     }
     if (isCollected(answerType)) {
-        const parts = answer ? partsOf(round, answer, state.verdicts) : [];
+        const parts = answer ? partsOf(round, answer, state) : [];
         const reveal =
             step === 'closed' && logged ? (
                 <Button
-                    disabled={isShown || needsVerdicts(state, { game, roundIndex })}
+                    disabled={isShown}
                     aria-label={t('host.revealOne', { name })}
                     onClick={() => act({ type: 'showAnswer', playerId: id })}
                 >

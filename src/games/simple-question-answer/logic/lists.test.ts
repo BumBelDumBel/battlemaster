@@ -155,6 +155,15 @@ describe('judging', () => {
             a: [{ result: 'right' }],
             b: [{ result: 'right' }, { result: 'right', entry: 0 }],
         });
+        // Without a decision, an answer is neither right nor wrong for the players.
+        const open = logic.reduce(closed, host({ type: 'showAnswers' }), context);
+        expect(logic.viewFor(open, 'c', context).parts).toEqual({
+            a: [{ result: 'open' }],
+            b: [{ result: 'open' }, { result: 'right', entry: 0 }],
+        });
+        expect(logic.viewFor(logic.reduce(open, solve, context), 'c', context).parts.a).toEqual([
+            { result: 'wrong' },
+        ]);
         const undone = logic.reduce(shown, host({ type: 'judgeText', key: 'korea', verdict: null }), context);
         expect(totalPoints(logic.reduce(undone, solve, context))).toEqual({ b: 1 });
         // Afterwards, it is too late.
@@ -183,16 +192,10 @@ describe('judging', () => {
         expect(totalPoints(state)).toEqual(points);
     });
 
-    it('has to be complete before anything is revealed if a wrong answer takes everything', () => {
+    it('has to be complete before the solution if a wrong answer takes everything', () => {
         const context = withStrategy('risky');
         const closed = play(context, start, type('a', ['Kenya', 'Kongo']), type('b', ['Kenya']), close);
-        for (const action of [
-            { type: 'showAnswer', playerId: 'b' },
-            { type: 'showAnswers' },
-            { type: 'showSolution' },
-        ] as const) {
-            expect(logic.reduce(closed, host(action), context)).toBe(closed);
-        }
+        expect(logic.reduce(closed, solve, context)).toBe(closed);
         const judged = logic.reduce(
             closed,
             host({ type: 'judgeText', key: 'kongo', verdict: false }),

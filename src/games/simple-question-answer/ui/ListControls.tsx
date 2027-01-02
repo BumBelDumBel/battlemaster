@@ -43,7 +43,7 @@ interface ListControlsProps {
     act(action: HostAction): void;
 }
 
-/** First the unknown answers are judged, and then the players are revealed. */
+/** The unknown answers can be judged before or after the players are revealed, but before the solution. */
 export function ListControls({ game, roundIndex, state, act }: ListControlsProps) {
     const t = useGameTexts();
     const { answers, shown, verdicts } = state;
@@ -59,11 +59,9 @@ export function ListControls({ game, roundIndex, state, act }: ListControlsProps
                     {t(isBlocked ? 'list.judgeFirst' : 'list.judge', { count: open })}
                 </p>
             )}
-            {!isBlocked && <p className={styles.hint}>{t('list.revealHint')}</p>}
+            <p className={styles.hint}>{t('list.revealHint')}</p>
             {!areAllShown && (
-                <Button disabled={isBlocked} onClick={() => act({ type: 'showAnswers' })}>
-                    {t('list.revealPlayers')}
-                </Button>
+                <Button onClick={() => act({ type: 'showAnswers' })}>{t('list.revealPlayers')}</Button>
             )}
             <Button
                 look={areAllShown ? 'primary' : 'normal'}

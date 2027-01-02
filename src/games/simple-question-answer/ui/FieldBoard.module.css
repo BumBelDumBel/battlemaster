@@ -46,7 +46,19 @@
 }
 
 .cell[data-revealed] {
+    border-color: var(--bm-color-accent);
+}
+
+.cell[data-result] {
+    border-width: max(0.2rem, var(--bm-border-width));
+}
+
+.cell[data-result='right'] {
     border-color: var(--bm-color-correct);
+}
+
+.cell[data-result='wrong'] {
+    border-color: var(--bm-color-wrong);
 }
 
 .cell:focus-within {
@@ -77,8 +89,10 @@ button.content:hover {
     --item-picture-height: 0;
 
     min-height: 0;
-    padding: var(--bm-space-xs);
+    --item-padding: var(--bm-space-xs);
+
     border: 0;
+    border-radius: 0;
     background: none;
     text-align: center;
 }
@@ -208,6 +222,13 @@ button.content:hover {
 .large .solution svg {
     width: 1.6rem;
     height: 1.6rem;
+}
+
+/* Only the host sees it. */
+.large .solution[data-hidden] {
+    border: var(--bm-border-width) dashed var(--bm-color-border);
+    background: none;
+    color: var(--bm-color-text-muted);
 }
 
 .largeRow {

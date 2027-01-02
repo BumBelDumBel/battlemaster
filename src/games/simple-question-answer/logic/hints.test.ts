@@ -50,8 +50,26 @@ function play(context: RoundContext<Game>, ...events: [now: number, event: Event
 }
 
 describe('hints', () => {
-    it('follow each other every 10 seconds from the start of the round', () => {
+    it('only start by themselves if this is chosen', () => {
         const context = contextFor();
+        const state = logic.startRound(context);
+        // Without a hint, nobody can buzz.
+        expect(logic.viewFor(state, 'a', context).isLocked).toBe(true);
+        expect(logic.reduce(state, buzz('a', 1), context)).toBe(state);
+        expect(logic.reduce(state, next, context)).toMatchObject({ isLocked: false, steps: { index: 0 } });
+        expect(state.steps).toMatchObject({ index: 0, hasStarted: false, since: null });
+        expect(logic.nextEventAt?.(state)).toBeNull();
+        const started = play(context, [5000, host({ type: 'startSteps' })]);
+        expect(started.isLocked).toBe(false);
+        expect(logic.nextEventAt?.(started)).toBe(15_000);
+        // Files without this setting still work.
+        const { start: _start, ...answerType } = DEFAULT_ANSWER_TYPES.hints;
+        const game = { ...context.game, rounds: [{ question: [], answerType }] };
+        expect(gameSchema.parse(game).rounds[0]?.answerType).toMatchObject({ start: 'manual' });
+    });
+
+    it('follow each other every 10 seconds', () => {
+        const context = contextFor({ start: 'round' });
         const state = logic.startRound(context);
         expect(state.steps).toMatchObject({ index: 0, count: 3, since: 0 });
         expect(logic.nextEventAt?.(state)).toBe(10_000);
@@ -63,7 +81,7 @@ describe('hints', () => {
     });
 
     it('are worth one point for each that is still hidden, plus one', () => {
-        const context = contextFor();
+        const context = contextFor({ start: 'round' });
         expect(totalPoints(play(context, [0, buzz('a', 1)], [0, judge(true)]))).toEqual({ a: 3 });
         expect(totalPoints(play(context, [0, next], [0, buzz('a', 1)], [0, judge(true)]))).toEqual({ a: 2 });
         expect(totalPoints(play(context, [0, next], [0, next], [0, buzz('a', 1)], [0, judge(true)]))).toEqual(
@@ -72,12 +90,12 @@ describe('hints', () => {
     });
 
     it('give points to all others after a wrong answer, and let the player wait for the next one', () => {
-        const wrong = play(contextFor(), [0, buzz('a', 1)], [5000, judge(false)]);
+        const context = contextFor({ start: 'round' });
+        const wrong = play(context, [0, buzz('a', 1)], [5000, judge(false)]);
         expect(totalPoints(wrong)).toEqual({ b: 1, c: 1 });
         expect(wrong).toMatchObject({ step: 'answering', banned: ['a'], waiting: ['a'] });
         // Everyone has the whole time again to think about the current hint.
         expect(logic.nextEventAt?.(wrong)).toBe(15_000);
-        const context = contextFor();
         expect(logic.reduce(wrong, next, { ...context, now: 6000 })).toMatchObject({
             banned: [],
             waiting: [],

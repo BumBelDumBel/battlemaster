@@ -5,6 +5,7 @@ import { MAX_HINTS, MIN_HINTS, type HintsType } from '../logic/schema.ts';
 import { BuzzAgainField } from './BuzzAgainField.tsx';
 import { common } from '@/presentation/widgets/commonValue.ts';
 import { ItemsEditor, MixedItems } from '@/presentation/widgets/ItemsEditor.tsx';
+import { StepStartField } from './StepStartField.tsx';
 import { useGameTexts } from './texts.ts';
 
 interface HintsEditorProps {
@@ -40,6 +41,12 @@ export function HintsEditor({ values, onChange, media, children }: HintsEditorPr
                     onChange={(changed) => onChange((value) => ({ ...value, hints: changed }))}
                 />
             )}
+            <StepStartField
+                label={t('hints.start')}
+                of="hints"
+                {...common(values, ({ start }) => start)}
+                onChange={(start) => onChange((value) => ({ ...value, start }))}
+            />
             <BuzzAgainField
                 {...common(values, (value) => value.buzzAgain)}
                 onChange={(buzzAgain) => onChange((value) => ({ ...value, buzzAgain }))}

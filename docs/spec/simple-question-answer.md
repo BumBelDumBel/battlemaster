@@ -65,6 +65,7 @@ A timer takes 5, 10, 15, 20, 30, 60, 90, 120 or 180 seconds. It can run while so
 - The automatic start of login types happens at most once per round, and never replaces a running timer. Only connected players count, so it can also be caused by someone who disconnects. As soon as all of them have logged in, the timer disappears.
 - The host can start a timer at any time, with any length and with or without auto-login. The settings of the round are preselected. It replaces a running one, and the host can also stop it.
 - It disappears when the answer is judged, answering is closed, or the round ends.
+- The Creator warns if the values (`detail`) neither rise nor fall from item to item. Only numbers and dates with the same unit are compared, everything else is ignored.
 
 If the browser of the host closes, the interrupted round is played again from the start of step 1.
 
@@ -78,7 +79,7 @@ Round points change immediately when an answer after a buzz is judged, and for l
 | `hints` | Only what happens after a wrong answer, with the same default. A correct one is worth the number of hints that are still hidden, plus one. |
 | `input`, `yesNo`, `multipleChoice` | Points for a correct answer (1) |
 | `nameMany` | Strategy, and points for a correct answer (1), see [Name as many as you can](#name-as-many-as-you-can) |
-| `field` | Strategy, and points for a correct answer (1), see [Field](#field) |
+| `field` | Strategy, and points for a correct answer (1), see [Board](#board) |
 | `estimation`, `color`, `map`, `imagePin` | Strategy, points for the closest answer (1), bonus for being exactly right, or for a hit on a map (0) |
 
 - With the strategy `closest`, the closest player gets the points. The host decides if several are equally close or nobody has answered.
@@ -126,8 +127,8 @@ For questions that nobody knows exactly, e.g. "When was the first email sent?". 
 - The next step comes after some seconds (`stepSeconds`, 1 to 60, 5 by default), or only when the host clicks. This is a setting of the round, or inherited like points and timer. The host can switch between both during the round, and go on early, which also starts the growth.
 - A buzz stops the time. After a wrong answer, the time of the current step starts from the beginning. Videos and audios have no influence on it.
 - The tolerance at the moment when the host receives the buzz counts.
-- The host types what the player has said, and checks it. Until then, only the host sees it. The app decides: the border of the tolerance still counts, and the first player within it gets the points. Without a useful number, the host marks the answer as wrong.
-- Wrong guesses stay visible for everyone, without saying whether they were too high or too low. With the solution, everyone sees how far each one was off.
+- The host types what the player has said. The button already says whether it is correct, and a click or Enter confirms it. The app decides: the border of the tolerance still counts, and the first player within it gets the points. Without a useful number, the host marks the answer as wrong.
+- During the round, only the host sees the guesses. With the solution, everyone sees them, and how far each one was off.
 - The host sees the solution and what is accepted at the moment from the beginning, e.g. "1968 to 1974".
 
 | `buzzAgain` | After a wrong answer |
@@ -141,9 +142,9 @@ This setting also exists for [hints](#hints). The Creator can suggest the steps:
 
 ### Hints
 Something is searched, e.g. a game, a character or a film, and the hints get easier and easier. It works like `buzzer`, with these differences:
-- There are 2 to 20 hints (`hints`), 10 in new rounds. Each has a text, a picture, or both. The first one is shown together with the question.
-- The next hint comes after some seconds (`stepSeconds`, 10 by default), or only when the host clicks. Everything about these steps is the same as for a [tolerance](#tolerance), also what happens after a wrong answer (`buzzAgain`, by default `nextStep`). They always start with the round.
-- **Points**: the number of hints that are still hidden, plus one. With 10 hints, the first one gives 10 points and the last one 1. Everyone sees how many points are possible at the moment.
+- There are 2 to 20 hints (`hints`), 10 in new rounds. Each has a text, a picture, or both. The first one is hidden until the host shows it, and nobody can buzz before.
+- The next hint comes after some seconds (`stepSeconds`, 10 by default), or only when the host clicks. Everything about these steps is the same as for a [tolerance](#tolerance), also what happens after a wrong answer (`buzzAgain`, by default `nextStep`). The first hint and the time for the next one only start when the host wants it (`start`: `manual`), or together with the round (`round`).
+- **Points**: the number of hints that are still hidden, plus one. With 10 hints, the first one gives 10 points and the last one 1. Everyone sees how many points are possible at the moment, and when the next hint comes: players directly above the buzzer, the host on the right side.
 - Hints stay visible. With the solution, the ones that were not needed are shown as well, but grayed out.
 - The host sees all hints from the beginning, with the next one highlighted.
 
@@ -173,7 +174,7 @@ In the Creator, items are entered in the correct order. Two identical items are 
 - **Timer**: answering is locked until the host has explained the question and starts the timer (`host`, default, 60 seconds). It can also start with the round (`round`). At its end, answering is closed, and whatever is in the list counts, so there is no login button. Without a timer (`none`), players log in.
 - **Playing**: players type an answer and press Enter. It appears in their own list, where it can be removed again. An answer that they already have is refused. There are at most 100 per player. Everyone sees how many answers each player has, but not what they are, or whether they are right. Only the host sees all lists.
 - **Comparing**: upper and lower case, accents, spaces, hyphens and punctuation do not matter. Typing errors are not recognized.
-- **Closed**: the host sees everything that is not in the list, each text only once. It can be assigned to an entry, accepted as an additional correct answer, or rejected. Without a decision, it is wrong. A click copies the text, e.g. to look it up. All decisions can be changed until the solution is revealed. Then, the host reveals the players one by one, or all at once. Two answers for the same entry only count once.
+- **Closed**: the host sees everything that is not in the list, each text only once. It can be assigned to an entry, accepted as an additional correct answer, or rejected. Without a decision, it is wrong at the end. A click copies the text, e.g. to look it up. All decisions can be changed until the solution is revealed. The host reveals the players one by one, or all at once, before or after deciding. As long as a text is not decided, it is neither right nor wrong for the players either. Two answers for the same entry only count once.
 - **Solution**: the whole list, and who has found which entry. If the list is not complete, it is called "Examples".
 
 | `strategy` | Points |
@@ -181,17 +182,19 @@ In the Creator, items are entered in the correct order. Two identical items are 
 | `most` (default) | For whoever has the most correct answers. Several players with the same number all get them. |
 | `ranked` | The same as for an estimation: with 4 players, 3, 2, 1 and 0 |
 | `each` | For every correct answer |
-| `risky` | For every correct answer, but nothing with a single wrong one. The host has to judge all unknown answers before the first player is revealed. |
+| `risky` | For every correct answer, but nothing with a single wrong one. The host has to judge all unknown answers before the solution. |
 | `full` | For every correct answer, minus 1 for every wrong one, but never less than 0 in a round |
 
 Nobody gets points without a correct answer. When answering is closed, the text that is still in the field also counts, except for `risky` and `full`, where an unfinished word would cost points.
 
-### Field
+### Board
+In files and in the code, it is called `field`.
+
 "Whose logo is that?" A grid of 2 to 30 cells in 2 to 8 columns, each with a text, a picture, or both, and a field for the answer. The last row is centered if it is not full.
 
 - **Timer**: the same as for [Name as many as you can](#name-as-many-as-you-can), with 120 seconds. Until it starts, the cells are covered.
-- **Playing**: a click on a cell makes it large, only for this player. Tab and Shift+Tab go to the next and previous answer, in the grid as well as in large. Enter also goes to the next one, and Escape back to the grid. Everyone sees how many cells each player has filled, but not with what. Empty ones are not wrong, just not answered.
-- **Closed**: the host reveals one cell after another with a click or "Next", or all that are left at once. A revealed cell is large for everyone, with its solution, its media, and the answers of all players, marked as right or wrong. Going back shows the grid, where the revealed cells have their solution. A click opens one of them again.
+- **Playing**: a click on a cell makes it large, only for this player. Tab and Shift+Tab go to the next and previous answer, in the grid as well as in large, and from the last one to the first one and back. Enter also goes to the next one, and Escape back to the grid. Everyone sees how many cells each player has filled, but not with what. Empty ones are not wrong, just not answered.
+- **Closed**: the host opens one cell after another with a click or "Next". It is large for everyone, at first without anything else. "Reveal answers" shows what all players have written, and "Reveal solution" the solution, its media, and which answers are right. All cells that are left can also be revealed at once. Going back shows the grid, where the revealed cells have their solution, and for players a green or red outline for their own answer. A cell without an answer also gets a red one. A click opens one of them again.
 - **Judging**: texts are compared as for "Name as many as you can". The host sees all answers from the beginning, and can correct each of them until the end. This applies to everyone who has written the same in this cell.
 - When all cells are revealed, the host finishes the round, which gives the points. Answering cannot be opened again as soon as a cell is revealed.
 
@@ -262,7 +265,7 @@ Players choose one of two buttons and then log it in. The app knows who is right
 ### Pin on an image
 The same as a [map](#map), but with any picture, e.g. a photo, a floor plan or a historical map.
 
-- **Playing**: the picture fills the space between question, players and answer panel. Everyone enlarges it with the mouse wheel up to 8 times and moves it by dragging, only for themselves. "Reset view" shows all of it again. A click places the pin, and it can be dragged or moved with the arrow keys (with Shift in larger steps).
+- **Playing**: the picture is behind everything else, and as large as possible between the question, the players and the answer panel. When it is enlarged, it uses the whole screen. For the host, the question is next to it. Everyone enlarges it with the mouse wheel up to 8 times and moves it by dragging, only for themselves. "Reset view" shows all of it again. A click places the pin, and it can be dragged or moved with the arrow keys (with Shift in larger steps).
 - **Distance**: in percent of the longer side of the picture, to the edge of a circle or area. 0 is a hit.
 - **Solution**: everyone sees the whole picture with the solution, all pins, and a line from each pin to the solution. If there is a solution picture, it appears on top of the other one. It can be transparent, e.g. with an outline, or a complete picture. Everyone can switch between both.
 - For a question that is just right or wrong, the points for the closest are set to 0 and the hit bonus to 1. This also works for maps.

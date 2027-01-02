@@ -35,6 +35,7 @@ import {
 import { effectsOf, mediaRules, startsWithSolution } from './media.ts';
 import { hasTinyCells } from './field.ts';
 import { MAX_ENTRIES } from './lists.ts';
+import { isInOrder } from './order.ts';
 import { resolveSettings } from './settings.ts';
 
 /** The order of the list. Points and timer are inherited. */
@@ -72,6 +73,7 @@ export const DEFAULT_ANSWER_TYPES: { [T in AnswerType['type']]: AnswerTypeOf<T> 
     hints: {
         type: 'hints',
         hints: Array.from({ length: 10 }, () => ({})),
+        start: 'manual',
         buzzAgain: 'nextStep',
     },
     order: { type: 'order', items: [{}, {}, {}, {}] },
@@ -265,6 +267,7 @@ const PROBLEMS = {
     hintMissing: { field: 'hints', unfilled: true },
     itemMissing: { field: 'items', unfilled: true },
     equalItems: { field: 'items', unfilled: false },
+    itemsNotInOrder: { field: 'items', unfilled: false, severity: 'warning' },
     cellMissing: { field: 'cells', unfilled: true },
     cellAnswerMissing: { field: 'cells', unfilled: true },
     severalCellAutoStarts: { field: 'cells', unfilled: false, severity: 'warning' },
@@ -372,6 +375,7 @@ function problemsOfType(game: Game, { answer, answerType }: Round): ProblemCode[
         return [
             ...(items.some(isEmptyItem) ? ['itemMissing' as const] : []),
             ...(hasEqualItems(items) ? ['equalItems' as const] : []),
+            ...(isInOrder(items.map(({ detail = '' }) => detail)) ? [] : ['itemsNotInOrder' as const]),
         ];
     }
     if (answerType.type === 'nameMany') {

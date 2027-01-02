@@ -5,7 +5,7 @@ import { finishCells } from '../logic/field.ts';
 import { MAX_ANSWER_LENGTH, type GivenAnswer } from '../logic/round.ts';
 import type { FieldType, Round } from '../logic/schema.ts';
 import { collectsAnswers, resolveSettings } from '../logic/settings.ts';
-import { CellSolution, FieldGrid, LargeCell, RevealedCell } from './FieldBoard.tsx';
+import { CellSolution, FieldGrid, LargeCell, OpenedCell } from './FieldBoard.tsx';
 import styles from './FieldBoard.module.css';
 import { PlayerStage, type PlayerProps } from './PlayerStage.tsx';
 import { PointWinners } from '@/presentation/widgets/PointWinners.tsx';
@@ -42,10 +42,11 @@ export function PlayerFieldRound(props: PlayerFieldRoundProps) {
         const opened = view.opened === null ? undefined : answerType.cells[view.opened];
         if (opened && view.opened !== null) {
             return (
-                <RevealedCell
+                <OpenedCell
                     key={view.opened}
                     cell={opened}
                     index={view.opened}
+                    isRevealed={view.revealed.includes(view.opened)}
                     assets={assets}
                     clips={view.clips}
                     hostNow={hostNow}
@@ -55,7 +56,20 @@ export function PlayerFieldRound(props: PlayerFieldRoundProps) {
         const own = textsOf(view.ownAnswer, answerType);
         const revealed = view.solution === null ? view.revealed : answerType.cells.map((_, index) => index);
         return (
-            <FieldGrid answerType={answerType} assets={assets} isCovered={view.isLocked} revealed={revealed}>
+            <FieldGrid
+                answerType={answerType}
+                assets={assets}
+                isCovered={view.isLocked}
+                revealed={revealed}
+                // No answer is not right either.
+                resultOf={(index) =>
+                    !revealed.includes(index)
+                        ? undefined
+                        : view.parts[you]?.[index]?.result === 'right'
+                          ? 'right'
+                          : 'wrong'
+                }
+            >
                 {(cell, index) =>
                     !view.isLocked && (
                         <>
@@ -132,10 +146,14 @@ function TypingBoard({ answerType, assets, texts, onChange }: TypingBoardProps) 
         if (key === 'Escape' && isLarge) {
             event.preventDefault();
             setIsLarge(false);
-        } else if (key === 'Enter' || (key === 'Tab' && isLarge)) {
-            const next = index + (shiftKey ? -1 : 1);
-            if (key === 'Tab' && !cells[next]) return;
+        } else if (key === 'Tab') {
+            // From the last one to the first one, and back. Most browsers keep Ctrl+Tab for themselves.
             event.preventDefault();
+            const change = shiftKey || event.ctrlKey ? -1 : 1;
+            setFocused((index + change + cells.length) % cells.length);
+        } else if (key === 'Enter') {
+            event.preventDefault();
+            const next = index + (shiftKey ? -1 : 1);
             if (cells[next]) setFocused(next);
         }
     };

@@ -197,7 +197,7 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 | `answerType.maxDecimals` | Only for `estimation`. A whole number from 0 to 10, which also applies to `answer`. No limit if it is missing. |
 | `answerType.steps` | Only for `tolerance`, required. 1 to 20 growing numbers from 0, in the unit of the answer. |
 | `answerType.stepSeconds` | Only for `tolerance` and `hints`. The time until the next step, a whole number from 1 to 60. `null` if only the host goes on. Inherited if it is missing. The standard is 5 for `tolerance` and 10 for `hints`. |
-| `answerType.start` | Only for `tolerance`, required. `manual` if the host starts the growth, or `round`. |
+| `answerType.start` | For `tolerance`, where it is required, and for `hints`. `manual` if the host starts the growth or shows the first hint, or `round`. For `hints`, it is `manual` if it is missing. |
 | `answerType.buzzAgain` | Only for `tolerance` and `hints`, required. When a player can buzz again after a wrong answer: `now`, `nextStep`, `never` or `endRound`. |
 | `answerType.hints` | Only for `hints`, required. 2 to 20 objects with `text`, `image` (a file), or both. |
 | `answerType.items` | Only for `order`, required. 3 to 8 objects in the correct order, each with `text`, `image` (a file), or both, and optionally `detail`, a text that is only shown with the solution. |

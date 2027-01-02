@@ -20,8 +20,8 @@
     grid-auto-rows: minmax(min-content, 3.6rem);
     gap: var(--bm-space-s);
     min-height: 0;
-    /* Room for the outlines. */
-    padding: var(--bm-space-xs);
+    /* Room for the line that shows where a dragged item would go. Otherwise, it would cause a scrollbar. */
+    padding: calc(0.5 * var(--bm-space-s) + 0.15rem);
     overflow: auto;
 }
 
@@ -30,6 +30,7 @@
     grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
     grid-auto-rows: minmax(8rem, 1fr);
     gap: var(--bm-space-m);
+    padding-inline: calc(0.5 * var(--bm-space-m) + 0.15rem);
 }
 
 /* The first one starts at the left, and the last one ends at the right. */
@@ -130,6 +131,7 @@
 
 .legend li > * {
     --item-picture-height: 4rem;
-    padding: var(--bm-space-xs) var(--bm-space-s);
+    --item-padding: var(--bm-space-xs) var(--bm-space-s);
+
     font-size: 1rem;
 }

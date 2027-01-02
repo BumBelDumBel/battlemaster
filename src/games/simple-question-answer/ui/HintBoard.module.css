@@ -6,12 +6,12 @@
     min-height: 8rem;
 }
 
-.head {
+.status {
     display: grid;
-    flex: none;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    gap: var(--bm-space-l);
+    justify-items: center;
+    gap: var(--bm-space-xs);
+    color: var(--bm-color-text-muted);
+    text-align: center;
 }
 
 .points {
@@ -20,19 +20,21 @@
     font-size: 2rem;
     font-weight: var(--bm-font-weight-display);
     line-height: 1.1;
-    text-align: right;
 }
 
 /* Always as high as the countdown, so that nothing moves when it stops. */
 .time {
     display: grid;
     align-items: center;
-    max-width: 20rem;
+    width: min(20rem, 100%);
     min-height: 2.2rem;
 }
 
-.status {
+.waiting {
+    padding: var(--bm-space-l);
     color: var(--bm-color-text-muted);
+    font-size: 1.2rem;
+    text-align: center;
 }
 
 .list {
@@ -64,13 +66,14 @@
 .hint {
     display: grid;
     min-width: 0;
-    animation: appear 350ms ease-out both;
+    /* Must not have an effect afterwards, as an enlarged picture would stay inside of the hint then. */
+    animation: appear 350ms ease-out;
 }
 
+/* Without a movement, as the list would get a scrollbar for a moment. */
 @keyframes appear {
     from {
         opacity: 0;
-        transform: translateY(0.5rem);
     }
 }
 

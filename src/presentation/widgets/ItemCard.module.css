@@ -2,9 +2,8 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: var(--bm-space-s);
     min-width: 0;
-    padding: var(--bm-space-s) var(--bm-space-m);
+    overflow: hidden;
     border: var(--bm-border-width) solid var(--bm-color-border);
     border-radius: var(--bm-radius-m);
     background: var(--bm-color-surface);
@@ -18,6 +17,7 @@
     align-items: center;
     gap: var(--bm-space-m);
     min-width: 0;
+    padding: var(--item-padding, var(--bm-space-s) var(--bm-space-m));
 }
 
 .mark {
@@ -41,6 +41,7 @@
     white-space: pre-line;
 }
 
+/* Without any space around it. */
 .picture {
     display: grid;
     flex: 1 1 var(--item-picture-height, 9rem);
@@ -52,5 +53,28 @@
     width: 100%;
     height: 100%;
     min-height: 0;
-    object-fit: contain;
+    /* From border to border, no matter which shape the picture has. */
+    object-fit: cover;
+}
+
+/* The picture is the card, so there is nothing next to it. */
+.card[data-whole] {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+}
+
+.card[data-whole] .picture {
+    place-items: center;
+    container-type: size;
+}
+
+.card[data-whole] .image {
+    box-sizing: border-box;
+    width: min(100cqw, 100cqh * var(--ratio));
+    height: auto;
+    aspect-ratio: var(--ratio);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
 }

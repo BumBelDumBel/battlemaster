@@ -48,10 +48,13 @@ test('a tolerance grows until someone is close enough', async ({ openApp }, test
     await expect(host.getByLabel('What was said')).toBeFocused();
     await host.keyboard.type('1974');
     await shot('guess');
-    await expect(ben.getByText('1974')).toHaveCount(0);
+    // The button already says what the app will decide.
+    await expect(button(host, 'Check: wrong')).toBeVisible();
     await host.keyboard.press('Enter');
-    await expect(cleo.locator('.bm-guess')).toHaveText('Ben1974');
+    await expect(host.locator('.bm-guess')).toHaveText('Ben1974');
     await expectPoints(cleo, 'Cleo', 1);
+    await expect(cleo.locator('.bm-guess')).toHaveCount(0);
+    await expect(ben.getByText('1974')).toHaveCount(0);
 
     // Ben has to wait for the next step, which comes by itself.
     await expect(button(ben, 'Buzz')).toBeDisabled();
@@ -65,7 +68,7 @@ test('a tolerance grows until someone is close enough', async ({ openApp }, test
     await expect(tolerance).not.toHaveText('± 1 year');
     await button(ben, 'Buzz').click();
     await host.getByLabel('What was said').fill('1974');
-    await button(host, 'Check').click();
+    await button(host, 'Check: correct').click();
 
     await expect(ben.locator('.bm-solution')).toHaveText('1971');
     await expect(ben.locator('.bm-guess').last()).toHaveText('Ben19743 years too late');

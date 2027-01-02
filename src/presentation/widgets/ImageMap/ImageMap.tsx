@@ -2,14 +2,17 @@ import {
     useEffect,
     useEffectEvent,
     useRef,
+    useState,
     type CSSProperties,
     type KeyboardEvent,
     type PointerEvent,
     type ReactNode,
+    type RefObject,
 } from 'react';
 import { measureToSpot, sidesOf, type Spot, type SpotTarget } from '@/domain/geo/flat.ts';
 import type { AssetSource } from '../../gameModules/gameUi.ts';
 import { useAssetUrl } from '../../state/useAssetUrl.ts';
+import { observeFreeSpace, type Covered, type FreeSpace } from '../freeSpace.ts';
 import { AssetError } from '../Question.tsx';
 import styles from './ImageMap.module.css';
 import {
@@ -49,6 +52,8 @@ interface ImageMapProps {
     ratio: number;
     assets: AssetSource;
     label: string;
+    /** Where the whole picture is shown. If it is enlarged, it also uses everything around it. */
+    space?: FreeSpace | undefined;
     view: ImageView;
     onView(view: ImageView): void;
     pins?: readonly ImagePin[];
@@ -88,6 +93,27 @@ interface Drag {
     onClick: ((spot: Spot) => void) | null;
 }
 
+const NOTHING: Covered = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** What is around the part where the picture is the largest. Null until it is measured. */
+function useLargestPart(
+    space: FreeSpace | undefined,
+    frame: RefObject<HTMLElement | null>,
+    ratio: number,
+): Covered | null {
+    const [covered, setCovered] = useState<Covered | null>(null);
+    useEffect(() => {
+        if (!space) return;
+        return observeFreeSpace(space, frame.current, (parts, { width, height }) => {
+            const widthIn = ({ top, right, bottom, left }: Covered) =>
+                pictureSize({ width: width - left - right, height: height - top - bottom }, ratio, 1).width;
+            const largest = parts.reduce((a, b) => (widthIn(b) > widthIn(a) ? b : a), parts[0] ?? NOTHING);
+            setCovered((old) => (JSON.stringify(old) === JSON.stringify(largest) ? old : largest));
+        });
+    }, [space, frame, ratio]);
+    return space ? covered : NOTHING;
+}
+
 /** A picture that can be enlarged and moved, with pins and shapes on top of it. It fills its parent. */
 export function ImageMap(props: ImageMapProps) {
     const {
@@ -96,6 +122,7 @@ export function ImageMap(props: ImageMapProps) {
         ratio,
         assets,
         label,
+        space,
         view,
         onView,
         pins = [],
@@ -104,14 +131,17 @@ export function ImageMap(props: ImageMapProps) {
     } = props;
     const { hasWays = false, shapes = null, onPlace, onMoveTarget, onMoveCorner, onClickCorner } = props;
     const frame = useRef<HTMLDivElement>(null);
+    /** The part of the frame that the view belongs to. */
+    const part = useRef<HTMLDivElement>(null);
+    const covered = useLargestPart(space, frame, ratio);
     const drag = useRef<Drag | null>(null);
 
     const sizeOfFrame = () => {
-        const { width = 1, height = 1 } = frame.current?.getBoundingClientRect() ?? {};
+        const { width = 1, height = 1 } = part.current?.getBoundingClientRect() ?? {};
         return { width, height };
     };
     const offsetOf = ({ clientX, clientY }: { clientX: number; clientY: number }) => {
-        const { left = 0, top = 0, width = 0, height = 0 } = frame.current?.getBoundingClientRect() ?? {};
+        const { left = 0, top = 0, width = 0, height = 0 } = part.current?.getBoundingClientRect() ?? {};
         return { x: clientX - left - width / 2, y: clientY - top - height / 2 };
     };
     const spotOf = (event: { clientX: number; clientY: number }) =>
@@ -217,97 +247,101 @@ export function ImageMap(props: ImageMapProps) {
             onPointerCancel={finish}
             onKeyDown={pressKey}
         >
-            <div
-                className={styles.picture}
-                style={
-                    {
-                        '--ratio': ratio,
-                        '--zoom': view.zoom,
-                        '--x': view.center.x,
-                        '--y': view.center.y,
-                    } as CSSProperties
-                }
-            >
-                <Layer path={path} assets={assets} />
-                {topPath !== undefined && <Layer key={topPath} path={topPath} assets={assets} />}
-                <svg
-                    className={styles.shapes}
-                    viewBox="0 0 1 1"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
+            <div ref={part} className={styles.part} style={covered ?? NOTHING} hidden={!covered}>
+                <div
+                    className={styles.picture}
+                    style={
+                        {
+                            '--ratio': ratio,
+                            '--zoom': view.zoom,
+                            '--x': view.center.x,
+                            '--y': view.center.y,
+                        } as CSSProperties
+                    }
                 >
-                    {outlines.map((outline, index) => {
-                        const isClosed = !shapes?.isOpen || index < outlines.length - 1;
-                        return (
-                            <path
-                                key={index}
+                    <Layer path={path} assets={assets} />
+                    {topPath !== undefined && <Layer key={topPath} path={topPath} assets={assets} />}
+                    <svg
+                        className={styles.shapes}
+                        viewBox="0 0 1 1"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                    >
+                        {outlines.map((outline, index) => {
+                            const isClosed = !shapes?.isOpen || index < outlines.length - 1;
+                            return (
+                                <path
+                                    key={index}
+                                    className={styles.area}
+                                    data-open={!isClosed || undefined}
+                                    d={d(outline, isClosed)}
+                                />
+                            );
+                        })}
+                        {target?.type === 'point' && target.radius !== undefined && (
+                            <ellipse
                                 className={styles.area}
-                                data-open={!isClosed || undefined}
-                                d={d(outline, isClosed)}
+                                cx={target.x}
+                                cy={target.y}
+                                rx={target.radius / width}
+                                ry={target.radius / height}
                             />
-                        );
-                    })}
-                    {target?.type === 'point' && target.radius !== undefined && (
-                        <ellipse
-                            className={styles.area}
-                            cx={target.x}
-                            cy={target.y}
-                            rx={target.radius / width}
-                            ry={target.radius / height}
-                        />
-                    )}
-                    {ways.map(
-                        ({ id, spot, closest, distance }) =>
-                            distance > 0 && (
-                                <path key={id} className={styles.way} d={d([spot, closest], false)} />
-                            ),
-                    )}
-                </svg>
-                {target?.type === 'point' && (
-                    <Marker
-                        spot={target}
-                        className={`${styles.target} bm-image-target`}
-                        onPointerDown={onMoveTarget && ((event) => start(event, onMoveTarget, null))}
-                    >
-                        <svg viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="7" />
-                        </svg>
-                    </Marker>
-                )}
-                {pins.map(({ id, spot, color, label: name, isDraft }) => (
-                    <Marker
-                        key={id}
-                        spot={spot}
-                        className={`${styles.pin} bm-image-pin`}
-                        color={color}
-                        isDraft={isDraft}
-                        onPointerDown={
-                            id === ownPin && onPlace ? (event) => start(event, onPlace, null) : undefined
-                        }
-                    >
-                        <svg viewBox="0 0 24 24">
-                            <path d="M12 24C6.500 16.500 4 12.500 4 8.500a8 8 0 0 1 16 0c0 4-2.500 8-8 15.500zM12 5.500a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />
-                        </svg>
-                        {name !== undefined && <span>{name}</span>}
-                    </Marker>
-                ))}
-                {shapes?.outlines.map((outline, position) =>
-                    outline.map((spot, index) => (
+                        )}
+                        {ways.map(
+                            ({ id, spot, closest, distance }) =>
+                                distance > 0 && (
+                                    <path key={id} className={styles.way} d={d([spot, closest], false)} />
+                                ),
+                        )}
+                    </svg>
+                    {target?.type === 'point' && (
                         <Marker
-                            key={`${position}-${index}`}
+                            spot={target}
+                            className={`${styles.target} bm-image-target`}
+                            onPointerDown={onMoveTarget && ((event) => start(event, onMoveTarget, null))}
+                        >
+                            <svg viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="7" />
+                            </svg>
+                        </Marker>
+                    )}
+                    {pins.map(({ id, spot, color, label: name, isDraft }) => (
+                        <Marker
+                            key={id}
                             spot={spot}
-                            className={`${styles.corner} bm-image-corner`}
-                            isFirst={index === 0 && shapes.isOpen && position === shapes.outlines.length - 1}
-                            onPointerDown={(event) =>
-                                start(
-                                    event,
-                                    (moved) => onMoveCorner?.(position, index, moved),
-                                    () => onClickCorner?.(position, index),
-                                )
+                            className={`${styles.pin} bm-image-pin`}
+                            color={color}
+                            isDraft={isDraft}
+                            onPointerDown={
+                                id === ownPin && onPlace ? (event) => start(event, onPlace, null) : undefined
                             }
-                        />
-                    )),
-                )}
+                        >
+                            <svg viewBox="0 0 24 24">
+                                <path d="M12 24C6.500 16.500 4 12.500 4 8.500a8 8 0 0 1 16 0c0 4-2.500 8-8 15.500zM12 5.500a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />
+                            </svg>
+                            {name !== undefined && <span>{name}</span>}
+                        </Marker>
+                    ))}
+                    {shapes?.outlines.map((outline, position) =>
+                        outline.map((spot, index) => (
+                            <Marker
+                                key={`${position}-${index}`}
+                                spot={spot}
+                                className={`${styles.corner} bm-image-corner`}
+                                isFirst={
+                                    index === 0 && shapes.isOpen && position === shapes.outlines.length - 1
+                                }
+                                onPointerDown={(event) =>
+                                    start(
+                                        event,
+                                        (moved) => onMoveCorner?.(position, index, moved),
+                                        () => onClickCorner?.(position, index),
+                                    )
+                                }
+                            />
+                        )),
+                    )}
+                </div>
             </div>
         </div>
     );

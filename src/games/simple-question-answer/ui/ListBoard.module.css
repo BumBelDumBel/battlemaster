@@ -105,6 +105,12 @@
     color: var(--bm-color-text);
 }
 
+/* What the player has found. */
+.found li[data-own] {
+    background: var(--bm-color-correct);
+    color: var(--bm-color-correct-text);
+}
+
 .dot {
     flex: none;
     width: 0.75rem;
