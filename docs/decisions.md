@@ -86,6 +86,15 @@ What was added, interpreted or done differently while implementing the first ver
 - What was shown after the decision disappears again if the round goes on.
 - The protocol has the same version as before, as an older app cannot open a battle with this game anyway.
 
+## Quick succession
+
+- **The succession is one logic for all kinds of rounds in which things follow each other by themselves**: countdown, time and pause. What happens with a question or item is up to the kind.
+- **The host only stores when a step ends**, and the app wakes up the round at that moment. Players calculate what is left with the clock of the host. So nothing has to be sent while the time runs.
+- **The half second for late buzzes is also the gap between two items.** A buzz names its item, so one that is even later is ignored instead of counting for the next one.
+- **Players get positions instead of contents**, as they already have the file of the battle. What they are not supposed to know yet is not in their view: how many items there are, and whether an item without a buzz was a liar.
+- **A pause during the countdown begins at once**, as nothing is shown that someone could think about.
+- **Pictures are loaded and decoded one item ahead**, without being part of the page.
+
 ## Maps
 
 - **MapLibre GL JS** instead of an embedded map: it has a globe and a flat map, and works with own data. An embedded map would need the internet while playing, and shows names.

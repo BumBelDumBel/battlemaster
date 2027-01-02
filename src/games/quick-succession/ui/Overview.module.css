@@ -1,0 +1,86 @@
+/* As many columns as are needed, and no more. */
+.list {
+    display: grid;
+    align-content: start;
+    grid-template-columns: repeat(auto-fill, minmax(max(15rem, 100% / 4), 1fr));
+    gap: var(--bm-space-s);
+    margin: 0;
+    list-style: none;
+}
+
+/* All of them should be visible at once. */
+.list[data-dense] {
+    grid-template-columns: repeat(auto-fill, minmax(max(11rem, 100% / 6), 1fr));
+    gap: 0.25rem;
+}
+
+.list[data-dense] .entry {
+    column-gap: 0.3rem;
+    padding: 0.1rem 0.3rem;
+    font-size: 0.8rem;
+    line-height: 1.1;
+}
+
+.list[data-dense] .picture {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.list[data-dense] .detail {
+    font-size: 0.75rem;
+}
+
+.entry {
+    display: grid;
+    align-items: center;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 0 var(--bm-space-s);
+    min-width: 0;
+    padding: 0.35rem var(--bm-space-s);
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.mark {
+    display: grid;
+    grid-column: 1;
+    color: var(--bm-color-correct);
+}
+
+.mark[data-wrong] {
+    color: var(--bm-color-wrong);
+}
+
+.picture {
+    grid-column: 2;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: var(--bm-radius-s);
+    object-fit: cover;
+}
+
+.words {
+    display: grid;
+    grid-column: 3;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.detail {
+    color: var(--bm-color-text-muted);
+    font-size: 0.85rem;
+    font-weight: 400;
+}
+
+.detail[data-right] {
+    color: var(--bm-color-correct);
+    font-weight: 600;
+}
+
+.detail[data-wrong] {
+    color: var(--bm-color-wrong);
+    font-weight: 600;
+}

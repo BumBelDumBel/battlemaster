@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import boardStyles from './Board.module.css';
+import boardStyles from '@/presentation/widgets/Board.module.css';
 import styles from './EntrySearch.module.css';
 import { useGameTexts } from './texts.ts';
 

@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useState } from 'react';
+import { useRoundKeys } from '../state/useRoundKeys.ts';
 import styles from './Buzzer.module.css';
 
 interface BuzzerProps {
@@ -9,10 +10,6 @@ interface BuzzerProps {
     /** The host has confirmed that this player was the first. */
     isFirst: boolean;
     onBuzz(): void;
-}
-
-function isTyping(target: EventTarget | null): boolean {
-    return target instanceof HTMLElement && target.matches('input:not([type=range]), textarea, select');
 }
 
 /** Reacts to clicks and to the space bar, no matter which element is focused. */
@@ -26,18 +23,7 @@ export function Buzzer({ label, opening, disabled, isFirst, onBuzz }: BuzzerProp
         onBuzz();
     };
 
-    const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-        if (event.key !== ' ' || isTyping(event.target) || document.querySelector('dialog[open]')) return;
-        // Otherwise, the browser would scroll or press the focused button.
-        event.preventDefault();
-        if (!event.repeat) press();
-    });
-
-    useEffect(() => {
-        const listener = (event: KeyboardEvent) => onKeyDown(event);
-        window.addEventListener('keydown', listener);
-        return () => window.removeEventListener('keydown', listener);
-    }, []);
+    useRoundKeys([' '], press);
 
     return (
         <button

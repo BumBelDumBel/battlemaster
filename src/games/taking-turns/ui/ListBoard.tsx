@@ -3,7 +3,7 @@ import { nameOfEntry } from '@/domain/texts/matching.ts';
 import { movesOn } from '../logic/board.ts';
 import type { ListRound } from '../logic/schema.ts';
 import { isDecided, type Shown } from './Board.tsx';
-import boardStyles from './Board.module.css';
+import boardStyles from '@/presentation/widgets/Board.module.css';
 import styles from './ListBoard.module.css';
 import { useGameTexts } from './texts.ts';
 import { latestMove, useLatest } from './useLatest.ts';

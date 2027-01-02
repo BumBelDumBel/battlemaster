@@ -1,0 +1,32 @@
+.panel {
+    display: grid;
+    flex: none;
+    gap: var(--bm-space-s);
+}
+
+.status {
+    font-size: 1.15rem;
+    font-weight: 600;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.hint {
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.verdict {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--bm-space-s);
+    color: var(--bm-color-wrong);
+    font-weight: 600;
+}
+
+.verdict[data-right] {
+    color: var(--bm-color-correct);
+}

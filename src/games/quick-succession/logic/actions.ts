@@ -1,0 +1,46 @@
+import { z } from 'zod';
+import type { GameEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
+import type { RoundLimits } from '@/domain/battle/battle.ts';
+import type { Game, Kind, Round, RoundOf } from './schema.ts';
+
+/**
+ * What players do always belongs to what is shown at that moment. If it arrives after that, it is ignored instead of
+ * counting for the next question or item.
+ */
+export const playerActionSchema = z.discriminatedUnion('type', [
+    z.object({ type: z.literal('buzz'), item: z.int().min(0) }),
+]);
+export type PlayerAction = z.infer<typeof playerActionSchema>;
+
+/** Not every kind of round has all of them. */
+export type HostAction =
+    | { type: 'start' }
+    /** Begins after the current question or item. Can be taken back until then. */
+    | { type: 'pause'; isOn: boolean }
+    | { type: 'continue' }
+    /** Shows whether the item that someone has buzzed at is a liar. */
+    | { type: 'reveal' }
+    /** Everything was played, so the overview follows. */
+    | { type: 'finish' }
+    /** Before everything was played. */
+    | { type: 'endRound' };
+
+export type Context = RoundContext<Game>;
+export type Event = GameEvent<PlayerAction, HostAction>;
+
+/** The rules of a single kind of round. They only get rounds and states of their own kind. */
+export interface KindLogic<K extends Kind, State, View> {
+    start(round: RoundOf<K>, context: Context): State;
+    reduce(state: State, event: Event, round: RoundOf<K>, context: Context): State;
+    viewFor(state: State, round: RoundOf<K>, playerId: string): View;
+    nextEventAt(state: State): number | null;
+    limits(round: RoundOf<K>, game: Game, playerCount: number): RoundLimits;
+}
+
+export function roundOf({ game, roundIndex }: Pick<Context, 'game' | 'roundIndex'>): Round {
+    const round = game.rounds[roundIndex];
+    if (!round) throw new RangeError(`There is no round ${roundIndex}`);
+    return round;
+}
+
+export const idsOf = ({ players }: Pick<Context, 'players'>) => players.map(({ id }) => id);

@@ -876,6 +876,7 @@ export const en = {
         done: 'Done',
     },
     countdown: 'Timer: {{count}} of {{total}} seconds',
+    timeBar: 'Time that is left',
     intro: {
         firstToReach_one: 'The first to get {{count}} point wins the game.',
         firstToReach_other: 'The first to get {{count}} points wins the game.',

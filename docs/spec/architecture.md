@@ -53,6 +53,7 @@ src/
         registry.ts   list of all game modules
         simple-question-answer/
         taking-turns/
+        quick-succession/
 ```
 
 - Navigation follows the state chart in [SPEC.md](../../SPEC.md#program-state-chart). There are no separate addresses (URLs) for the views, because most of them make no sense without a running battle.
@@ -102,6 +103,10 @@ What several games need is not part of any of them. Besides the widgets above, t
 | --- | --- |
 | Timer: state, lengths, buttons for the host | `domain/timer.ts`, `widgets/TimerControls.tsx` |
 | Strikes: who is out, the last one standing, who wins if nothing is left | `domain/strikes.ts`, `widgets/StrikeFields.tsx` |
+| A short time as a bar, and what happens exactly when it ends for players | `widgets/TimeBar.tsx`, `state/useIsOver.ts` |
+| Keys for playing, which work no matter what is focused | `state/useRoundKeys.ts` |
+| Pictures that are ready before they are shown | `state/usePictures.ts` |
+| Ending a round before its time | `widgets/EndRoundButton.tsx` |
 | Values that are inherited from the game, and editing several rounds at once | `widgets/InheritableGroup.tsx`, `widgets/commonValue.ts` |
 | Points of a buzzer: correct answer, effect of a wrong one | `domain/battle/buzzerPoints.ts`, `widgets/PointsFields.tsx` |
 | Numbers with a unit, years and dates | `domain/numbers/`, `widgets/UnitFields.tsx`, `widgets/UnitValueField.tsx` |

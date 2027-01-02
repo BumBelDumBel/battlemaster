@@ -6,7 +6,7 @@ import { TextField } from '@/presentation/widgets/Fields.tsx';
 import { movesOn, type Move } from '../logic/board.ts';
 import { isFinished, type RoundState } from '../logic/round.ts';
 import type { ListRound } from '../logic/schema.ts';
-import boardStyles from './Board.module.css';
+import boardStyles from '@/presentation/widgets/Board.module.css';
 import styles from './EntrySearch.module.css';
 import { useGameTexts } from './texts.ts';
 

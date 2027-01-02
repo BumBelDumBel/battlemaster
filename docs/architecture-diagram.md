@@ -25,17 +25,18 @@ flowchart TB
 
 Arrows that skip a layer are left out: `app` also uses `presentation`, `games` also uses `application`, and all of them except `app` may use `domain` directly.
 
-| To change...                          | Look at                                                                                  |
-| ------------------------------------- | ---------------------------------------------------------------------------------------- |
-| when a game or battle is won          | `src/domain/battle`                                                                      |
-| the format of `.battle` or `.bpg`     | `src/domain/files`                                                                       |
-| what host and players tell each other | `src/application/protocol`                                                               |
-| what happens when someone disconnects | `src/application/hosting`, `src/application/playing`                                     |
-| the connection itself                 | `src/infrastructure/network`                                                             |
-| a view of the state chart             | `src/presentation/views`                                                                 |
-| the rules or views of the first game  | `src/games/simple-question-answer`                                                       |
-| the rules or views of "Taking turns"  | `src/games/taking-turns`                                                                 |
-| the contract that every game fulfills | `GameLogic` in `src/application/gameModules`, `GameUi` in `src/presentation/gameModules` |
+| To change...                             | Look at                                                                                  |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| when a game or battle is won             | `src/domain/battle`                                                                      |
+| the format of `.battle` or `.bpg`        | `src/domain/files`                                                                       |
+| what host and players tell each other    | `src/application/protocol`                                                               |
+| what happens when someone disconnects    | `src/application/hosting`, `src/application/playing`                                     |
+| the connection itself                    | `src/infrastructure/network`                                                             |
+| a view of the state chart                | `src/presentation/views`                                                                 |
+| the rules or views of the first game     | `src/games/simple-question-answer`                                                       |
+| the rules or views of "Taking turns"     | `src/games/taking-turns`                                                                 |
+| the rules or views of "Quick succession" | `src/games/quick-succession`                                                             |
+| the contract that every game fulfills    | `GameLogic` in `src/application/gameModules`, `GameUi` in `src/presentation/gameModules` |
 
 ## A running battle
 

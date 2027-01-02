@@ -1,44 +1,15 @@
-import type { Page, TestInfo } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import {
     button,
     createBattle,
     expect,
     expectPoints,
-    getReady,
-    join,
-    openLobby,
-    startFirstRound,
+    screenshots,
+    startBattle,
     test,
     tile,
 } from './support/app.ts';
-import { turnsFile, type TestFile } from './support/battles.ts';
-
-type OpenApp = (username: string) => Promise<Page>;
-
-/** Everyone has joined, and the first round has started. */
-async function startBattle(openApp: OpenApp, file: TestFile, names: string[]) {
-    const [host, ...players] = await Promise.all(['Host', ...names].map((name) => openApp(name)));
-    if (!host) throw new Error('There is no host');
-    const code = await openLobby(host, file);
-    for (const player of players) {
-        await join(player, code, file);
-        await getReady(player);
-    }
-    await button(host, 'Start battle').click();
-    await startFirstRound(host);
-    return { host, players };
-}
-
-/** Of the host and the first player, in the smallest usual size of a screen. */
-async function screenshots(testInfo: TestInfo, name: string, host: Page, player?: Page) {
-    for (const [who, page] of [['host', host] as const, ...(player ? [['player', player] as const] : [])]) {
-        const size = page.viewportSize();
-        await page.setViewportSize({ width: 1280, height: 720 });
-        await page.waitForTimeout(400);
-        await page.screenshot({ path: testInfo.outputPath(`${name}-${who}.png`) });
-        if (size) await page.setViewportSize(size);
-    }
-}
+import { turnsFile } from './support/battles.ts';
 
 const MOUNTAINS = [
     { text: 'Mount Everest | Sagarmatha', detail: '8 849 m' },

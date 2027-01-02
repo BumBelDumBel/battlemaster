@@ -356,6 +356,7 @@ export class HostSession {
             this.#takeSeat(claim.link, claim.seat);
             this.#recordPlayer('reconnected', claim.seat);
             this.#refuseClaimsOf(claim.seat);
+            this.#sendRoundEvent();
             this.#save();
         } else {
             this.#refuse(claim.link, 'usernameTaken');
@@ -503,6 +504,7 @@ export class HostSession {
             ownSeat.ready = false;
             this.#takeSeat(link, ownSeat);
             this.#refuseClaimsOf(ownSeat);
+            this.#sendRoundEvent();
             this.#publish();
             return;
         }

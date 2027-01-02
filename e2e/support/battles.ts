@@ -89,14 +89,20 @@ export async function battleFile(
     return finish();
 }
 
-/** A single game in which players take turns. The rounds are as in the file. */
-export async function turnsFile(
+interface RoundOfKind {
+    kind: string;
+    [key: string]: unknown;
+}
+
+/** A single game with rounds of different kinds. They are as in the file. */
+async function kindsFile(
+    gameType: string,
     fileName: string,
-    rounds: { kind: string; question: string; [key: string]: unknown }[],
+    rounds: RoundOfKind[],
     /** Additions to the game.json. */
     settings: object = {},
 ): Promise<TestFile> {
-    const { zip, add, finish } = await startFile(fileName, ['taking-turns']);
+    const { zip, add, finish } = await startFile(fileName, [gameType]);
     await add('0/game.json', {
         name: 'Game A',
         winCondition: { type: 'playAll' },
@@ -104,11 +110,19 @@ export async function turnsFile(
         ...settings,
         rounds,
     });
-    for (const name of new Set(picturesIn(rounds))) {
+    for (const name of new Set(picturesIn([rounds, settings]))) {
         await zip.add(`0/assets/${name}`, new TextReader(PICTURE));
     }
     return finish();
 }
+
+/** A single game in which players take turns. */
+export const turnsFile = (fileName: string, rounds: RoundOfKind[], settings?: object) =>
+    kindsFile('taking-turns', fileName, rounds, settings);
+
+/** A single game in which many questions or items follow each other. */
+export const successionFile = (fileName: string, rounds: RoundOfKind[], settings?: object) =>
+    kindsFile('quick-succession', fileName, rounds, settings);
 
 /** Starts with the battle.json. */
 async function startFile(fileName: string, gameTypes: string[], tiebreakerCount = 0) {

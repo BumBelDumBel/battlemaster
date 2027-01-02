@@ -49,7 +49,7 @@ The Creator checks when importing whether the browser can play the file. Not eve
 ### The battle.json
 ```json
 {
-    "formatVersion": 9,
+    "formatVersion": 10,
     "appVersion": "0.1.0",
     "id": "3f0c8f3e-6a56-4c0e-9d0b-5b8a4b7f1c22",
     "lastEdited": "2026-12-24T18:30:00Z",
@@ -354,6 +354,52 @@ For `match`:
 | `pairs` | 2 to 20 pairs of a `category` and a `value`. Both have a `text`, an `image`, or both. |
 | `categoryBaits`, `valueBaits` | 0 to 5 items without a partner for each side. |
 
+#### game.json for quick-succession
+
+```json
+{
+    "name": "Quick, quick",
+    "winCondition": { "type": "firstToReach", "value": 5 },
+    "inheritance": {
+        "liar": {
+            "seconds": 10,
+            "points": { "correct": 1, "wrongEffect": "others", "wrong": 1 }
+        }
+    },
+    "defaults": { "kind": "liar" },
+    "rounds": [
+        {
+            "kind": "liar",
+            "statement": "I am a capital city",
+            "items": [{ "text": "Paris" }, { "text": "Sydney", "liar": true }]
+        }
+    ]
+}
+```
+
+See [the game](quick-succession.md) for the meaning of everything.
+
+| Field | Meaning |
+| --- | --- |
+| `inheritance` | One object for each kind of round, with values for all rounds of this kind without own ones. All of them can also be directly in a round. |
+| `defaults` | The `kind` of new rounds. |
+| `rounds[].kind` | `liar` |
+| `rounds[].shortName` | Optional. Only for the list of rounds in the Creator. |
+
+Settings of `liar`, in `inheritance.liar` or in a round:
+
+| Field | Values | Default |
+| --- | --- | --- |
+| `seconds` | Time for each item, 3 to 30 | `10` |
+| `points` | `correct`, `wrongEffect` and `wrong`, as for a buzzer in [simple-question-answer](#gamejson-for-simple-question-answer) | 1 point, and 1 point for all opponents after a wrong buzz |
+
+Rounds of the kind `liar`:
+
+| Field | Meaning |
+| --- | --- |
+| `statement` | Always visible during the round. |
+| `items` | 2 to 30, each with a `text`, an `image`, or both. They are shown in this order. `liar: true` means that the item does not fit the statement. |
+
 ### Validation
 - The structure of every file is checked when loading. A broken file never crashes the app, but leads to an understandable message that names the file and the field.
 - The Creator can open and save unfinished battles, e.g. with empty questions or answers. It refuses battles that it cannot show completely, see [the editor of the game](simple-question-answer.md#editor).
@@ -429,6 +475,7 @@ The fingerprint is used for the .bpg file and to check whether a player has load
 
 ## Versions
 - **Version 9** of the .battle file added the game type `taking-turns`. Older files are used as they are.
+- **Version 10** of the .battle file added the game type `quick-succession`. Older files are used as they are.
 - **Version 8** of the .battle file added the answer types `tolerance`, `hints` and `order`, and the unit type `year`. Older files are used as they are.
 - **Version 7** of the .battle file added more regions and several countries as the section of a map. Older files are used as they are, except for maps with the section `germany` or `country`, which cannot be opened anymore.
 - **Version 6** of the .battle file added media in answers. Older files are used as they are.

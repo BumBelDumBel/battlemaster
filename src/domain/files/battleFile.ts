@@ -16,7 +16,7 @@ export const GAME_JSON = 'game.json';
 export const ASSETS_FOLDER = 'assets/';
 
 /** Version of the whole .battle file, i.e. battle.json and all game.json files. */
-export const BATTLE_FORMAT_VERSION = 9;
+export const BATTLE_FORMAT_VERSION = 10;
 
 /** One entry for each past version, see `migrate`. */
 const MIGRATIONS: readonly { battle: Migration; game: Migration }[] = [
@@ -36,6 +36,8 @@ const MIGRATIONS: readonly { battle: Migration; game: Migration }[] = [
     { battle: withFormatVersion(8), game: (data) => data },
     // Version 9 only adds a second type of game.
     { battle: withFormatVersion(9), game: (data) => data },
+    // Version 10 only adds a third type of game.
+    { battle: withFormatVersion(10), game: (data) => data },
 ];
 
 export function gameFolder(index: number): string {

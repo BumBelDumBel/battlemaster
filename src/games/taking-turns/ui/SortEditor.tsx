@@ -21,7 +21,7 @@ import {
     type SortRound,
 } from '../logic/schema.ts';
 import styles from './Editor.module.css';
-import { itemName } from './itemName.ts';
+import { itemName } from '@/domain/items.ts';
 import { useGameTexts } from './texts.ts';
 
 interface SortEditorProps {
