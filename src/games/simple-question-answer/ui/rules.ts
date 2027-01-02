@@ -19,6 +19,21 @@ function ruleFor(game: Game, answerType: AnswerType): Rule {
         const { strategy } = resolved.points;
         return strategy === 'all' ? 'order' : strategy === 'most' ? 'orderMost' : 'orderEach';
     }
+    if (resolved.type === 'nameMany') {
+        const { strategy } = resolved.points;
+        switch (strategy) {
+            case 'most':
+                return 'nameMany';
+            case 'ranked':
+                return 'nameManyRanked';
+            case 'each':
+                return 'nameManyEach';
+            case 'risky':
+                return 'nameManyRisky';
+            case 'full':
+                return 'nameManyFull';
+        }
+    }
     return resolved.type;
 }
 

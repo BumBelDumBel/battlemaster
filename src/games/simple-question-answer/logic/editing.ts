@@ -2,6 +2,7 @@ import type { GameProblem } from '@/application/gameModules/gameLogic.ts';
 import { isInside, type Bounds } from '@/domain/geo/bounds.ts';
 import { boundsOfSection } from '@/domain/geo/mapSettings.ts';
 import { kilometersPerPixelAt, MAX_ZOOM } from '@/domain/geo/scale.ts';
+import { findDuplicate } from '@/domain/texts/matching.ts';
 import { sizeOfSpot, type SpotTarget } from '@/domain/geo/flat.ts';
 import { distanceBetween, isInArea, largestPartOf, type Target } from '@/domain/geo/targets.ts';
 import { normalizeColor } from '@/domain/numbers/colors.ts';
@@ -29,6 +30,7 @@ import {
     type Solution,
 } from './schema.ts';
 import { effectsOf, mediaRules, startsWithSolution } from './media.ts';
+import { MAX_ENTRIES } from './lists.ts';
 import { resolveSettings } from './settings.ts';
 
 /** The order of the list. Points and timer are inherited. */
@@ -69,6 +71,7 @@ export const DEFAULT_ANSWER_TYPES: { [T in AnswerType['type']]: AnswerTypeOf<T> 
         buzzAgain: 'nextStep',
     },
     order: { type: 'order', items: [{}, {}, {}, {}] },
+    nameMany: { type: 'nameMany', isComplete: true },
 };
 
 export const ANSWER_TYPES = Object.keys(DEFAULT_ANSWER_TYPES) as AnswerType['type'][];
@@ -246,6 +249,8 @@ const PROBLEMS = {
     hintMissing: { field: 'hints', unfilled: true },
     itemMissing: { field: 'items', unfilled: true },
     equalItems: { field: 'items', unfilled: false },
+    equalEntries: { field: 'answer', unfilled: false },
+    tooManyEntries: { field: 'answer', unfilled: false },
     unitMissing: { field: 'unit', unfilled: true },
     noAllowedUnits: { field: 'allowedUnits', unfilled: false },
     optionMissing: { field: 'options', unfilled: true },
@@ -349,6 +354,13 @@ function problemsOfType(game: Game, { answer, answerType }: Round): ProblemCode[
             ...(hasEqualItems(items) ? ['equalItems' as const] : []),
         ];
     }
+    if (answerType.type === 'nameMany') {
+        const entries = filledAnswers(answer);
+        return [
+            ...(findDuplicate(entries) !== null ? ['equalEntries' as const] : []),
+            ...(entries.length > MAX_ENTRIES ? ['tooManyEntries' as const] : []),
+        ];
+    }
     if (answerType.type === 'multipleChoice') {
         const { options } = answerType;
         const correctCount = options.filter(({ correct }) => correct).length;
@@ -379,6 +391,7 @@ function problemsOfType(game: Game, { answer, answerType }: Round): ProblemCode[
 function problemsOfRound(game: Game, round: Round): ProblemCode[] {
     const { question, answer, answerMedia = [], answerType } = round;
     const kind = answerKindOf(answerType);
+    const needsAnswer = kind !== 'none' && !(answerType.type === 'nameMany' && !answerType.isComplete);
     const hasAnswer = Array.isArray(answer)
         ? filledAnswers(answer).length > 0
         : typeof answer === 'string'
@@ -393,7 +406,7 @@ function problemsOfRound(game: Game, round: Round): ProblemCode[] {
         ...(question.some((part) => /\.gif$/i.test(part.value) && effectsOf(game, part).length > 0)
             ? ['movingImageWithEffects' as const]
             : []),
-        ...(kind !== 'none' && !hasAnswer ? ['answerMissing' as const] : []),
+        ...(needsAnswer && !hasAnswer ? ['answerMissing' as const] : []),
         ...problemsOfType(game, round),
     ];
 }

@@ -4,6 +4,7 @@ import type { GameEditorProps, MediaImporter, RoundEditorProps } from '@/present
 import { Card } from '@/presentation/widgets/Card.tsx';
 import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
 import { changeAnswerType } from '../logic/editing.ts';
+import { entriesOf } from '../logic/lists.ts';
 import {
     answerKindOf,
     hasBuzzer,
@@ -179,6 +180,7 @@ function AnswerEditor({ game, values, onChange, media, children }: AnswerEditorP
             // The same answer has to fit everywhere.
             maxDecimals={Math.min(...answerTypes.map(maxDecimalsOf))}
             isGrouped={!answerTypes.every(isYear)}
+            listHint={type.value === 'nameMany' ? t('list.entriesHint') : undefined}
             onChange={changeAnswer}
         />
     );
@@ -195,6 +197,7 @@ function AnswerEditor({ game, values, onChange, media, children }: AnswerEditorP
                         values.some((value) => canSuggest(value.answer)) ? suggestSteps : undefined
                     }
                     mapAnswer={{ target, isMixed: answer.isMixed, onChange: changeAnswer }}
+                    entries={answer.isMixed ? [] : entriesOf(answer.value)}
                     spotAnswer={{ target: spot, isMixed: answer.isMixed, onChange: changeAnswer }}
                 >
                     {answerField}

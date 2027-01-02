@@ -10,6 +10,7 @@ import { AnswerForm } from './AnswerForm.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
 import { HintBoard } from './HintBoard.tsx';
 import { PlayerImageRound } from './PlayerImageRound.tsx';
+import { PlayerListRound } from './PlayerListRound.tsx';
 import { PlayerMapRound } from './PlayerMapRound.tsx';
 import { PlayerOrderRound } from './PlayerOrderRound.tsx';
 import { PlayerStage, type PlayerProps } from './PlayerStage.tsx';
@@ -32,6 +33,9 @@ export function PlayerRound(props: PlayerProps) {
     }
     if (round.answerType.type === 'order') {
         return <PlayerOrderRound {...props} round={round} answerType={round.answerType} />;
+    }
+    if (round.answerType.type === 'nameMany') {
+        return <PlayerListRound {...props} round={round} answerType={round.answerType} />;
     }
     const solution = revealedSolution(round, view);
     const isSolved = solution !== null;

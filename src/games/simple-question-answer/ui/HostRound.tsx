@@ -13,13 +13,15 @@ import { acceptedRange } from '@/domain/numbers/tolerance.ts';
 import { filledAnswers } from '../logic/editing.ts';
 import { totalPoints, type HostAction, type RoundState } from '../logic/round.ts';
 import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
-import { resolveSettings } from '../logic/settings.ts';
+import { collectsAnswers, resolveSettings } from '../logic/settings.ts';
 import { toleranceAt } from '../logic/stepRounds.ts';
 import { AnswerPreviews } from './AnswerPreviews.tsx';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
 import { HintBoard } from './HintBoard.tsx';
 import { HostImage } from './HostImage.tsx';
+import { HostLists } from './HostLists.tsx';
+import { ListControls, StartControls } from './ListControls.tsx';
 import { HostMap } from './HostMap.tsx';
 import { OrderOverview } from './OrderBoard.tsx';
 import { OrderControls } from './OrderControls.tsx';
@@ -102,6 +104,15 @@ export function HostRound(props: Props) {
                         onReveal={step === 'closed' ? (index) => act({ type: 'reveal', index }) : undefined}
                     />
                 ))}
+            {answerType.type === 'nameMany' && (
+                <HostLists
+                    round={round}
+                    state={state}
+                    players={props.players}
+                    isSolved={isSolved}
+                    act={act}
+                />
+            )}
             <AnswerBoard round={round} isSolved={isSolved} ticked={state.ticked} />
             {isSolved && <SolutionBanner answer={round.answer} answerType={answerType} />}
         </>
@@ -265,6 +276,9 @@ function SolutionCard(props: StepProps) {
                     })}
                 </p>
             )}
+            {answerType.type === 'nameMany' && !answerType.isComplete && (
+                <p className={styles.cardHint}>{t('list.incompleteHint')}</p>
+            )}
             {round.answerHint?.trim() && <p className={styles.cardHint}>{round.answerHint}</p>}
             <AnswerPreviews media={round.answerMedia ?? []} assets={assets} />
         </section>
@@ -400,6 +414,14 @@ function AnswerControls(props: StepProps) {
     const { game, round, state, players, act, hostNow } = props;
     const { step, answers } = state;
 
+    const { timer } = resolveSettings(game, round.answerType);
+    if (state.isLocked) {
+        return (
+            <Panel title={t('list.locked')}>
+                <StartControls seconds={timer.seconds} act={act} />
+            </Panel>
+        );
+    }
     if (step === 'answering') {
         const connected = players.filter((player) => player.connected);
         const missing = connected.filter(({ id }) => !answers[id]);
@@ -407,20 +429,17 @@ function AnswerControls(props: StepProps) {
         return (
             <Panel
                 title={
-                    areAllDone
-                        ? t('host.allAnswered')
-                        : t('host.missingAnswers', {
-                              answered: connected.length - missing.length,
-                              count: connected.length,
-                          })
+                    collectsAnswers(timer)
+                        ? t('list.open')
+                        : areAllDone
+                          ? t('host.allAnswered')
+                          : t('host.missingAnswers', {
+                                answered: connected.length - missing.length,
+                                count: connected.length,
+                            })
                 }
             >
-                <TimerControls
-                    settings={resolveSettings(game, round.answerType).timer}
-                    timer={state.timer}
-                    hostNow={hostNow}
-                    act={act}
-                />
+                <TimerControls settings={timer} timer={state.timer} hostNow={hostNow} act={act} />
                 <Button
                     look={areAllDone ? 'primary' : 'normal'}
                     size="large"
@@ -435,6 +454,13 @@ function AnswerControls(props: StepProps) {
         return (
             <Panel title={t('host.closed')}>
                 <OrderControls answerType={round.answerType} state={state} act={act} />
+            </Panel>
+        );
+    }
+    if (step === 'closed' && round.answerType.type === 'nameMany') {
+        return (
+            <Panel title={t('host.closed')}>
+                <ListControls game={game} roundIndex={props.roundIndex} state={state} act={act} />
             </Panel>
         );
     }

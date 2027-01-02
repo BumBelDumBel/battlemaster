@@ -14,12 +14,15 @@ interface AnswerFieldProps {
     maxDecimals: number;
     /** Years are written without grouping. */
     isGrouped: boolean;
+    /** Only for a list. */
+    listHint?: string | undefined;
     /** Null removes the answer. */
     onChange(value: Solution | null): void;
 }
 
 /** The solution, in whatever way it is written for the answer type. */
-export function AnswerField({ kind, value, isMixed, maxDecimals, isGrouped, onChange }: AnswerFieldProps) {
+export function AnswerField(props: AnswerFieldProps) {
+    const { kind, value, isMixed, maxDecimals, isGrouped, listHint, onChange } = props;
     const t = useGameTexts();
     const common = { name: 'answer', label: t('editor.answer'), isMixed };
     const text = typeof value === 'string' ? value : null;
@@ -70,7 +73,7 @@ export function AnswerField({ kind, value, isMixed, maxDecimals, isGrouped, onCh
                 <TextArea
                     {...common}
                     label={t('editor.answerList')}
-                    hint={t('editor.answerListHint')}
+                    hint={listHint ?? t('editor.answerListHint')}
                     value={Array.isArray(value) ? value.join('\n') : ''}
                     // Empty lines are kept while typing, and ignored when playing.
                     onChange={(changed) => onChange(changed === '' ? null : changed.split('\n'))}

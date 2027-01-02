@@ -7,6 +7,7 @@ import { common } from './common.ts';
 import { EstimationEditor } from './EstimationEditor.tsx';
 import { HintsEditor } from './HintsEditor.tsx';
 import { ImagePinEditor, type SpotAnswer } from './ImagePinEditor.tsx';
+import { ListEditor } from './ListEditor.tsx';
 import { MapEditor, type MapAnswer } from './MapEditor.tsx';
 import { OrderEditor } from './OrderEditor.tsx';
 import { OptionsEditor } from './OptionsEditor.tsx';
@@ -18,6 +19,8 @@ interface AnswerDetailsProps extends AnswerTypeEditorProps {
     mapAnswer?: MapAnswer;
     /** The same for spots on a picture. */
     spotAnswer?: SpotAnswer;
+    /** The correct answers of a list. */
+    entries?: readonly string[];
     /** Fills the steps of a tolerance. Missing if there is no answer that they could depend on. */
     onSuggestSteps?: (() => void) | undefined;
     /** For pictures that belong to the answer type. Without it, there are only texts. */
@@ -32,6 +35,7 @@ export function AnswerDetails({
     onChange,
     mapAnswer,
     spotAnswer,
+    entries = [],
     onSuggestSteps,
     media,
     children,
@@ -66,6 +70,12 @@ export function AnswerDetails({
             );
         case 'order':
             return <OrderEditor {...editorOf('order')} media={media} />;
+        case 'nameMany':
+            return (
+                <ListEditor {...editorOf('nameMany')} entries={entries}>
+                    {children}
+                </ListEditor>
+            );
         case 'multipleChoice':
             return <OptionsEditor {...editorOf('multipleChoice')} />;
         case 'buzzer':

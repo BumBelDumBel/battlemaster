@@ -57,6 +57,7 @@ What was added, interpreted or done differently while implementing the first ver
 - Going on by hand before the growth was started also starts it.
 - As soon as the first place of an order is revealed, the orders of all players are revealed as well. Otherwise, somebody could be compared with a solution that is already known.
 - The result of an order also shows how many items each player has in the right place.
+- "Name as many as you can" compares texts without accents and punctuation, but symbols count, so that "C" and "C++" are different.
 - Years are off by "3 years too late" instead of "+3", like dates.
 - The date selector is the one of the browser, so the order of day and month depends on its language.
 - Players have the .battle file, so the correct options of a multiple choice question are not sent separately. They are only shown with the solution.

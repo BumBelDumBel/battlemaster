@@ -2,6 +2,7 @@ import type { RoundLimits } from '@/domain/battle/battle.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
 import { isInside } from '@/domain/geo/bounds.ts';
 import { boundsOfSection } from '@/domain/geo/mapSettings.ts';
+import { nameOfEntry } from '@/domain/texts/matching.ts';
 import { measureToSpot } from '@/domain/geo/flat.ts';
 import { measureTo } from '@/domain/geo/targets.ts';
 import { colorDistance, normalizeColor } from '@/domain/numbers/colors.ts';
@@ -17,6 +18,7 @@ import {
 } from '@/domain/numbers/units.ts';
 import type { Steps } from '@/domain/steps.ts';
 import { maxPointsForCounts, pointsForCounts, winnersOf, type Counts } from './counting.ts';
+import { countParts, entriesOf, judgeTexts, type Verdicts } from './lists.ts';
 import { countInPlace, isCompleteOrder } from './order.ts';
 import type { GivenAnswer } from './round.ts';
 import {
@@ -79,6 +81,7 @@ export function isValidAnswer({ answerType }: Pick<Round, 'answerType'>, answer:
             choices.length <= max
         );
     }
+    if ('texts' in answer) return answerType.type === 'nameMany';
     if ('order' in answer) return answerType.type === 'order' && isCompleteOrder(answer.order, answerType);
     if ('lat' in answer) {
         if (answerType.type !== 'map') return false;
@@ -197,19 +200,37 @@ export function rankAnswers(round: Round, answers: Answers): RankedAnswer[] {
 }
 
 /** For all answer types where an answer has several parts. */
-export function countAnswers(answers: Answers): Counts {
+export function countAnswers({ answer: solution }: Round, answers: Answers, verdicts: Verdicts): Counts {
     return Object.fromEntries(
-        Object.entries(answers).flatMap(([id, answer]) =>
-            'order' in answer ? [[id, countInPlace(answer.order)]] : [],
-        ),
+        Object.entries(answers).flatMap(([id, answer]) => {
+            if ('order' in answer) return [[id, countInPlace(answer.order)]];
+            if ('texts' in answer) {
+                return [[id, countParts(judgeTexts(entriesOf(solution), answer.texts, verdicts))]];
+            }
+            return [];
+        }),
     );
 }
 
+/** How many parts a complete answer has. Infinity if nobody knows. */
+function sizeOf({ answer, answerType }: Round): number {
+    if (answerType.type === 'order') return answerType.items.length;
+    if (answerType.type !== 'nameMany') return 0;
+    return answerType.isComplete ? entriesOf(answer).filter((entry) => nameOfEntry(entry)).length : Infinity;
+}
+
 /** Everyone who should get points, according to the app. */
-export function suggestCorrect(game: Game, round: Round, answers: Answers): string[] {
+export function suggestCorrect(
+    game: Game,
+    round: Round,
+    answers: Answers,
+    verdicts: Verdicts = {},
+): string[] {
     const resolved = resolveSettings(game, round.answerType);
     const { type } = resolved;
-    if (type === 'order') return winnersOf(resolved.points, countAnswers(answers), resolved.items.length);
+    if (type === 'order' || type === 'nameMany') {
+        return winnersOf(resolved.points, countAnswers(round, answers, verdicts), sizeOf(round));
+    }
     if (type === 'estimation' || type === 'color' || type === 'map' || type === 'imagePin') {
         return rankAnswers(round, answers)
             .filter(({ betterCount }) => betterCount === 0)
@@ -227,6 +248,7 @@ export function isClear(game: Game, round: Round, correct: readonly string[], an
         case 'yesNo':
         case 'multipleChoice':
         case 'order':
+        case 'nameMany':
             return true;
         case 'estimation':
         case 'color':
@@ -295,6 +317,7 @@ export function pointsForAnswers(
     answers: Answers,
     correct: readonly string[],
     playerCount: number,
+    verdicts: Verdicts = {},
 ): Points | null {
     const resolved = resolveSettings(game, round.answerType);
     switch (resolved.type) {
@@ -322,9 +345,10 @@ export function pointsForAnswers(
             );
         }
         case 'order':
-            return onlyChanges(
-                pointsForCounts(resolved.points, countAnswers(answers), resolved.items.length, playerCount),
-            );
+        case 'nameMany': {
+            const counts = countAnswers(round, answers, verdicts);
+            return onlyChanges(pointsForCounts(resolved.points, counts, sizeOf(round), playerCount));
+        }
         default:
             return onlyChanges(Object.fromEntries(correct.map((id) => [id, resolved.points.correct])));
     }
@@ -346,7 +370,8 @@ function maxWrong(answerType: AnswerType): number {
 }
 
 /** How the points of a single player can change in a round. */
-export function limitsOf(game: Game, { answerType }: Round, playerCount: number): RoundLimits {
+export function limitsOf(game: Game, round: Round, playerCount: number): RoundLimits {
+    const { answerType } = round;
     const resolved = resolveSettings(game, answerType);
     switch (resolved.type) {
         case 'buzzer':
@@ -383,8 +408,9 @@ export function limitsOf(game: Game, { answerType }: Round, playerCount: number)
             const best = (strategy === 'ranked' ? playerCount - 1 : closest) + bonus;
             return { maxGain: best, maxLoss: 0, rightAnswer: best };
         }
-        case 'order': {
-            const best = maxPointsForCounts(resolved.points, resolved.items.length, playerCount);
+        case 'order':
+        case 'nameMany': {
+            const best = maxPointsForCounts(resolved.points, sizeOf(round), playerCount);
             return { maxGain: best, maxLoss: 0, rightAnswer: best };
         }
         default: {

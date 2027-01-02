@@ -14,6 +14,7 @@ import {
     distanceSettingsShape,
     hintSettingsShape,
     inheritanceSchema,
+    listSettingsShape,
     orderSettingsShape,
     stepSettingsShape,
 } from './settings.ts';
@@ -147,6 +148,12 @@ const answerTypeUnion = z.discriminatedUnion('type', [
         endLabel: z.string().optional(),
         ...orderSettingsShape,
     }),
+    z.object({
+        type: z.literal('nameMany'),
+        /** Otherwise, answers can also be right if they are not in the list. It can even be empty then. */
+        isComplete: z.boolean(),
+        ...listSettingsShape,
+    }),
 ]);
 
 /** Until version 2 of the file format, a timer could only be started automatically, for 5 seconds. */
@@ -162,7 +169,7 @@ const answerTypeSchema = z.preprocess(convertOldTimer, answerTypeUnion);
 const answeringShape = {
     answerType: answerTypeSchema,
     /**
-     * Missing as long as the round is unfinished. A list for `multibuzzer`. Never there for
+     * Missing as long as the round is unfinished. A list for `multibuzzer` and `nameMany`. Never there for
      * `multipleChoice` and `order`, where it is part of the type. A place or an area for `map` and
      * `imagePin`.
      */
@@ -188,6 +195,7 @@ export function answerKindOf(answerType: AnswerType): AnswerKind {
         case 'imagePin':
             return 'spot';
         case 'multibuzzer':
+        case 'nameMany':
             return 'list';
         case 'multipleChoice':
         case 'order':
@@ -300,6 +308,7 @@ export type HintsType = AnswerTypeOf<'hints'>;
 export type ImagePinType = AnswerTypeOf<'imagePin'>;
 export type OrderType = AnswerTypeOf<'order'>;
 export type OrderItem = OrderType['items'][number];
+export type NameManyType = AnswerTypeOf<'nameMany'>;
 export type MapType = AnswerTypeOf<'map'>;
 export type MultipleChoiceType = AnswerTypeOf<'multipleChoice'>;
 export type Round = z.infer<typeof roundSchema>;

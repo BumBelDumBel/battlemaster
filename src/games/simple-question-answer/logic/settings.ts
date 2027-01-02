@@ -4,7 +4,7 @@ import { MAX_STEP_SECONDS, MIN_STEP_SECONDS } from '@/domain/steps.ts';
 /** Points and timers, which rounds can inherit from their game. */
 
 export const MAX_POINTS = 100;
-export const TIMER_SECONDS = [5, 10, 15, 20, 30, 60] as const;
+export const TIMER_SECONDS = [5, 10, 15, 20, 30, 60, 90, 120, 180] as const;
 export type TimerSeconds = (typeof TIMER_SECONDS)[number];
 
 const pointsSchema = z.int().min(0).max(MAX_POINTS);
@@ -14,8 +14,12 @@ export const WRONG_EFFECTS = ['none', 'lose', 'others'] as const;
 export const STRATEGIES = ['closest', 'ranked'] as const;
 /** For answers that consist of several parts. */
 export const ORDER_STRATEGIES = ['all', 'most', 'each'] as const;
+/** For as many answers as possible. Wrong ones only matter with the last two. */
+export const LIST_STRATEGIES = ['most', 'ranked', 'each', 'risky', 'full'] as const;
 export const BUZZER_STARTS = ['manual', 'buzz'] as const;
-export const LOGIN_STARTS = ['manual', 'first', 'last'] as const;
+export const LOGIN_STARTS = ['manual', 'round', 'first', 'last'] as const;
+/** Everyone answers until the time is up. With `host`, nobody can answer before the host has started the timer. */
+export const COLLECT_STARTS = ['host', 'round', 'none'] as const;
 
 const buzzerPointsSchema = z.object({
     correct: pointsSchema,
@@ -34,29 +38,35 @@ const distancePointsSchema = z.object({
     bonus: pointsSchema,
 });
 const orderPointsSchema = z.object({ strategy: z.enum(ORDER_STRATEGIES), correct: pointsSchema });
+const listPointsSchema = z.object({ strategy: z.enum(LIST_STRATEGIES), correct: pointsSchema });
 const buzzerTimerSchema = z.object({ start: z.enum(BUZZER_STARTS), seconds: timerSecondsSchema });
 const loginTimerSchema = z.object({
-    /** When the first player has logged in, or when only the last one is missing. */
+    /** Together with the round, when the first player has logged in, or when only the last one is missing. */
     start: z.enum(LOGIN_STARTS),
     seconds: timerSecondsSchema,
     /** Whether answering is closed at the end. */
     autoLogin: z.boolean(),
 });
 
+/** It always closes answering at the end. Without a timer, players log in. */
+const collectTimerSchema = z.object({ start: z.enum(COLLECT_STARTS), seconds: timerSecondsSchema });
+
 export type BuzzerPoints = z.infer<typeof buzzerPointsSchema>;
 export type HintPoints = z.infer<typeof hintPointsSchema>;
 export type CorrectPoints = z.infer<typeof correctPointsSchema>;
 export type DistancePoints = z.infer<typeof distancePointsSchema>;
 export type OrderPoints = z.infer<typeof orderPointsSchema>;
+export type ListPoints = z.infer<typeof listPointsSchema>;
 export interface CountPoints {
-    strategy: OrderPoints['strategy'] | 'ranked' | 'risky' | 'full';
+    strategy: OrderPoints['strategy'] | ListPoints['strategy'];
     /** What it is for depends on the strategy. */
     correct: number;
 }
 export type BuzzerTimer = z.infer<typeof buzzerTimerSchema>;
 export type LoginTimer = z.infer<typeof loginTimerSchema>;
+export type CollectTimer = z.infer<typeof collectTimerSchema>;
 export type AnyPoints = BuzzerPoints | HintPoints | CorrectPoints | DistancePoints | CountPoints;
-export type AnyTimer = BuzzerTimer | LoginTimer;
+export type AnyTimer = BuzzerTimer | LoginTimer | CollectTimer;
 
 /** Both are missing if they are inherited. */
 export const buzzerSettingsShape = {
@@ -74,6 +84,11 @@ export const distanceSettingsShape = {
 export const orderSettingsShape = {
     points: orderPointsSchema.optional(),
     timer: loginTimerSchema.optional(),
+};
+
+export const listSettingsShape = {
+    points: listPointsSchema.optional(),
+    timer: collectTimerSchema.optional(),
 };
 
 /** Null if only the host goes on. */
@@ -102,6 +117,7 @@ export const inheritanceSchema = z.object({
     tolerance: z.object(stepSettingsShape).optional(),
     hints: z.object(hintSettingsShape).optional(),
     order: z.object(orderSettingsShape).optional(),
+    nameMany: z.object(listSettingsShape).optional(),
 });
 export type Inheritance = z.infer<typeof inheritanceSchema>;
 export type AnswerTypeName = keyof Inheritance;
@@ -135,6 +151,7 @@ export const STANDARD_SETTINGS = {
     tolerance: { ...BUZZER, points: { correct: 1, wrongEffect: 'others', wrong: 1 } },
     hints: { ...BUZZER, points: { wrongEffect: 'others', wrong: 1 } },
     order: { points: { strategy: 'all', correct: 1 }, timer: LOGIN_TIMER },
+    nameMany: { points: { strategy: 'most', correct: 1 }, timer: { start: 'host', seconds: 60 } },
 } as const satisfies Record<AnswerTypeName, Settings>;
 
 /** The answer types that go on step by step, with the seconds for each step. */
@@ -145,6 +162,11 @@ export type StepTypeName = keyof typeof STANDARD_STEP_SECONDS;
 
 export function isStepType(type: AnswerTypeName): type is StepTypeName {
     return type in STANDARD_STEP_SECONDS;
+}
+
+/** Whether the timer belongs to the answer type, so that there is nothing to log in. */
+export function collectsAnswers(timer: AnyTimer): boolean {
+    return timer.start === 'host' || (timer.start === 'round' && !('autoLogin' in timer));
 }
 
 interface WithInheritance {

@@ -378,6 +378,12 @@
     gap: var(--bm-space-m);
 }
 
+/* Too many lengths for a single row. */
+.timer [data-stretched] {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(5, 1fr);
+}
+
 /* On top of a map, a text needs a background. */
 .mapStatus,
 .mapHint {

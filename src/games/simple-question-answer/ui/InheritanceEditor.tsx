@@ -98,6 +98,7 @@ export function InheritanceEditor({ game, assets, onChange }: InheritanceEditorP
                                     {t('settings.timer')}
                                 </h4>
                                 <TimerFields
+                                    type={type}
                                     values={[timer]}
                                     onChange={(changeTimer) => change(type, { timer: changeTimer(timer) })}
                                 />

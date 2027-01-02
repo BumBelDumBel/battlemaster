@@ -8,9 +8,11 @@ import { IntegerField } from '@/presentation/widgets/NumberField.tsx';
 import type { AnswerType, Game } from '../logic/schema.ts';
 import {
     BUZZER_STARTS,
+    COLLECT_STARTS,
     inheritedSettings,
     inheritedStepSeconds,
     isStepType,
+    LIST_STRATEGIES,
     LOGIN_STARTS,
     ORDER_STRATEGIES,
     MAX_POINTS,
@@ -67,6 +69,7 @@ export function PointsFields({ type, hasNoBonus = false, values, onChange }: Poi
     if ('strategy' in first && !('closest' in first)) {
         return (
             <CountPointsFields
+                strategies={type === 'nameMany' ? LIST_STRATEGIES : ORDER_STRATEGIES}
                 values={values as CountPoints[]}
                 onChange={(change) => onChange((value) => change(value as CountPoints))}
             />
@@ -185,7 +188,11 @@ function DistancePointsFields({ isMap, hasNoBonus, values, onChange }: DistanceP
 }
 
 /** For answers that consist of several parts. */
-function CountPointsFields({ values, onChange }: FieldsProps<CountPoints>) {
+function CountPointsFields({
+    strategies,
+    values,
+    onChange,
+}: FieldsProps<CountPoints> & { strategies: readonly CountPoints['strategy'][] }) {
     const t = useGameTexts();
     const strategy = common(values, (value) => value.strategy);
     return (
@@ -194,7 +201,7 @@ function CountPointsFields({ values, onChange }: FieldsProps<CountPoints>) {
                 label={t('settings.strategy')}
                 value={strategy.value}
                 isMixed={strategy.isMixed}
-                options={ORDER_STRATEGIES.map((value) => ({
+                options={strategies.map((value) => ({
                     value,
                     label: t(`settings.countStrategies.${value}`),
                     hint: t(`settings.countStrategyHints.${value}`),
@@ -203,6 +210,7 @@ function CountPointsFields({ values, onChange }: FieldsProps<CountPoints>) {
             />
             <PointsField
                 label={t('settings.correct')}
+                disabled={!strategy.isMixed && strategy.value === 'ranked'}
                 {...common(values, ({ correct }) => correct)}
                 onChange={(correct) => onChange((value) => ({ ...value, correct }))}
             />
@@ -241,19 +249,20 @@ export function SecondsChoice({ value, isStretched = false, onChange, ...rest }:
     );
 }
 
-export function TimerFields({ values, onChange }: FieldsProps<AnyTimer>) {
+export function TimerFields({ type, values, onChange }: FieldsProps<AnyTimer> & { type: AnswerTypeName }) {
     const t = useGameTexts();
     const start = common<AnyTimer, AnyTimer['start']>(values, (value) => value.start);
     const seconds = common(values, (value) => value.seconds);
     const logins = values.filter((value): value is LoginTimer => 'autoLogin' in value);
     const autoLogin = common(logins, (value) => value.autoLogin);
-    const starts = logins.length > 0 ? LOGIN_STARTS : BUZZER_STARTS;
+    const isCollecting = type === 'nameMany';
+    const starts = isCollecting ? COLLECT_STARTS : logins.length > 0 ? LOGIN_STARTS : BUZZER_STARTS;
     return (
         <>
             <FieldRow>
                 <ChoiceField
                     label={t('settings.start')}
-                    hint={t('settings.manualHint')}
+                    hint={t(isCollecting ? 'settings.hostHint' : 'settings.manualHint')}
                     value={start.value}
                     isMixed={start.isMixed}
                     options={starts.map((value) => ({ value, label: t(`settings.starts.${value}`) }))}
@@ -353,7 +362,7 @@ export function useSettingTags() {
             seconds === null ? t('settings.tags.manual') : t('steps.tag', { count: seconds }),
         ],
         timer: (timer: AnyTimer): string[] => [
-            t('settings.secondsShort', { count: timer.seconds }),
+            ...(timer.start === 'none' ? [] : [t('settings.secondsShort', { count: timer.seconds })]),
             t(`settings.tags.${timer.start}`),
             ...('autoLogin' in timer && !timer.autoLogin ? [t('settings.tags.noAutoLogin')] : []),
         ],
@@ -449,6 +458,7 @@ export function InheritableSettings({ game, values, hasNoBonus, onChange }: Inhe
                 describe.timer(inherited.timer),
                 { timer: inherited.timer },
                 <TimerFields
+                    type={first.type}
                     values={values.map(({ timer }) => timer ?? inherited.timer)}
                     onChange={(changeTimer) =>
                         onChange(

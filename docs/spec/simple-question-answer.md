@@ -18,6 +18,7 @@ The host asks a question and the players answer. Each round is one question with
 | `tolerance` | First to buzz says a number, which has to be close enough | The first player within the tolerance, which grows step by step |
 | `hints` | Like `buzzer`, while one hint after another is shown | The first player who is right, the earlier the more |
 | `order` | Everyone sorts 3 to 8 items | Everyone who is completely right, whoever has the most right, or everyone for each right place |
+| `nameMany` | Everyone types as many answers as possible | Whoever has the most correct ones, everyone according to their rank, or everyone for each correct one |
 
 The answer types can be mixed within a game. `buzzer`, `multibuzzer`, `tolerance` and `hints` are the **buzzer types**, all others are the **login types**: everyone answers at the same time and logs in the answer.
 
@@ -51,11 +52,11 @@ The host can **end the round** at any time until the solution is revealed. This 
 The host decides when to move on. The only thing that can end by itself is answering, see [Timer](#timer).
 
 ### Timer
-A timer takes 5, 10, 15, 20, 30 or 60 seconds. It can run while someone is answering after buzzing, or while answering is open for login types. Everyone sees it as a number that counts down. The last 5 seconds are ticks that light up one after another, and turn red at the end. The screen of whoever is answering glows, which pulsates with the ticks and also turns red. For login types, this applies to all players as long as the timer is running.
+A timer takes 5, 10, 15, 20, 30, 60, 90, 120 or 180 seconds. It can run while someone is answering after buzzing, or while answering is open for login types. Everyone sees it as a number that counts down. The last 5 seconds are ticks that light up one after another, and turn red at the end. The screen of whoever is answering glows, which pulsates with the ticks and also turns red. For login types, this applies to all players as long as the timer is running.
 
 | Setting | Buzzer types | Login types |
 | --- | --- | --- |
-| Start automatically (`start`) | `manual`: never, `buzz`: with every buzz | `manual`: never, `first`: when the first player has logged in, `last`: when only one player is left to log in |
+| Start automatically (`start`) | `manual`: never, `buzz`: with every buzz | `manual`: never, `round`: together with the round, `first`: when the first player has logged in, `last`: when only one player is left to log in |
 | Length (`seconds`) | 5 by default | 30 by default |
 | Auto-login (`autoLogin`) | | on by default |
 
@@ -75,6 +76,7 @@ Round points change immediately when an answer after a buzz is judged, and for l
 | `tolerance` | The same as for `buzzer`, but by default all other players get 1 point after a wrong answer |
 | `hints` | Only what happens after a wrong answer, with the same default. A correct one is worth the number of hints that are still hidden, plus one. |
 | `input`, `yesNo`, `multipleChoice` | Points for a correct answer (1) |
+| `nameMany` | Strategy, and points for a correct answer (1), see [Name as many as you can](#name-as-many-as-you-can) |
 | `estimation`, `color`, `map`, `imagePin` | Strategy, points for the closest answer (1), bonus for being exactly right, or for a hit on a map (0) |
 
 - With the strategy `closest`, the closest player gets the points. The host decides if several are equally close or nobody has answered.
@@ -162,6 +164,25 @@ Whoever has no item in the right place gets nothing, no matter how points are gi
 | `each` | For every item in the right place |
 
 In the Creator, items are entered in the correct order. Two identical items are an error, as nobody could know which one belongs where.
+
+### Name as many as you can
+"All countries that start with K."
+
+- **Timer**: answering is locked until the host has explained the question and starts the timer (`host`, default, 60 seconds). It can also start with the round (`round`). At its end, answering is closed, and whatever is in the list counts, so there is no login button. Without a timer (`none`), players log in.
+- **Playing**: players type an answer and press Enter. It appears in their own list, where it can be removed again. An answer that they already have is refused. There are at most 100 per player. Everyone sees how many answers each player has, but not what they are, or whether they are right. Only the host sees all lists.
+- **Comparing**: upper and lower case, accents, spaces, hyphens and punctuation do not matter. Typing errors are not recognized.
+- **Closed**: the host sees everything that is not in the list, each text only once. It can be assigned to an entry, accepted as an additional correct answer, or rejected. Without a decision, it is wrong. A click copies the text, e.g. to look it up. All decisions can be changed until the solution is revealed. Then, the host reveals the players one by one, or all at once. Two answers for the same entry only count once.
+- **Solution**: the whole list, and who has found which entry. If the list is not complete, it is called "Examples".
+
+| `strategy` | Points |
+| --- | --- |
+| `most` (default) | For whoever has the most correct answers. Several players with the same number all get them. |
+| `ranked` | The same as for an estimation: with 4 players, 3, 2, 1 and 0 |
+| `each` | For every correct answer |
+| `risky` | For every correct answer, but nothing with a single wrong one. The host has to judge all unknown answers before the first player is revealed. |
+| `full` | For every correct answer, minus 1 for every wrong one, but never less than 0 in a round |
+
+Nobody gets points without a correct answer. When answering is closed, the text that is still in the field also counts, except for `risky` and `full`, where an unfinished word would cost points.
 
 ### Input
 - Players type an answer (up to 200 characters) and log it in with a button or Enter. A logged in answer cannot be changed.

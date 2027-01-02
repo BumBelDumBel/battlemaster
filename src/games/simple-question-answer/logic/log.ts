@@ -1,6 +1,7 @@
 import type { GameEvent, LoggedEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
 import type { LogKind, LogValues } from '@/domain/battle/logEntry.ts';
 import { bonusFor, countAnswers } from './judging.ts';
+import { entriesOf, unknownTexts } from './lists.ts';
 import { answerMediaId } from './media.ts';
 import { isSolved, roundOf, type HostAction, type PlayerAction, type RoundState } from './round.ts';
 import type { AnswerType, Game, Round } from './schema.ts';
@@ -32,6 +33,8 @@ export const ROUND_EVENTS = [
     'freed',
     'answerShown',
     'answersShown',
+    'textAccepted',
+    'textRejected',
     'mediaStarted',
     'mediaRestarted',
     'mediaStopped',
@@ -71,8 +74,8 @@ export function describeEvents(
     context: RoundContext<Game>,
 ): RoundEvent[] {
     const round = roundOf(context);
-    // Media can start together with the round.
-    const change = { before: before ?? { ...after, clips: {} }, after, event, context, round };
+    // Media and a timer can start together with the round.
+    const change = { before: before ?? { ...after, clips: {}, timer: null }, after, event, context, round };
     return [
         ...describeTimeUp(change),
         ...describePlayer(change),
@@ -83,7 +86,7 @@ export function describeEvents(
     ];
 }
 
-function describePlayer({ before, after, event }: Change): RoundEvent[] {
+function describePlayer({ before, after, event, round }: Change): RoundEvent[] {
     if (event.from === 'player') {
         const { playerId } = event;
         if (after.buzzedBy !== null && before.buzzedBy === null) {
@@ -112,6 +115,15 @@ function describePlayer({ before, after, event }: Change): RoundEvent[] {
             return [entry('players', 'answerShown', [action.playerId])];
         case 'showAnswers':
             return [entry('players', 'answersShown')];
+        case 'judgeText': {
+            const { key, verdict } = action;
+            const unknown = unknownTexts(entriesOf(round.answer), after.answers).find(
+                (found) => found.key === key,
+            );
+            if (!unknown || verdict === null) return [];
+            const code = verdict === false ? 'textRejected' : 'textAccepted';
+            return [entry('players', code, unknown.playerIds, { text: unknown.text })];
+        }
         default:
             return [];
     }
@@ -129,7 +141,7 @@ const isRightOrWrong = (answerType: AnswerType) =>
     isCounted(answerType);
 
 /** An answer has several parts, so the number of those that are right says more. */
-const isCounted = ({ type }: AnswerType) => type === 'order';
+const isCounted = ({ type }: AnswerType) => type === 'order' || type === 'nameMany';
 
 function describeSteps({ before, after, event, context, round }: Change): RoundEvent[] {
     const events: RoundEvent[] = [];
@@ -163,7 +175,7 @@ function describeSteps({ before, after, event, context, round }: Change): RoundE
         after.step === 'finished' &&
         (action === 'showSolution' || action === 'confirm' || action === 'reveal');
     if (isJudged && isCounted(round.answerType)) {
-        const counts = countAnswers(after.answers);
+        const counts = countAnswers(round, after.answers, after.verdicts);
         for (const { id } of context.players) {
             const count = counts[id];
             if (count) events.push(entry('players', 'counted', [id], { count: count.right }));

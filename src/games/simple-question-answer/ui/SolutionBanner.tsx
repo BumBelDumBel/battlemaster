@@ -11,7 +11,7 @@ export function SolutionBanner({ answer, answerType }: Pick<Round, 'answer' | 'a
     const t = useGameTexts();
     const format = useAnswerFormat();
     const { type } = answerType;
-    if (type === 'multipleChoice' || type === 'multibuzzer' || type === 'order') return null;
+    if (['multipleChoice', 'multibuzzer', 'order', 'nameMany'].includes(type)) return null;
     // It is visible on the picture, so only a name adds something.
     if (type === 'imagePin' && !spotTargetOf(answer)?.name?.trim()) return null;
     const text = format.solution({ answer, answerType });
