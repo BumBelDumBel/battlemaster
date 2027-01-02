@@ -79,6 +79,8 @@ What was added, interpreted or done differently while implementing the first ver
 
 - **All kinds of rounds share one reducer** for turns, strikes, the timer and the end. A kind only says whether a move is possible, whether it is right, whether anything is left, and what is missing. All of them describe a move with two numbers: what was placed, and where.
 - **Whoever gets back a strike also gets back the turn** if nothing else has happened since. Otherwise, a wrong click would cost the player the turn. Older strikes do not change whose turn it is.
+- **The list of `sort` is read like a text** instead of being a column, as 20 items only fit this way. The places between the items are always visible, so nothing moves when the host chooses an item.
+- Everyone calculates the list from the places of the moves. They are positions in the list at that moment, so they say nothing about values.
 - **The log does not name what was placed wrongly**, as not even the host should see earlier mistakes.
 - What was shown after the decision disappears again if the round goes on.
 - The protocol has the same version as before, as an older app cannot open a battle with this game anyway.

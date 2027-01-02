@@ -74,6 +74,7 @@ export function EntrySearch({ round, state, onAccept, onShow, onStrike }: EntryS
                                 type="button"
                                 className={`${styles.entry} bm-solution-entry`}
                                 disabled={isNamed || isFinished(state)}
+                                data-done={isNamed || undefined}
                                 data-best={(isFiltered && index === 0) || undefined}
                                 onClick={() => choose(item)}
                             >

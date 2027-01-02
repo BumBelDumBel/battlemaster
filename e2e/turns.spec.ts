@@ -162,6 +162,7 @@ test('a list is created in the Creator', async ({ openApp }, testInfo) => {
     await button(page, 'Taking turns').click();
     await page.getByRole('button', { name: 'Add round' }).click();
     await page.getByRole('textbox', { name: 'Question' }).fill('The highest mountains');
+    await page.getByRole('radio', { name: 'List' }).check();
     await button(page, 'Paste entries').click();
     await page.getByRole('textbox', { name: 'Entries' }).fill('Mount Everest | Sagarmatha\nK2\nK2');
     await button(page, 'Add entries').click();
@@ -177,4 +178,135 @@ test('a list is created in the Creator', async ({ openApp }, testInfo) => {
     await expect(page.getByRole('radio', { name: 'Everyone left' })).toBeEnabled();
     await page.getByRole('radio', { name: 'Everyone left' }).scrollIntoViewIfNeeded();
     await screenshots(testInfo, 'list-settings', page);
+});
+
+const FILMS = [
+    { text: 'Jaws', value: 1975 },
+    { text: 'Alien', value: 1979 },
+    { text: 'Speed', value: 1994 },
+    { text: 'Up', value: 2009 },
+];
+
+test('items are sorted into a list, and tiebreaker items decide', async ({ openApp }, testInfo) => {
+    const file = await turnsFile('sort.battle', [
+        {
+            kind: 'sort',
+            question: 'Sort these films by their release',
+            unitType: 'year',
+            direction: 'ascending',
+            startLabel: 'oldest',
+            endLabel: 'newest',
+            reference: 1,
+            items: FILMS,
+            tiebreaker: { release: 'oneByOne', items: [{ text: 'Gravity', value: 2013 }] },
+        },
+    ]);
+    const { host, players } = await startBattle(openApp, file, ['Ben', 'Cleo']);
+    const [ben] = players;
+    if (!ben) throw new Error('There is no player');
+    const list = (page: Page) => page.locator('.bm-sort-list .bm-sort-item .bm-item');
+    await expect(list(ben)).toHaveText(['Alien1979']);
+
+    // By clicking on the item and then on the place, which also works with the keyboard.
+    await host.getByRole('button', { name: 'Choose Speed' }).press('Enter');
+    await host.getByRole('button', { name: 'Put before Alien' }).press('Enter');
+    await expect(list(ben)).toHaveText(['Speed', 'Alien1979']);
+    await expect(ben.locator('.bm-sort-item[data-placed]')).toHaveText(/Speed/);
+    await expect(host.getByText('It is wrong.')).toBeVisible();
+    await screenshots(testInfo, 'sort-placed', host, ben);
+    await button(host, 'Take back').click();
+    await expect(list(ben)).toHaveText(['Alien1979']);
+
+    // By dragging.
+    const drag = (name: string, onto: string) =>
+        host
+            .getByRole('button', { name: `Choose ${name}` })
+            .dragTo(host.locator('.bm-sort-list .bm-sort-item').filter({ hasText: onto }), {
+                targetPosition: { x: 5, y: 10 },
+            });
+    await host.getByRole('button', { name: 'Choose Speed' }).click();
+    await button(host, 'Put after Alien').click();
+    await button(host, 'Reveal').click();
+    await expect(tile(ben, 'Cleo')).toHaveAttribute('data-turn');
+    await drag('Jaws', 'Alien');
+    await button(host, 'Reveal').click();
+    // The value is still hidden.
+    await expect(list(ben)).toHaveText(['Jaws', 'Alien1979', 'Speed']);
+    await host.getByRole('button', { name: 'Choose Up' }).click();
+    await button(host, 'Put after Speed').click();
+    await button(host, 'Reveal').click();
+
+    await expect(host.getByText('Nobody gets points.')).toBeVisible();
+    await screenshots(testInfo, 'sort-tied', host, ben);
+    await button(host, 'Play tiebreaker items').click();
+    await host.getByRole('button', { name: 'Choose Gravity' }).click();
+    await button(host, 'Put between Speed and Up').click();
+    await button(host, 'Reveal').click();
+    await expect(host.getByText('Ben wins the round.')).toBeVisible();
+
+    // Ben was lucky, and everything is shown.
+    await button(host, 'Show the value of Jaws').click();
+    await expect(list(ben).first()).toHaveText('Jaws1975');
+    await button(host, 'Show the place of Gravity').click();
+    await expect(list(ben).last()).toHaveText('Gravity2013');
+    await expect(list(ben).nth(2)).toHaveText('Speed');
+    await screenshots(testInfo, 'sort-decided', host, ben);
+    await button(host, 'Finish round').click();
+    await expect(list(ben).nth(2)).toHaveText('Speed1994');
+    await expectPoints(ben, 'Ben', 1);
+});
+
+test('20 items with pictures can be sorted', async ({ openApp }, testInfo) => {
+    const items = (image?: string) =>
+        Array.from({ length: 20 }, (_, index) => ({
+            text: `Film Number ${index + 1}`,
+            value: 1990 + index,
+            ...(image && { image }),
+        }));
+    const round = { kind: 'sort', unitType: 'year', direction: 'ascending', reference: 9 };
+    const file = await turnsFile('many-items.battle', [
+        { ...round, question: 'With pictures', items: items('film.svg') },
+        { ...round, question: 'Only texts', items: items() },
+    ]);
+    const { host, players } = await startBattle(openApp, file, ['Ben', 'Cleo']);
+    const [ben] = players;
+    if (!ben) throw new Error('There is no player');
+    await ben.setViewportSize({ width: 1280, height: 720 });
+    await host.setViewportSize({ width: 1280, height: 720 });
+    for (const name of ['pictures', 'texts']) {
+        await host.getByRole('button', { name: 'Choose Film Number 20' }).click();
+        await button(host, 'Put after Film Number 10').click();
+        await expect(ben.locator('.bm-sort-item[data-placed]')).toBeInViewport();
+        await screenshots(testInfo, `many-${name}`, host, ben);
+        await button(host, 'Reveal').click();
+        await button(host, 'Strike').click();
+        await button(host, 'Show everything').click();
+        await screenshots(testInfo, `many-${name}-decided`, host, ben);
+        await button(host, 'Finish round').click();
+        if (name === 'pictures') await button(host, 'Next round').click();
+    }
+});
+
+test('items to sort are created in the Creator', async ({ openApp }, testInfo) => {
+    const page = await openApp('Creator');
+    await createBattle(page, 'Turns');
+    await button(page, 'Add game').click();
+    await button(page, 'Taking turns').click();
+    await page.getByRole('button', { name: 'Add round' }).click();
+    await page.getByRole('textbox', { name: 'Question' }).fill('Films by their release');
+    await button(page, 'Paste items').click();
+    await page.getByRole('textbox', { name: 'Items' }).fill('Speed | 1994\nAlien | 1979\nJaws | 1975');
+    await button(page, 'Add items').click();
+    await expect(page.getByRole('textbox', { name: 'Value of Item 2' })).toHaveValue('1979');
+    await expect(page.getByText('One from the middle is best, e.g. Alien.')).toBeVisible();
+    await button(page, 'Start with Item 2').click();
+    await expect(button(page, 'Item 2 is in the list from the beginning')).toBeVisible();
+    await page
+        .getByRole('switch', { name: 'Use tiebreaker items' })
+        .or(page.getByRole('checkbox', { name: 'Use tiebreaker items' }))
+        .first()
+        .check();
+    await expect(page.getByRole('textbox', { name: 'Tiebreaker item 3', exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 1700 });
+    await page.screenshot({ path: testInfo.outputPath('sort-creator.png') });
 });

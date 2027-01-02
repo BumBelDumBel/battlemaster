@@ -51,8 +51,15 @@
 }
 
 .entry:disabled {
-    opacity: 0.55;
     cursor: default;
+}
+
+.entry[data-done] {
+    opacity: 0.55;
+}
+
+.entry[data-placed] {
+    background: rgb(from var(--bm-color-accent) r g b / 18%);
 }
 
 .number {

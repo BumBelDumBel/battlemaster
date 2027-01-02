@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GameEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
+import type { RoundContext } from '@/application/gameModules/gameLogic.ts';
 import { describeEvents } from './log.ts';
 import {
     nextEventAt,
@@ -9,10 +9,10 @@ import {
     viewFor,
     winnersOf,
     type HostAction,
-    type PlayerAction,
     type RoundState,
 } from './round.ts';
-import { gameSchema, type Game, type Round } from './schema.ts';
+import type { Game, Round } from './schema.ts';
+import { contextOf, host, play } from './testing.ts';
 
 const LIST: Round = {
     kind: 'list',
@@ -21,30 +21,8 @@ const LIST: Round = {
     entries: [{ text: 'Mount Everest | Sagarmatha' }, { text: 'K2' }, { text: 'Lhotse' }],
 };
 
-function contextOf(round: Round, ids = ['a', 'b', 'c'], roundIndex = 0): RoundContext<Game> {
-    const game: Game = {
-        name: 'Test',
-        winCondition: { type: 'playAll' },
-        tiebreakerCount: 0,
-        defaults: { kind: 'list' },
-        rounds: Array.from({ length: roundIndex + 1 }, () => round),
-    };
-    return {
-        game: gameSchema.parse(game),
-        roundIndex,
-        players: ids.map((id) => ({ id, connected: true })),
-        now: 1000,
-        roundPoints: {},
-        moduleState: null,
-    };
-}
-
-const host = (action: HostAction): GameEvent<PlayerAction, HostAction> => ({ from: 'host', action });
 const accept = (item: number): HostAction => ({ type: 'accept', move: { item, place: item } });
 const strike = (playerId: string): HostAction => ({ type: 'strike', playerId });
-
-const play = (context: RoundContext<Game>, ...actions: HostAction[]): RoundState =>
-    actions.reduce((state, action) => reduce(state, host(action), context), startRound(context));
 
 describe('turns', () => {
     it('start with someone else in every round', () => {

@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { en } from '../texts/en.ts';
 import { rules } from '../ui/rules.ts';
-import { addEntries, createGame, createRound, findProblems, roundLabel, toEntry } from './editing.ts';
+import {
+    addEntries,
+    addSortItems,
+    changeKind,
+    changeSortItems,
+    changeUnitType,
+    createGame,
+    createRound,
+    findProblems,
+    listAssets,
+    middleItem,
+    roundLabel,
+    toEntry,
+    toSortItem,
+} from './editing.ts';
 import { ROUND_EVENTS } from './log.ts';
-import { gameSchema, type Game, type Round } from './schema.ts';
+import { gameSchema, KINDS, type Game, type Round, type SortRound } from './schema.ts';
 
 const gameWith = (...rounds: Round[]): Game => ({ ...createGame('Test'), rounds });
 const codesOf = (...rounds: Round[]) => findProblems(gameWith(...rounds)).map(({ code }) => code);
@@ -17,9 +31,88 @@ const LIST: Round = {
 
 describe('a new game', () => {
     it('fits the schema, with a new round', () => {
-        const game = createGame('Test');
-        const filled = { ...game, rounds: [createRound(game)] };
-        expect(gameSchema.parse(filled)).toEqual(filled);
+        for (const kind of KINDS) {
+            const game: Game = { ...createGame('Test'), defaults: { kind } };
+            const filled = { ...game, rounds: [createRound(game)] };
+            expect(gameSchema.parse(filled)).toEqual(filled);
+        }
+    });
+});
+
+const SORT: SortRound = {
+    kind: 'sort',
+    question: 'Films',
+    unitType: 'year',
+    direction: 'ascending',
+    reference: 1,
+    items: [
+        { text: 'Speed', value: 1994 },
+        { text: 'Alien', value: 1979, image: 'alien.png' },
+        { text: 'Jaws', value: 1975 },
+    ],
+};
+
+describe('another kind', () => {
+    it('keeps what all kinds have', () => {
+        const changed = changeKind({ ...LIST, shortName: 'High', strikes: 3 }, 'sort');
+        expect(changed).toMatchObject({ kind: 'sort', shortName: 'High', question: 'Mountains', strikes: 3 });
+        expect(changed).not.toHaveProperty('entries');
+        expect(changeKind(LIST, 'list')).toBe(LIST);
+    });
+});
+
+describe('sorting', () => {
+    it('needs items with values', () => {
+        expect(codesOf(SORT)).toEqual([]);
+        const [first, ...others] = SORT.items;
+        expect(codesOf({ ...SORT, items: [{}, ...others] })).toEqual(['itemMissing', 'valueMissing']);
+        expect(codesOf({ ...SORT, items: [first ?? {}, ...others, { text: 'speed', value: 1994 }] })).toEqual(
+            ['equalItems', 'equalValues'],
+        );
+        expect(codesOf({ ...SORT, unitType: 'custom', unit: ' ' })).toEqual(['unitMissing']);
+    });
+
+    it('compares tiebreaker items with all others', () => {
+        const items = [{ text: 'Rocky', value: 1979 }, {}];
+        expect(codesOf({ ...SORT, tiebreaker: { release: 'oneByOne', items } })).toEqual([
+            'tiebreakerItemMissing',
+            'tiebreakerValueMissing',
+            'equalTiebreakerValues',
+        ]);
+    });
+
+    it('keeps the reference if items are moved, edited or removed', () => {
+        const [speed = {}, alien = {}, jaws = {}] = SORT.items;
+        expect(changeSortItems(SORT, [alien, speed, jaws]).reference).toBe(0);
+        expect(changeSortItems(SORT, [speed, { ...alien, text: 'Aliens' }, jaws]).reference).toBe(1);
+        expect(changeSortItems(SORT, [speed, jaws]).reference).toBe(0);
+        const withEmpty = { ...SORT, items: [{}, speed, alien], reference: 2 };
+        expect(addSortItems(withEmpty, [jaws])).toMatchObject({ items: [speed, alien, jaws], reference: 1 });
+    });
+
+    it('recommends an item from the middle', () => {
+        expect(middleItem(SORT)).toBe(1);
+        expect(middleItem({ ...SORT, items: [{}, {}, {}] })).toBeNull();
+    });
+
+    it('reads pasted lines with a value at the end', () => {
+        expect(toSortItem(['Alien', '1979'], 'year')).toEqual({ text: 'Alien', value: 1979 });
+        expect(toSortItem(['Alien', '1979-05-25'], 'date')).toEqual({ text: 'Alien', value: '1979-05-25' });
+        expect(toSortItem(['Alien', 'old'], 'year')).toEqual({ text: 'Alien | old' });
+        expect(toSortItem(['300'], 'number')).toEqual({ text: '300' });
+    });
+
+    it('only keeps values that fit the unit', () => {
+        const kilometers = changeUnitType(SORT, 'length');
+        expect(kilometers.items).toEqual(SORT.items);
+        expect(gameSchema.safeParse(gameWith(kilometers)).success).toBe(true);
+        const dates = changeUnitType(kilometers, 'date');
+        expect(dates.items.every(({ value }) => value === undefined)).toBe(true);
+        expect(dates).not.toHaveProperty('unit');
+    });
+
+    it('lists its pictures', () => {
+        expect(listAssets(gameWith(SORT, LIST))).toEqual(['alien.png']);
     });
 });
 

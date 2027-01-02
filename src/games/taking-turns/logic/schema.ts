@@ -1,11 +1,17 @@
 import { z } from 'zod';
 import { baseGameShape } from '@/domain/files/battleFile.ts';
+import { itemShape } from '@/domain/items.ts';
+import { UNIT_TYPES } from '@/domain/numbers/units.ts';
+import { hasFittingUnit } from '@/domain/numbers/unitValues.ts';
 import { inheritanceSchema, roundSettingsShape } from './settings.ts';
 
 /** Structure of the game.json, see docs/spec/file-formats.md. */
 
 export const MIN_ENTRIES = 2;
 export const MAX_ENTRIES = 50;
+export const MIN_SORT_ITEMS = 3;
+export const MAX_SORT_ITEMS = 20;
+export const MAX_TIEBREAKER_ITEMS = 10;
 
 const roundShape = {
     /** Only for the list of rounds in the Creator. */
@@ -13,6 +19,42 @@ const roundShape = {
     question: z.string(),
     ...roundSettingsShape,
 };
+
+const sortItemSchema = z.object({
+    ...itemShape,
+    /** A number, or a date as `YYYY-MM-DD`. Missing as long as the round is unfinished. */
+    value: z.union([z.number(), z.iso.date()]).optional(),
+});
+export type SortItem = z.infer<typeof sortItemSchema>;
+
+export const DIRECTIONS = ['ascending', 'descending'] as const;
+/** One after another, or all of them can be chosen. */
+export const RELEASES = ['oneByOne', 'allAtOnce'] as const;
+
+const tiebreakerSchema = z.object({
+    release: z.enum(RELEASES),
+    items: z.array(sortItemSchema).min(1).max(MAX_TIEBREAKER_ITEMS),
+});
+
+const sortRoundSchema = z
+    .object({
+        kind: z.literal('sort'),
+        ...roundShape,
+        unitType: z.enum(UNIT_TYPES),
+        unit: z.string().optional(),
+        direction: z.enum(DIRECTIONS),
+        /** What the ends of the list mean. */
+        startLabel: z.string().optional(),
+        endLabel: z.string().optional(),
+        /** The position of the item that is in the list from the beginning. */
+        reference: z.int().min(0),
+        items: z.array(sortItemSchema).min(MIN_SORT_ITEMS).max(MAX_SORT_ITEMS),
+        /** Only played if several players are still in after all items. */
+        tiebreaker: tiebreakerSchema.optional(),
+    })
+    .refine(hasFittingUnit, { path: ['unit'] })
+    .refine(({ reference, items }) => reference < items.length, { path: ['reference'] });
+export type SortRound = z.infer<typeof sortRoundSchema>;
 
 const entrySchema = z.object({
     /** Other names are separated by `|`. They are only for the search of the host. */
@@ -31,10 +73,10 @@ const listRoundSchema = z.object({
 });
 export type ListRound = z.infer<typeof listRoundSchema>;
 
-const roundSchema = z.discriminatedUnion('kind', [listRoundSchema]);
+const roundSchema = z.discriminatedUnion('kind', [sortRoundSchema, listRoundSchema]);
 export type Round = z.infer<typeof roundSchema>;
 
-export const KINDS = ['list'] as const satisfies readonly Round['kind'][];
+export const KINDS = ['sort', 'list'] as const satisfies readonly Round['kind'][];
 export type Kind = (typeof KINDS)[number];
 export type RoundOf<K extends Kind> = Extract<Round, { kind: K }>;
 

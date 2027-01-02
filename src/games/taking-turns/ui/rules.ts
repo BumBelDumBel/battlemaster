@@ -20,7 +20,7 @@ export function rules(game: Game): readonly Rule[] {
     const [nothingLeft] = endings;
     return [
         'turns',
-        ...KINDS,
+        ...KINDS.filter((kind) => game.rounds.some((round) => round.kind === kind)),
         counts.size === 1 ? `strikes${strikes}` : 'strikesVary',
         // Otherwise, it is different in every round.
         ...(endings.size === 1 && nothingLeft ? [nothingLeft] : []),

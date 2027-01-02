@@ -1,8 +1,10 @@
 import type { GameEvent, LoggedEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
 import type { LogKind, LogValues } from '@/domain/battle/logEntry.ts';
 import { isOut, strikesOf } from '@/domain/strikes.ts';
+import { titleOf, type Item } from '@/domain/items.ts';
 import { nameOfEntry } from '@/domain/texts/matching.ts';
 import type { Move } from './board.ts';
+import { allItems } from './sort.ts';
 import { roundOf, type HostAction, type PlayerAction, type RoundState } from './round.ts';
 import type { Game, Round } from './schema.ts';
 
@@ -18,6 +20,7 @@ export const ROUND_EVENTS = [
     'backIn',
     'decided',
     'reopened',
+    'tiebreakerStarted',
     'endedEarly',
     'pointsWon',
     'timerStarted',
@@ -37,8 +40,16 @@ const entry = (
     values?: LogValues,
 ): RoundEvent => ({ kind, code, ...(playerIds && { playerIds }), ...(values && { values }) });
 
+/** Pictures without a text are called like their file. */
+const nameOfItem = ({ text = '', image = '' }: Item) => text.trim() || titleOf(image.split('/').at(-1) ?? '');
+
 function nameOf(round: Round, { item }: Move): string {
-    return nameOfEntry(round.entries[item]?.text ?? '');
+    switch (round.kind) {
+        case 'sort':
+            return nameOfItem(allItems(round)[item] ?? {});
+        case 'list':
+            return nameOfEntry(round.entries[item]?.text ?? '');
+    }
 }
 
 /**
@@ -91,6 +102,8 @@ function describeAction(
             return [entry('players', 'strikeTaken', [action.playerId])];
         case 'stopTimer':
             return [entry('timer', 'timerStopped')];
+        case 'startTiebreaker':
+            return [entry('round', 'tiebreakerStarted')];
         case 'endRound':
             return [entry('round', 'endedEarly')];
         default:
@@ -107,12 +120,13 @@ function describeStanding(before: RoundState, after: RoundState): RoundEvent[] {
     const isNowOut = changed.filter((id) => isOut(after.strikes, id, limit));
     const isBack = changed.filter((id) => isOut(before.strikes, id, limit));
     const wasDecided = before.step === 'decided';
+    const isTiebreaker = after.hasTiebreaker && !before.hasTiebreaker;
     const isPlaying = after.step === 'turn' || after.step === 'placed';
     return [
         ...(isNowOut.length > 0 ? [entry('players', 'out', isNowOut)] : []),
         ...(isBack.length > 0 ? [entry('players', 'backIn', isBack)] : []),
         ...(after.step === 'decided' && !wasDecided ? [entry('round', 'decided')] : []),
-        ...(isPlaying && wasDecided ? [entry('round', 'reopened')] : []),
+        ...(isPlaying && wasDecided && !isTiebreaker ? [entry('round', 'reopened')] : []),
         ...(isPlaying && (wasDecided || after.turn !== before.turn)
             ? [entry('players', 'turn', [after.turn])]
             : []),

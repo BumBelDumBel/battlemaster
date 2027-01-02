@@ -16,6 +16,8 @@ export const boardShape = {
     solved: z.array(moveSchema),
     /** What the host has added after the decision. */
     revealed: z.array(moveSchema),
+    /** Whether the additional items of the round are played. Only for `sort`. */
+    hasTiebreaker: z.boolean(),
 };
 export type Board = Readonly<z.infer<z.ZodObject<typeof boardShape>>>;
 
@@ -24,9 +26,17 @@ export interface KindRules<R extends Round> {
     isPossible(round: R, board: Board, move: Move): boolean;
     isRight(round: R, board: Board, move: Move): boolean;
     isNothingLeft(round: R, board: Board): boolean;
-    /** What was not found, with the right places. They have to be added in this order. */
-    missing(round: R, board: Board): Move[];
+    /** The positions of everything that was not found. */
+    missing(round: R, board: Board): number[];
+    /** Where something belongs that is not on the board yet. */
+    rightPlace(round: R, board: Board, item: number): number;
 }
 
 /** Everything that is on the board, no matter who has found it. */
-export const movesOn = ({ solved, revealed }: Board): readonly Move[] => [...solved, ...revealed];
+export const movesOn = ({ solved, revealed }: Pick<Board, 'solved' | 'revealed'>): readonly Move[] => [
+    ...solved,
+    ...revealed,
+];
+
+export const isOnBoard = (board: Pick<Board, 'solved' | 'revealed'>, item: number) =>
+    movesOn(board).some((move) => move.item === item);

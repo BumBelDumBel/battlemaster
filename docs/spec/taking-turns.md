@@ -6,6 +6,7 @@ One player after another has a turn and says an answer aloud, and the host puts 
 
 | Kind   | What a player does in a turn | A mistake is |
 | ------ | ---------------------------- | ------------ |
+| `sort` | Chooses an item and says where it belongs in a list | a wrong place |
 | `list` | Names an entry of a list     | something that is not in the list, or was already named |
 
 Everything except for the board is the same for all kinds.
@@ -21,7 +22,7 @@ stateDiagram
     Turn --> Turn: right or strike, next player
     Placed --> Decided: one player or nothing is left
     Turn --> Decided: one player or nothing is left
-    Decided --> Turn: host takes back a strike
+    Decided --> Turn: host takes back a strike, or starts the tiebreaker items
     Decided --> Finished: host finishes the round
     Turn --> Finished: host ends the round
     Placed --> Finished: host ends the round
@@ -59,6 +60,25 @@ stateDiagram
 ### Timer
 There is no time limit. The host can start a timer with 5, 10, 15, 20, 30 or 60 seconds to force a move. Everyone sees it, and the last 5 seconds are ticks. Nothing happens by itself when it runs out. It disappears as soon as something is placed or judged, or the turn changes.
 
+## Sort
+"Sort these films by their release."
+
+- The list starts with one **reference item** and its value. All other items are in a pile, in a mixed order and without values. The order is calculated from the contents, so it is the same for everyone.
+- The list is read like a text: from left to right, and then the next line. Labels at both ends can say what they mean, e.g. "oldest" and "newest".
+- The player says which item belongs between which others. Whether the place is right only depends on the neighbors, as everything in the list is always right. Equal values are right in both orders.
+- **Values stay hidden** from players until the round is decided, even those of correctly placed items. So the list shows the order, but not how large the gaps are. Afterwards, the host shows them one by one or all at once. Items that are still in the pile are put into their place with a click.
+- The host sees all values from the beginning, and for a placed item whether it is right.
+
+### Tiebreaker items
+Optional: 1 to 10 more items for the same list. If all items were placed and several players are still in, the host can start them, or skip them by finishing the round. Strikes remain, and whoever is out stays out. They are not offered if the points already have a single winner, i.e. with `fewestStrikes` if one player alone has the fewest.
+
+| `release` | Meaning |
+| --- | --- |
+| `oneByOne` (default) | Only one item is available. After a mistake, the next player gets the same one. They follow in the order of the Creator. |
+| `allAtOnce` | All of them are in the pile, and players choose as before. |
+
+If they are used up as well, `nothingLeft` decides. These are not the [tiebreaker rounds](../../SPEC.md#ties) of a game.
+
 ## List
 - Everyone sees the numbers of all places. If the list is not **numbered**, its entries are added one after another, and only the number of found entries is shown.
 - The host types the first letters of what was named, which filters the solution on the right side. A click or Enter puts the entry on the board. Entries are also found by their **other names**.
@@ -69,11 +89,14 @@ There is no time limit. The host can start a timer with 5, 10, 15, 20, 30 or 60 
 - **Question**: only a text, as the board needs the space.
 - **Board**: the same for everyone. If it does not fit, it scrolls, with a scrollbar that is always visible. Everyone scrolls on their own, but the latest change moves into view for everyone.
 - **Players** only watch. The center between them contains the timer, and at the end who got points.
+- **Placing** something works by dragging, or by clicking on the item and then on the place. The latter also works with the keyboard.
 - **Host**: the solution and the buttons of the current step are on the right. The edit menu and the menu for a right click on a player contain the points, giving and taking back strikes, and giving the turn.
 - **Automatic rules** explain the kinds that occur in the game, the number of strikes, and who gets points if nothing is left.
 
 ## Editor
 - The **defaults** contain the kind of new rounds.
 - The **inheritance** contains strikes, points for winning a round, who gets them if nothing is left, and the preselected length of the timer. Rounds can have their own values for all of them except for the timer.
-- Several entries can be pasted at once, one per line.
-- Errors: a question or a text is missing, or two entries have the same name, as only one of them could be found.
+- Several items or entries can be pasted at once, one per line. The value of an item is at the end: `Alien | 1979`.
+- `sort`: all items have the same unit, as in `estimation`. The first item is the reference, unless another one is chosen. The Creator recommends one from the middle, and a button chooses a random one.
+- Errors: a question, text or value is missing, two items look the same, or two entries have the same name, as only one of them could be found.
+- Warnings: two items have the same value.

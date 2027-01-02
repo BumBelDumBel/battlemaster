@@ -17,6 +17,8 @@ type RefusedEdit = Extract<NumberEdit, { accepted: false }>['reason'];
 
 interface NumberFieldProps {
     label: string;
+    /** Only screen readers get the label. */
+    hidesLabel?: boolean;
     hint?: string;
     /** In an editor, the field shows the problems with this name. */
     name?: string | undefined;
@@ -59,6 +61,7 @@ export function NumberField({
     disabled,
     placeholder,
     steps,
+    hidesLabel,
 }: NumberFieldProps) {
     const t = useTexts();
     const show = (number: number) => (number === Infinity ? INFINITY : formatNumber(number, isGrouped));
@@ -172,7 +175,14 @@ export function NumberField({
     );
 
     return (
-        <Field label={label} hint={hint} error={error()} name={name} isCompact={steps !== undefined}>
+        <Field
+            label={label}
+            hidesLabel={hidesLabel}
+            hint={hint}
+            error={error()}
+            name={name}
+            isCompact={steps !== undefined}
+        >
             {({ id, describedBy, invalid }) => {
                 const field = (
                     <input

@@ -6,6 +6,7 @@ import {
     addStrike,
     isLastStanding,
     isOut,
+    playersLeft,
     strikeCountSchema,
     strikesOf,
     strikesSchema,
@@ -13,7 +14,7 @@ import {
     takeStrike,
 } from '@/domain/strikes.ts';
 import { endOfTimer, runningTimerSchema } from '@/domain/timer.ts';
-import { boardShape, moveSchema, type Move } from './board.ts';
+import { boardShape, isOnBoard, movesOn, moveSchema, type Move } from './board.ts';
 import { rulesFor } from './kinds.ts';
 import type { Game, Round } from './schema.ts';
 import { resolveSettings, type TurnSeconds } from './settings.ts';
@@ -34,6 +35,8 @@ const viewShape = {
     ...boardShape,
     /** Waits for the host to make sure that this is what the player meant, and to reveal whether it is right. */
     placed: moveSchema.nullable(),
+    /** After the decision: the items with a value that the host has shown. Only for `sort`. */
+    values: z.array(z.int().min(0)),
 };
 
 export const playerViewSchema = z.object({
@@ -72,7 +75,11 @@ export type HostAction =
     | { type: 'stopTimer' }
     /** After the decision: one thing that nobody has found. */
     | { type: 'show'; item: number }
+    /** The value of something that is on the board. */
+    | { type: 'showValue'; item: number }
     | { type: 'showAll' }
+    /** All players who are left go on with more items. */
+    | { type: 'startTiebreaker' }
     /** Gives the points. */
     | { type: 'finish' }
     /** Nobody gets points. */
@@ -99,7 +106,9 @@ export function startRound(context: Context): RoundState {
         timer: null,
         solved: [],
         revealed: [],
+        hasTiebreaker: false,
         placed: null,
+        values: [],
         lastStrike: null,
         timeUpAt: null,
         pointChanges: [],
@@ -133,7 +142,7 @@ function settle(state: RoundState, context: Context): RoundState {
     if (isDecided) return { ...state, step: 'decided', placed: null, timer: null };
     if (state.step !== 'decided') return state;
     // What the host has shown in the meantime disappears again.
-    const reopened = { ...withTurn(state, state.turn), revealed: [] };
+    const reopened = { ...withTurn(state, state.turn), revealed: [], values: [] };
     return isOut(strikes, state.turn, strikeLimit)
         ? withTurn(reopened, nextAfter(reopened, context))
         : reopened;
@@ -171,10 +180,54 @@ export function winnersOf(
     });
 }
 
+/**
+ * Whether there are items that could still decide the round. Not if it is already clear who wins it, or if nobody has
+ * to be beaten.
+ */
+export function canStartTiebreaker(
+    state: RoundState,
+    context: Pick<Context, 'game' | 'roundIndex' | 'players'>,
+): boolean {
+    const round = roundOf(context);
+    return (
+        state.step === 'decided' &&
+        round.kind === 'sort' &&
+        round.tiebreaker !== undefined &&
+        !state.hasTiebreaker &&
+        rulesFor(round).isNothingLeft(round, state) &&
+        playersLeft(state.strikes, idsOf(context), state.strikeLimit).length > 1 &&
+        winnersOf(state, context).length !== 1
+    );
+}
+
+/** What nobody has found gets its value at the same time. */
+function show(state: RoundState, item: number, context: Context): RoundState {
+    const round = roundOf(context);
+    const move = { item, place: rulesFor(round).rightPlace(round, state, item) };
+    const values = round.kind === 'sort' ? [...state.values, item] : state.values;
+    return { ...state, revealed: [...state.revealed, move], values };
+}
+
+/** Whether something on the board has a value that players cannot see yet. */
+export function hasHiddenValue(state: RoundState, round: Round, item: number): boolean {
+    return (
+        round.kind === 'sort' &&
+        item !== round.reference &&
+        isOnBoard(state, item) &&
+        !state.values.includes(item)
+    );
+}
+
+/** Returns the same state if everything is already visible. */
 function showAll(state: RoundState, context: Context): RoundState {
     const round = roundOf(context);
-    const missing = rulesFor(round).missing(round, state);
-    return missing.length === 0 ? state : { ...state, revealed: [...state.revealed, ...missing] };
+    const shown = rulesFor(round)
+        .missing(round, state)
+        .reduce((current, item) => show(current, item, context), state);
+    const hidden = movesOn(shown)
+        .map(({ item }) => item)
+        .filter((item) => hasHiddenValue(shown, round, item));
+    return hidden.length === 0 ? shown : { ...shown, values: [...shown.values, ...hidden] };
 }
 
 function finish(state: RoundState, winners: readonly string[], context: Context): RoundState {
@@ -268,12 +321,25 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
             return state.timer ? { ...state, timer: null } : state;
 
         case 'show': {
-            const move = rules.missing(round, state).find(({ item }) => item === action.item);
-            return step === 'decided' && move ? { ...state, revealed: [...state.revealed, move] } : state;
+            const isMissing = rules.missing(round, state).includes(action.item);
+            return step === 'decided' && isMissing ? show(state, action.item, context) : state;
         }
+
+        case 'showValue':
+            return step === 'decided' && hasHiddenValue(state, round, action.item)
+                ? { ...state, values: [...state.values, action.item] }
+                : state;
 
         case 'showAll':
             return step === 'decided' ? showAll(state, context) : state;
+
+        case 'startTiebreaker':
+            return canStartTiebreaker(state, context)
+                ? withTurn(
+                      { ...state, hasTiebreaker: true, values: [], lastStrike: null },
+                      nextAfter(state, context),
+                  )
+                : state;
 
         case 'finish':
             return step === 'decided' ? finish(state, winnersOf(state, context), context) : state;

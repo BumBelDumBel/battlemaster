@@ -271,8 +271,26 @@ The answer of an `imagePin` is a point or an area:
     "name": "Order, please",
     "winCondition": { "type": "firstToReach", "value": 3 },
     "inheritance": { "strikes": 1, "points": 1, "nothingLeft": "nobody", "timerSeconds": 15 },
-    "defaults": { "kind": "list" },
+    "defaults": { "kind": "sort" },
     "rounds": [
+        {
+            "kind": "sort",
+            "question": "Sort these films by their release",
+            "unitType": "year",
+            "direction": "ascending",
+            "startLabel": "oldest",
+            "endLabel": "newest",
+            "reference": 1,
+            "items": [
+                { "text": "Jaws", "value": 1975 },
+                { "text": "Alien", "image": "alien.png", "value": 1979 },
+                { "text": "Speed", "value": 1994 }
+            ],
+            "tiebreaker": {
+                "release": "oneByOne",
+                "items": [{ "text": "Gravity", "value": 2013 }]
+            }
+        },
         {
             "kind": "list",
             "question": "The highest mountains",
@@ -290,11 +308,22 @@ See [the game](taking-turns.md) for the meaning of everything.
 | --- | --- |
 | `inheritance` | Optional, like everything in it. The values above are the standard ones. |
 | `defaults.kind` | The kind of new rounds. |
-| `rounds[].kind` | `list` |
+| `rounds[].kind` | `sort` or `list` |
 | `rounds[].shortName` | Optional. Only used in the list of rounds in the Creator. |
 | `rounds[].question` | A single text. |
 | `rounds[].strikes`, `points`, `nothingLeft` | Optional, and inherited if they are missing. 1 to 3 strikes, 0 to 100 points, and `nobody`, `everyone` or `fewestStrikes`. |
 | `inheritance.timerSeconds` | 5, 10, 15, 20, 30 or 60. |
+
+For `sort`:
+
+| Field | Explanation |
+| --- | --- |
+| `unitType`, `unit` | Like those of `estimation`, see [Units](simple-question-answer.md#units). |
+| `direction` | `ascending` or `descending` |
+| `startLabel`, `endLabel` | Optional. What the ends of the list mean. |
+| `reference` | The position of the item that is in the list from the beginning, starting from 0. |
+| `items` | 3 to 20 items with a `text`, an `image`, or both, and a `value`: a number, or a date as `YYYY-MM-DD`. |
+| `tiebreaker` | Optional. `release` is `oneByOne` or `allAtOnce`, and `items` has 1 to 10 items like those above. |
 
 For `list`:
 
