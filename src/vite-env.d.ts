@@ -8,4 +8,5 @@ interface ImportMetaEnv {
     readonly VITE_PEER_PATH?: string;
     readonly VITE_PEER_SECURE?: string;
     readonly VITE_ICE_SERVERS?: string;
+    readonly VITE_ANNOUNCEMENT_MS?: string;
 }

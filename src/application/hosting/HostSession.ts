@@ -123,6 +123,8 @@ export interface HostDependencies {
     backups: BackupStore;
     system: System;
     logger: Logger;
+    /** How long the name of a game is shown, `ANNOUNCEMENT_MS` if left out. */
+    announcementMs?: number;
 }
 
 export interface HostOptions {
@@ -144,6 +146,7 @@ export class HostSession {
     readonly #network: Network;
     readonly #system: System;
     readonly #logger: Logger;
+    readonly #announcementMs: number;
     readonly #saver: ProgressSaver;
     /** Only final when the battle starts, as they depend on the number of players. */
     #rules: BattleRules;
@@ -172,7 +175,7 @@ export class HostSession {
 
     constructor(
         { battle, hostName, progressFile, resume }: HostOptions,
-        { network, backups, system, logger }: HostDependencies,
+        { network, backups, system, logger, announcementMs = ANNOUNCEMENT_MS }: HostDependencies,
     ) {
         this.battle = battle;
         this.#hostName = hostName;
@@ -182,6 +185,7 @@ export class HostSession {
         this.#network = network;
         this.#system = system;
         this.#logger = logger;
+        this.#announcementMs = announcementMs;
         this.#saver = new ProgressSaver(progressFile, backups, logger, (saveStatus) =>
             this.store.setState({ saveStatus }),
         );
@@ -580,7 +584,7 @@ export class HostSession {
         }
         if (next.phase === 'announcement' && previous?.phase !== 'announcement') {
             if (next.roundIndex === 0) this.#moduleState = null;
-            this.#cancelAnnouncement = this.#system.after(ANNOUNCEMENT_MS, () => {
+            this.#cancelAnnouncement = this.#system.after(this.#announcementMs, () => {
                 if (this.#progress) this.#changeBattle(finishAnnouncement(this.#progress));
             });
         }

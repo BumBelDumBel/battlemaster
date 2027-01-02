@@ -20,13 +20,16 @@ interface AppFixtures {
 }
 
 export const test = base.extend<AppFixtures>({
-    openApp: async ({ browser }, use) => {
+    openApp: async ({ browser }, use, { retry }) => {
         const contexts: BrowserContext[] = [];
         const problems: string[] = [];
         await use(async (username, { savesFiles = false, browser: ownBrowser = browser } = {}) => {
             const context = await newContext(ownBrowser, savesFiles);
             contexts.push(context);
             const page = await context.newPage();
+            // Screenshots are only for looking at them, and take long without a graphics card. GitHub only keeps
+            // those of failed tests, so it is enough to take them when a test is repeated.
+            if (process.env.CI && retry === 0) page.screenshot = () => Promise.resolve(Buffer.alloc(0));
             page.on('pageerror', (error) => problems.push(`${username}: ${error.message}`));
             page.on('console', (message) => {
                 if (message.type() === 'error') problems.push(`${username}: ${message.text()}`);

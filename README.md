@@ -13,16 +13,16 @@ npm run dev
 
 Then open the shown address. To try everything alone, host [examples/example.battle](examples/example.battle), and join from a private window or a second browser with the same file.
 
-| Command                 |                                                                                                      |
-| ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| `npm run dev`           | Development server                                                                                   |
-| `npm run build`         | Creates the website in `dist`. It is static and can be put on any web server that uses HTTPS.        |
-| `npm test`              | Unit and component tests                                                                             |
-| `npm run test:e2e`      | Tests in real browsers, about 30 seconds. Run `npx playwright install chromium firefox` once before. |
-| `npm run check`         | Types, linter, formatting and all tests                                                              |
-| `npm run example`       | Packs `examples/example-battle` into `examples/example.battle`                                       |
-| `npm run raise-version` | Raises the version, see below                                                                        |
-| `npm run peerserver`    | Local PeerServer, see below                                                                          |
+| Command                 |                                                                                                    |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `npm run dev`           | Development server                                                                                 |
+| `npm run build`         | Creates the website in `dist`. It is static and can be put on any web server that uses HTTPS.      |
+| `npm test`              | Unit and component tests                                                                           |
+| `npm run test:e2e`      | Tests in real browsers, about a minute. Run `npx playwright install chromium firefox` once before. |
+| `npm run check`         | Types, linter, formatting and all tests                                                            |
+| `npm run example`       | Packs `examples/example-battle` into `examples/example.battle`                                     |
+| `npm run raise-version` | Raises the version, see below                                                                      |
+| `npm run peerserver`    | Local PeerServer, see below                                                                        |
 
 GitHub runs all checks for every pull request and for `main`, see `.github/workflows/checks.yml`.
 
@@ -43,7 +43,7 @@ The app also shows a warning when hosting or joining if the browser does not all
 - **ungoogled-chromium** blocks them by default. Open `chrome://flags/#webrtc-ip-handling-policy`, choose "Default" and restart the browser. With a TURN server that supports TCP, this is not necessary.
 - **Firefox** on a computer without IPv6 finds no connection if the page itself was loaded through IPv6, which can happen with `localhost`. This is why the development server only uses IPv4. A published website is not affected.
 
-To develop without internet, run `npm run peerserver` and `npm run dev -- --mode e2e` next to each other.
+To develop without internet, run `npm run peerserver` and `npm run dev -- --mode e2e` next to each other. The names of the games are shown for a shorter time then, as in the tests.
 
 ## Code
 
