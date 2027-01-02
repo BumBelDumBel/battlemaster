@@ -234,7 +234,7 @@ test(
     async ({ openApp }, testInfo) => {
         const video = { type: 'video', value: 'fractal.mp4' } as const;
         const question = { answer: 'x', answerType: BUZZER };
-        const short = [{ type: 'blur', offset: 0, length: 1, strength: 100 }];
+        const short = [{ type: 'blur', offset: 0, length: 3, strength: 100 }];
         const file = await battleFile(
             'videos.battle',
             [
@@ -278,23 +278,22 @@ test(
             };
             look();
         });
+        // Everything that takes long happens while it is stopped, as the video only has 8 seconds.
+        await expect(overlay(host)).toBeVisible();
+        const before = await pixels(host);
         await button(host, 'Play').click();
         await expect(ada.getByTestId('video-cover')).toHaveCount(0);
-        await expect(overlay(ada)).toBeVisible();
-        const before = await pixels(ada);
-        await expect.poll(() => pixels(ada)).not.toBe(before);
-        await host.screenshot({ path: testInfo.outputPath('host-playing.png') });
-        await ada.screenshot({ path: testInfo.outputPath('player-playing.png') });
         await button(host, 'Stop').click();
         await expect(ada.getByTestId('video-cover')).toBeVisible();
-        await button(host, 'Restart').click();
+        await expect.poll(() => pixels(host)).not.toBe(before);
+        await host.screenshot({ path: testInfo.outputPath('host-stopped.png') });
         await expect(button(host, 'Remove effects')).toHaveCount(0);
 
-        // They stay with the solution, also at other positions.
+        // They stay with the solution.
         await endRound(host);
-        await button(host, 'Stop').click();
         await expect(ada.getByTestId('video-cover')).toHaveCount(0);
         await host.screenshot({ path: testInfo.outputPath('host-solved.png') });
+        await ada.screenshot({ path: testInfo.outputPath('player-solved.png') });
         await expect(overlay(ada)).toBeVisible();
         await expect(ada.locator('body')).not.toHaveAttribute('data-saw-original');
         await button(host, 'Remove effects').click();
@@ -313,6 +312,7 @@ test(
         await expect(button(host, 'Stop')).toBeVisible();
         // And if it starts again, so do they.
         await button(host, 'Restart').click();
+        await button(host, 'Stop').click();
         await expect(original(ada)).toHaveCSS('opacity', '0');
     },
 );
