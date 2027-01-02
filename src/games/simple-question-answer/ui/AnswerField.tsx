@@ -26,6 +26,7 @@ export function AnswerField({ kind, value, isMixed, maxDecimals, isGrouped, onCh
     switch (kind) {
         // Has its own editor.
         case 'map':
+        case 'spot':
         case 'none':
             return null;
         case 'number':

@@ -11,6 +11,7 @@ import {
     type ClipCommand,
     type Clips,
 } from '@/domain/media/clips.ts';
+import { spotSchema } from '@/domain/geo/flat.ts';
 import { placeSchema } from '@/domain/geo/targets.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
 import { stepsSchema, type Steps } from '@/domain/steps.ts';
@@ -25,7 +26,7 @@ import {
 } from './judging.ts';
 import { answerMediaId, mediaRules, startsWithSolution, type MediaRules } from './media.ts';
 import { startOrderOf } from './order.ts';
-import { hasBuzzer, targetOf, type Game, type Round, type Solution } from './schema.ts';
+import { hasBuzzer, type Game, type Round, type Solution } from './schema.ts';
 import { resolveSettings, timerSecondsSchema, type TimerSeconds } from './settings.ts';
 import {
     canWait,
@@ -52,6 +53,8 @@ const givenAnswerSchema = z.union([
     z.object({ order: z.array(z.int().min(0)) }),
     /** A pin on a map. */
     placeSchema,
+    /** A pin on a picture. */
+    spotSchema,
 ]);
 export type GivenAnswer = z.infer<typeof givenAnswerSchema>;
 
@@ -237,6 +240,7 @@ export function isSameAnswer(a: GivenAnswer | null, b: GivenAnswer | null): bool
     if ('choices' in a) return 'choices' in b && a.choices.join() === b.choices.join();
     if ('order' in a) return 'order' in b && a.order.join() === b.order.join();
     if ('lat' in a) return 'lat' in b && a.lat === b.lat && a.lng === b.lng;
+    if ('x' in a) return 'x' in b && a.x === b.x && a.y === b.y;
     return 'value' in b && a.value === b.value && a.unit === b.unit;
 }
 
@@ -714,15 +718,13 @@ export const playerViewSchema = z.object({
 });
 export type PlayerView = z.infer<typeof playerViewSchema>;
 
-type SentSolution = z.infer<typeof solutionSchema>;
-
 /**
- * Empty for a multiple choice question, an order and a map. All of them are known from the file, and an outline would be
+ * Empty for a multiple choice question, an order, a map and a picture. All of them are known from the file, and an outline would be
  * too large to send it with every change.
  */
-function solutionOf(context: Context): SentSolution {
+function solutionOf(context: Context): z.infer<typeof solutionSchema> {
     const { answer = '' } = roundOf(context);
-    return targetOf(answer) ? '' : (answer as SentSolution);
+    return typeof answer === 'object' && !Array.isArray(answer) ? '' : answer;
 }
 
 /** What players see as the solution. The one of the host counts, unless it is not sent. */
@@ -730,7 +732,8 @@ export function revealedSolution(
     { answer, answerType }: Round,
     { solution }: Pick<PlayerView, 'solution'>,
 ): Solution | null {
-    return solution !== null && answerType.type === 'map' ? (answer ?? '') : solution;
+    const isKnown = answerType.type === 'map' || answerType.type === 'imagePin';
+    return solution !== null && isKnown ? (answer ?? '') : solution;
 }
 
 export function viewFor(state: RoundState, playerId: string, context: Context): PlayerView {

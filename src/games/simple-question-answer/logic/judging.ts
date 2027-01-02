@@ -2,6 +2,7 @@ import type { RoundLimits } from '@/domain/battle/battle.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
 import { isInside } from '@/domain/geo/bounds.ts';
 import { boundsOfSection } from '@/domain/geo/mapSettings.ts';
+import { measureToSpot } from '@/domain/geo/flat.ts';
 import { measureTo } from '@/domain/geo/targets.ts';
 import { colorDistance, normalizeColor } from '@/domain/numbers/colors.ts';
 import { daysBetween, isDate } from '@/domain/numbers/dates.ts';
@@ -23,6 +24,7 @@ import {
     isYesNo,
     maxDecimalsOf,
     MIN_PICKS,
+    spotTargetOf,
     targetOf,
     type AnswerType,
     type BuzzAgain,
@@ -84,6 +86,7 @@ export function isValidAnswer({ answerType }: Pick<Round, 'answerType'>, answer:
         const bounds = boundsOfSection(answerType.section);
         return bounds === null || isInside(answer.lng, answer.lat, bounds);
     }
+    if ('x' in answer) return answerType.type === 'imagePin';
     const kind = answerKindOf(answerType);
     if ('value' in answer) {
         if (answerType.type !== 'estimation' || kind !== 'number') return false;
@@ -129,8 +132,8 @@ export interface RankedAnswer {
     /** The value in the unit of the solution, or null if this is the unit used by the player. */
     converted: number | null;
     /**
-     * How far it is off, in the unit of the solution, in days, in kilometers, or as the distance of two
-     * colors. Negative if it is too low or too early.
+     * How far it is off, in the unit of the solution, in days, in kilometers, in percent of the
+     * longer side of a picture, or as the distance of two colors. Negative if it is too low or too early.
      */
     difference: number;
     /** How many players are closer. */
@@ -150,6 +153,12 @@ function measure(
         const target = targetOf(solution);
         if (!target || !('lat' in given)) return null;
         const { distance: off } = measureTo(target, given);
+        return { distance: off, difference: off, converted: null };
+    }
+    if (answerType.type === 'imagePin') {
+        const target = spotTargetOf(solution);
+        if (!target || !('x' in given)) return null;
+        const off = 100 * measureToSpot(target, given, answerType.ratio ?? 1).distance;
         return { distance: off, difference: off, converted: null };
     }
     if (answerType.type !== 'estimation') return null;
@@ -201,7 +210,7 @@ export function suggestCorrect(game: Game, round: Round, answers: Answers): stri
     const resolved = resolveSettings(game, round.answerType);
     const { type } = resolved;
     if (type === 'order') return winnersOf(resolved.points, countAnswers(answers), resolved.items.length);
-    if (type === 'estimation' || type === 'color' || type === 'map') {
+    if (type === 'estimation' || type === 'color' || type === 'map' || type === 'imagePin') {
         return rankAnswers(round, answers)
             .filter(({ betterCount }) => betterCount === 0)
             .map(({ playerId }) => playerId);
@@ -223,6 +232,7 @@ export function isClear(game: Game, round: Round, correct: readonly string[], an
         case 'color':
             return resolved.points.strategy === 'ranked' || correct.length === 1;
         case 'map':
+        case 'imagePin':
             // Everyone who has hit the area gets points.
             return (
                 resolved.points.strategy === 'ranked' ||
@@ -295,7 +305,8 @@ export function pointsForAnswers(
             return null;
         case 'estimation':
         case 'color':
-        case 'map': {
+        case 'map':
+        case 'imagePin': {
             const { strategy, closest } = resolved.points;
             const ranking = rankAnswers(round, answers);
             const bonusOf = (playerId: string) => bonusFor(game, round, answers, playerId);
@@ -366,7 +377,8 @@ export function limitsOf(game: Game, { answerType }: Round, playerCount: number)
         }
         case 'estimation':
         case 'color':
-        case 'map': {
+        case 'map':
+        case 'imagePin': {
             const { strategy, closest, bonus } = resolved.points;
             const best = (strategy === 'ranked' ? playerCount - 1 : closest) + bonus;
             return { maxGain: best, maxLoss: 0, rightAnswer: best };

@@ -17,12 +17,12 @@ import { useGameTexts } from './texts.ts';
 const isAboutDistance = ({ answerType }: Round) =>
     answerType.type === 'estimation' || answerType.type === 'color';
 
-/** For a pin on a map, the distance says more than its coordinates. Before the solution, there is none. */
+/** For a pin, the distance says more than its coordinates. Before the solution, there is none. */
 function usePinText() {
     const t = useGameTexts();
     const format = useAnswerFormat();
     return (round: Round, answer: GivenAnswer, isSolved: boolean) => {
-        if (round.answerType.type !== 'map') return null;
+        if (round.answerType.type !== 'map' && round.answerType.type !== 'imagePin') return null;
         const [ranked] = isSolved ? rankAnswers(round, { player: answer }) : [];
         return ranked ? format.difference(ranked.difference, round.answerType) : t('play.pinPlaced');
     };

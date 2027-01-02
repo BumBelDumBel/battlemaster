@@ -206,7 +206,8 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 | `answerType.pick`, `answerType.pickCount` | Only for `multipleChoice`. `pick` is required, and is `one`, `exactly` or `any`. `pickCount` is only used for `exactly`, and is 2 if it is missing. |
 | `answerType.shape`, `answerType.borders`, `answerType.look`, `answerType.canMove` | Only for `map`, required. `shape` is `flat` or `globe`, `borders` is `none`, `countries` or `states`, `look` is `basic` or `physical`. |
 | `answerType.section` | Only for `map`, required. See [Maps](#maps). |
-| `answer` | A text for `buzzer`, `input` and `hints`, a number for `estimation` and `tolerance`, which is whole for a `year`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, with at least one that is not empty. Never there for `multipleChoice` and `order`. A place for `map`, see [Maps](#maps). |
+| `answerType.image`, `answerType.ratio`, `answerType.solutionImage` | Only for `imagePin`. `image` is the file to place pins on, and `ratio` its width divided by its height. Both are needed to play. `solutionImage` is optional, and is drawn on top with the solution. |
+| `answer` | A text for `buzzer`, `input` and `hints`, a number for `estimation` and `tolerance`, which is whole for a `year`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, with at least one that is not empty. Never there for `multipleChoice` and `order`. A place for `map`, see [Maps](#maps), and a spot for `imagePin`, see [Pictures](#pictures). |
 | `answerHint` | Optional. Only shown to the host, contains more info about the answer if it is a bit more complicated. |
 | `answerMedia` | Optional. Media files that are shown with the solution, each with `type` (`image`, `video` or `audio`) and `value` as in `question`. Videos and audios can have `autoStart`, which is false if it is missing. See [Media of the answer](simple-question-answer.md#media-of-the-answer). |
 
@@ -218,7 +219,7 @@ Points and timers have a different structure for each answer type:
 | `tolerance` | `{ "correct": 1, "wrongEffect": "others", "wrong": 1 }` | the same |
 | `hints` | `{ "wrongEffect": "others", "wrong": 1 }`, as a correct answer is worth as many points as hints are hidden, plus one | the same |
 | `input`, `yesNo`, `multipleChoice` | `{ "correct": 1 }` | `{ "start": "manual", "seconds": 30, "autoLogin": true }`, with `manual`, `first` or `last` |
-| `estimation`, `color`, `map` | `{ "strategy": "closest", "closest": 1, "bonus": 0 }`, with `closest` or `ranked` | the same |
+| `estimation`, `color`, `map`, `imagePin` | `{ "strategy": "closest", "closest": 1, "bonus": 0 }`, with `closest` or `ranked` | the same |
 | `order` | `{ "strategy": "all", "correct": 1 }`, with `all`, `most` or `each` | the same |
 
 These are also the standard values. Points are whole numbers from 0 to 100, and `seconds` is 5, 10, 15, 20, 30 or 60.
@@ -246,6 +247,18 @@ These are also the standard values. Points are whole numbers from 0 to 100, and 
 - `answer` is a point as above, or `{ "type": "area", "polygons" }`. The polygons are structured as in GeoJSON (MultiPolygon, longitude first), and also have `name` and `source`.
 - `radius` in kilometers, `name` and `source` are optional. `source` is `osm` if the place is from OpenStreetMap. The app then shows its credit with the solution. Such outlines are subject to the ODbL.
 - The Creator simplifies outlines to about 2 000 corners, and adds corners to long edges, so that they are the same line on the globe and on the flat map.
+
+##### Pictures
+The answer of an `imagePin` is a point or an area:
+
+```json
+{ "type": "point", "x": 0.42, "y": 0.31, "radius": 0.05, "name": "Tower" }
+{ "type": "area", "outlines": [[{ "x": 0.1, "y": 0.1 }, { "x": 0.3, "y": 0.1 }, { "x": 0.2, "y": 0.4 }]] }
+```
+
+- `x` and `y` go from 0 to 1, from the top left corner, relative to the width and height of the picture.
+- `radius` is relative to the longer side. It is optional, and so is `name`.
+- An area has up to 50 outlines with 3 to 500 corners each. They are closed, without repeating the first corner.
 
 ### Validation
 - The structure of every file is checked when loading. A broken file never crashes the app, but leads to an understandable message that names the file and the field.

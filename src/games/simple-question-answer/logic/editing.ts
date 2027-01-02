@@ -2,6 +2,7 @@ import type { GameProblem } from '@/application/gameModules/gameLogic.ts';
 import { isInside, type Bounds } from '@/domain/geo/bounds.ts';
 import { boundsOfSection } from '@/domain/geo/mapSettings.ts';
 import { kilometersPerPixelAt, MAX_ZOOM } from '@/domain/geo/scale.ts';
+import { sizeOfSpot, type SpotTarget } from '@/domain/geo/flat.ts';
 import { distanceBetween, isInArea, largestPartOf, type Target } from '@/domain/geo/targets.ts';
 import { normalizeColor } from '@/domain/numbers/colors.ts';
 import { isDate } from '@/domain/numbers/dates.ts';
@@ -12,12 +13,14 @@ import {
     answerKindOf,
     isYesNo,
     maxDecimalsOf,
+    spotTargetOf,
     targetOf,
     type AnswerKind,
     type Answering,
     type AnswerType,
     type AnswerTypeOf,
     type Game,
+    type ImagePinType,
     type Item,
     type MapType,
     type MediaPart,
@@ -52,6 +55,7 @@ export const DEFAULT_ANSWER_TYPES: { [T in AnswerType['type']]: AnswerTypeOf<T> 
         look: 'basic',
         canMove: true,
     },
+    imagePin: { type: 'imagePin' },
     tolerance: {
         type: 'tolerance',
         unitType: 'year',
@@ -113,16 +117,25 @@ export interface RoundTemplate {
     answerType: AnswerType;
 }
 
-export function createRoundFromMedia(template: RoundTemplate, fileName: string, part: MediaPart): Round {
+/** @param ratio Of a picture, which is needed to place pins on it. */
+export function createRoundFromMedia(
+    template: RoundTemplate,
+    fileName: string,
+    part: MediaPart,
+    ratio: number | null = null,
+): Round {
     const title = fileName.replace(/(?<=.)\.[^.]*$/, '');
     const fill = (text: string) => text.replaceAll(TITLE_PLACEHOLDER, () => title);
-    const answerType = fillTexts(template.answerType, fill);
+    const filled = fillTexts(template.answerType, fill);
+    // The solution has to be found on the picture itself.
+    const isPinned = filled.type === 'imagePin' && part.type === 'image';
+    const answerType = isPinned ? { ...filled, image: part.value, ...(ratio !== null && { ratio }) } : filled;
     const shortName = fill(template.shortName);
     const answer = readAnswer(answerKindOf(answerType), fill(template.answer));
     const answerHint = fill(template.answerHint);
     return {
         ...(shortName && { shortName }),
-        question: createQuestion(fill(template.question), [part]),
+        question: createQuestion(fill(template.question), isPinned ? [] : [part]),
         answerType,
         ...(answer !== null && { answer }),
         ...(answerHint && { answerHint }),
@@ -191,6 +204,7 @@ function readAnswer(kind: AnswerKind, text: string): Solution | null {
         }
         // A text is not turned into a place.
         case 'map':
+        case 'spot':
         case 'none':
             return null;
     }
@@ -227,6 +241,8 @@ const PROBLEMS = {
     severalAnswerAutoStarts: { field: 'answerMedia', unfilled: false, severity: 'warning' },
     movingImageWithEffects: { field: 'question', unfilled: false, severity: 'warning' },
     answerMissing: { field: 'answer', unfilled: true },
+    pinImageMissing: { field: 'pinImage', unfilled: true },
+    ratioMissing: { field: 'pinImage', unfilled: false },
     hintMissing: { field: 'hints', unfilled: true },
     itemMissing: { field: 'items', unfilled: true },
     equalItems: { field: 'items', unfilled: false },
@@ -271,6 +287,15 @@ export function isTooSmall(target: Target, answerType: MapType): boolean {
     return size > 0 && size < closestScale(answerType, lat) * MIN_TARGET;
 }
 
+/** Everyone can enlarge a picture this much, see `ImageMap`. */
+const PICTURE_ZOOM = 8;
+
+/** The same for a picture, which fills the screen as well as a map. */
+export function isSpotTooSmall(target: SpotTarget, { ratio = 1 }: ImagePinType): boolean {
+    const size = sizeOfSpot(target, ratio);
+    return size > 0 && size * MAP_SPACE.width * PICTURE_ZOOM < MIN_TARGET;
+}
+
 /** An area only has to be partly inside. */
 function isTargetInside(target: Target, bounds: Bounds): boolean {
     if (target.type === 'point') return isInside(target.lng, target.lat, bounds);
@@ -295,9 +320,25 @@ function problemsOfMap(game: Game, target: Target | null, answerType: MapType): 
     ];
 }
 
+function problemsOfPicture(game: Game, target: SpotTarget | null, answerType: ImagePinType): ProblemCode[] {
+    const { image, ratio } = answerType;
+    const { bonus } = resolveSettings(game, answerType).points;
+    const isPoint = target?.type === 'point' && target.radius === undefined;
+    return [
+        ...(image === undefined
+            ? ['pinImageMissing' as const]
+            : ratio === undefined
+              ? ['ratioMissing' as const]
+              : []),
+        ...(target && isSpotTooSmall(target, answerType) ? ['areaTooSmall' as const] : []),
+        ...(isPoint && bonus > 0 ? ['bonusWithoutRadius' as const] : []),
+    ];
+}
+
 /** Problems that are only possible for certain answer types. */
 function problemsOfType(game: Game, { answer, answerType }: Round): ProblemCode[] {
     if (answerType.type === 'map') return problemsOfMap(game, targetOf(answer), answerType);
+    if (answerType.type === 'imagePin') return problemsOfPicture(game, spotTargetOf(answer), answerType);
     if (answerType.type === 'hints') {
         return answerType.hints.some(isEmptyItem) ? ['hintMissing'] : [];
     }
@@ -373,6 +414,9 @@ export function listAssets(game: Game): string[] {
 
 /** The files that belong to the answer type itself. */
 function assetsOf(answerType: AnswerType): string[] {
+    if (answerType.type === 'imagePin') {
+        return [answerType.image, answerType.solutionImage].filter((path) => path !== undefined);
+    }
     const items: readonly Item[] =
         answerType.type === 'hints' ? answerType.hints : answerType.type === 'order' ? answerType.items : [];
     return items.flatMap(({ image }) => image ?? []);

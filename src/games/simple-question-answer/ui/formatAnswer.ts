@@ -10,6 +10,7 @@ import {
     answerKindOf,
     isYear,
     isYesNo,
+    spotTargetOf,
     targetOf,
     type AnswerType,
     type OrderType,
@@ -83,6 +84,8 @@ export function useAnswerFormat() {
                     ? answer.order.map((item) => itemLetter(answerType, item)).join(' ')
                     : '';
             }
+            // The distance says more, see `Bubbles`.
+            if ('x' in answer) return t('play.pinPlaced');
             if ('choices' in answer) return answer.choices.map(optionLetter).join(', ');
             return withUnit(formatValue(answer.value, answerType), answerType, answer.unit);
         },
@@ -113,6 +116,9 @@ export function useAnswerFormat() {
             const target = targetOf(answer);
             if (target?.name?.trim()) return target.name.trim();
             if (target) return target.type === 'point' ? formatPlace(target) : t('play.area');
+            const spot = spotTargetOf(answer);
+            if (spot?.name?.trim()) return spot.name.trim();
+            if (spot) return t(spot.type === 'point' ? 'play.spot' : 'play.area');
             return text(typeof answer === 'string' ? answer : '', answerType);
         },
 
@@ -138,6 +144,9 @@ export function useAnswerFormat() {
         difference: (value: number, answerType: AnswerType): string => {
             if (answerType.type === 'map') {
                 return value === 0 ? t('play.hit') : t('play.off', { value: formatDistance(value) });
+            }
+            if (answerType.type === 'imagePin') {
+                return value === 0 ? t('play.hit') : t('play.off', { value: `${formatRounded(value)} %` });
             }
             if (value === 0) return t('play.exact');
             if (answerType.type === 'color') return t('play.distance', { value: formatRounded(value) });

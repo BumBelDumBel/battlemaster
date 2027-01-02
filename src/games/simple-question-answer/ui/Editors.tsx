@@ -9,6 +9,7 @@ import {
     hasBuzzer,
     isYear,
     maxDecimalsOf,
+    spotTargetOf,
     targetOf,
     type Answering,
     type AnswerType,
@@ -136,6 +137,8 @@ function AnswerEditor({ game, values, onChange, media, children }: AnswerEditorP
     const kind = common(values, ({ answerType }) => answerKindOf(answerType));
 
     const target = answer.isMixed ? null : targetOf(answer.value);
+    const spot = answer.isMixed ? null : spotTargetOf(answer.value);
+    const pinned = target ?? spot;
 
     const changeAnswer = (changed: Solution | null) =>
         onChange(({ answer: _old, ...rest }) => (changed === null ? rest : { ...rest, answer: changed }));
@@ -192,6 +195,7 @@ function AnswerEditor({ game, values, onChange, media, children }: AnswerEditorP
                         values.some((value) => canSuggest(value.answer)) ? suggestSteps : undefined
                     }
                     mapAnswer={{ target, isMixed: answer.isMixed, onChange: changeAnswer }}
+                    spotAnswer={{ target: spot, isMixed: answer.isMixed, onChange: changeAnswer }}
                 >
                     {answerField}
                 </AnswerDetails>
@@ -213,7 +217,7 @@ function AnswerEditor({ game, values, onChange, media, children }: AnswerEditorP
                     <InheritableSettings
                         game={game}
                         values={answerTypes}
-                        hasNoBonus={target?.type === 'point' && target.radius === undefined}
+                        hasNoBonus={pinned?.type === 'point' && pinned.radius === undefined}
                         onChange={changeType}
                     />
                 )}

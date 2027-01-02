@@ -13,6 +13,7 @@ The host asks a question and the players answer. Each round is one question with
 | `multipleChoice` | Everyone chooses from up to 8 answers | Everyone who is right |
 | `color` | Everyone chooses a color | Like `estimation` |
 | `map` | Everyone places a pin on a map | Everyone with a hit, otherwise the closest player |
+| `imagePin` | Everyone places a pin on a picture | Like `map` |
 | `multibuzzer` | Like `buzzer`, but the round goes on after correct answers | Everyone for each correct answer |
 | `tolerance` | First to buzz says a number, which has to be close enough | The first player within the tolerance, which grows step by step |
 | `hints` | Like `buzzer`, while one hint after another is shown | The first player who is right, the earlier the more |
@@ -74,7 +75,7 @@ Round points change immediately when an answer after a buzz is judged, and for l
 | `tolerance` | The same as for `buzzer`, but by default all other players get 1 point after a wrong answer |
 | `hints` | Only what happens after a wrong answer, with the same default. A correct one is worth the number of hints that are still hidden, plus one. |
 | `input`, `yesNo`, `multipleChoice` | Points for a correct answer (1) |
-| `estimation`, `color`, `map` | Strategy, points for the closest answer (1), bonus for being exactly right, or for a hit on a map (0) |
+| `estimation`, `color`, `map`, `imagePin` | Strategy, points for the closest answer (1), bonus for being exactly right, or for a hit on a map (0) |
 
 - With the strategy `closest`, the closest player gets the points. The host decides if several are equally close or nobody has answered.
 - With `ranked` and X players in the battle, the closest one gets X - 1 points, the second one X - 2, and so on. Equally close players get the points of the better place, and the following places are skipped (3, 3, 1, 0). X includes disconnected players, and whoever has not answered gets nothing. The host does not have to decide anything.
@@ -221,6 +222,14 @@ Players choose one of two buttons and then log it in. The app knows who is right
 - **Dots** mark parts of a solution that would be smaller than 12 pixels. They always have the same size, and disappear as soon as the area is large enough. Parts that are close together share one. A dot is only a mark, and does not make the area larger for judging.
 - There are no names on the map, as they would give away answers. Borders are mostly those of Natural Earth, which show who actually controls an area. Crimea belongs to Ukraine, and tiny areas belong to the country around them: Baikonur, Guantanamo Bay, and the British bases and the buffer zone on Cyprus.
 - Everything the map needs is part of the app, and loaded before a player can get ready. Maps need WebGL 2.
+
+### Pin on an image
+The same as a [map](#map), but with any picture, e.g. a photo, a floor plan or a historical map.
+
+- **Playing**: the picture fills the space between question, players and answer panel. Everyone enlarges it with the mouse wheel up to 8 times and moves it by dragging, only for themselves. "Reset view" shows all of it again. A click places the pin, and it can be dragged or moved with the arrow keys (with Shift in larger steps).
+- **Distance**: in percent of the longer side of the picture, to the edge of a circle or area. 0 is a hit.
+- **Solution**: everyone sees the whole picture with the solution, all pins, and a line from each pin to the solution. If there is a solution picture, it appears on top of the other one. It can be transparent, e.g. with an outline, or a complete picture. Everyone can switch between both.
+- For a question that is just right or wrong, the points for the closest are set to 0 and the hit bonus to 1. This also works for maps.
 
 ## Units
 
@@ -372,11 +381,18 @@ The outline is copied into the battle, so the solution never changes afterwards.
 
 A solution outside of the section is an error. Warnings are shown for a tiny target on a map that cannot be moved, and for a bonus if the solution cannot be hit.
 
+### Picture editor
+Both pictures are chosen or dropped above a preview, where the solution is marked:
+
+- **Point**: a click, optionally with a radius in percent of the longer side.
+- **Shapes**: corner by corner, closed at the first one. There can be several, and hitting one is enough. Corners are dragged, removed with a click, and added by clicking on an edge. Edges must not cross each other.
+- Warnings are shown for a solution that is smaller than 12 pixels even at the largest zoom (with a button for using it as a point), for a replaced picture, as the solution stays at the same position, and for a solution picture with other proportions, as it is stretched.
+
 ### Rounds from media
 The defaults have a button for creating one round for each of the chosen media files. A popup shows the short name and all defaults, which can be changed for these rounds.
 - `%title%` is replaced with the name of the file without its ending, in all text fields. The short name is prefilled with it.
 - The answer is converted to what the answer type needs, e.g. a number or a date (`2026-12-24`). If this is not possible, the round is created without an answer.
-- The rounds are sorted by file name and added behind the regular rounds. Files that cannot be used are skipped and listed afterwards.
+- The rounds are sorted by file name and added behind the regular rounds. Files that cannot be used are skipped and listed afterwards. With "Pin on an image", a chosen picture becomes the one to place pins on, and is not added to the question.
 
 ### Editing several rounds
 If several rounds are selected, the same fields are shown for all of them (see [SPEC.md](../../SPEC.md)).

@@ -31,6 +31,7 @@ import {
     type TimerSeconds,
 } from '../logic/settings.ts';
 import { common, type CommonValue } from './common.ts';
+import styles from './Editor.module.css';
 import { InheritableGroup } from './InheritableGroup.tsx';
 import { useGameTexts } from './texts.ts';
 
@@ -49,6 +50,9 @@ interface PointsFieldProps extends CommonValue<number> {
 function PointsField(props: PointsFieldProps) {
     return <IntegerField min={0} max={MAX_POINTS} {...props} />;
 }
+
+/** A pin can hit an area, and everything else can only be exactly right. */
+const isPinType = (type: AnswerTypeName) => type === 'map' || type === 'imagePin';
 
 interface PointsFieldsProps extends FieldsProps<AnyPoints> {
     type: AnswerTypeName;
@@ -71,7 +75,7 @@ export function PointsFields({ type, hasNoBonus = false, values, onChange }: Poi
     if ('strategy' in first) {
         return (
             <DistancePointsFields
-                isMap={type === 'map'}
+                isMap={isPinType(type)}
                 hasNoBonus={hasNoBonus}
                 values={values as DistancePoints[]}
                 onChange={(change) => onChange((value) => change(value as DistancePoints))}
@@ -148,32 +152,35 @@ function DistancePointsFields({ isMap, hasNoBonus, values, onChange }: DistanceP
     const bonusPoints = common(values, ({ bonus }) => bonus);
     const hints = isMap ? 'mapStrategyHints' : 'strategyHints';
     return (
-        <FieldRow>
-            <ChoiceField
-                label={t('settings.strategy')}
-                value={strategy.value}
-                isMixed={strategy.isMixed}
-                options={STRATEGIES.map((value) => ({
-                    value,
-                    label: t(`settings.strategies.${value}`),
-                    hint: t(`settings.${hints}.${value}`),
-                }))}
-                onChange={(chosen) => onChange((value) => ({ ...value, strategy: chosen }))}
-            />
-            <PointsField
-                label={t(isMap ? 'settings.mapClosest' : 'settings.closest')}
-                disabled={!strategy.isMixed && strategy.value === 'ranked'}
-                {...common(values, ({ closest }) => closest)}
-                onChange={(closest) => onChange((value) => ({ ...value, closest }))}
-            />
-            <PointsField
-                label={t(isMap ? 'settings.mapBonus' : 'settings.bonus')}
-                // One that has no effect can still be removed.
-                disabled={hasNoBonus && !bonusPoints.isMixed && bonusPoints.value === 0}
-                {...bonusPoints}
-                onChange={(bonus) => onChange((value) => ({ ...value, bonus }))}
-            />
-        </FieldRow>
+        <>
+            <FieldRow>
+                <ChoiceField
+                    label={t('settings.strategy')}
+                    value={strategy.value}
+                    isMixed={strategy.isMixed}
+                    options={STRATEGIES.map((value) => ({
+                        value,
+                        label: t(`settings.strategies.${value}`),
+                        hint: t(`settings.${hints}.${value}`),
+                    }))}
+                    onChange={(chosen) => onChange((value) => ({ ...value, strategy: chosen }))}
+                />
+                <PointsField
+                    label={t(isMap ? 'settings.mapClosest' : 'settings.closest')}
+                    disabled={!strategy.isMixed && strategy.value === 'ranked'}
+                    {...common(values, ({ closest }) => closest)}
+                    onChange={(closest) => onChange((value) => ({ ...value, closest }))}
+                />
+                <PointsField
+                    label={t(isMap ? 'settings.mapBonus' : 'settings.bonus')}
+                    // One that has no effect can still be removed.
+                    disabled={hasNoBonus && !bonusPoints.isMixed && bonusPoints.value === 0}
+                    {...bonusPoints}
+                    onChange={(bonus) => onChange((value) => ({ ...value, bonus }))}
+                />
+            </FieldRow>
+            {isMap && <p className={styles.addHint}>{t('settings.onlyHits')}</p>}
+        </>
     );
 }
 
@@ -322,7 +329,7 @@ export function useSettingTags() {
                         : t('settings.tags.closest', { points: signed(closest) }),
                     ...(bonus > 0
                         ? [
-                              t(type === 'map' ? 'settings.tags.mapBonus' : 'settings.tags.bonus', {
+                              t(isPinType(type) ? 'settings.tags.mapBonus' : 'settings.tags.bonus', {
                                   points: signed(bonus),
                               }),
                           ]

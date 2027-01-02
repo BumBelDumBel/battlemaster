@@ -1,0 +1,57 @@
+/* The media are next to the picture, see `QuestionMedia.module.css`. */
+.scene {
+    display: grid;
+    flex: 1;
+    grid-template:
+        'media question' auto
+        'media solution' auto
+        'media picture' minmax(12rem, 1fr)
+        'media controls' auto
+        / auto minmax(0, 1fr);
+    gap: var(--bm-space-s) var(--bm-space-m);
+    min-height: 0;
+}
+
+.scene > :global(.bm-question) {
+    grid-area: question;
+    justify-self: center;
+    width: auto;
+    min-width: min(24rem, 100%);
+    max-width: 100%;
+    min-height: 0;
+    max-height: 9rem;
+    padding: var(--bm-space-s) var(--bm-space-l);
+}
+
+.scene :global(.bm-question-text) {
+    font-size: 1.6rem;
+}
+
+.scene > :global(.bm-solution) {
+    grid-area: solution;
+    justify-self: center;
+    max-width: 100%;
+    padding: var(--bm-space-xs) var(--bm-space-l);
+}
+
+.scene > :global(.bm-solution) p {
+    font-size: 1.7rem;
+}
+
+.picture {
+    grid-area: picture;
+    min-width: 0;
+    min-height: 0;
+}
+
+.controls {
+    grid-area: controls;
+    justify-self: center;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--bm-space-s);
+}

@@ -19,6 +19,7 @@ import { AnswerPreviews } from './AnswerPreviews.tsx';
 import { AnswerBoard } from './AnswerBoard.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
 import { HintBoard } from './HintBoard.tsx';
+import { HostImage } from './HostImage.tsx';
 import { HostMap } from './HostMap.tsx';
 import { OrderOverview } from './OrderBoard.tsx';
 import { OrderControls } from './OrderControls.tsx';
@@ -119,6 +120,17 @@ export function HostRound(props: Props) {
                         >
                             {main}
                         </HostMap>
+                    ) : answerType.type === 'imagePin' ? (
+                        <HostImage
+                            round={round}
+                            answerType={answerType}
+                            state={state}
+                            players={props.players}
+                            assets={assets}
+                            isSolved={isSolved}
+                        >
+                            {main}
+                        </HostImage>
                     ) : (
                         main
                     )

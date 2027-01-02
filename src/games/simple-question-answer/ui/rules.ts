@@ -7,7 +7,12 @@ type Rule = keyof typeof en.rules;
 
 function ruleFor(game: Game, answerType: AnswerType): Rule {
     const resolved = resolveSettings(game, answerType);
-    if (resolved.type === 'estimation' || resolved.type === 'color' || resolved.type === 'map') {
+    if (
+        resolved.type === 'estimation' ||
+        resolved.type === 'color' ||
+        resolved.type === 'map' ||
+        resolved.type === 'imagePin'
+    ) {
         return resolved.points.strategy === 'ranked' ? `${resolved.type}Ranked` : resolved.type;
     }
     if (resolved.type === 'order') {

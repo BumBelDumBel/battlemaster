@@ -6,6 +6,7 @@ import type { AnswerTypeEditorProps } from './AnswerTypeChoice.tsx';
 import { common } from './common.ts';
 import { EstimationEditor } from './EstimationEditor.tsx';
 import { HintsEditor } from './HintsEditor.tsx';
+import { ImagePinEditor, type SpotAnswer } from './ImagePinEditor.tsx';
 import { MapEditor, type MapAnswer } from './MapEditor.tsx';
 import { OrderEditor } from './OrderEditor.tsx';
 import { OptionsEditor } from './OptionsEditor.tsx';
@@ -15,6 +16,8 @@ import { ToleranceEditor } from './ToleranceEditor.tsx';
 interface AnswerDetailsProps extends AnswerTypeEditorProps {
     /** For places, which are chosen on the map with these settings. */
     mapAnswer?: MapAnswer;
+    /** The same for spots on a picture. */
+    spotAnswer?: SpotAnswer;
     /** Fills the steps of a tolerance. Missing if there is no answer that they could depend on. */
     onSuggestSteps?: (() => void) | undefined;
     /** For pictures that belong to the answer type. Without it, there are only texts. */
@@ -28,6 +31,7 @@ export function AnswerDetails({
     values,
     onChange,
     mapAnswer,
+    spotAnswer,
     onSuggestSteps,
     media,
     children,
@@ -46,6 +50,8 @@ export function AnswerDetails({
             return <EstimationEditor {...editorOf('estimation')}>{children}</EstimationEditor>;
         case 'map':
             return <MapEditor {...editorOf('map')} answer={mapAnswer} />;
+        case 'imagePin':
+            return <ImagePinEditor {...editorOf('imagePin')} answer={spotAnswer} media={media} />;
         case 'tolerance':
             return (
                 <ToleranceEditor {...editorOf('tolerance')} onSuggest={onSuggestSteps}>

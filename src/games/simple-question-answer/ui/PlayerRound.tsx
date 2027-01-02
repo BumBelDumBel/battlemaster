@@ -9,6 +9,7 @@ import { AnswerBoard } from './AnswerBoard.tsx';
 import { AnswerForm } from './AnswerForm.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
 import { HintBoard } from './HintBoard.tsx';
+import { PlayerImageRound } from './PlayerImageRound.tsx';
 import { PlayerMapRound } from './PlayerMapRound.tsx';
 import { PlayerOrderRound } from './PlayerOrderRound.tsx';
 import { PlayerStage, type PlayerProps } from './PlayerStage.tsx';
@@ -25,6 +26,9 @@ export function PlayerRound(props: PlayerProps) {
     if (!round) return null;
     if (round.answerType.type === 'map') {
         return <PlayerMapRound {...props} round={round} answerType={round.answerType} />;
+    }
+    if (round.answerType.type === 'imagePin') {
+        return <PlayerImageRound {...props} round={round} answerType={round.answerType} />;
     }
     if (round.answerType.type === 'order') {
         return <PlayerOrderRound {...props} round={round} answerType={round.answerType} />;

@@ -1,5 +1,5 @@
 import { answerColor } from '@/presentation/widgets/answerColor.ts';
-import type { Round } from '../logic/schema.ts';
+import { spotTargetOf, type Round } from '../logic/schema.ts';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
 import styles from './Round.module.css';
 import { useGameTexts } from './texts.ts';
@@ -12,6 +12,8 @@ export function SolutionBanner({ answer, answerType }: Pick<Round, 'answer' | 'a
     const format = useAnswerFormat();
     const { type } = answerType;
     if (type === 'multipleChoice' || type === 'multibuzzer' || type === 'order') return null;
+    // It is visible on the picture, so only a name adds something.
+    if (type === 'imagePin' && !spotTargetOf(answer)?.name?.trim()) return null;
     const text = format.solution({ answer, answerType });
     const color = colorOf(answer, answerType);
     return (

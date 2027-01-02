@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { assetPathSchema, baseGameShape } from '@/domain/files/battleFile.ts';
 import { mapSettingsShape } from '@/domain/geo/mapSettings.ts';
+import { spotTargetSchema, type SpotTarget } from '@/domain/geo/flat.ts';
 import { targetSchema, type Target } from '@/domain/geo/targets.ts';
 import { normalizeColor } from '@/domain/numbers/colors.ts';
 import { isDate } from '@/domain/numbers/dates.ts';
@@ -98,6 +99,16 @@ const answerTypeUnion = z.discriminatedUnion('type', [
     }),
     z.object({ type: z.literal('color'), ...distanceSettingsShape }),
     z.object({ type: z.literal('map'), ...mapSettingsShape, ...distanceSettingsShape }),
+    z.object({
+        type: z.literal('imagePin'),
+        /** Missing as long as the round is unfinished. */
+        image: assetPathSchema.optional(),
+        /** Width of the picture divided by its height, so that distances can be measured without loading it. */
+        ratio: z.number().positive().optional(),
+        /** Drawn on top of the other one with the solution, with the same size. */
+        solutionImage: assetPathSchema.optional(),
+        ...distanceSettingsShape,
+    }),
     z
         .object({
             type: z.literal('tolerance'),
@@ -152,16 +163,17 @@ const answeringShape = {
     answerType: answerTypeSchema,
     /**
      * Missing as long as the round is unfinished. A list for `multibuzzer`. Never there for
-     * `multipleChoice` and `order`, where it is part of the type. A place or an area for `map`.
+     * `multipleChoice` and `order`, where it is part of the type. A place or an area for `map` and
+     * `imagePin`.
      */
-    answer: z.union([z.string(), z.number(), z.array(z.string()), targetSchema]).optional(),
+    answer: z.union([z.string(), z.number(), z.array(z.string()), targetSchema, spotTargetSchema]).optional(),
     answerHint: z.string().optional(),
 };
 export type Answering = z.infer<z.ZodObject<typeof answeringShape>>;
 export type Solution = NonNullable<Answering['answer']>;
 
 /** What the solution looks like. */
-export type AnswerKind = 'text' | 'number' | 'date' | 'yesNo' | 'color' | 'map' | 'list' | 'none';
+export type AnswerKind = 'text' | 'number' | 'date' | 'yesNo' | 'color' | 'map' | 'spot' | 'list' | 'none';
 
 export function answerKindOf(answerType: AnswerType): AnswerKind {
     switch (answerType.type) {
@@ -173,6 +185,8 @@ export function answerKindOf(answerType: AnswerType): AnswerKind {
             return answerType.unitType === 'date' ? 'date' : 'number';
         case 'tolerance':
             return 'number';
+        case 'imagePin':
+            return 'spot';
         case 'multibuzzer':
             return 'list';
         case 'multipleChoice':
@@ -191,13 +205,23 @@ export function isYesNo(text: string): text is 'yes' | 'no' {
 
 /** What players have to find on a map, if the answer is one. */
 export function targetOf(answer: Solution | undefined): Target | null {
-    return typeof answer === 'object' && !Array.isArray(answer) ? answer : null;
+    const isPlace =
+        typeof answer === 'object' && !Array.isArray(answer) && ('lat' in answer || 'polygons' in answer);
+    return isPlace ? answer : null;
+}
+
+/** What players have to find on a picture, if the answer is that. */
+export function spotTargetOf(answer: Solution | undefined): SpotTarget | null {
+    const isSpot =
+        typeof answer === 'object' && !Array.isArray(answer) && ('x' in answer || 'outlines' in answer);
+    return isSpot ? answer : null;
 }
 
 export function isAnswerOfKind(kind: AnswerKind, answer: Solution): boolean {
     if (kind === 'number') return typeof answer === 'number';
     if (kind === 'list') return Array.isArray(answer);
     if (kind === 'map') return targetOf(answer) !== null;
+    if (kind === 'spot') return spotTargetOf(answer) !== null;
     if (typeof answer !== 'string') return false;
     switch (kind) {
         case 'text':
@@ -273,6 +297,7 @@ export type AnswerTypeOf<T extends AnswerType['type']> = Extract<AnswerType, { t
 export type EstimationType = AnswerTypeOf<'estimation'>;
 export type ToleranceType = AnswerTypeOf<'tolerance'>;
 export type HintsType = AnswerTypeOf<'hints'>;
+export type ImagePinType = AnswerTypeOf<'imagePin'>;
 export type OrderType = AnswerTypeOf<'order'>;
 export type OrderItem = OrderType['items'][number];
 export type MapType = AnswerTypeOf<'map'>;

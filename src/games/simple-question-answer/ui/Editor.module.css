@@ -336,6 +336,14 @@
     border-radius: var(--bm-radius-m);
 }
 
+/* With a picture that is enlarged inside. */
+.picturePreview {
+    height: 30rem;
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    background: var(--bm-color-surface-sunken);
+}
+
 /* Only for measuring. */
 .mapSpace {
     position: absolute;
