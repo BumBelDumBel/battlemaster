@@ -12,6 +12,7 @@ import {
     nextStep,
     resolveTie,
     roundCount,
+    roundNumber,
     skipTiebreakers,
     startBattle,
     tiebreakerIndex,
@@ -149,7 +150,7 @@ export class HostSession {
     readonly #announcementMs: number;
     readonly #saver: ProgressSaver;
     /** Only final when the battle starts, as they depend on the number of players. */
-    #rules: BattleRules;
+    #fixedRules: BattleRules;
     readonly #hostName: string;
     readonly #resume: Progress | null;
 
@@ -181,7 +182,7 @@ export class HostSession {
         this.#hostName = hostName;
         this.#resume = resume;
         this.#log = new BattleLog(resume?.log);
-        this.#rules = rulesOf(battle, resume?.players.length ?? battle.battle.playersMax);
+        this.#fixedRules = rulesOf(battle, resume?.players.length ?? battle.battle.playersMax);
         this.#network = network;
         this.#system = system;
         this.#logger = logger;
@@ -281,20 +282,20 @@ export class HostSession {
             return;
         }
         this.#seats.forEach((seat, index) => (seat.id = publicIdAt(index)));
-        this.#rules = rulesOf(this.battle, this.#seats.length);
+        this.#fixedRules = rulesOf(this.battle, this.#seats.length);
         this.#record([{ kind: 'battle', code: 'battleStarted' }]);
         this.#changeBattle(startBattle(this.#seats.map(({ id }) => id)));
     }
 
     #continueBattle(resume: Progress): void {
-        const resumed = fromProgress(resume, this.#rules);
+        const resumed = fromProgress(resume, this.#rulesIn(resume.currentGame?.index));
         this.#record([{ kind: 'battle', code: 'battleResumed' }]);
         const { phase, gameIndex, roundIndex } = resumed;
         if (phase === 'announcement' && this.#log.isInterrupted(gameIndex, roundIndex)) {
             const place = { game: gameIndex, round: roundIndex };
             this.#record([{ kind: 'round', code: 'roundAgain' }], place);
         }
-        this.#changeBattle(resumed, beforeResuming(resumed, resume.finishedGames.length));
+        this.#changeBattle(resumed, beforeResuming(resumed, resume));
     }
 
     /** Next round, next game, or whatever comes next. */
@@ -356,6 +357,7 @@ export class HostSession {
             this.#takeSeat(claim.link, claim.seat);
             this.#recordPlayer('reconnected', claim.seat);
             this.#refuseClaimsOf(claim.seat);
+            this.#sendRoundEvent();
             this.#save();
         } else {
             this.#refuse(claim.link, 'usernameTaken');
@@ -503,6 +505,7 @@ export class HostSession {
             ownSeat.ready = false;
             this.#takeSeat(link, ownSeat);
             this.#refuseClaimsOf(ownSeat);
+            this.#sendRoundEvent();
             this.#publish();
             return;
         }
@@ -554,6 +557,26 @@ export class HostSession {
         return this.#progress ? this.battle.games[this.#progress.gameIndex] : undefined;
     }
 
+    get #rules(): BattleRules {
+        return this.#rulesIn(this.#progress?.gameIndex);
+    }
+
+    /** The rules while this game is played. What was played so far can decide which rounds are left. */
+    #rulesIn(gameIndex: number | undefined): BattleRules {
+        const loaded = gameIndex === undefined ? undefined : this.battle.games[gameIndex];
+        const canPlay = loaded?.logic.canPlayRound?.bind(loaded.logic);
+        if (!loaded || !canPlay) return this.#fixedRules;
+        const unplayable = [...loaded.logic.getRounds(loaded.game).keys()].filter(
+            (index) => !canPlay(loaded.game, index, this.#moduleState),
+        );
+        return {
+            ...this.#fixedRules,
+            games: this.#fixedRules.games.map((game, index) =>
+                index === gameIndex ? { ...game, unplayable } : game,
+            ),
+        };
+    }
+
     #allowsNegativePoints(): boolean {
         return this.#currentGame()?.game.negativePoints ?? false;
     }
@@ -574,6 +597,8 @@ export class HostSession {
         const previous = this.#progress;
         if (next === previous) return;
         this.#progress = next;
+        const isNewGame = next.phase === 'announcement' && previous?.phase !== 'announcement';
+        if (isNewGame && next.roundIndex === 0) this.#moduleState = null;
         this.#record(describeBattle(loggedUntil, next, this.#rules));
 
         if (next.phase !== 'round') {
@@ -582,8 +607,7 @@ export class HostSession {
         } else if (next.roundFinished && this.#roundTime?.until === null) {
             this.#roundTime = { ...this.#roundTime, until: this.#system.now() };
         }
-        if (next.phase === 'announcement' && previous?.phase !== 'announcement') {
-            if (next.roundIndex === 0) this.#moduleState = null;
+        if (isNewGame) {
             this.#cancelAnnouncement = this.#system.after(this.#announcementMs, () => {
                 if (this.#progress) this.#changeBattle(finishAnnouncement(this.#progress));
             });
@@ -744,6 +768,7 @@ export class HostSession {
                           isTiebreaker: isTiebreakerGame(battle, this.#rules),
                           name: game.game.name,
                           roundIndex: battle.roundIndex,
+                          roundNumber: roundNumber(battle, this.#rules),
                           roundCount: roundCount(battle, this.#rules),
                           tiebreakerIndex: tiebreakerIndex(battle, this.#rules),
                           gamesLeft: gamesLeft(battle, this.#rules),

@@ -10,6 +10,7 @@ Everyone is expected to be in an external voice chat (e.g. Discord) or in the sa
 | SPEC.md (this file) | Overview, nomenclature, rules of a battle, views, requirements, scope |
 | [docs/spec/simple-question-answer.md](docs/spec/simple-question-answer.md) | The first game: round flow, answer types, units, host and player views, editor |
 | [docs/spec/taking-turns.md](docs/spec/taking-turns.md) | The second game: turns, strikes, kinds of rounds, host and player views, editor |
+| [docs/spec/quick-succession.md](docs/spec/quick-succession.md) | The third game: many small questions or items after each other, pauses, kinds of rounds, host and player views, editor |
 | [docs/spec/file-formats.md](docs/spec/file-formats.md) | `.battle` file, `battle.json`, `game.json`, skins, `.bpg` progress file |
 | [docs/spec/networking.md](docs/spec/networking.md) | Connection, join codes, reconnecting, messages, buzzer, media sync |
 | [docs/spec/architecture.md](docs/spec/architecture.md) | Technology stack, code structure, game modules, testing |
@@ -187,9 +188,10 @@ The creator view is quite simple: on the left is a column containing general set
   - **General**: name, description, minimum and maximum number of players, win condition, point allocation, logo, background image, and skin (import of a `skin.css` file).
   - **Overview**: all games with title, type and number of rounds and tiebreaker rounds, and a button to open each of them.
   - **Errors**: all errors and warnings of the battle, each with a button that leads to the affected field.
-- **Add game**: asks for the type of the game. There are two types: [Simple question-answer](docs/spec/simple-question-answer.md) and [Taking turns](docs/spec/taking-turns.md).
+- **Add game**: asks for the type of the game. There are three types: [Simple question-answer](docs/spec/simple-question-answer.md), [Taking turns](docs/spec/taking-turns.md) and [Quick succession](docs/spec/quick-succession.md).
 - **Settings** of a game: name, win condition, whether points can be negative, whether the rules are shown before the game (off by default), rules (optional, one per line, replacing the automatic ones of the game type), background image, and skin. The last two are only used while the game is played. The tab is marked if something on this page is wrong.
 - **Files of a skin**, e.g. fonts and pictures, can be added below an imported skin, both for the battle and for games. The Creator lists which files the skin uses, and which of them are missing. Files are assigned by their name, and those that the skin does not use are not added.
+- **Shared list** of a game: content that several rounds use one after another. Only for games that have something like this.
 - **Defaults** of a game: values that are copied into every newly added round, e.g. the question and the answer type. Changing the defaults later does not change existing rounds. Several rounds can also be created at once from media files here.
 - **Inheritance** of a game, if its type supports it: values for all rounds that do not have their own. They are looked up and not copied, so changing them also affects existing rounds.
 - **Rounds** are listed with their number, an icon for their kind (e.g. the answer type), and short name. If there is no short name, the start of the question text is shown.
@@ -225,7 +227,7 @@ The creator view is quite simple: on the left is a column containing general set
 
 Host and players are visible for everyone in all views from the lobby up to the BattleResults, always in the same place: the host on the right, the players at the bottom. The host also sees their own tile. This is where the webcams will be later on.
 
-There is a lot missing in this image. Everything specific to a game is described in its own file: [Simple question-answer](docs/spec/simple-question-answer.md) and [Taking turns](docs/spec/taking-turns.md). For all games:
+There is a lot missing in this image. Everything specific to a game is described in its own file: [Simple question-answer](docs/spec/simple-question-answer.md), [Taking turns](docs/spec/taking-turns.md) and [Quick succession](docs/spec/quick-succession.md). For all games:
 
 - Every player has a tile with avatar, name and round points. The points are a number, or dots in games that are won with a small, fixed number of points, unless points can be negative or someone has more points than dots. Battle points are only shown on the results screens. The own tile is recognizable.
 - During a round, whatever a player has to do (e.g. the buzzer) is in the middle of the screen between the players. With an odd number of players, the additional one is on the left. The host has everything on the right side instead.
@@ -293,6 +295,11 @@ A resumed battle continues at the start of the round that was interrupted, after
 The first game to be implemented is a simple question-answer game. The host asks a question and players answer, either by buzzer, by typing, by choosing, by estimating or on a map. See [docs/spec/simple-question-answer.md](docs/spec/simple-question-answer.md).
 
 In the second game, players take turns, and whoever makes too many mistakes is out. See [docs/spec/taking-turns.md](docs/spec/taking-turns.md).
+
+In the third game, many small questions or items follow each other by themselves, and the app judges what players do. See [docs/spec/quick-succession.md](docs/spec/quick-succession.md).
+
+### Rounds that are skipped
+Rounds of a game can share content, which can be used up, e.g. the [shared list of questions](docs/spec/quick-succession.md#questions-and-the-shared-list). A round for which nothing is left is skipped, also if it is a tiebreaker round. Skipped rounds do not count: neither for the number of rounds that everyone sees, nor for a game that ends after a certain number of rounds or as soon as nobody can catch up. If no other round is left, the game ends as if everything had been played. The log tells the host about it, and keeps the numbers of the rounds that they have in the Creator.
 
 ## Out-of-scope and considerations
 These things will be implemented at a later date, but it might be helpful to keep them in mind when making architectural decisions:

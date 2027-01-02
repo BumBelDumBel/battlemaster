@@ -1,4 +1,4 @@
-/* Shared by the boards of all kinds. */
+/* Shared by everything that fills the main space of a round, and may need more of it than there is. */
 
 .area {
     display: flex;

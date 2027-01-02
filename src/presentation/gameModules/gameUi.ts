@@ -77,6 +77,13 @@ export interface InheritanceEditorProps<Game> extends GameEditorProps<Game> {
     assets: AssetSource;
 }
 
+export interface PoolEditorProps<Game> {
+    game: Game;
+    /** Changes the current state, as adding files takes a while. */
+    onChange(change: (game: Game) => Game): void;
+    media: MediaImporter;
+}
+
 export interface RoundEditorProps<Game, Round> {
     game: Game;
     /** More than one if several rounds are edited together. */
@@ -115,9 +122,9 @@ export interface GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView
     HostRound: ComponentType<HostRoundProps<Game, State, HostAction>>;
     marksForPlayer(view: PlayerView): PlayerMarks;
     marksForHost(state: State): PlayerMarks;
-    /** Only if the game has strikes. */
-    strikesForPlayer?(view: PlayerView): PlayerStrikes;
-    strikesForHost?(state: State): PlayerStrikes;
+    /** Only if the game has strikes. Null if the current round has none. */
+    strikesForPlayer?(view: PlayerView): PlayerStrikes | null;
+    strikesForHost?(state: State): PlayerStrikes | null;
     /** What is shown above the avatar of each player during a round, e.g. an answer. */
     PlayerBubble?: ComponentType<PlayerBubbleProps<Game, PlayerView>>;
     HostBubble?: ComponentType<HostBubbleProps<Game, State, HostAction>>;
@@ -138,6 +145,8 @@ export interface GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView
     DefaultsEditor: ComponentType<GameEditorProps<Game>>;
     /** Only if rounds can inherit something from their game, see `inheritance` in the game.json. */
     InheritanceEditor?: ComponentType<InheritanceEditorProps<Game>>;
+    /** Only if rounds can share something, see `pool` in the game.json. */
+    PoolEditor?: ComponentType<PoolEditorProps<Game>>;
     RoundEditor: ComponentType<RoundEditorProps<Game, Round>>;
     /** Shown in the title of the page, next to the number of the round. */
     RoundNameEditor?: ComponentType<Omit<RoundEditorProps<Game, Round>, 'media' | 'game'>>;

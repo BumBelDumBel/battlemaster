@@ -49,7 +49,7 @@ The Creator checks when importing whether the browser can play the file. Not eve
 ### The battle.json
 ```json
 {
-    "formatVersion": 9,
+    "formatVersion": 10,
     "appVersion": "0.1.0",
     "id": "3f0c8f3e-6a56-4c0e-9d0b-5b8a4b7f1c22",
     "lastEdited": "2026-12-24T18:30:00Z",
@@ -354,6 +354,127 @@ For `match`:
 | `pairs` | 2 to 20 pairs of a `category` and a `value`. Both have a `text`, an `image`, or both. |
 | `categoryBaits`, `valueBaits` | 0 to 5 items without a partner for each side. |
 
+#### game.json for quick-succession
+
+```json
+{
+    "name": "Quick, quick",
+    "winCondition": { "type": "firstToReach", "value": 5 },
+    "inheritance": {
+        "rapid": {
+            "seconds": 5,
+            "revealSeconds": 2,
+            "answering": "immediately",
+            "strikes": 1,
+            "nothingLeft": "nobody",
+            "points": 1
+        },
+        "liar": {
+            "seconds": 10,
+            "points": { "correct": 1, "wrongEffect": "others", "wrong": 1 }
+        },
+        "higherLower": {
+            "strikes": 1,
+            "nothingLeft": "nobody",
+            "points": 1,
+            "timer": { "start": "manual", "seconds": 30, "autoLogin": true }
+        }
+    },
+    "defaults": { "kind": "rapid" },
+    "pool": {
+        "rapidQuestions": [
+            { "text": "The sun is a star", "answer": true },
+            { "text": "Sharks are mammals", "answer": false }
+        ]
+    },
+    "rounds": [
+        { "kind": "rapid", "questions": [], "end": { "type": "pool" } },
+        {
+            "kind": "rapid",
+            "questions": [{ "text": "Penguins can fly", "image": "penguin.png", "answer": false }],
+            "end": { "type": "pool", "max": 5 }
+        },
+        {
+            "kind": "liar",
+            "statement": "I am a capital city",
+            "items": [{ "text": "Paris" }, { "text": "Sydney", "liar": true }]
+        },
+        {
+            "kind": "higherLower",
+            "question": "Which country has more inhabitants?",
+            "unitType": "custom",
+            "unit": "inhabitants",
+            "higherLabel": "More",
+            "lowerLabel": "Fewer",
+            "items": [
+                { "text": "France", "value": 68000000 },
+                { "text": "Italy", "value": 59000000 },
+                { "text": "Germany", "value": 84000000 }
+            ]
+        }
+    ]
+}
+```
+
+See [the game](quick-succession.md) for the meaning of everything.
+
+| Field | Meaning |
+| --- | --- |
+| `inheritance` | One object for each kind of round, with values for all rounds of this kind without own ones. All of them can also be directly in a round. |
+| `defaults` | The `kind` of new rounds. |
+| `pool` | Content that several rounds use. Every type of game can have one and defines what is in it, and it is missing if there is nothing. Here: `rapidQuestions`, up to 500 questions for all rounds of the kind `rapid` with the end `pool`. |
+| `rounds[].kind` | `rapid`, `liar` or `higherLower` |
+| `rounds[].shortName` | Optional. Only for the list of rounds in the Creator. |
+
+Settings of `rapid`, in `inheritance.rapid` or in a round:
+
+| Field | Values | Default |
+| --- | --- | --- |
+| `seconds` | Time for each question, 3 to 30 | `5` |
+| `revealSeconds` | Time of the solution, 1 to 10 | `2` |
+| `answering` | `immediately` or `untilTime` | `immediately` |
+| `strikes` | With how many strikes a player is out, 1 to 3 | `1` |
+| `nothingLeft` | `nobody`, `everyone` or `fewestStrikes` | `nobody` |
+| `points` | For winning the round, 0 to 100 | `1` |
+
+Rounds of the kind `rapid`:
+
+| Field | Meaning |
+| --- | --- |
+| `questions` | 0 to 100 questions, each with a `text`, an `image`, or both, and an `answer`, which is `true` or `false`. |
+| `end` | What follows after them: `{ "type": "round" }` for nothing, or `{ "type": "pool" }` for the shared list, with an optional `max` from 1 to 500. |
+
+Settings of `liar`, in `inheritance.liar` or in a round:
+
+| Field | Values | Default |
+| --- | --- | --- |
+| `seconds` | Time for each item, 3 to 30 | `10` |
+| `points` | `correct`, `wrongEffect` and `wrong`, as for a buzzer in [simple-question-answer](#gamejson-for-simple-question-answer) | 1 point, and 1 point for all opponents after a wrong buzz |
+
+Rounds of the kind `liar`:
+
+| Field | Meaning |
+| --- | --- |
+| `statement` | Always visible during the round. |
+| `items` | 2 to 30, each with a `text`, an `image`, or both. They are shown in this order. `liar: true` means that the item does not fit the statement. |
+
+Settings of `higherLower`, in `inheritance.higherLower` or in a round: `strikes`, `nothingLeft` and `points` as for `rapid`, and:
+
+| Field | Values | Default |
+| --- | --- | --- |
+| `timer.start` | `manual`: only by the host, or `item`: with every item | `manual` |
+| `timer.seconds` | As for the other timers | `30` |
+| `timer.autoLogin` | Whether all choices are logged in when the time is up | `true` |
+
+Rounds of the kind `higherLower`:
+
+| Field | Meaning |
+| --- | --- |
+| `question` | Always visible during the round. |
+| `unitType`, `unit` | What all values are, as for [taking-turns](#gamejson-for-taking-turns). |
+| `higherLabel`, `lowerLabel` | Optional. The texts of both buttons. |
+| `items` | 3 to 50, each with a `text`, an `image`, or both, and a `value`, which is a number, or a date as `YYYY-MM-DD`. They are played in this order. |
+
 ### Validation
 - The structure of every file is checked when loading. A broken file never crashes the app, but leads to an understandable message that names the file and the field.
 - The Creator can open and save unfinished battles, e.g. with empty questions or answers. It refuses battles that it cannot show completely, see [the editor of the game](simple-question-answer.md#editor).
@@ -419,7 +540,8 @@ The battle progress file is a single JSON file. It does not contain the battle i
 | `phase` | `inGame`, `gameResults` or `finished`. A finished battle cannot be resumed. |
 | `currentGame` | Only for `inGame`. `roundIndex` is the round that will be played next, i.e. the one that was interrupted. Tiebreaker rounds are counted after all regular rounds. |
 | `finishedGames[].index` | Position of the game in the battle. Only there if it is not the same as the position in this list, i.e. if a tiebreaker game was played before all regular games were. |
-| `currentGame.moduleState` | For games that have to remember more between rounds than the points. Not used by any game yet. |
+| `currentGame.moduleState` | For games that have to remember more between rounds than the points. `quick-succession` uses it for `poolPosition`, the number of questions of the shared list that were used. |
+| `currentGame.skippedRounds` | Optional. The indexes of rounds before `roundIndex` that were skipped, as nothing was left for them. |
 | `log` | What has happened so far, the latest at the end, at most 2 000 entries. It contains no finished texts, so that it can be translated: `code` is the key of a text of the app, or of the game if there is a `gameType`. `time` is in milliseconds since 1970. `game` and `round` are positions, and missing in the lobby or between rounds. `players` contains names. |
 
 If the `battleId` fits but the `fingerprint` does not, the .battle file was edited after the battle started. In this case, resuming is refused with a message that explains this.
@@ -429,6 +551,7 @@ The fingerprint is used for the .bpg file and to check whether a player has load
 
 ## Versions
 - **Version 9** of the .battle file added the game type `taking-turns`. Older files are used as they are.
+- **Version 10** of the .battle file added the game type `quick-succession`, and `pool` in every game.json. Older files are used as they are.
 - **Version 8** of the .battle file added the answer types `tolerance`, `hints` and `order`, and the unit type `year`. Older files are used as they are.
 - **Version 7** of the .battle file added more regions and several countries as the section of a map. Older files are used as they are, except for maps with the section `germany` or `country`, which cannot be opened anymore.
 - **Version 6** of the .battle file added media in answers. Older files are used as they are.

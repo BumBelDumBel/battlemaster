@@ -39,6 +39,8 @@ export const progressSchema = z.object({
             moveOnPending: z.boolean().optional(),
             roundPoints: pointsByPlayer,
             moduleState: z.unknown(),
+            /** Rounds before `roundIndex` that were skipped, as nothing was left for them. */
+            skippedRounds: z.array(z.int().min(0)).optional(),
         })
         .optional(),
     /** What has happened so far, the latest at the end. */

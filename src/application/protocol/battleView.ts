@@ -36,8 +36,11 @@ export const battleViewSchema = z.object({
             /** The game is only played because the battle was tied. */
             isTiebreaker: z.boolean(),
             name: z.string(),
+            /** The position in the file, which identifies the round. */
             roundIndex: z.number(),
-            /** Without the tiebreaker rounds. */
+            /** What everyone sees, starting with 1. Skipped rounds do not count. */
+            roundNumber: z.number(),
+            /** Without the tiebreaker rounds, and without skipped ones. */
             roundCount: z.number(),
             /** The position among the tiebreaker rounds, or null in a regular round. */
             tiebreakerIndex: z.number().nullable(),

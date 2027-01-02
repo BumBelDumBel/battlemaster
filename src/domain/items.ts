@@ -45,3 +45,7 @@ export function readRows(text: string): string[][] {
 
 /** The name of a file without its extension. */
 export const titleOf = (fileName: string) => fileName.replace(/(?<=.)\.[^.]*$/, '');
+
+/** For labels and the log. Pictures without a text are called like their file. */
+export const itemName = ({ text = '', image = '' }: Item) =>
+    text.trim() === '' ? titleOf(image.split('/').at(-1) ?? '') : text.trim();

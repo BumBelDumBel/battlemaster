@@ -1,13 +1,12 @@
-import { useState } from 'react';
 import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { HostRoundProps } from '@/presentation/gameModules/gameUi.ts';
 import { useNames } from '@/presentation/state/useNames.ts';
 import { Button, IconButton } from '@/presentation/widgets/Button.tsx';
+import { EndRoundButton } from '@/presentation/widgets/EndRoundButton.tsx';
 import { GameStage } from '@/presentation/widgets/GameStage.tsx';
 import { Icon } from '@/presentation/widgets/Icon.tsx';
 import { Notice } from '@/presentation/widgets/Notice.tsx';
 import { PointWinners } from '@/presentation/widgets/PointWinners.tsx';
-import { ConfirmDialog } from '@/presentation/widgets/Popup.tsx';
 import { QuestionBlock, QuestionText } from '@/presentation/widgets/Question.tsx';
 import { TimerControls } from '@/presentation/widgets/TimerControls.tsx';
 import { movesOn } from '../logic/board.ts';
@@ -253,28 +252,16 @@ function PlayerControls({ state, act, player: { id, name } }: Props & { player: 
     );
 }
 
-/** Asks first, as a single wrong click would ruin the round. */
 function EndRound({ state, act }: Props) {
     const t = useGameTexts();
-    const [isAsking, setIsAsking] = useState(false);
     return (
-        <>
-            <Button icon="stop" disabled={!isOpen(state)} onClick={() => setIsAsking(true)}>
-                {t('host.endRound')}
-            </Button>
-            {isAsking && (
-                <ConfirmDialog
-                    title={t('host.endRoundQuestion')}
-                    text={t('host.endRoundText')}
-                    confirmLabel={t('host.endRoundConfirm')}
-                    confirmLook="wrong"
-                    onConfirm={() => {
-                        act({ type: 'endRound' });
-                        setIsAsking(false);
-                    }}
-                    onCancel={() => setIsAsking(false)}
-                />
-            )}
-        </>
+        <EndRoundButton
+            label={t('host.endRound')}
+            disabled={!isOpen(state)}
+            title={t('host.endRoundQuestion')}
+            text={t('host.endRoundText')}
+            confirmLabel={t('host.endRoundConfirm')}
+            onEnd={() => act({ type: 'endRound' })}
+        />
     );
 }

@@ -1,4 +1,4 @@
-import type { Problem } from '@/application/battle/findProblems.ts';
+import { assetField, type Problem } from '@/application/battle/findProblems.ts';
 import type { Draft } from '@/application/editing/draft.ts';
 import type { Selection } from './selection.ts';
 
@@ -11,9 +11,15 @@ export function placeOf({ gameIndex, roundIndex, field }: Problem, draft: Draft)
     const entry = gameIndex === null ? undefined : draft.games[gameIndex];
     if (!entry || GENERAL_FIELDS.includes(field)) return { page: 'general' };
     const roundKey = roundIndex === null ? undefined : entry.roundKeys[roundIndex];
-    return roundKey === undefined
-        ? { page: 'settings', gameKey: entry.key }
-        : { page: 'round', gameKey: entry.key, roundKeys: [roundKey] };
+    if (roundKey === undefined) {
+        const background = entry.game.assets?.background;
+        // Files of a game that are not its background belong to the content that its rounds share.
+        const isFileOfPool =
+            field.startsWith(assetField('')) &&
+            (background === undefined || field !== assetField(background));
+        return { page: field === 'pool' || isFileOfPool ? 'pool' : 'settings', gameKey: entry.key };
+    }
+    return { page: 'round', gameKey: entry.key, roundKeys: [roundKey] };
 }
 
 /** The same text for the same page. */
@@ -36,6 +42,7 @@ export function allPageIds(draft: Draft): string[] {
         'overview',
         ...draft.games.flatMap(({ key, roundKeys }) => [
             pageId({ page: 'settings', gameKey: key }),
+            pageId({ page: 'pool', gameKey: key }),
             ...roundKeys.map((roundKey) => pageId({ page: 'round', gameKey: key, roundKeys: [roundKey] })),
         ]),
     ];

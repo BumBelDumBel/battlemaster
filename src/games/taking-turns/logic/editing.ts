@@ -1,7 +1,6 @@
+import { isEmptyValueItem, withFittingValues } from '@/domain/numbers/valueItems.ts';
 import type { GameProblem } from '@/application/gameModules/gameLogic.ts';
 import { addItems, hasEqualItems, isEmptyItem, itemKey, type Item } from '@/domain/items.ts';
-import { isDate } from '@/domain/numbers/dates.ts';
-import { parseNumber } from '@/domain/numbers/numberFormat.ts';
 import { preselectedUnit, type UnitType } from '@/domain/numbers/units.ts';
 import { findDuplicate, nameOfEntry } from '@/domain/texts/matching.ts';
 import {
@@ -95,21 +94,16 @@ export const addEntries = (entries: readonly Entry[], added: readonly Entry[]): 
 
 /** Values of another kind would make no sense. */
 export function changeUnitType(round: SortRound, unitType: UnitType): SortRound {
-    const fits = ({ value }: SortItem) => (typeof value === 'string') === (unitType === 'date');
-    const withFitting = (items: readonly SortItem[]) =>
-        items.map((item) => {
-            if (fits(item)) return item;
-            const { value: _old, ...rest } = item;
-            return rest;
-        });
     const { unit: _old, tiebreaker, ...rest } = round;
     const unit = preselectedUnit(unitType);
     return {
         ...rest,
         unitType,
         ...(unit !== undefined && { unit }),
-        items: withFitting(round.items),
-        ...(tiebreaker && { tiebreaker: { ...tiebreaker, items: withFitting(tiebreaker.items) } }),
+        items: withFittingValues(round.items, unitType),
+        ...(tiebreaker && {
+            tiebreaker: { ...tiebreaker, items: withFittingValues(tiebreaker.items, unitType) },
+        }),
     };
 }
 
@@ -121,23 +115,12 @@ export function changeSortItems(round: SortRound, items: SortItem[]): SortRound 
     return { ...round, items, reference: moved !== -1 ? moved : isEdited ? round.reference : 0 };
 }
 
-/** From a pasted line like `Alien | 1979`. */
-export function toSortItem(parts: readonly string[], unitType: UnitType): SortItem {
-    const text = parts.slice(0, -1).join(' | ');
-    const last = parts.at(-1) ?? '';
-    const value = unitType === 'date' ? (isDate(last) ? last : null) : parseNumber(last);
-    if (parts.length < 2 || value === null) return { text: parts.join(' | ') };
-    return { text, value };
-}
-
-const isEmptySortItem = (item: SortItem) => isEmptyItem(item) && item.value === undefined;
-
 /** The reference can move, as empty items before it are removed. */
 export function addSortItems(round: SortRound, added: readonly SortItem[]): SortRound {
     return changeSortItems(
         round,
         addItems(round.items, added, {
-            isEmpty: isEmptySortItem,
+            isEmpty: isEmptyValueItem,
             create: () => ({}),
             min: MIN_SORT_ITEMS,
             max: MAX_SORT_ITEMS,

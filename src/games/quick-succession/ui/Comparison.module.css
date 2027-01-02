@@ -1,0 +1,102 @@
+/* Both items next to each other. */
+.items {
+    display: grid;
+    flex: 1 1 0;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: var(--bm-space-m);
+    width: 100%;
+    min-height: 0;
+}
+
+.between {
+    display: grid;
+    place-items: center;
+    color: var(--bm-color-text-muted);
+    font-size: 1.8rem;
+}
+
+.item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--bm-space-s);
+    min-width: 0;
+    min-height: 0;
+    padding: var(--bm-space-m);
+    border: calc(2 * var(--bm-border-width)) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-l);
+    background: var(--bm-color-surface-raised);
+    box-shadow: var(--bm-shadow-raised);
+    animation: appear 220ms ease-out;
+}
+
+/* It was on the right side before. */
+.item[data-moved] {
+    animation: move 320ms ease-out;
+}
+
+.picture {
+    display: grid;
+    flex: 1 1 0;
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+}
+
+.text {
+    max-height: 100%;
+    overflow: auto;
+    font-size: clamp(1.5rem, 2.8vw, 2.6rem);
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.text[data-long],
+.picture + .text {
+    font-size: clamp(1.1rem, 1.7vw, 1.6rem);
+}
+
+.value {
+    flex: none;
+    max-width: 100%;
+    color: var(--bm-color-accent);
+    font-family: var(--bm-font-display);
+    font-size: clamp(1.6rem, 3.2vw, 3rem);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--bm-font-weight-display);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.value[data-long] {
+    font-size: clamp(1.2rem, 2vw, 1.9rem);
+}
+
+.value[data-unknown] {
+    color: var(--bm-color-text-muted);
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateX(20%);
+    }
+}
+
+@keyframes move {
+    from {
+        transform: translateX(100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .item,
+    .item[data-moved] {
+        animation: none;
+    }
+}

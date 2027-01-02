@@ -86,6 +86,23 @@ What was added, interpreted or done differently while implementing the first ver
 - What was shown after the decision disappears again if the round goes on.
 - The protocol has the same version as before, as an older app cannot open a battle with this game anyway.
 
+## Quick succession
+
+- **The succession is one logic for all kinds of rounds in which things follow each other by themselves**: countdown, time and pause. What happens with a question or item is up to the kind.
+- **The host only stores when a step ends**, and the app wakes up the round at that moment. Players calculate what is left with the clock of the host. So nothing has to be sent while the time runs.
+- **The half second for late buzzes is also the gap between two items.** A buzz names its item, so one that is even later is ignored instead of counting for the next one.
+- **Players get positions instead of contents**, as they already have the file of the battle. What they are not supposed to know yet is not in their view: how many items there are, and whether an item without a buzz was a liar.
+- **A pause during the countdown begins at once**, as nothing is shown that someone could think about.
+- **A round says itself whether it can be played** with what is left (`canPlayRound`), and the battle skips all others. Skipped rounds are remembered in the battle, and the remaining ones are calculated again after every round. So the number of rounds can get smaller during a game.
+- **The number of a round is part of the protocol**, which therefore has a new version. Before, apps calculated it from the position in the file, which is wrong after a skipped round. The position still identifies the round, also in the log.
+- **Players who were already away get strikes** for missing answers, in contrast to those who have lost the connection during the question. Otherwise, someone who has left could win by not being there.
+- **Strikes of "Rapid fire" can only be corrected in a pause.** A pause also begins if the round is decided, so a wrong strike can always be taken back.
+- **Ending "Rapid fire" early gives no points**, as nobody has won.
+- **Answers for "Rapid fire" are marked on the screen before the host has confirmed them**, as everything has to be fast. The host decides what counts.
+- **"Higher Lower" is not a succession.** It only shares items, answers and strikes with the other kinds, as the host sets the pace.
+- **Strikes of "Higher Lower" can be corrected at any time**, as no time runs. The round only ends when the host continues, also if it is decided.
+- **Pictures are loaded and decoded one item ahead**, without being part of the page.
+
 ## Maps
 
 - **MapLibre GL JS** instead of an embedded map: it has a globe and a flat map, and works with own data. An embedded map would need the internet while playing, and shows names.

@@ -78,6 +78,6 @@ export function RoundScreen({ view, nextButton = null, onCorrect, children }: Ro
     );
 }
 
-export function roundNumbers({ roundIndex, roundCount }: NonNullable<BattleView['game']>) {
-    return { round: formatNumber(roundIndex + 1), count: formatNumber(roundCount) };
+export function roundNumbers({ roundNumber, roundCount }: NonNullable<BattleView['game']>) {
+    return { round: formatNumber(roundNumber), count: formatNumber(roundCount) };
 }

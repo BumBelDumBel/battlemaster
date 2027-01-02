@@ -1,3 +1,4 @@
+import { shuffled } from '@/domain/shuffle.ts';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { BaseGame } from '@/domain/files/battleFile.ts';
 import { findSkinAssets } from '@/domain/files/skin.ts';
@@ -378,13 +379,9 @@ export class BattleEditor {
     /** Shuffles the regular rounds of a game once. Tiebreaker rounds keep their order. */
     shuffleRounds(gameKey: string): void {
         this.#changeRounds(gameKey, (rounds) => {
-            const shuffled = rounds.filter(({ isTiebreaker }) => !isTiebreaker);
-            for (let last = shuffled.length - 1; last > 0; last--) {
-                const other = this.#dependencies.system.random(last + 1);
-                const [a, b] = [shuffled[last], shuffled[other]];
-                if (a && b) [shuffled[last], shuffled[other]] = [b, a];
-            }
-            return [...shuffled, ...rounds.filter(({ isTiebreaker }) => isTiebreaker)];
+            const regular = rounds.filter(({ isTiebreaker }) => !isTiebreaker);
+            const mixed = shuffled(regular, (limit) => this.#dependencies.system.random(limit));
+            return [...mixed, ...rounds.filter(({ isTiebreaker }) => isTiebreaker)];
         });
     }
 

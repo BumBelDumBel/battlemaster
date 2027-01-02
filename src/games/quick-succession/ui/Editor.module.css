@@ -1,0 +1,13 @@
+.editor {
+    display: grid;
+    gap: var(--bm-space-l);
+}
+
+/* How far the shared list will reach. */
+.reach {
+    font-weight: 600;
+}
+
+.reach[data-short] {
+    color: var(--bm-color-accent);
+}

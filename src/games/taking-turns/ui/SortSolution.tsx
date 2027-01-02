@@ -3,7 +3,7 @@ import { isOnBoard } from '../logic/board.ts';
 import { hasHiddenValue, isFinished, type HostAction, type RoundState } from '../logic/round.ts';
 import type { SortRound } from '../logic/schema.ts';
 import { allItems, pileOf, solutionOf } from '../logic/sort.ts';
-import { itemName } from './itemName.ts';
+import { itemName } from '@/domain/items.ts';
 import { SolutionList } from './SolutionList.tsx';
 import { useGameTexts } from './texts.ts';
 

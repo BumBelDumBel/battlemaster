@@ -2,7 +2,7 @@ import { itemKey } from '@/domain/items.ts';
 import { progressOf, valuesOf } from '../logic/match.ts';
 import { isFinished, type HostAction, type RoundState } from '../logic/round.ts';
 import type { MatchRound } from '../logic/schema.ts';
-import { itemName } from './itemName.ts';
+import { itemName } from '@/domain/items.ts';
 import { SolutionList, type SolutionRow } from './SolutionList.tsx';
 import { useGameTexts } from './texts.ts';
 

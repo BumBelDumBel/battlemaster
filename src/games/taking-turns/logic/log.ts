@@ -1,7 +1,7 @@
 import type { GameEvent, LoggedEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
 import type { LogKind, LogValues } from '@/domain/battle/logEntry.ts';
 import { isOut, strikesOf } from '@/domain/strikes.ts';
-import { titleOf, type Item } from '@/domain/items.ts';
+import { itemName } from '@/domain/items.ts';
 import { nameOfEntry } from '@/domain/texts/matching.ts';
 import type { Move } from './board.ts';
 import { categoriesOf, valuesOf } from './match.ts';
@@ -41,18 +41,15 @@ const entry = (
     values?: LogValues,
 ): RoundEvent => ({ kind, code, ...(playerIds && { playerIds }), ...(values && { values }) });
 
-/** Pictures without a text are called like their file. */
-const nameOfItem = ({ text = '', image = '' }: Item) => text.trim() || titleOf(image.split('/').at(-1) ?? '');
-
 function nameOf(round: Round, { item, place }: Move): string {
     switch (round.kind) {
         case 'sort':
-            return nameOfItem(allItems(round)[item] ?? {});
+            return itemName(allItems(round)[item] ?? {});
         case 'list':
             return nameOfEntry(round.entries[item]?.text ?? '');
         case 'match':
             return [categoriesOf(round)[place], valuesOf(round)[item]]
-                .map((side) => nameOfItem(side ?? {}))
+                .map((side) => itemName(side ?? {}))
                 .join(' – ');
     }
 }

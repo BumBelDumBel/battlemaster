@@ -1,0 +1,53 @@
+.buttons {
+    display: grid;
+    gap: var(--bm-space-s);
+}
+
+.button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--bm-space-m);
+    width: 100%;
+    min-height: 4.2rem;
+    padding: var(--bm-space-s) var(--bm-space-l);
+    border: calc(2 * var(--bm-border-width)) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-l);
+    background: var(--bm-color-surface-raised);
+    color: var(--bm-color-text);
+    font-family: var(--bm-font-display);
+    font-size: 1.7rem;
+    font-weight: var(--bm-font-weight-display);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+    border-color: var(--bm-color-accent);
+}
+
+.button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.button[data-chosen] {
+    border-color: var(--bm-color-accent);
+    background: rgb(from var(--bm-color-accent) r g b / 28%);
+    opacity: 1;
+}
+
+.button[data-verdict='right'] {
+    border-color: var(--bm-color-correct);
+    opacity: 1;
+}
+
+.button[data-verdict='right'][data-chosen] {
+    background: rgb(from var(--bm-color-correct) r g b / 30%);
+}
+
+.button[data-verdict='wrong'][data-chosen] {
+    border-color: var(--bm-color-wrong);
+    background: rgb(from var(--bm-color-wrong) r g b / 30%);
+}
