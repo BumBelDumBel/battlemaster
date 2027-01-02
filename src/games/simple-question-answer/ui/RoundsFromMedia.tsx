@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { RoundsFromMediaProps } from '@/presentation/gameModules/gameUi.ts';
 import { pictureRatio } from '@/presentation/state/pictureRatio.ts';
+import { useTexts } from '@/presentation/i18n/texts.ts';
 import { TextArea, TextField } from '@/presentation/widgets/Fields.tsx';
 import { RoundsFromFiles, TemplatePopup, type RoundFile } from '@/presentation/widgets/RoundsFromFiles.tsx';
 import { createRoundFromMedia, TITLE_PLACEHOLDER, type RoundTemplate } from '../logic/editing.ts';
@@ -47,6 +48,7 @@ interface TemplateFieldsProps {
 
 function Template({ game, count, onCreate, onCancel }: TemplateFieldsProps) {
     const t = useGameTexts();
+    const appText = useTexts();
     const [template, setTemplate] = useState<RoundTemplate>(() => {
         const { question = '', answer = '', answerHint = '', answerType } = game.defaults;
         return {
@@ -74,8 +76,8 @@ function Template({ game, count, onCreate, onCancel }: TemplateFieldsProps) {
         <TemplatePopup count={count} onCancel={onCancel} onSubmit={() => onCreate(template)}>
             <p>{t('fromMedia.explain', placeholder)}</p>
             <TextField
-                label={t('editor.shortName')}
-                hint={t('editor.shortNameHint')}
+                label={appText('roundName.label')}
+                hint={appText('roundName.hint')}
                 value={template.shortName}
                 onChange={(shortName) => change({ shortName })}
             />

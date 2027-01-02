@@ -4,6 +4,7 @@ import type { NamedFile } from '@/application/ports/files.ts';
 import type { AnyGameLogic, GameLogic } from '@/application/gameModules/gameLogic.ts';
 import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { BaseGame } from '@/domain/files/battleFile.ts';
+import type { Strikes } from '@/domain/strikes.ts';
 import type { AcceptedMedia } from '@/domain/media/mediaFormats.ts';
 import type { Language, TextTree } from '../i18n/texts.ts';
 import type { MenuEntry } from '../widgets/ContextMenu.tsx';
@@ -22,8 +23,15 @@ export interface MediaImporter extends AssetSource {
 }
 
 /** What is special about a player in the current round. Shown on the tile of the player. */
-export type PlayerMark = 'buzzed' | 'answered' | 'correct' | 'wrong' | 'banned';
+export type PlayerMark = 'buzzed' | 'answered' | 'correct' | 'wrong' | 'banned' | 'turn' | 'out';
 export type PlayerMarks = Readonly<Record<string, PlayerMark>>;
+
+/** For games in which a player is out after a certain number of mistakes. Shown on every tile. */
+export interface PlayerStrikes {
+    limit: number;
+    /** By player id. Whoever is missing has none. */
+    counts: Strikes;
+}
 
 interface RoundProps<Game> {
     game: Game;
@@ -107,6 +115,9 @@ export interface GameUi<Game, Round, State, PlayerAction, HostAction, PlayerView
     HostRound: ComponentType<HostRoundProps<Game, State, HostAction>>;
     marksForPlayer(view: PlayerView): PlayerMarks;
     marksForHost(state: State): PlayerMarks;
+    /** Only if the game has strikes. */
+    strikesForPlayer?(view: PlayerView): PlayerStrikes;
+    strikesForHost?(state: State): PlayerStrikes;
     /** What is shown above the avatar of each player during a round, e.g. an answer. */
     PlayerBubble?: ComponentType<PlayerBubbleProps<Game, PlayerView>>;
     HostBubble?: ComponentType<HostBubbleProps<Game, State, HostAction>>;

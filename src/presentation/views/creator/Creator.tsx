@@ -327,7 +327,7 @@ export function Creator({ editor, onLeave }: CreatorProps) {
 
             {dialog?.type === 'addGame' && (
                 <Popup
-                    icon="warning"
+                    icon="plus"
                     title={t('creator.chooseType')}
                     onCancel={() => setDialog(null)}
                     actions={<Button onClick={() => setDialog(null)}>{t('common.cancel')}</Button>}

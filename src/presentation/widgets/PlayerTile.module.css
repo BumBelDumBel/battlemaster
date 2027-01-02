@@ -143,6 +143,37 @@
     box-shadow: 0 0 0.6rem rgb(from var(--bm-color-accent) r g b / 50%);
 }
 
+/* On the lower edge of the avatar. */
+.strikes {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    gap: 0.3rem;
+    margin: -1.9rem 0 0.4rem;
+}
+
+.strike {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: 50%;
+    background: var(--bm-color-surface-sunken);
+    color: var(--bm-color-border);
+    font-size: 0.9rem;
+    transition:
+        background 300ms,
+        color 300ms;
+}
+
+.strike[data-given] {
+    border-color: var(--bm-color-wrong);
+    background: var(--bm-color-wrong);
+    color: var(--bm-color-wrong-text);
+}
+
 .status {
     position: absolute;
     top: var(--bm-space-s);
@@ -242,7 +273,7 @@
     }
 }
 
-.tile[data-buzzed] {
+.tile:is([data-buzzed], [data-turn]) {
     --tile-color: var(--bm-color-accent);
     --plate-color: var(--bm-color-accent);
     --plate-tint: rgb(from var(--bm-color-accent) r g b / 14%);
@@ -250,13 +281,21 @@
     --ring: 0.09rem;
 }
 
-.tile[data-buzzed] .figure {
+.tile:is([data-buzzed], [data-turn]) .figure {
     filter: drop-shadow(0 0 1.6rem rgb(from var(--bm-color-accent) r g b / 75%));
     transform: translateY(-1.5rem);
 }
 
-.tile[data-buzzed] .status {
+.tile:is([data-buzzed], [data-turn]) .status {
     color: var(--bm-color-accent);
+}
+
+.tile[data-out] .figure {
+    opacity: 0.6;
+}
+
+.tile[data-out] .avatar {
+    filter: grayscale(1) brightness(0.7);
 }
 
 .tile[data-disconnected] .avatar {

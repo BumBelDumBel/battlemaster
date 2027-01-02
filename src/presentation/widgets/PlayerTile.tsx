@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
-import type { PlayerMark, PlayerMarks } from '../gameModules/gameUi.ts';
+import type { PlayerMark, PlayerMarks, PlayerStrikes } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { Avatar } from './Avatar.tsx';
 import { avatarColor } from './avatarColor.ts';
@@ -31,6 +31,7 @@ interface PlayerTileProps {
     inLobby: boolean;
     pointsLook: PointsLook;
     mark: PlayerMark | undefined;
+    strikes: { count: number; limit: number } | undefined;
     /** The player could win the game or the battle next. */
     matchPoint: 'game' | 'battle' | undefined;
     host: HostControls | undefined;
@@ -48,6 +49,7 @@ const STATE_ICONS: Partial<Record<TileState, IconName>> = {
     correct: 'check',
     wrong: 'close',
     banned: 'banned',
+    out: 'close',
 };
 
 function stateOf({ player, inLobby, mark }: PlayerTileProps): TileState | null {
@@ -59,7 +61,7 @@ function stateOf({ player, inLobby, mark }: PlayerTileProps): TileState | null {
 }
 
 function PlayerTile(props: PlayerTileProps) {
-    const { player, index, isOwn, pointsLook, matchPoint, host, above } = props;
+    const { player, index, isOwn, pointsLook, strikes, matchPoint, host, above } = props;
     const t = useTexts();
     const state = stateOf(props);
     const { anchor, openAt, close } = useMenuAnchor();
@@ -101,6 +103,7 @@ function PlayerTile(props: PlayerTileProps) {
                     </span>
                 )}
                 <Portrait who={index} />
+                {strikes && <StrikeMarks {...strikes} />}
                 {status && (
                     <div className={`${styles.status} bm-player-status`} data-quiet={!state || undefined}>
                         {icon && <Icon name={icon} />}
@@ -157,12 +160,35 @@ function Dots({ points, count }: { points: number; count: number }) {
     );
 }
 
+/** On the avatar, so that they never move anything. */
+function StrikeMarks({ count, limit }: { count: number; limit: number }) {
+    const t = useTexts();
+    return (
+        <div
+            className={`${styles.strikes} bm-player-strikes`}
+            role="img"
+            aria-label={t('tile.strikes', { count, limit })}
+        >
+            {Array.from({ length: limit }, (_, index) => (
+                <span
+                    key={index}
+                    className={`${styles.strike} bm-player-strike`}
+                    data-given={index < count || undefined}
+                >
+                    <Icon name="close" />
+                </span>
+            ))}
+        </div>
+    );
+}
+
 interface PlayerRowProps {
     players: readonly PlayerInfo[];
     you: string | null;
     inLobby: boolean;
     pointsLook: PointsLook;
     marks: PlayerMarks;
+    strikes?: PlayerStrikes | undefined;
     /** Who could win next, and what. */
     matchPoint: readonly string[];
     matchPointOf: 'game' | 'battle';
@@ -176,6 +202,7 @@ export function PlayerRow({
     players,
     you,
     marks,
+    strikes,
     matchPoint,
     matchPointOf,
     hasCenter,
@@ -200,6 +227,9 @@ export function PlayerRow({
                             index={side * half + position}
                             isOwn={player.id === you}
                             mark={marks[player.id]}
+                            strikes={
+                                strikes && { limit: strikes.limit, count: strikes.counts[player.id] ?? 0 }
+                            }
                             matchPoint={matchPoint.includes(player.id) ? matchPointOf : undefined}
                             above={renderAbove?.(player)}
                             {...rest}

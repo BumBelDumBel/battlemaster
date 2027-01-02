@@ -57,6 +57,7 @@ export function PlayerScreen({ session, onLeave }: PlayerScreenProps) {
                 battle={battle}
                 ping={ping}
                 marks={round ? round.module.ui.marksForPlayer(round.state) : {}}
+                strikes={round?.module.ui.strikesForPlayer?.(round.state)}
                 renderAbove={
                     battle && round?.module.ui.PlayerBubble
                         ? (player) => (

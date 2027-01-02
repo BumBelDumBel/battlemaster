@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import type { LoadedBattle } from '@/application/battle/loadBattle.ts';
 import type { BattleView, PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { RoundTime } from '@/application/hosting/HostSession.ts';
-import type { PlayerMarks } from '../gameModules/gameUi.ts';
+import type { PlayerMarks, PlayerStrikes } from '../gameModules/gameUi.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useGameModule } from '../state/services.ts';
 import { isInTextField } from '../widgets/ContextMenu.tsx';
@@ -59,6 +59,7 @@ interface BattleScreenProps {
     panel?: ReactNode;
     /** What the current game says about the players. */
     marks: PlayerMarks;
+    strikes?: PlayerStrikes | undefined;
     /** What only the host can see and do. */
     host?: HostControls;
     /** What the current game shows above the avatar of a player. */
@@ -83,6 +84,7 @@ export function BattleScreen({
     corner,
     panel,
     marks,
+    strikes,
     host,
     renderAbove,
     onBack,
@@ -134,6 +136,7 @@ export function BattleScreen({
                                     inLobby={isLobby}
                                     pointsLook={pointsLook}
                                     marks={marks}
+                                    strikes={strikes}
                                     matchPoint={matchPoint}
                                     matchPointOf={isRound ? 'game' : 'battle'}
                                     host={host}

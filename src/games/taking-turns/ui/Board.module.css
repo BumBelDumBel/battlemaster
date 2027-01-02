@@ -1,0 +1,42 @@
+/* Shared by the boards of all kinds. */
+
+.area {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--bm-space-s);
+    min-width: 0;
+    min-height: 0;
+}
+
+/* Nothing else is in the column on the left of players, see `BattleScreen.module.css`. */
+:global([data-round='player']) .area[data-wide] {
+    margin-left: calc(-1 * (var(--side-width) + var(--bm-space-l)));
+}
+
+@media (max-aspect-ratio: 1/1) {
+    :global([data-round='player']) .area[data-wide] {
+        margin-left: 0;
+    }
+}
+
+/* Some systems only show scrollbars while scrolling, but then nobody would know that there is more. */
+.scroller {
+    min-height: 0;
+    padding: 0.2rem;
+    overflow-y: auto;
+}
+
+.scroller::-webkit-scrollbar {
+    width: 0.7rem;
+}
+
+.scroller::-webkit-scrollbar-track {
+    border-radius: 0.35rem;
+    background: var(--bm-color-surface-sunken);
+}
+
+.scroller::-webkit-scrollbar-thumb {
+    border-radius: 0.35rem;
+    background: var(--bm-color-text-muted);
+}

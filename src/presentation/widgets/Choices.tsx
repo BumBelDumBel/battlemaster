@@ -12,6 +12,8 @@ export interface Choice<Value extends string> {
     color?: string | undefined;
     /** Shown below all options while this one is chosen. */
     hint?: string | undefined;
+    /** Makes no sense at the moment. */
+    disabled?: boolean | undefined;
 }
 
 interface ChoiceFieldProps<Value extends string> extends Pick<
@@ -64,7 +66,7 @@ export function ChoiceField<Value extends string>({
                     aria-describedby={describedBy}
                     aria-disabled={disabled}
                 >
-                    {options.map(({ value: option, label, icon, color }) => (
+                    {options.map(({ value: option, label, icon, color, disabled: isOff }) => (
                         <label
                             key={option}
                             className={`${styles.option} bm-choice`}
@@ -74,7 +76,7 @@ export function ChoiceField<Value extends string>({
                                 type="radio"
                                 name={group}
                                 checked={!isMixed && value === option}
-                                disabled={disabled}
+                                disabled={disabled === true || isOff === true}
                                 onChange={() => onChange(option)}
                             />
                             {icon && <Icon name={icon} />}

@@ -93,27 +93,6 @@ export function RoundEditor({ game, rounds, onChange, media }: RoundEditorProps<
     );
 }
 
-/** Part of the title of the page. */
-export function RoundNameEditor({ rounds, onChange }: Omit<RoundEditorProps<Game, Round>, 'media' | 'game'>) {
-    const t = useGameTexts();
-    const { value, isMixed } = common(rounds, ({ shortName }) => shortName ?? '');
-    return (
-        <TextField
-            label={t('editor.shortName')}
-            hidesLabel
-            placeholder={t('editor.shortName')}
-            title={t('editor.shortNameHint')}
-            value={value}
-            isMixed={isMixed}
-            onChange={(text) =>
-                onChange(({ shortName: _old, ...rest }) =>
-                    text === '' ? rest : { ...rest, shortName: text },
-                )
-            }
-        />
-    );
-}
-
 interface AnswerEditorProps {
     game: Game;
     /** More than one if several rounds are edited together. */

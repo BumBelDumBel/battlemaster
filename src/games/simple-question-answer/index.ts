@@ -1,7 +1,9 @@
 import { defineGame } from '@/presentation/gameModules/gameUi.ts';
 import { logic } from './logic/index.ts';
+import type { Round } from './logic/schema.ts';
 import { en } from './texts/en.ts';
-import { DefaultsEditor, RoundEditor, RoundNameEditor } from './ui/Editors.tsx';
+import { RoundNameEditor } from '@/presentation/widgets/RoundNameEditor.tsx';
+import { DefaultsEditor, RoundEditor } from './ui/Editors.tsx';
 import { HostBubble, PlayerBubble } from './ui/Bubbles.tsx';
 import { pointDots } from '@/presentation/widgets/pointDots.ts';
 import { RoundsFromMedia } from './ui/RoundsFromMedia.tsx';
@@ -29,7 +31,7 @@ export const simpleQuestionAnswer = defineGame(logic, {
     DefaultsEditor,
     InheritanceEditor,
     RoundEditor,
-    RoundNameEditor,
+    RoundNameEditor: RoundNameEditor<Round>,
     roundLook: ({ answerType }) => ANSWER_TYPE_LOOK[answerType.type],
     RoundsFromMedia,
 });

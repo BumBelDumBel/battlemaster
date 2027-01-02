@@ -257,8 +257,6 @@ export const en = {
         confirm: 'Confirm',
     },
     editor: {
-        shortName: 'Short name (optional)',
-        shortNameHint: 'Only used in the list of rounds.',
         question: 'Question',
         questionExample: 'What do you want to know?',
         defaultQuestionExample: 'E.g. "Which country is this?", if every round asks the same.',

@@ -9,6 +9,7 @@ Everyone is expected to be in an external voice chat (e.g. Discord) or in the sa
 | --- | --- |
 | SPEC.md (this file) | Overview, nomenclature, rules of a battle, views, requirements, scope |
 | [docs/spec/simple-question-answer.md](docs/spec/simple-question-answer.md) | The first game: round flow, answer types, units, host and player views, editor |
+| [docs/spec/taking-turns.md](docs/spec/taking-turns.md) | The second game: turns, strikes, kinds of rounds, host and player views, editor |
 | [docs/spec/file-formats.md](docs/spec/file-formats.md) | `.battle` file, `battle.json`, `game.json`, skins, `.bpg` progress file |
 | [docs/spec/networking.md](docs/spec/networking.md) | Connection, join codes, reconnecting, messages, buzzer, media sync |
 | [docs/spec/architecture.md](docs/spec/architecture.md) | Technology stack, code structure, game modules, testing |
@@ -186,7 +187,7 @@ The creator view is quite simple: on the left is a column containing general set
   - **General**: name, description, minimum and maximum number of players, win condition, point allocation, logo, background image, and skin (import of a `skin.css` file).
   - **Overview**: all games with title, type and number of rounds and tiebreaker rounds, and a button to open each of them.
   - **Errors**: all errors and warnings of the battle, each with a button that leads to the affected field.
-- **Add game**: asks for the type of the game. Only one type exists for now.
+- **Add game**: asks for the type of the game. There are two types: [Simple question-answer](docs/spec/simple-question-answer.md) and [Taking turns](docs/spec/taking-turns.md).
 - **Settings** of a game: name, win condition, whether points can be negative, whether the rules are shown before the game (off by default), rules (optional, one per line, replacing the automatic ones of the game type), background image, and skin. The last two are only used while the game is played. The tab is marked if something on this page is wrong.
 - **Files of a skin**, e.g. fonts and pictures, can be added below an imported skin, both for the battle and for games. The Creator lists which files the skin uses, and which of them are missing. Files are assigned by their name, and those that the skin does not use are not added.
 - **Defaults** of a game: values that are copied into every newly added round, e.g. the question and the answer type. Changing the defaults later does not change existing rounds. Several rounds can also be created at once from media files here.
@@ -224,7 +225,7 @@ The creator view is quite simple: on the left is a column containing general set
 
 Host and players are visible for everyone in all views from the lobby up to the BattleResults, always in the same place: the host on the right, the players at the bottom. The host also sees their own tile. This is where the webcams will be later on.
 
-There is a lot missing in this image. Everything specific to the question-answer game is described in [its own file](docs/spec/simple-question-answer.md). For all games:
+There is a lot missing in this image. Everything specific to a game is described in its own file: [Simple question-answer](docs/spec/simple-question-answer.md) and [Taking turns](docs/spec/taking-turns.md). For all games:
 
 - Every player has a tile with avatar, name and round points. The points are a number, or dots in games that are won with a small, fixed number of points, unless points can be negative or someone has more points than dots. Battle points are only shown on the results screens. The own tile is recognizable.
 - During a round, whatever a player has to do (e.g. the buzzer) is in the middle of the screen between the players. With an odd number of players, the additional one is on the left. The host has everything on the right side instead.
@@ -267,7 +268,7 @@ The host can open a log of everything important with a button in the upper right
 - **Games**: started, finished with winners and battle points
 - **Rounds**: started, answering closed by the host or the timer, reopened, solution revealed, ended early, finished, started again after an interruption
 - **Points**: gained or lost with the reason and the new total, and corrections. Several corrections in a row for the same player are one entry.
-- **Players**: joined, left, removed, disconnected, reconnected, buzzed, judged as correct or wrong, banned, allowed again, logged in, freed, answer revealed
+- **Players**: joined, left, removed, disconnected, reconnected, buzzed, judged as correct or wrong, banned, allowed again, logged in, freed, answer revealed, turn, right, wrong, strike given or taken back, out
 - **Media**: started, stopped, restarted, ended, hidden, shown, and effects finished early, with the name of the file. Hiding something is not mentioned if it only follows from stopping it.
 - **Timer**: started with its length, stopped, run out
 - Typing, moving a pin, seeking and the volume are not logged.
@@ -288,13 +289,15 @@ Progress is saved when the battle starts, after each finished round and game, af
 
 A resumed battle continues at the start of the round that was interrupted, after the announcement and intro of the game. Points of all finished rounds and all corrections are kept, but not those that were already given in the interrupted round. If the battle was interrupted on a GameResults screen, it continues there.
 
-## First Game
+## Games
 The first game to be implemented is a simple question-answer game. The host asks a question and players answer, either by buzzer, by typing, by choosing, by estimating or on a map. See [docs/spec/simple-question-answer.md](docs/spec/simple-question-answer.md).
+
+In the second game, players take turns, and whoever makes too many mistakes is out. See [docs/spec/taking-turns.md](docs/spec/taking-turns.md).
 
 ## Out-of-scope and considerations
 These things will be implemented at a later date, but it might be helpful to keep them in mind when making architectural decisions:
 - Players may enable a webcam (use a blank avatar for wherever a cam would go)
-- Any more games than the defined one
+- Any more games than the defined ones
 - Players can form teams
 - Support for mobile devices (expect the players to be on computer)
 - Music and sound effects of the app itself. Video and audio that are part of a question do play with sound.

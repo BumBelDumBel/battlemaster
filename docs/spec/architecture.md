@@ -52,6 +52,7 @@ src/
     games/
         registry.ts   list of all game modules
         simple-question-answer/
+        taking-turns/
 ```
 
 - Navigation follows the state chart in [SPEC.md](../../SPEC.md#program-state-chart). There are no separate addresses (URLs) for the views, because most of them make no sense without a running battle.

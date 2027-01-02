@@ -527,6 +527,25 @@ export const en = {
         choosePicture: 'Choose a picture, or drop it here',
         removePicture: 'Remove {{name}}',
     },
+    roundName: { label: 'Short name (optional)', hint: 'Only used in the list of rounds.' },
+    strikes: {
+        title: 'Strikes',
+        limit: 'Strikes until a player is out',
+        tag_one: 'Out after {{count}} strike',
+        tag_other: 'Out after {{count}} strikes',
+        nothingLeft: 'If nothing is left',
+        nothingLeftOptions: {
+            nobody: 'Nobody',
+            everyone: 'Everyone left',
+            fewestStrikes: 'Fewest strikes',
+        },
+        nothingLeftHints: {
+            nobody: 'Nobody gets points, and the next round follows.',
+            everyone: 'All players who are not out get the points.',
+            fewestStrikes:
+                'Whoever has the fewest strikes gets the points. Several can have the same number.',
+        },
+    },
     inheritance: {
         inherit: 'Inherit',
         own: 'Own values',
@@ -704,6 +723,10 @@ export const en = {
         banned: 'Banned',
         correct: 'Correct',
         wrong: 'Wrong',
+        turn: 'Turn',
+        out: 'Out',
+        strikes_one: '{{count}} of {{limit}} strikes',
+        strikes_other: '{{count}} of {{limit}} strikes',
         raise: {
             roundPoints: 'One more round point for {{name}}',
             battlePoints: 'One more battle point for {{name}}',
