@@ -1,0 +1,85 @@
+.area {
+    display: grid;
+    gap: var(--bm-space-s);
+}
+
+.title {
+    color: var(--bm-color-text-muted);
+    font-family: var(--bm-font-body);
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: 1.4;
+    text-transform: none;
+}
+
+/* Shows that there is more with half of an entry. */
+.list {
+    display: grid;
+    max-height: 15.5rem;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    border: var(--bm-border-width) solid var(--bm-color-border);
+    border-radius: var(--bm-radius-m);
+    list-style: none;
+}
+
+.battle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+}
+
+.battle + .battle {
+    border-top: var(--bm-border-width) solid var(--bm-color-border);
+}
+
+.open,
+.remove {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.open {
+    display: grid;
+    padding: var(--bm-space-s) var(--bm-space-m);
+    text-align: left;
+}
+
+.open :is(strong, span) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.open span {
+    color: var(--bm-color-text-muted);
+    font-size: 0.85rem;
+}
+
+.open:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.remove {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    padding-inline: var(--bm-space-m);
+    color: var(--bm-color-text-muted);
+}
+
+.open:hover:not(:disabled),
+.remove:hover {
+    background: rgb(from var(--bm-color-surface-raised) r g b / 55%);
+    color: var(--bm-color-text);
+}
+
+:is(.open, .remove):focus-visible {
+    outline-offset: -0.2rem;
+}

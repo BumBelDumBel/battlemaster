@@ -28,6 +28,7 @@ function createEditor(isNew = true) {
         system,
         archiveFormat: zipArchiveFormat,
         probe: { canPlay: () => Promise.resolve(true) },
+        lastBattles: { remember: () => Promise.resolve() },
         logger: silentLogger,
         appVersion: '0.1.0',
     });
@@ -424,6 +425,7 @@ describe('undo and redo', () => {
 describe('saving into a file', () => {
     function createFileEditor(file: WritableFile, newLocation: WritableFile | null = null) {
         const steps: string[] = [];
+        const remembered: string[][] = [];
         const editor = new BattleEditor(emptyDraft('id', 'Battle'), file, false, {
             files: {
                 canWrite: true,
@@ -444,10 +446,16 @@ describe('saving into a file', () => {
                 },
             },
             probe: { canPlay: () => Promise.resolve(true) },
+            lastBattles: {
+                remember: (name, { name: fileName }) => {
+                    remembered.push([name, fileName]);
+                    return Promise.reject(new Error('No space'));
+                },
+            },
             logger: silentLogger,
             appVersion: '0.1.0',
         });
-        return { editor, steps };
+        return { editor, steps, remembered };
     }
     const fileOf = (run: (step: string) => Promise<void>): WritableFile => ({
         name: 'test.battle',
@@ -464,6 +472,13 @@ describe('saving into a file', () => {
         );
         expect(await editor.save()).toBe('saved');
         expect(steps).toEqual(['ask', 'pack', 'write']);
+    });
+
+    it('adds the battle to the last ones, but does not depend on that', async () => {
+        const { editor, remembered } = createFileEditor(fileOf(() => Promise.resolve()));
+        editor.updateBattle({ name: 'Renamed' });
+        expect(await editor.save()).toBe('saved');
+        expect(remembered).toEqual([['Renamed', 'test.battle']]);
     });
 
     it.each(['ask', 'write'])('offers a new location if the file cannot be used (%s)', async (broken) => {

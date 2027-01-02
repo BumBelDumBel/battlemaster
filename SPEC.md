@@ -148,7 +148,11 @@ In a lot of views, you will see a top bar. This bar contains from left to right:
 
 ### Popups
 - **InitialPopup**: a username has 1 to 20 characters, surrounding spaces are removed.
-- **CreatePopup**: either enter a name for a new battle or open an existing .battle file.
+- **CreatePopup**: either enter a name for a new battle, open an existing .battle file, or one of the last battles.
+- **Last battles**: the CreatePopup and the HostPopup list up to 8 battles that were opened, saved or hosted, the latest first, with the name of the battle, the file, and when it was last used.
+  - A click opens the battle. The browser may ask for permission again. If the file was moved or deleted, a message offers to remove the entry.
+  - Removing an entry never deletes the file.
+  - Only in Chrome and Edge, as other browsers cannot remember files.
 - **HostPopup**
   - Choose the .battle file. If it is not playable, the popup lists the problems and hosting is not possible.
   - Optionally choose a .bpg file. It must belong to the chosen .battle file, otherwise an error is shown.

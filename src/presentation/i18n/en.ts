@@ -68,6 +68,18 @@ export const en = {
         or: 'Or continue working on an existing one:',
         open: 'Open .battle file',
     },
+    lastBattles: {
+        title: 'Last battles',
+        details: '{{file}} · {{date}}',
+        remove: 'Remove {{name}} from the list',
+        removeHint: 'Remove from the list. The file is not deleted.',
+        removeEntry: 'Remove from the list',
+        failures: {
+            missing: '{{file}} was not found. It was probably moved, renamed or deleted.',
+            denied: 'The browser needs your permission to open {{file}} again.',
+            unexpected: '{{file}} could not be opened. Try again.',
+        },
+    },
     host: {
         title: 'Host a battle',
         battleFile: 'Battle',

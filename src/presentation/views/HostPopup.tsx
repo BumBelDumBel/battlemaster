@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { OpenedBattle } from '@/application/battle/openBattle.ts';
 import type { HostSession } from '@/application/hosting/HostSession.ts';
-import type { WritableFile } from '@/application/ports/files.ts';
+import type { PickedFile, WritableFile } from '@/application/ports/files.ts';
 import type { Progress } from '@/domain/files/progressFile.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useFileErrorText } from '../state/fileErrors.ts';
@@ -12,6 +12,7 @@ import { Notice } from '../widgets/Notice.tsx';
 import { Popup } from '../widgets/Popup.tsx';
 import { ConnectionWarning } from './ConnectionWarning.tsx';
 import styles from './HostPopup.module.css';
+import { LastBattles } from './LastBattles.tsx';
 import { ProblemList } from './ProblemList.tsx';
 
 interface HostPopupProps {
@@ -53,9 +54,9 @@ export function HostPopup({ username, onHost, onCancel }: HostPopupProps) {
         }
     };
 
-    const chooseBattle = () =>
+    const chooseBattle = (findFile: () => Promise<PickedFile | null> | PickedFile) =>
         attempt('battle', async () => {
-            const file = await files.open('battle');
+            const file = await findFile();
             if (!file) return;
             setIsLoading(true);
             setChosen(null);
@@ -116,9 +117,16 @@ export function HostPopup({ username, onHost, onCancel }: HostPopupProps) {
                 button={t('host.chooseBattle')}
                 fileName={isLoading ? t('common.loading') : chosen?.fileName}
                 disabled={isLoading}
-                onChoose={() => void chooseBattle()}
+                onChoose={() => void chooseBattle(() => files.open('battle'))}
             >
                 {errors.battle && <Notice tone="error">{errors.battle}</Notice>}
+                {!isPlayable && (
+                    <LastBattles
+                        mode="read"
+                        disabled={isLoading}
+                        onOpen={(file) => void chooseBattle(() => file)}
+                    />
+                )}
                 {chosen && !isPlayable && (
                     <Notice tone="error">
                         <p>{t('host.notPlayable')}</p>

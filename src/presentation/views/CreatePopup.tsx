@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { BattleEditor } from '@/application/editing/BattleEditor.ts';
+import type { PickedFile } from '@/application/ports/files.ts';
 import { useTexts } from '../i18n/texts.ts';
 import { useFileErrorText } from '../state/fileErrors.ts';
 import { useServices } from '../state/services.ts';
@@ -7,6 +8,7 @@ import { Button } from '../widgets/Button.tsx';
 import { TextField } from '../widgets/Fields.tsx';
 import { Notice } from '../widgets/Notice.tsx';
 import { Popup } from '../widgets/Popup.tsx';
+import { LastBattles } from './LastBattles.tsx';
 
 interface CreatePopupProps {
     onOpen(editor: BattleEditor): void;
@@ -21,9 +23,10 @@ export function CreatePopup({ onOpen, onCancel }: CreatePopupProps) {
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
 
-    const openExisting = async () => {
+    const openExisting = async (findFile: () => Promise<PickedFile | null> | PickedFile) => {
+        setError(null);
         try {
-            const file = await files.open('battle');
+            const file = await findFile();
             if (!file) return;
             setIsLoading(true);
             onOpen(await editBattle(file));
@@ -54,11 +57,20 @@ export function CreatePopup({ onOpen, onCancel }: CreatePopupProps) {
             <TextField label={t('create.name')} value={name} onChange={setName} autoFocus />
             <p>{t('create.or')}</p>
             <div>
-                <Button icon="file" disabled={isLoading} onClick={() => void openExisting()}>
+                <Button
+                    icon="file"
+                    disabled={isLoading}
+                    onClick={() => void openExisting(() => files.open('battle'))}
+                >
                     {isLoading ? t('common.loading') : t('create.open')}
                 </Button>
             </div>
             {error && <Notice tone="error">{error}</Notice>}
+            <LastBattles
+                mode="readwrite"
+                disabled={isLoading}
+                onOpen={(file) => void openExisting(() => file)}
+            />
         </Popup>
     );
 }

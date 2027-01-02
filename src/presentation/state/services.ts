@@ -7,7 +7,7 @@ import type { HostOptions, HostSession } from '@/application/hosting/HostSession
 import type { PlayerOptions, PlayerSession } from '@/application/playing/PlayerSession.ts';
 import type { FileAccess, PickedFile } from '@/application/ports/files.ts';
 import type { PlaceSearch } from '@/application/ports/places.ts';
-import type { Preferences } from '@/application/ports/storage.ts';
+import type { LastBattles, Preferences } from '@/application/ports/storage.ts';
 import type { Logger } from '@/application/ports/system.ts';
 import type { ConnectionReport } from '@/domain/compatibility/connectionReport.ts';
 import type { Progress } from '@/domain/files/progressFile.ts';
@@ -21,6 +21,7 @@ export interface Services {
     /** Only for the Creator. */
     places: PlaceSearch;
     preferences: Preferences;
+    lastBattles: LastBattles;
     logger: Logger;
     /** Both fail with a FileFormatError if the file cannot be used. */
     openForHosting(file: PickedFile): Promise<OpenedBattle>;

@@ -26,6 +26,7 @@ it('does not save a battle into the progress file of another one', async () => {
     const services = {
         files: { canWrite: true, open },
         logger: silentLogger,
+        lastBattles: { isSupported: false },
         canConnect: () => Promise.resolve(true),
         openForHosting: () => Promise.resolve({ errors: [], backup: null } as unknown as OpenedBattle),
         readProgress: () => Promise.resolve({ players: [{ name: 'Ada' }] } as unknown as Progress),

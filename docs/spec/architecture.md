@@ -16,7 +16,7 @@ Battlemaster is a React app written in TypeScript for type safety. It is a stati
 | Zip | zip.js, as it can read single files from a large zip without loading everything |
 | Maps | MapLibre GL JS with data of Natural Earth. Only loaded if a battle has a map. |
 | Texts | i18next with react-i18next |
-| Browser storage | IndexedDB for files and backups, localStorage for username, player id and volume |
+| Browser storage | IndexedDB for files, backups and the last battles, localStorage for username, player id and volume |
 | Tests | Vitest, Testing Library, Playwright |
 | Code quality | ESLint, Prettier |
 
