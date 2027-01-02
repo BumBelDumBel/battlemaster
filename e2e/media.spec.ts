@@ -148,7 +148,7 @@ test('media settings are inherited or set for a single file', async ({ openApp }
     await pictures.getByRole('checkbox', { name: 'Hidden before the start' }).check();
     await page.screenshot({ path: testInfo.outputPath('inheritance.png'), fullPage: true });
     // Hiding something before the start makes no sense if it starts by itself.
-    const videos = page.getByRole('region', { name: 'Videos' });
+    const videos = page.getByRole('region', { name: 'Videos', exact: true });
     await videos.getByRole('heading').click();
     await videos.getByRole('checkbox', { name: 'Start automatically' }).check();
     await expect(videos.getByRole('checkbox', { name: 'Hidden before the start' })).toBeDisabled();

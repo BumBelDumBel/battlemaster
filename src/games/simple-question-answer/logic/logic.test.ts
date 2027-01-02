@@ -11,6 +11,7 @@ import {
 } from './editing.ts';
 import { logic } from './index.ts';
 import { rankAnswers } from './judging.ts';
+import { effectsOf } from './media.ts';
 import { totalPoints, type HostAction, type PlayerAction, type RoundState } from './round.ts';
 import { gameSchema, type AnswerType, type Game, type Round } from './schema.ts';
 
@@ -330,6 +331,39 @@ describe('media', () => {
                 clips: { 0: { playing: false } },
             });
             expect(play(context, clip('1', 'play'), close).clips['1']?.playing).toBe(true);
+        });
+
+        it('removes those of a video after the solution, which plays on', () => {
+            const context = contextFor({ question: [video], answerType });
+            context.game.media = { effects: [], videoEffects: [...effects] };
+            const remove = host({ type: 'forward', id: '0' });
+            const playing = play(context, clip('0', 'play'));
+            // Only the browser knows when a video ends.
+            expect(logic.nextEventAt?.(playing)).toBeNull();
+            expect(at(playing, remove, context, 2000)).toBe(playing);
+            const solved = at(playing, host({ type: 'endRound' }), context, 4000);
+            const removed = at(solved, remove, context, 5000);
+            expect(removed.clips).toBe(solved.clips);
+            expect(removed.removals).toEqual({ 0: { since: 5000, position: 4 } });
+            expect(at(removed, remove, context, 6000)).toBe(removed);
+            expect(logic.viewFor(removed, 'a', context).removals).toEqual(removed.removals);
+            // There is nothing left to remove.
+            expect(at(solved, remove, context, 11_000)).toBe(solved);
+            // Going somewhere else is still possible.
+            expect(at(removed, host({ type: 'seek', id: '0', position: 1 }), context, 6000)).not.toBe(
+                removed,
+            );
+        });
+
+        it('are separate for images and videos', () => {
+            const context = contextFor({ question: [image, video] });
+            context.game.media = { videoEffects: [...effects] };
+            const [ofImage, ofVideo] = context.game.rounds[0]!.question.map((part) =>
+                effectsOf(context.game, part),
+            );
+            expect(ofImage).toEqual([]);
+            expect(ofVideo).toEqual(effects);
+            expect(effectsOf(context.game, { ...video, effects: [] })).toEqual([]);
         });
 
         it('can be turned off for a single image, which then has the settings of normal ones', () => {

@@ -15,15 +15,62 @@ import styles from './Editor.module.css';
 import { PointsFields, TimerFields, useSettingTags } from './SettingsFields.tsx';
 import { useGameTexts } from './texts.ts';
 
+const EFFECT_KINDS = ['image', 'video'] as const;
+
+interface InheritedEffectsProps extends InheritanceEditorProps<Game> {
+    kind: (typeof EFFECT_KINDS)[number];
+}
+
+/** The effects of all images, or of all videos, that do not have their own. */
+function InheritedEffects({ kind, game, assets, onChange }: InheritedEffectsProps) {
+    const t = useGameTexts();
+    const { describe } = useEffectNames();
+    const key = kind === 'image' ? 'effects' : 'videoEffects';
+    const effects = game.media?.[key] ?? [];
+    const users = game.rounds
+        .flatMap(({ question }) => mediaOf(question))
+        .filter((part) => part.type === kind && !part.effects);
+    const [first] = users;
+    const title = t(`playback.allEffects.${kind}`);
+    return (
+        <section aria-label={title}>
+            <details className={styles.inherited} open={effects.length > 0}>
+                <summary>
+                    <span className={styles.typeIcon}>
+                        <Icon name="star" />
+                    </span>
+                    <h3>{title}</h3>
+                    <span className={styles.usage}>{t('playback.usedBy', { count: users.length })}</span>
+                    <Tags items={describe(effects)} />
+                    <Icon name="down" className={styles.arrow} />
+                </summary>
+                <div className={styles.inheritedFields}>
+                    <EffectsEditor
+                        effects={effects}
+                        onChange={(changed) =>
+                            onChange({ ...game, media: { ...game.media, [key]: changed } })
+                        }
+                    >
+                        <EffectPreview
+                            path={first?.value}
+                            kind={kind}
+                            assets={assets}
+                            effects={effects}
+                            seed={first ? seedFor(first) : 0}
+                        />
+                    </EffectsEditor>
+                </div>
+            </details>
+        </section>
+    );
+}
+
 /** Points, timers and media settings for everything that does not have its own. The types that are used come first. */
 export function InheritanceEditor({ game, assets, onChange }: InheritanceEditorProps<Game>) {
     const t = useGameTexts();
     const describe = useSettingTags();
     const describePlayback = usePlaybackTags();
-    const { describe: describeEffects } = useEffectNames();
-    const effects = game.media?.effects ?? [];
     const parts = game.rounds.flatMap(({ question }) => mediaOf(question));
-    const withoutOwnEffects = parts.filter((part) => part.type === 'image' && !part.effects);
     const countOf = (type: AnswerTypeName) =>
         game.rounds.filter(({ answerType }) => answerType.type === type).length;
     // Editing does not change which types are used, so nothing moves meanwhile.
@@ -81,36 +128,9 @@ export function InheritanceEditor({ game, assets, onChange }: InheritanceEditorP
                 );
             })}
             <h2 className={styles.heading}>{t('playback.media')}</h2>
-            <section aria-label={t('playback.allEffects')}>
-                <details className={styles.inherited} open={effects.length > 0}>
-                    <summary>
-                        <span className={styles.typeIcon}>
-                            <Icon name="star" />
-                        </span>
-                        <h3>{t('playback.allEffects')}</h3>
-                        <span className={styles.usage}>
-                            {t('playback.usedBy', { count: withoutOwnEffects.length })}
-                        </span>
-                        <Tags items={describeEffects(effects)} />
-                        <Icon name="down" className={styles.arrow} />
-                    </summary>
-                    <div className={styles.inheritedFields}>
-                        <EffectsEditor
-                            effects={effects}
-                            onChange={(changed) =>
-                                onChange({ ...game, media: { ...game.media, effects: changed } })
-                            }
-                        >
-                            <EffectPreview
-                                path={withoutOwnEffects[0]?.value}
-                                assets={assets}
-                                effects={effects}
-                                seed={withoutOwnEffects[0] ? seedFor(withoutOwnEffects[0]) : 0}
-                            />
-                        </EffectsEditor>
-                    </div>
-                </details>
-            </section>
+            {EFFECT_KINDS.map((kind) => (
+                <InheritedEffects key={kind} kind={kind} game={game} assets={assets} onChange={onChange} />
+            ))}
             {MEDIA_KINDS.map((kind) => {
                 const playback = inheritedPlayback(game, kind);
                 const count = parts.filter((part) => mediaKindOf(game, part) === kind).length;

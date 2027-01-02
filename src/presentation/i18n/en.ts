@@ -59,6 +59,7 @@ export const en = {
         playingAs: 'Playing as {{name}}',
         changeName: 'Change name',
         checkBrowser: 'Check browser',
+        checkLimitedBrowser: 'Check browser: maps and effects do not work',
         version: 'v{{version}}',
     },
     create: {
@@ -147,7 +148,7 @@ export const en = {
                 title: 'Maps and effects in games',
                 ok: 'The browser can draw them.',
                 limited:
-                    'Questions with a map or an image with effects cannot be played, because WebGL 2 is missing. Turning on hardware acceleration in the settings of the browser might help.',
+                    'Questions with a map, or with effects for images or videos, cannot be played, because WebGL 2 is missing. Turning on hardware acceleration in the settings of the browser might help.',
             },
             progress: {
                 title: 'Saving the progress of a battle (for hosts)',
@@ -444,7 +445,8 @@ export const en = {
         stop: 'Stop',
         restart: 'Restart',
         forward: 'Finish effects',
-        noEffects: 'Your browser cannot show this image before the solution, because WebGL 2 is missing.',
+        removeEffects: 'Remove effects',
+        noEffects: 'Your browser cannot show this before the solution, because WebGL 2 is missing.',
         position: 'Position',
         volume: 'Volume',
         activateSound: 'Activate sound',
@@ -456,7 +458,7 @@ export const en = {
         title: 'Effects',
         none: 'no effects',
         seconds: '{{seconds}} s',
-        empty: 'Without effects, the picture is visible right away.',
+        empty: 'Without effects, everything is visible right away.',
         add: 'Add effect',
         effect: 'Effect',
         offset: 'Starts after (s)',
@@ -468,6 +470,8 @@ export const en = {
         remove: 'Remove {{name}}',
         preview: 'Preview',
         notPossible: 'Your browser cannot show effects, because WebGL 2 is missing.',
+        longerThanVideo:
+            'The effects take longer than the video ({{seconds}} s), so their end will never be seen.',
         roll: 'Change random order',
         rollHint: 'For puzzle, flashlight and shredder. Players see exactly what the preview shows.',
         types: {
@@ -645,7 +649,7 @@ export const en = {
         endText: 'The progress is saved, so you can resume the battle later.',
         endConfirm: 'End session',
         notPrepared:
-            'Maps or effects of images cannot be shown. Reload the page, turn on hardware acceleration in the settings of the browser, or use another one.',
+            'Maps or effects of images and videos cannot be shown. Reload the page, turn on hardware acceleration in the settings of the browser, or use another one.',
         connectionLost: 'The connection to the host was lost. Trying to reconnect…',
         unreachable:
             'The connection server cannot be reached. The battle continues, but nobody can join or come back right now.',

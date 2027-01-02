@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useTexts } from '../i18n/texts.ts';
 import { useServices } from '../state/services.ts';
 import { Button } from '../widgets/Button.tsx';
 import { Icon } from '../widgets/Icon.tsx';
+import { canShowMaps } from '../widgets/WorldMap/mapData.ts';
 import styles from './MainMenu.module.css';
 
 interface MainMenuProps {
@@ -23,6 +25,8 @@ export function MainMenu({
 }: MainMenuProps) {
     const t = useTexts();
     const { appVersion } = useServices();
+    /** Hardly anyone would check this before a battle. */
+    const [isLimited] = useState(() => !canShowMaps());
     const choices = [
         { key: 'create', icon: 'edit', action: onCreate },
         { key: 'host', icon: 'play', action: onHost },
@@ -59,8 +63,12 @@ export function MainMenu({
                     <Button icon="edit" onClick={onChangeName}>
                         {t('menu.changeName')}
                     </Button>
-                    <Button icon="check" onClick={onCheckBrowser}>
-                        {t('menu.checkBrowser')}
+                    <Button
+                        icon={isLimited ? 'warning' : 'check'}
+                        className={isLimited ? styles.limited : undefined}
+                        onClick={onCheckBrowser}
+                    >
+                        {t(isLimited ? 'menu.checkLimitedBrowser' : 'menu.checkBrowser')}
                     </Button>
                 </footer>
             )}

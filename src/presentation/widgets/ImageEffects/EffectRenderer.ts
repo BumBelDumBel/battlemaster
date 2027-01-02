@@ -4,6 +4,16 @@ import { EFFECT_NUMBERS, FRAGMENT_SHADER, PIECE_SHAPE_NUMBERS, VERTEX_SHADER } f
 /** Larger ones are not visible on a usual screen, but take much longer. */
 export const MAX_IMAGE_SIZE = 2048;
 
+/** An image is only copied to the graphics card once, a video for every picture that is drawn. */
+export type EffectSource = HTMLCanvasElement | HTMLVideoElement;
+
+/** In pixels. Zero as long as nothing of a video was loaded. */
+export function sizeOf(source: EffectSource): { width: number; height: number } {
+    return source instanceof HTMLVideoElement
+        ? { width: source.videoWidth, height: source.videoHeight }
+        : source;
+}
+
 const UNIFORMS = ['image', 'pieces', 'effect', 'strength', 'size', 'params', 'mode', 'offsets'] as const;
 type Uniforms = Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
 
@@ -13,7 +23,7 @@ interface Target {
 }
 
 /**
- * Draws images with effects. Browsers only allow a few WebGL contexts at once, so there is one for all images,
+ * Draws images and videos with effects. Browsers only allow a few WebGL contexts at once, so there is one for all of them,
  * which copies its result into a normal canvas.
  */
 class EffectRenderer {
@@ -22,7 +32,7 @@ class EffectRenderer {
     readonly #uniforms: Uniforms;
     readonly #pieces: WebGLTexture;
     readonly #targets: [Target, Target];
-    readonly #sources = new WeakMap<HTMLCanvasElement, WebGLTexture>();
+    readonly #sources = new WeakMap<EffectSource, WebGLTexture>();
 
     constructor() {
         const gl = this.#canvas.getContext('webgl2', { antialias: false, depth: false });
@@ -64,11 +74,12 @@ class EffectRenderer {
         return { texture: this.#createTexture(gl.LINEAR), buffer: gl.createFramebuffer() };
     }
 
-    #sourceOf(image: HTMLCanvasElement): WebGLTexture {
+    #sourceOf(image: EffectSource): WebGLTexture {
         const known = this.#sources.get(image);
-        if (known) return known;
+        if (known && !(image instanceof HTMLVideoElement)) return known;
         const gl = this.#gl;
-        const texture = this.#createTexture(gl.LINEAR);
+        const texture = known ?? this.#createTexture(gl.LINEAR);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
@@ -78,7 +89,7 @@ class EffectRenderer {
     }
 
     /** Frees the memory of the graphics card. */
-    forget(image: HTMLCanvasElement): void {
+    forget(image: EffectSource): void {
         const texture = this.#sources.get(image);
         if (texture) this.#gl.deleteTexture(texture);
         this.#sources.delete(image);
@@ -99,7 +110,7 @@ class EffectRenderer {
     }
 
     /** The first effect is applied to the image, the second one to its result, and so on. */
-    draw(image: HTMLCanvasElement, frames: readonly EffectFrame[], output: HTMLCanvasElement): void {
+    draw(image: EffectSource, frames: readonly EffectFrame[], output: HTMLCanvasElement): void {
         const { width, height } = output;
         const context = output.getContext('2d');
         if (!context || width === 0 || height === 0) return;
@@ -209,6 +220,6 @@ export function getEffectRenderer(): EffectRenderer {
     return shared;
 }
 
-export function forgetImage(image: HTMLCanvasElement): void {
-    if (shared && !shared.isLost) shared.forget(image);
+export function forgetSource(source: EffectSource): void {
+    if (shared && !shared.isLost) shared.forget(source);
 }

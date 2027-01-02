@@ -46,6 +46,7 @@ export function PlayerRound(props: Props) {
                             game={props.game}
                             clips={view.clips}
                             covered={view.covered}
+                            removals={view.removals}
                             assets={assets}
                             hostNow={hostNow}
                             isSolved={isSolved}

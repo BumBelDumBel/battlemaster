@@ -7,6 +7,7 @@ import { useAssetUrl } from '../state/useAssetUrl.ts';
 import { IconButton } from './Button.tsx';
 import { ClipButtons, ClipProgress, useClipEntries } from './ClipControls.tsx';
 import { ContextMenu, useMenuAnchor, type MenuEntry } from './ContextMenu.tsx';
+import { sizeOf } from './ImageEffects/EffectRenderer.ts';
 import { EffectCanvas } from './ImageEffects/EffectCanvas.tsx';
 import effectStyles from './ImageEffects/ImageEffects.module.css';
 import { useEffectSource } from './ImageEffects/useEffectSource.ts';
@@ -58,6 +59,7 @@ export function AnimatedImage({
     const asset = useAssetUrl(assets, path);
     const url = asset.status === 'loaded' ? asset.url : undefined;
     const source = useEffectSource(url, path);
+    const size = source && sizeOf(source);
     const [hasFailed, setHasFailed] = useState(false);
     const duration = effectsLength(effects);
     const position = () => Math.min(clipPosition(clip, hostNow()), duration);
@@ -97,7 +99,7 @@ export function AnimatedImage({
     return (
         <MediaFrame
             kind="animation"
-            ratio={source ? source.width / source.height : null}
+            ratio={size ? size.width / size.height : null}
             phase={phase}
             className="bm-question-image"
             isPlaying={clip.playing}

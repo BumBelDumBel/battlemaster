@@ -4,6 +4,21 @@
     height: 100%;
 }
 
+/* As long as a video has effects, it is invisible. Otherwise, Firefox could draw it on top, see `MediaFrame.module.css`. */
+.onVideo {
+    position: absolute;
+    inset: 0;
+    background: #000;
+}
+
+.onVideo:not([data-effects]) {
+    visibility: hidden;
+}
+
+video:has(~ .onVideo[data-effects]) {
+    opacity: 0;
+}
+
 /* The original, as soon as there are no effects anymore. */
 .original {
     position: absolute;
@@ -56,6 +71,11 @@
     font-size: 0.9rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+.hint {
+    color: var(--bm-color-text-muted);
+    font-size: 0.9rem;
 }
 
 .roll {

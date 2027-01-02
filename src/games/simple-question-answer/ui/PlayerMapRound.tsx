@@ -68,6 +68,7 @@ export function PlayerMapRound(props: PlayerMapRoundProps) {
                             game={props.game}
                             clips={view.clips}
                             covered={view.covered}
+                            removals={view.removals}
                             assets={assets}
                             hostNow={hostNow}
                             isSolved={isSolved}

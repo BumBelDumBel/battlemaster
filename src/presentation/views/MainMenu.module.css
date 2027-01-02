@@ -162,6 +162,10 @@
     margin-right: var(--bm-space-s);
 }
 
+.footer .limited {
+    color: var(--bm-color-accent);
+}
+
 .version {
     position: absolute;
     right: var(--bm-space-m);

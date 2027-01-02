@@ -194,6 +194,8 @@ function describeMedia({ before, after, event, round }: Change): RoundEvent[] {
         changed.add(id);
     }
 
+    for (const id of Object.keys(after.removals)) if (!before.removals[id]) add('effectsSkipped', id);
+
     // With the solution, everything is uncovered anyway. And covering often only follows from stopping.
     if (isSolved(after)) return events;
     const isNew = (id: string, others: readonly string[]) => !others.includes(id) && !changed.has(id);

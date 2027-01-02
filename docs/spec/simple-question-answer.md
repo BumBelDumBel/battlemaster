@@ -242,7 +242,15 @@ An image can be distorted and get clearer over time, e.g. for "Who is this?". Ef
 - After the solution was revealed, the host can let the remaining effects run out within 1.5 seconds.
 - **Random** things depend on a number that is calculated from the name of the file, or saved after "Change random order" in the Creator. So everyone sees the same as in the preview.
 - An animated GIF does not move until its effects are over. The Creator warns about that.
-- A browser without WebGL 2 cannot show effects. Players then see a message instead of the image until the solution, as the original would be an unfair advantage. They are warned before they get ready.
+- A browser without WebGL 2 cannot show effects. Players then see a message instead of the image or video until the solution, as the original would be an unfair advantage. They are warned before they get ready, and already in the main menu.
+
+### Effects for videos
+Videos can have the same effects, with the same editor and preview. They are set for a single video, or for all videos of the game that do not have their own, separately from those for images.
+
+- They follow the position of the video. They stop if it stops, and start again if it does. If the video has to load for someone, they wait as well. After the last effect, the video plays on normally.
+- All other settings are those of a normal video, and the sound is not changed.
+- After the solution was revealed, the host can remove them. They run out within 1.5 seconds, while the video plays on at its normal speed or stays stopped. Afterwards, they do not come back in this round.
+- If they take longer than the video, the preview says so, as their end is never seen then.
 
 ### Video and audio
 Only the host controls video and audio, always for everyone at once: play, stop and restart. Players have no controls. Everyone can change their own volume directly at the video or audio, which is the same value as in the settings.

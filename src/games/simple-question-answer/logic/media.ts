@@ -52,7 +52,11 @@ export const playbackShapes = {
         /** For everything random. Missing until it is rolled again. */
         seed: seedSchema.optional(),
     },
-    video: { playback: videoPlaybackSchema.optional() },
+    video: {
+        playback: videoPlaybackSchema.optional(),
+        effects: effectsSchema.optional(),
+        seed: seedSchema.optional(),
+    },
     audio: { playback: audioPlaybackSchema.optional() },
 };
 
@@ -60,6 +64,8 @@ export const playbackShapes = {
 export const mediaSettingsSchema = z.object({
     /** For all images. */
     effects: effectsSchema.optional(),
+    /** For all videos. What fits a picture rarely fits a video. */
+    videoEffects: effectsSchema.optional(),
     image: imagePlaybackSchema.optional(),
     animatedImage: videoPlaybackSchema.optional(),
     video: videoPlaybackSchema.optional(),
@@ -111,7 +117,14 @@ const NO_EFFECTS: readonly Effect[] = [];
 
 /** Its own ones, or those of the game. */
 export function effectsOf({ media }: WithMedia, { type, effects }: Part): readonly Effect[] {
-    return type === 'image' ? (effects ?? media?.effects ?? NO_EFFECTS) : NO_EFFECTS;
+    switch (type) {
+        case 'image':
+            return effects ?? media?.effects ?? NO_EFFECTS;
+        case 'video':
+            return effects ?? media?.videoEffects ?? NO_EFFECTS;
+        default:
+            return NO_EFFECTS;
+    }
 }
 
 /** Every file has its own random order, also if the effects are inherited. */
@@ -123,7 +136,8 @@ export function mediaKindOf(
     game: WithMedia,
     part: Part & { type: Exclude<Part['type'], 'text'> },
 ): MediaKind {
-    return effectsOf(game, part).length > 0 ? 'animatedImage' : part.type;
+    // A video behaves the same with and without effects.
+    return part.type === 'image' && effectsOf(game, part).length > 0 ? 'animatedImage' : part.type;
 }
 
 export function ownPlayback(kind: MediaKind, part: Part): AnyPlayback | undefined {
