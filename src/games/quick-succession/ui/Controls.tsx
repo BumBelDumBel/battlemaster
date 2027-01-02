@@ -7,7 +7,9 @@ import { EndRoundButton } from '@/presentation/widgets/EndRoundButton.tsx';
 import { Notice } from '@/presentation/widgets/Notice.tsx';
 import { PointWinners } from '@/presentation/widgets/PointWinners.tsx';
 import type { HostAction } from '../logic/actions.ts';
+import type { LiarState } from '../logic/liar.ts';
 import { sumOf } from '../logic/points.ts';
+import type { RapidState } from '../logic/rapid.ts';
 import { isFinished, strikeOptions, type RoundState } from '../logic/round.ts';
 import type { Game } from '../logic/schema.ts';
 import { canPause } from '../logic/succession.ts';
@@ -42,7 +44,7 @@ export function Hint({ children }: { children: ReactNode }) {
 }
 
 /** A pause begins after the current question or item, and can be taken back until then. */
-export function PauseButton({ state, act }: Pick<HostProps, 'state' | 'act'>) {
+export function PauseButton({ state, act }: Pick<HostProps<LiarState | RapidState>, 'state' | 'act'>) {
     const t = useGameTexts();
     if (!canPause(state)) return null;
     return (

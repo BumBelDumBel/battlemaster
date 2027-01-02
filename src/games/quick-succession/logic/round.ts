@@ -2,6 +2,12 @@ import type { RoundLimits } from '@/domain/battle/battle.ts';
 import { isOut, strikesOf } from '@/domain/strikes.ts';
 import { roundOf, type Context, type Event, type KindLogic } from './actions.ts';
 import { z } from 'zod';
+import {
+    higherLowerLogic,
+    higherLowerViewSchema,
+    type HigherLowerState,
+    type HigherLowerView,
+} from './higherLower.ts';
 import { liarLogic, liarViewSchema, type LiarState, type LiarView } from './liar.ts';
 import {
     canCorrectStrikes,
@@ -15,11 +21,15 @@ import type { Game, Kind, Round } from './schema.ts';
 
 /** The course of a single round, see the charts in docs/spec/quick-succession.md. */
 
-export const playerViewSchema = z.discriminatedUnion('kind', [rapidViewSchema, liarViewSchema]);
-export type PlayerView = RapidView | LiarView;
+export const playerViewSchema = z.discriminatedUnion('kind', [
+    rapidViewSchema,
+    liarViewSchema,
+    higherLowerViewSchema,
+]);
+export type PlayerView = RapidView | LiarView | HigherLowerView;
 
 /** The complete state, as the host knows it. */
-export type RoundState = RapidState | LiarState;
+export type RoundState = RapidState | LiarState | HigherLowerState;
 
 type StateOf<K extends Kind> = Extract<RoundState, { kind: K }>;
 type ViewOf<K extends Kind> = Extract<PlayerView, { kind: K }>;
@@ -27,6 +37,7 @@ type ViewOf<K extends Kind> = Extract<PlayerView, { kind: K }>;
 const LOGIC: { [K in Kind]: KindLogic<K, StateOf<K>, ViewOf<K>> } = {
     rapid: rapidLogic,
     liar: liarLogic,
+    higherLower: higherLowerLogic,
 };
 
 /** Each of them only gets rounds and states of its own kind. */
@@ -56,7 +67,8 @@ export function roundLimits(game: Game, roundIndex: number, playerCount: number)
 
 /** Which corrections of strikes are possible right now. */
 export function strikeOptions(state: RoundState, playerId: string) {
-    const isPossible = state.kind === 'rapid' && canCorrectStrikes(state);
+    if (state.kind === 'liar') return { canGet: false, canLose: false };
+    const isPossible = state.kind === 'rapid' ? canCorrectStrikes(state) : !isFinished(state);
     return {
         canGet: isPossible && !isOut(state.strikes, playerId, state.strikeLimit),
         canLose: isPossible && strikesOf(state.strikes, playerId) > 0,

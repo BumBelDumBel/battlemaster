@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { buzzerPointsSchema, pointsSchema, type BuzzerPoints } from '@/domain/battle/buzzerPoints.ts';
+import { timerSecondsSchema } from '@/domain/timer.ts';
 import {
     nothingLeftSchema,
     strikeCountSchema,
@@ -37,6 +38,22 @@ export const rapidSettingsShape = {
     ...strikeSettingsShape,
 };
 
+export const TIMER_STARTS = ['manual', 'item'] as const;
+
+const choiceTimerSchema = z.object({
+    /** Either only by the host, or with every new item. */
+    start: z.enum(TIMER_STARTS),
+    seconds: timerSecondsSchema,
+    /** Logs everything in when the time is up. */
+    autoLogin: z.boolean(),
+});
+export type ChoiceTimer = z.infer<typeof choiceTimerSchema>;
+
+export const higherLowerSettingsShape = {
+    ...strikeSettingsShape,
+    timer: choiceTimerSchema.optional(),
+};
+
 export const liarSettingsShape = {
     seconds: secondsSchema.optional(),
     points: buzzerPointsSchema.optional(),
@@ -45,6 +62,7 @@ export const liarSettingsShape = {
 export const inheritanceSchema = z.object({
     rapid: z.object(rapidSettingsShape).optional(),
     liar: z.object(liarSettingsShape).optional(),
+    higherLower: z.object(higherLowerSettingsShape).optional(),
 });
 
 /** For all kinds in which the last one standing wins. */
@@ -65,12 +83,23 @@ export interface LiarSettings {
     points: BuzzerPoints;
 }
 
+export interface HigherLowerSettings extends StrikeSettings {
+    timer: ChoiceTimer;
+}
+
 export interface Settings {
     rapid: RapidSettings;
+    higherLower: HigherLowerSettings;
     liar: LiarSettings;
 }
 
 export const STANDARD_SETTINGS: Settings = {
+    higherLower: {
+        strikes: 1,
+        nothingLeft: 'nobody',
+        points: 1,
+        timer: { start: 'manual', seconds: 30, autoLogin: true },
+    },
     rapid: {
         seconds: 5,
         revealSeconds: 2,

@@ -9,7 +9,8 @@ import styles from './Editor.module.css';
 import { KIND_LOOK } from './kindLook.ts';
 import { RapidEditor } from './RapidEditor.tsx';
 import { LiarEditor } from './LiarEditor.tsx';
-import { LiarSettingsFields, RapidSettingsFields } from './SettingsFields.tsx';
+import { HigherLowerEditor } from './HigherLowerEditor.tsx';
+import { HigherLowerSettingsFields, LiarSettingsFields, RapidSettingsFields } from './SettingsFields.tsx';
 import { useGameTexts } from './texts.ts';
 
 function KindChoice({ onChange, ...value }: CommonValue<Kind> & { onChange(kind: Kind): void }) {
@@ -79,9 +80,11 @@ function ContentEditor({ game, rounds, onChange, media }: RoundEditorProps<Game,
         <>
             {kind.value === 'rapid' && <RapidEditor {...of('rapid')} />}
             {kind.value === 'liar' && <LiarEditor {...of('liar')} />}
+            {kind.value === 'higherLower' && <HigherLowerEditor {...of('higherLower')} />}
             <Card icon="settings" title={t('editor.settingsCard')} hint={t('editor.settingsHint')}>
                 {kind.value === 'rapid' && <RapidSettingsFields {...of('rapid')} />}
                 {kind.value === 'liar' && <LiarSettingsFields {...of('liar')} />}
+                {kind.value === 'higherLower' && <HigherLowerSettingsFields {...of('higherLower')} />}
             </Card>
         </>
     );

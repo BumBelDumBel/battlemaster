@@ -7,6 +7,7 @@ Many small questions or items follow each other, and the app judges what players
 | Kind | Name | What players do | Who gets points |
 | --- | --- | --- | --- |
 | `rapid` | Rapid fire | Answer "true" or "false" every time | The last one standing |
+| `higherLower` | Higher Lower | Guess whether the next value is higher or lower | The last one standing |
 | `liar` | Who's a liar? | Buzz when something does not fit the statement | Whoever buzzes first, or the opponents if it was wrong |
 
 ## Succession
@@ -33,13 +34,13 @@ Applies to `rapid` and `liar`. "Item" also means the questions of `rapid`.
 The host can do this at any time, and has to confirm it. What happens depends on the kind.
 
 ## Strikes
-For `rapid`, with the same rules as in ["Taking turns"](taking-turns.md):
+For `rapid` and `higherLower`, with the same rules as in ["Taking turns"](taking-turns.md):
 
 - With 1, 2 or 3 strikes, as set for the round, a player is out, and keeps watching. Everyone sees the strikes on the tiles.
 - Everyone who makes a mistake gets a strike at the same time. **Nobody can win by everyone failing**: if all remaining players would be out at once, nobody gets a strike, and it continues.
 - **The last one standing** wins the round and gets the points, 1 by default.
 - **If nothing is left** and several players are still in, a setting decides who gets the points: nobody (default), everyone left, or the fewest strikes.
-- The host can give a strike or take one back during a pause, by right-clicking on a player or in the edit menu. Whoever was out can be back in.
+- The host can give a strike or take one back, by right-clicking on a player or in the edit menu. Whoever was out can be back in. For `rapid`, this is possible during a pause, and for `higherLower` at any time before the round is over.
 - Someone who plays alone gets the points if they are still in at the end.
 - If the host ends the round early, nobody gets points.
 
@@ -118,8 +119,32 @@ stateDiagram
 - Nobody is out, and everyone can buzz again at the next item.
 - For match points, one right buzz counts.
 
+## Higher Lower
+"Which country has more inhabitants?" France has 68 million. Does Italy have more or fewer?
+
+```mermaid
+stateDiagram
+    [*] --> Choosing: round starts with the first two items
+    Choosing --> Revealed: host reveals the value
+    Revealed --> Choosing: host continues, the right item moves to the left
+    Revealed --> Finished: decided, or nothing left
+    Finished --> [*]: host moves on
+```
+
+1. Two items are next to each other. The left one shows its value, the right one does not.
+2. Everyone chooses "Higher" or "Lower" at the same time, by clicking or with the up and down arrows, and **logs in** with the button or the Enter key. Until then, the choice can change. Others only see who has logged in. The host sees all choices.
+3. The host **reveals** the value when everyone is ready. It counts up, and everyone sees who has chosen what. A choice that was not logged in counts as well. No choice at all is a mistake, except for players who are not connected.
+4. The host continues, so the right item moves to the left, and the next one appears.
+
+- There is no countdown, and no pause is needed, as the host sets the pace.
+- **If both values are the same**, both choices are right.
+- **Timer**: the host can start one at any time. As a setting, it starts with every item. At the end, it logs in all choices, or does nothing. It never reveals the value.
+- At the end, everyone sees all items that were played, with their values and who was right or wrong.
+- The value is not part of what the app sends to players before it is revealed.
+
 ## Player view
 - **Rapid fire**: the number of the question, and the question in large type with its picture next to it. Between the players: the time as a bar, and both buttons. The tiles show who has answered, and after the reveal what, and who was wrong.
+- **Higher Lower**: the question, and below it both items with their pictures and values. Between the players: the timer, both buttons, and the login.
 - **Who's a liar?**: the statement, and below it the current item in large type with its picture next to it. At the end the list of all items.
   Between the players: the time as a bar, and the buzzer.
 
@@ -135,5 +160,6 @@ stateDiagram
 ### Round editor
 - The kind of the round. It can be changed, which only keeps the short name.
 - **Rapid fire**: up to 100 questions with a text, a picture, or both, and whether they are true. They can be reordered by dragging, mixed once with a button, created from pictures, and pasted with one question per line: `The sun is a star | true`. Below is what happens after the last one. A round for which there would be no question at all is an error. Tiebreaker rounds without own questions give a warning, as they might be skipped.
+- **Higher Lower**: a question, and 3 to 50 items with a text, a picture, or both, and a **value**. All of them have the same quantity and unit, as in ["Sort"](taking-turns.md). Both buttons can have other texts, e.g. "Earlier" and "Later". Items can be reordered, mixed once, created from pictures, and pasted: `France | 68000000`. Equal values next to each other give a warning.
 - **Who's a liar?**: the statement, and 2 to 30 items with a text, a picture, or both, and a mark for liars. New rounds have 10 empty items. Items can be reordered by dragging, created from pictures, and pasted with one item per line: `Sydney | liar`. Without the addition, an item fits. A round without any liar gives a warning, as well as equal items.
 - **Settings**: inherited from the game, or own values.

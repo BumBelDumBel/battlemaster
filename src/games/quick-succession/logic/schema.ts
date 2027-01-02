@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import { baseGameShape } from '@/domain/files/battleFile.ts';
 import { itemShape } from '@/domain/items.ts';
-import { inheritanceSchema, liarSettingsShape, rapidSettingsShape } from './settings.ts';
+import { UNIT_TYPES } from '@/domain/numbers/units.ts';
+import { hasFittingUnit } from '@/domain/numbers/unitValues.ts';
+import { valueItemSchema } from '@/domain/numbers/valueItems.ts';
+import {
+    higherLowerSettingsShape,
+    inheritanceSchema,
+    liarSettingsShape,
+    rapidSettingsShape,
+} from './settings.ts';
 
 /** Structure of the game.json, see docs/spec/file-formats.md. */
 
@@ -60,10 +68,30 @@ const liarRoundSchema = z.object({
 });
 export type LiarRound = z.infer<typeof liarRoundSchema>;
 
-const roundSchema = z.discriminatedUnion('kind', [rapidRoundSchema, liarRoundSchema]);
+export const MIN_COMPARED_ITEMS = 3;
+export const MAX_COMPARED_ITEMS = 50;
+
+const higherLowerRoundSchema = z
+    .object({
+        kind: z.literal('higherLower'),
+        ...roundShape,
+        question: z.string(),
+        ...higherLowerSettingsShape,
+        unitType: z.enum(UNIT_TYPES),
+        unit: z.string().optional(),
+        /** The texts of both buttons, if they are not "Higher" and "Lower". */
+        higherLabel: z.string().optional(),
+        lowerLabel: z.string().optional(),
+        /** Each one is compared with the one before. */
+        items: z.array(valueItemSchema).min(MIN_COMPARED_ITEMS).max(MAX_COMPARED_ITEMS),
+    })
+    .refine(hasFittingUnit, { path: ['unit'] });
+export type HigherLowerRound = z.infer<typeof higherLowerRoundSchema>;
+
+const roundSchema = z.discriminatedUnion('kind', [rapidRoundSchema, liarRoundSchema, higherLowerRoundSchema]);
 export type Round = z.infer<typeof roundSchema>;
 
-export const KINDS = ['rapid', 'liar'] as const satisfies readonly Round['kind'][];
+export const KINDS = ['rapid', 'liar', 'higherLower'] as const satisfies readonly Round['kind'][];
 export type Kind = (typeof KINDS)[number];
 export type RoundOf<K extends Kind> = Extract<Round, { kind: K }>;
 

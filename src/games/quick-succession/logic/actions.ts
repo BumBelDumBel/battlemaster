@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { TimerSeconds } from '@/domain/timer.ts';
 import type { GameEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
 import type { RoundLimits } from '@/domain/battle/battle.ts';
 import type { Game, Kind, Round, RoundOf } from './schema.ts';
@@ -7,8 +8,18 @@ import type { Game, Kind, Round, RoundOf } from './schema.ts';
  * What players do always belongs to what is shown at that moment. If it arrives after that, it is ignored instead of
  * counting for the next question or item.
  */
+export const CHOICES = ['higher', 'lower'] as const;
+export type Choice = (typeof CHOICES)[number];
+
 export const playerActionSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('buzz'), item: z.int().min(0) }),
+    z.object({
+        type: z.literal('choose'),
+        item: z.int().min(1),
+        value: z.enum(CHOICES),
+        /** Logged in, so it cannot be changed anymore. */
+        isFinal: z.boolean(),
+    }),
     z.object({ type: z.literal('answer'), question: z.int().min(0), value: z.boolean() }),
 ]);
 export type PlayerAction = z.infer<typeof playerActionSchema>;
@@ -25,6 +36,10 @@ export type HostAction =
     | { type: 'reveal' }
     /** Corrections, e.g. after problems with a connection. */
     | { type: 'strike' | 'takeStrike'; playerId: string }
+    /** The next item, or the end of the round. */
+    | { type: 'next' }
+    | { type: 'startTimer'; seconds: TimerSeconds; autoLogin: boolean }
+    | { type: 'stopTimer' }
     /** Everything was played, so the overview follows. */
     | { type: 'finish' }
     /** Before everything was played. */

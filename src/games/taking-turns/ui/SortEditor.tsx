@@ -1,3 +1,4 @@
+import { toValueItem } from '@/domain/numbers/valueItems.ts';
 import type { Item } from '@/domain/items.ts';
 import { UNIT_TYPES } from '@/domain/numbers/units.ts';
 import type { MediaImporter } from '@/presentation/gameModules/gameUi.ts';
@@ -10,7 +11,7 @@ import { TextField } from '@/presentation/widgets/Fields.tsx';
 import { ItemsEditor, MixedItems } from '@/presentation/widgets/ItemsEditor.tsx';
 import { UnitFields } from '@/presentation/widgets/UnitFields.tsx';
 import { UnitValueField } from '@/presentation/widgets/UnitValueField.tsx';
-import { addSortItems, changeSortItems, changeUnitType, middleItem, toSortItem } from '../logic/editing.ts';
+import { addSortItems, changeSortItems, changeUnitType, middleItem } from '../logic/editing.ts';
 import {
     DIRECTIONS,
     MAX_SORT_ITEMS,
@@ -175,7 +176,7 @@ function ItemsPart({ rounds, onChange, media }: SortEditorProps) {
                             onChange((value) =>
                                 addSortItems(
                                     value,
-                                    rows.map((row) => toSortItem(row, value.unitType)),
+                                    rows.map((row) => toValueItem(row, value.unitType)),
                                 ),
                             )
                         }

@@ -6,7 +6,8 @@ import { Card, FieldRow } from '@/presentation/widgets/Card.tsx';
 import { common, type CommonValue } from '@/presentation/widgets/commonValue.ts';
 import { InheritableGroup } from '@/presentation/widgets/InheritableGroup.tsx';
 import { IntegerField } from '@/presentation/widgets/NumberField.tsx';
-import { ChoiceField } from '@/presentation/widgets/Choices.tsx';
+import { SecondsChoice } from '@/presentation/widgets/SecondsChoice.tsx';
+import { ChoiceField, Switch } from '@/presentation/widgets/Choices.tsx';
 import { NothingLeftField, StrikeCountField } from '@/presentation/widgets/StrikeFields.tsx';
 import { BuzzerPointsFields, PointsField } from '@/presentation/widgets/PointsFields.tsx';
 import { withoutSetting, withOwnSetting } from '../logic/editing.ts';
@@ -19,7 +20,9 @@ import {
     MIN_REVEAL_SECONDS,
     MIN_SECONDS,
     resolveSettings,
+    TIMER_STARTS,
     type Answering,
+    type ChoiceTimer,
     type LiarSettings,
     type Settings,
     type StrikeSettings,
@@ -47,6 +50,7 @@ export function InheritanceEditor({ game, onChange }: InheritanceEditorProps<Gam
     const fields: Record<Kind, ReactNode> = {
         rapid: <RapidDefaults {...of('rapid')} />,
         liar: <LiarDefaults {...of('liar')} />,
+        higherLower: <HigherLowerDefaults {...of('higherLower')} />,
     };
     return (
         <div className={styles.editor}>
@@ -160,6 +164,58 @@ function RapidDefaults({ settings, onChange }: DefaultsProps<'rapid'>) {
             <AnsweringField
                 {...single(settings.answering)}
                 onChange={(answering) => onChange({ answering })}
+            />
+            <StrikeDefaults settings={settings} onChange={onChange} />
+        </>
+    );
+}
+
+/** When it starts, how long it takes, and what happens at the end. */
+function ChoiceTimerFields({
+    values,
+    onChange,
+}: {
+    values: readonly ChoiceTimer[];
+    onChange(change: (timer: ChoiceTimer) => ChoiceTimer): void;
+}) {
+    const t = useGameTexts();
+    const autoLogins = common(values, ({ autoLogin }) => autoLogin);
+    return (
+        <>
+            <FieldRow>
+                <ChoiceField
+                    label={t('editor.timerStart')}
+                    hint={t('editor.timerHint')}
+                    {...common(values, ({ start }) => start)}
+                    options={TIMER_STARTS.map((value) => ({
+                        value,
+                        label: t(`editor.timerStarts.${value}`),
+                    }))}
+                    onChange={(start) => onChange((timer) => ({ ...timer, start }))}
+                />
+                <SecondsChoice
+                    label={t('editor.timerSeconds')}
+                    {...common(values, ({ seconds }) => seconds)}
+                    onChange={(seconds) => onChange((timer) => ({ ...timer, seconds }))}
+                />
+            </FieldRow>
+            <Switch
+                label={t('editor.autoLogin')}
+                hints={{ on: t('editor.autoLoginOn'), off: t('editor.autoLoginOff') }}
+                checked={autoLogins.value}
+                isMixed={autoLogins.isMixed}
+                onChange={(autoLogin) => onChange((timer) => ({ ...timer, autoLogin }))}
+            />
+        </>
+    );
+}
+
+function HigherLowerDefaults({ settings, onChange }: DefaultsProps<'higherLower'>) {
+    return (
+        <>
+            <ChoiceTimerFields
+                values={[settings.timer]}
+                onChange={(change) => onChange({ timer: change(settings.timer) })}
             />
             <StrikeDefaults settings={settings} onChange={onChange} />
         </>
@@ -332,6 +388,34 @@ export function RapidSettingsFields(props: InheritableProps<'rapid'>) {
                 <AnsweringField {...valueOf('answering')} onChange={(answering) => set({ answering })} />
             </InheritableGroup>
             <StrikeFields {...props} kind="rapid" />
+        </>
+    );
+}
+
+export function HigherLowerSettingsFields(props: InheritableProps<'higherLower'>) {
+    const t = useGameTexts();
+    const { game, rounds, onChange } = props;
+    const { timer } = inheritedSettings(game, 'higherLower');
+    const { groupFor } = useInheritable(props);
+    return (
+        <>
+            <StrikeFields {...props} kind="higherLower" />
+            <InheritableGroup
+                icon="clock"
+                label={t('editor.timer')}
+                tags={[
+                    t(`editor.timerStarts.${timer.start}`),
+                    ...(timer.start === 'item' ? [t('editor.secondsTag', { count: timer.seconds })] : []),
+                ]}
+                {...groupFor('timer')}
+            >
+                <ChoiceTimerFields
+                    values={rounds.map((round) => resolveSettings(game, round).timer)}
+                    onChange={(change) =>
+                        onChange((round) => ({ ...round, timer: change(resolveSettings(game, round).timer) }))
+                    }
+                />
+            </InheritableGroup>
         </>
     );
 }

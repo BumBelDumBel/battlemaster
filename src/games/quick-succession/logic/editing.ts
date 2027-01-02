@@ -1,11 +1,16 @@
 import type { GameProblem } from '@/application/gameModules/gameLogic.ts';
 import { addItems, hasEqualItems, isEmptyItem, type Item } from '@/domain/items.ts';
+import { preselectedUnit, type UnitType } from '@/domain/numbers/units.ts';
+import { isEmptyValueItem, withFittingValues, type ValueItem } from '@/domain/numbers/valueItems.ts';
 import { poolOf, poolReach, questionsOf } from './pool.ts';
 import {
+    MAX_COMPARED_ITEMS,
     MAX_LIAR_ITEMS,
     MAX_POOL_QUESTIONS,
+    MIN_COMPARED_ITEMS,
     MIN_LIAR_ITEMS,
     type Game,
+    type HigherLowerRound,
     type Kind,
     type LiarItem,
     type LiarRound,
@@ -18,6 +23,12 @@ import { resolveSettings, type Settings } from './settings.ts';
 
 const NEW_ROUNDS: { [K in Kind]: () => RoundOf<K> } = {
     rapid: () => ({ kind: 'rapid', questions: [], end: { type: 'pool' } }),
+    higherLower: () => ({
+        kind: 'higherLower',
+        question: '',
+        unitType: 'number',
+        items: [{}, {}, {}],
+    }),
     liar: () => ({ kind: 'liar', statement: '', items: Array.from({ length: 10 }, () => ({})) }),
 };
 
@@ -36,8 +47,10 @@ const newRound = (kind: Kind) => NEW_ROUNDS[kind]();
 export const createRound = ({ defaults: { kind } }: Pick<Game, 'defaults'>): Round => newRound(kind);
 
 /** The text that introduces the round, or that of the first question. */
-const titleTextOf = (round: Round): string | undefined =>
-    round.kind === 'liar' ? round.statement : round.questions[0]?.text;
+function titleTextOf(round: Round): string | undefined {
+    if (round.kind === 'rapid') return round.questions[0]?.text;
+    return round.kind === 'liar' ? round.statement : round.question;
+}
 
 /** Keeps the name. The items and settings mean something different in every kind. */
 export function changeKind(round: Round, kind: Kind): Round {
@@ -112,6 +125,32 @@ export function withPool({ pool, ...game }: Game, rapidQuestions: readonly Rapid
     return Object.keys(changed).length > 0 ? { ...game, pool: changed } : game;
 }
 
+// Higher Lower
+
+/** Dates and numbers are different, so only fitting values remain. */
+export function changeUnitType(round: HigherLowerRound, unitType: UnitType): HigherLowerRound {
+    const { unit: _old, ...rest } = round;
+    const unit = preselectedUnit(unitType);
+    return {
+        ...rest,
+        unitType,
+        ...(unit !== undefined && { unit }),
+        items: withFittingValues(round.items, unitType),
+    };
+}
+
+export const addComparedItems = (items: readonly ValueItem[], added: readonly ValueItem[]): ValueItem[] =>
+    addItems(items, added, {
+        isEmpty: isEmptyValueItem,
+        create: (): ValueItem => ({}),
+        min: MIN_COMPARED_ITEMS,
+        max: MAX_COMPARED_ITEMS,
+    });
+
+/** Every choice would be right. */
+const hasEqualNeighbors = (items: readonly ValueItem[]) =>
+    items.some(({ value }, index) => value !== undefined && value === items[index - 1]?.value);
+
 /** Each problem with the name of its field in the editor. */
 const PROBLEMS = {
     statementMissing: { field: 'statement', unfilled: true },
@@ -123,6 +162,10 @@ const PROBLEMS = {
     equalQuestions: { field: 'questions', unfilled: false, severity: 'warning' },
     noQuestions: { field: 'questions', unfilled: true },
     nothingToPlay: { field: 'questions', unfilled: true },
+    comparisonMissing: { field: 'question', unfilled: true },
+    unitMissing: { field: 'unit', unfilled: true },
+    valueMissing: { field: 'items', unfilled: true },
+    equalNeighbors: { field: 'items', unfilled: false, severity: 'warning' },
     tiebreakerOnPool: { field: 'questions', unfilled: false, severity: 'warning' },
 } as const satisfies Record<string, Omit<GameProblem, 'code' | 'roundIndex'>>;
 type ProblemCode = keyof typeof PROBLEMS;
@@ -167,9 +210,29 @@ function liarProblems({ statement, items }: LiarRound): ProblemCode[] {
     ];
 }
 
+function higherLowerProblems({ question, unitType, unit = '', items }: HigherLowerRound): ProblemCode[] {
+    return [
+        ...when(question.trim() === '', 'comparisonMissing' as const),
+        ...when(unitType === 'custom' && unit.trim() === '', 'unitMissing' as const),
+        ...when(items.some(isEmptyItem), 'itemMissing' as const),
+        ...when(
+            items.some(({ value }) => value === undefined),
+            'valueMissing' as const,
+        ),
+        ...when(hasEqualItems(items), 'equalItems' as const),
+        ...when(hasEqualNeighbors(items), 'equalNeighbors' as const),
+    ];
+}
+
 function problemsOf(game: Game, round: Round, roundIndex: number): ProblemCode[] {
-    const isTiebreaker = roundIndex >= game.rounds.length - game.tiebreakerCount;
-    return round.kind === 'rapid' ? rapidProblems(game, round, isTiebreaker) : liarProblems(round);
+    switch (round.kind) {
+        case 'rapid':
+            return rapidProblems(game, round, roundIndex >= game.rounds.length - game.tiebreakerCount);
+        case 'liar':
+            return liarProblems(round);
+        case 'higherLower':
+            return higherLowerProblems(round);
+    }
 }
 
 export function findProblems(game: Game): GameProblem[] {

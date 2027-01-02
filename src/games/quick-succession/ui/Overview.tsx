@@ -10,6 +10,8 @@ export interface OverviewEntry {
     key: number;
     item: Item;
     icon: IconName;
+    /** Behind the text, e.g. a value. */
+    addition?: string;
     /** Shown in the color for wrong answers. */
     isWrong: boolean;
     /** What the icon means, for screen readers. */
@@ -41,7 +43,7 @@ export function Overview({
                 aria-label={label}
                 data-dense={entries.length > MANY || undefined}
             >
-                {entries.map(({ key, item, icon, isWrong, meaning, details }) => {
+                {entries.map(({ key, item, icon, isWrong, meaning, addition, details }) => {
                     const picture = item.image === undefined ? undefined : pictures[item.image];
                     return (
                         <li key={key} className={`${styles.entry} bm-overview-entry`}>
@@ -57,7 +59,13 @@ export function Overview({
                                 <img className={styles.picture} src={picture.url} alt={t('media.image')} />
                             )}
                             <span className={styles.words}>
-                                {item.text}
+                                <span>
+                                    {item.text}
+                                    {addition !== undefined && ' '}
+                                    {addition !== undefined && (
+                                        <span className={styles.addition}>{addition}</span>
+                                    )}
+                                </span>
                                 {details.map(({ text, tone }) => (
                                     <span
                                         key={text}

@@ -69,6 +69,12 @@
     overflow-wrap: anywhere;
 }
 
+.addition {
+    display: inline-block;
+    max-width: 100%;
+    color: var(--bm-color-accent);
+}
+
 .detail {
     color: var(--bm-color-text-muted);
     font-size: 0.85rem;

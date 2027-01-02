@@ -9,9 +9,14 @@ type Rule = keyof typeof en.rules;
 export function rules(game: Game): readonly Rule[] {
     const rapid = game.rounds.filter((round) => round.kind === 'rapid');
     const liar = game.rounds.filter((round) => round.kind === 'liar');
+    const higherLower = game.rounds.filter((round) => round.kind === 'higherLower');
+    // Kinds can have the same rule for strikes.
     return [
-        ...(rapid.length > 0 ? rapidRules(game, rapid) : []),
-        ...(liar.length > 0 ? liarRules(game, liar) : []),
+        ...new Set([
+            ...(rapid.length > 0 ? rapidRules(game, rapid) : []),
+            ...(higherLower.length > 0 ? higherLowerRules(game, higherLower) : []),
+            ...(liar.length > 0 ? liarRules(game, liar) : []),
+        ]),
     ];
 }
 
@@ -29,6 +34,10 @@ function rapidRules(game: Game, rounds: readonly RoundOf<'rapid'>[]): Rule[] {
     const settings = rounds.map((round) => resolveSettings(game, round));
     const answering = commonOption(settings.map((own) => own.answering));
     return ['rapid', ...(answering ? ([`rapid_${answering}`] as const) : []), strikeRule(settings)];
+}
+
+function higherLowerRules(game: Game, rounds: readonly RoundOf<'higherLower'>[]): Rule[] {
+    return ['higherLower', strikeRule(rounds.map((round) => resolveSettings(game, round)))];
 }
 
 function liarRules(game: Game, rounds: readonly RoundOf<'liar'>[]): Rule[] {

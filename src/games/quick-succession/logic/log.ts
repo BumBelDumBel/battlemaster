@@ -7,7 +7,8 @@ import { buzzOf, isLiarAt, type LiarState } from './liar.ts';
 import type { RoundState } from './round.ts';
 import { poolOf, questionsOf } from './pool.ts';
 import { poolStateAfter, type RapidState } from './rapid.ts';
-import type { LiarRound, RapidRound } from './schema.ts';
+import type { HigherLowerState } from './higherLower.ts';
+import type { HigherLowerRound, LiarRound, RapidRound } from './schema.ts';
 
 /** What the host can read in the log about a round. Each one is the key of a text below `log`. */
 export const ROUND_EVENTS = [
@@ -21,6 +22,12 @@ export const ROUND_EVENTS = [
     'truthPassed',
     'wasTrue',
     'wasFalse',
+    'higher',
+    'lower',
+    'equal',
+    'choicesClosed',
+    'timerStarted',
+    'timerStopped',
     'mistake',
     'spared',
     'strikeGiven',
@@ -60,6 +67,9 @@ export function describeEvents(
             : []),
         ...(before.kind === 'rapid' && after.kind === 'rapid' && round.kind === 'rapid'
             ? describeRapid(before, after, event, round, context)
+            : []),
+        ...(before.kind === 'higherLower' && after.kind === 'higherLower' && round.kind === 'higherLower'
+            ? describeHigherLower(before, after, event, round)
             : []),
         ...describeCourse(before, after, event),
         ...describePoints(before, after, context),
@@ -123,6 +133,30 @@ function describeRapid(
             ? [entry('round', 'poolUsedUp')]
             : []),
     ];
+}
+
+function describeHigherLower(
+    before: HigherLowerState,
+    after: HigherLowerState,
+    event: Event,
+    round: HigherLowerRound,
+): RoundEvent[] {
+    const action = event.from === 'host' ? event.action : null;
+    const events: RoundEvent[] = [];
+    if (action?.type === 'startTimer' && after.timer) {
+        events.push(entry('timer', 'timerStarted', undefined, { count: after.timer.seconds }));
+    }
+    if (action?.type === 'stopTimer') events.push(entry('timer', 'timerStopped'));
+    if (after.isClosed && !before.isClosed) events.push(entry('timer', 'choicesClosed'));
+    for (const { item, solution, wrong } of after.results.slice(before.results.length)) {
+        const values = {
+            item: itemName(round.items[item] ?? {}),
+            other: itemName(round.items[item - 1] ?? {}),
+        };
+        events.push(entry('round', solution, undefined, values));
+        if (wrong.length > 0) events.push(entry('players', after.isSpared ? 'spared' : 'mistake', wrong));
+    }
+    return [...events, ...describeStrikes(before, after, action)];
 }
 
 type WithStrikes = Pick<RapidState, 'strikes' | 'strikeLimit'>;

@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { en } from '../texts/en.ts';
 import { rules } from '../ui/rules.ts';
 import {
+    addComparedItems,
     addLiarItems,
     addRapidQuestions,
     changeKind,
+    changeUnitType,
     createGame,
     createRound,
     findProblems,
@@ -17,7 +19,15 @@ import {
     withPool,
 } from './editing.ts';
 import { ROUND_EVENTS } from './log.ts';
-import { gameSchema, KINDS, type Game, type LiarRound, type RapidRound, type Round } from './schema.ts';
+import {
+    gameSchema,
+    KINDS,
+    type Game,
+    type HigherLowerRound,
+    type LiarRound,
+    type RapidRound,
+    type Round,
+} from './schema.ts';
 import { resolveSettings } from './settings.ts';
 
 const gameWith = (...rounds: Round[]): Game => ({ ...createGame('Test'), rounds });
@@ -29,6 +39,17 @@ const LIAR: LiarRound = {
     items: [
         { text: 'Paris', image: 'paris.png' },
         { text: 'Sydney', liar: true },
+    ],
+};
+
+const COUNTRIES: HigherLowerRound = {
+    kind: 'higherLower',
+    question: 'Which country has more inhabitants?',
+    unitType: 'number',
+    items: [
+        { text: 'France', value: 68 },
+        { text: 'Italy', value: 59 },
+        { text: 'Germany', value: 84 },
     ],
 };
 
@@ -165,9 +186,48 @@ describe('settings', () => {
     });
 });
 
+describe('Higher Lower', () => {
+    it('needs a question, a unit, and items with values', () => {
+        expect(codesOf(COUNTRIES)).toEqual([]);
+        expect(codesOf(createRound({ defaults: { kind: 'higherLower' } }))).toEqual([
+            'comparisonMissing',
+            'itemMissing',
+            'valueMissing',
+        ]);
+        expect(codesOf({ ...COUNTRIES, unitType: 'custom' })).toEqual(['unitMissing']);
+    });
+
+    it('warns about equal values, but only next to each other', () => {
+        const withValues = (...values: number[]): HigherLowerRound => ({
+            ...COUNTRIES,
+            items: values.map((value, index) => ({ text: `Item ${index}`, value })),
+        });
+        expect(codesOf(withValues(1, 2, 1))).toEqual([]);
+        expect(findProblems(gameWith(withValues(1, 2, 2)))).toMatchObject([
+            { code: 'equalNeighbors', severity: 'warning', field: 'items' },
+        ]);
+    });
+
+    it('only keeps values that fit another unit', () => {
+        const weights = changeUnitType(COUNTRIES, 'weight');
+        expect(weights.unit).toBeDefined();
+        expect(weights.items).toEqual(COUNTRIES.items);
+        expect(changeUnitType(weights, 'date').items).toEqual(COUNTRIES.items.map(({ text }) => ({ text })));
+    });
+
+    it('fills empty items first, and has a limit', () => {
+        const added = Array.from({ length: 60 }, (_, value) => ({ text: `Item ${value}`, value }));
+        expect(addComparedItems([{}, {}, {}], added.slice(0, 1))).toEqual([added[0], {}, {}]);
+        expect(addComparedItems([{}, {}, {}], added)).toHaveLength(50);
+    });
+});
+
 describe('texts', () => {
     it('exist for every event of the log', () => {
-        for (const event of ROUND_EVENTS) expect(en.log).toHaveProperty(event);
+        const keys = Object.keys(en.log);
+        expect(ROUND_EVENTS.filter((code) => !keys.includes(code) && !keys.includes(`${code}_one`))).toEqual(
+            [],
+        );
     });
 
     it('only explain what occurs in the game', () => {
@@ -180,6 +240,13 @@ describe('texts', () => {
         expect(rules(gameWith(RAPID, { ...RAPID, strikes: 2, answering: 'untilTime' }))).toEqual([
             'rapid',
             'strikesVary',
+        ]);
+        // Both kinds have the same strikes.
+        expect(rules(gameWith({ ...RAPID, answering: 'untilTime' }, COUNTRIES))).toEqual([
+            'rapid',
+            'rapid_untilTime',
+            'strikes1',
+            'higherLower',
         ]);
     });
 });

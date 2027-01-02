@@ -55,6 +55,14 @@
     overflow-wrap: anywhere;
 }
 
+.list[data-short] .name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
 .detail {
     color: var(--bm-color-text-muted);
     font-size: 0.9rem;

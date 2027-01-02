@@ -99,6 +99,8 @@ What was added, interpreted or done differently while implementing the first ver
 - **Strikes of "Rapid fire" can only be corrected in a pause.** A pause also begins if the round is decided, so a wrong strike can always be taken back.
 - **Ending "Rapid fire" early gives no points**, as nobody has won.
 - **Answers for "Rapid fire" are marked on the screen before the host has confirmed them**, as everything has to be fast. The host decides what counts.
+- **"Higher Lower" is not a succession.** It only shares items, answers and strikes with the other kinds, as the host sets the pace.
+- **Strikes of "Higher Lower" can be corrected at any time**, as no time runs. The round only ends when the host continues, also if it is decided.
 - **Pictures are loaded and decoded one item ahead**, without being part of the page.
 
 ## Maps

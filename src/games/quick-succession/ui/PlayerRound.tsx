@@ -2,6 +2,7 @@ import type { PlayerRoundProps } from '@/presentation/gameModules/gameUi.ts';
 import type { PlayerAction } from '../logic/actions.ts';
 import type { PlayerView } from '../logic/round.ts';
 import type { Game } from '../logic/schema.ts';
+import { HigherLowerPlayer } from './HigherLowerPlayer.tsx';
 import { LiarPlayer } from './LiarPlayer.tsx';
 import { RapidPlayer } from './RapidPlayer.tsx';
 
@@ -15,6 +16,9 @@ export function PlayerRound(props: PlayerProps) {
     }
     if (round?.kind === 'liar' && view.kind === 'liar') {
         return <LiarPlayer {...props} round={round} view={view} />;
+    }
+    if (round?.kind === 'higherLower' && view.kind === 'higherLower') {
+        return <HigherLowerPlayer {...props} round={round} view={view} />;
     }
     return null;
 }

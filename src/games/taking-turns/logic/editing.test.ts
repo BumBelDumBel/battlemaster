@@ -1,3 +1,4 @@
+import { toValueItem } from '@/domain/numbers/valueItems.ts';
 import { describe, expect, it } from 'vitest';
 import { en } from '../texts/en.ts';
 import { rules } from '../ui/rules.ts';
@@ -16,7 +17,6 @@ import {
     roundLabel,
     toEntry,
     toPair,
-    toSortItem,
 } from './editing.ts';
 import { ROUND_EVENTS } from './log.ts';
 import { gameSchema, KINDS, type Game, type MatchRound, type Round, type SortRound } from './schema.ts';
@@ -98,10 +98,10 @@ describe('sorting', () => {
     });
 
     it('reads pasted lines with a value at the end', () => {
-        expect(toSortItem(['Alien', '1979'], 'year')).toEqual({ text: 'Alien', value: 1979 });
-        expect(toSortItem(['Alien', '1979-05-25'], 'date')).toEqual({ text: 'Alien', value: '1979-05-25' });
-        expect(toSortItem(['Alien', 'old'], 'year')).toEqual({ text: 'Alien | old' });
-        expect(toSortItem(['300'], 'number')).toEqual({ text: '300' });
+        expect(toValueItem(['Alien', '1979'], 'year')).toEqual({ text: 'Alien', value: 1979 });
+        expect(toValueItem(['Alien', '1979-05-25'], 'date')).toEqual({ text: 'Alien', value: '1979-05-25' });
+        expect(toValueItem(['Alien', 'old'], 'year')).toEqual({ text: 'Alien | old' });
+        expect(toValueItem(['300'], 'number')).toEqual({ text: '300' });
     });
 
     it('only keeps values that fit the unit', () => {

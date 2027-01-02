@@ -41,7 +41,7 @@ describe('the course of a round', () => {
         expect(own.state.position).toBe(1);
         const game = gameOf([CAPITALS], { inheritance: { liar: { seconds: 5 } } });
         const inherited = new TestRound(CAPITALS, ['a', 'b'], { game }).host(START).wait(3000);
-        expect(inherited.state.until).toBe(inherited.context.now + 5000);
+        expect((inherited.state as LiarState).until).toBe(inherited.context.now + 5000);
     });
 });
 
@@ -180,15 +180,15 @@ describe('a pause', () => {
 
     it('begins by itself if someone disconnects', () => {
         const round = started().wait(1000).connect('c', false);
-        expect(round.state.willPause).toBe(true);
+        expect(round.state).toMatchObject({ willPause: true });
         round.wait(9500);
         expect(round.step).toBe('paused');
         // The host does not want to wait.
         round.host(CONTINUE).wait(13_500);
         expect(round.state).toMatchObject({ step: 'item', position: 2 });
         // It happens again after a new connection.
-        expect(round.connect('c', true).state.willPause).toBe(false);
-        expect(round.connect('c', false).state.willPause).toBe(true);
+        expect(round.connect('c', true).state).toMatchObject({ willPause: false });
+        expect(round.connect('c', false).state).toMatchObject({ willPause: true });
     });
 
     it('waits for the item that someone has buzzed at', () => {

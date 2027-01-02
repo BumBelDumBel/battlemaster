@@ -1,16 +1,7 @@
 import { z } from 'zod';
-import { onlyChanges } from '@/domain/battle/buzzerPoints.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
-import {
-    addStrike,
-    addStrikes,
-    isLastStanding,
-    playersLeft,
-    strikeCountSchema,
-    strikesSchema,
-    strikeWinners,
-    takeStrike,
-} from '@/domain/strikes.ts';
+import { addStrikes, strikeCountSchema, strikesSchema } from '@/domain/strikes.ts';
+import { correctStrike, isDecided, pointsAtEnd, stillIn } from './standing.ts';
 import { idsOf, type Context, type Event, type KindLogic } from './actions.ts';
 import { sumOf } from './points.ts';
 import { poolPositionOf, questionsOf, type ModuleState } from './pool.ts';
@@ -104,13 +95,6 @@ const usedCount = ({ shownCount, skipped }: Pick<RapidState, 'shownCount' | 'ski
 export const questionsLeft = (state: RapidState, round: RapidRound, game: Game): number =>
     allQuestions(state, round, game).length - usedCount(state);
 
-/** Who still takes part. */
-const left = ({ strikes, strikeLimit }: RapidState, context: Pick<Context, 'players'>) =>
-    playersLeft(strikes, idsOf(context), strikeLimit);
-
-const isDecided = (state: RapidState, context: Pick<Context, 'players'>) =>
-    isLastStanding(state.strikes, idsOf(context), state.strikeLimit);
-
 /** Whether the round ends instead of going on with the next question. In a pause, strikes can still change that. */
 export const isAtEnd = (
     state: RapidState,
@@ -134,7 +118,7 @@ function showQuestion(state: RapidState, round: RapidRound, context: Context): R
 function reveal(state: RapidState, round: RapidRound, context: Context): RapidState {
     const solution = allQuestions(state, round, context.game)[state.position]?.answer ?? false;
     const { answers, excused, strikes, strikeLimit, position } = state;
-    const wrong = left(state, context).filter((id) =>
+    const wrong = stillIn(state, context).filter((id) =>
         answers[id] === undefined ? !excused.includes(id) : answers[id] !== solution,
     );
     const added = addStrikes(strikes, wrong, idsOf(context), strikeLimit);
@@ -153,34 +137,24 @@ function revealIfComplete(state: RapidState, round: RapidRound, context: Context
     if (state.step !== 'item') return state;
     if (resolveSettings(context.game, round).answering !== 'immediately') return state;
     const hasAnswered = (id: string) => state.answers[id] !== undefined;
-    const waiting = left(state, context).filter((id) => !state.absent.includes(id) && !hasAnswered(id));
+    const waiting = stillIn(state, context).filter((id) => !state.absent.includes(id) && !hasAnswered(id));
     return waiting.length === 0 && Object.keys(state.answers).length > 0
         ? reveal(state, round, context)
         : state;
 }
 
-function finish(state: RapidState, winners: readonly string[], round: RapidRound, game: Game): RapidState {
-    const { points } = resolveSettings(game, round);
-    const change = onlyChanges(Object.fromEntries(winners.map((id) => [id, points])));
-    return {
-        ...state,
-        step: 'finished',
-        until: null,
-        willPause: false,
-        pointChanges: change ? [change] : [],
-    };
-}
+const finish = (state: RapidState, pointChanges: readonly Points[]): RapidState => ({
+    ...state,
+    step: 'finished',
+    until: null,
+    willPause: false,
+    pointChanges,
+});
 
 /** Either because one player is left, or because nothing is left. */
 function finishRegularly(state: RapidState, round: RapidRound, context: Context): RapidState {
-    const winners = strikeWinners({
-        strikes: state.strikes,
-        playerIds: idsOf(context),
-        limit: state.strikeLimit,
-        isNothingLeft: questionsLeft(state, round, context.game) === 0,
-        nothingLeft: resolveSettings(context.game, round).nothingLeft,
-    });
-    return finish(state, winners, round, context.game);
+    const isNothingLeft = questionsLeft(state, round, context.game) === 0;
+    return finish(state, pointsAtEnd(state, resolveSettings(context.game, round), isNothingLeft, context));
 }
 
 /** The next step follows by itself. */
@@ -197,7 +171,7 @@ function moveOn(state: RapidState, round: RapidRound, context: Context): RapidSt
 
 /** Whoever loses the connection during a question is excused. */
 function withPlayers(before: RapidState, context: Context): RapidState {
-    const state = withConnections(before, context, (id) => left(before, context).includes(id));
+    const state = withConnections(before, context, (id) => stillIn(before, context).includes(id));
     if (state.step !== 'item' || state.absent === before.absent) return state;
     const lost = state.absent.filter((id) => !before.absent.includes(id));
     return { ...state, excused: [...new Set([...state.excused, ...lost])] };
@@ -219,7 +193,7 @@ function reduce(before: RapidState, event: Event, round: RapidRound, context: Co
             action.question === position &&
             // The system could be late.
             !isStepOver(state, context) &&
-            left(state, context).includes(playerId);
+            stillIn(state, context).includes(playerId);
         if (!isPossible) return state;
         const canChange = resolveSettings(context.game, round).answering === 'untilTime';
         const known = state.answers[playerId];
@@ -236,7 +210,7 @@ function reduceHost(
     round: RapidRound,
     context: Context,
 ): RapidState {
-    const { step, strikes, strikeLimit } = state;
+    const { step } = state;
     switch (action.type) {
         case 'start':
             if (step !== 'ready') return state;
@@ -251,17 +225,10 @@ function reduceHost(
                 ? finishRegularly(state, round, context)
                 : startCountdown(state, context);
         case 'strike':
-        case 'takeStrike': {
-            const isPossible = canCorrectStrikes(state) && idsOf(context).includes(action.playerId);
-            if (!isPossible) return state;
-            const changed =
-                action.type === 'strike'
-                    ? addStrike(strikes, action.playerId, strikeLimit)
-                    : takeStrike(strikes, action.playerId);
-            return changed === strikes ? state : { ...state, strikes: changed };
-        }
+        case 'takeStrike':
+            return canCorrectStrikes(state) ? correctStrike(state, action, context) : state;
         case 'endRound':
-            return step === 'finished' ? state : finish(state, [], round, context.game);
+            return step === 'finished' ? state : finish(state, []);
         default:
             return state;
     }

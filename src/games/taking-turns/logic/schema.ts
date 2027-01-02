@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { baseGameShape } from '@/domain/files/battleFile.ts';
-import { itemSchema, itemShape } from '@/domain/items.ts';
+import { itemSchema } from '@/domain/items.ts';
+import { valueItemSchema, type ValueItem } from '@/domain/numbers/valueItems.ts';
 import { UNIT_TYPES } from '@/domain/numbers/units.ts';
 import { hasFittingUnit } from '@/domain/numbers/unitValues.ts';
 import { inheritanceSchema, roundSettingsShape } from './settings.ts';
@@ -24,12 +25,7 @@ const roundShape = {
     ...roundSettingsShape,
 };
 
-const sortItemSchema = z.object({
-    ...itemShape,
-    /** A number, or a date as `YYYY-MM-DD`. Missing as long as the round is unfinished. */
-    value: z.union([z.number(), z.iso.date()]).optional(),
-});
-export type SortItem = z.infer<typeof sortItemSchema>;
+export type SortItem = ValueItem;
 
 export const DIRECTIONS = ['ascending', 'descending'] as const;
 /** One after another, or all of them can be chosen. */
@@ -37,7 +33,7 @@ export const RELEASES = ['oneByOne', 'allAtOnce'] as const;
 
 const tiebreakerSchema = z.object({
     release: z.enum(RELEASES),
-    items: z.array(sortItemSchema).min(1).max(MAX_TIEBREAKER_ITEMS),
+    items: z.array(valueItemSchema).min(1).max(MAX_TIEBREAKER_ITEMS),
 });
 
 const sortRoundSchema = z
@@ -52,7 +48,7 @@ const sortRoundSchema = z
         endLabel: z.string().optional(),
         /** The position of the item that is in the list from the beginning. */
         reference: z.int().min(0),
-        items: z.array(sortItemSchema).min(MIN_SORT_ITEMS).max(MAX_SORT_ITEMS),
+        items: z.array(valueItemSchema).min(MIN_SORT_ITEMS).max(MAX_SORT_ITEMS),
         /** Only played if several players are still in after all items. */
         tiebreaker: tiebreakerSchema.optional(),
     })

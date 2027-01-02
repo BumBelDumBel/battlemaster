@@ -110,6 +110,7 @@ What several games need is not part of any of them. Besides the widgets above, t
 | Ending a round before its time | `widgets/EndRoundButton.tsx` |
 | Values that are inherited from the game, and editing several rounds at once | `widgets/InheritableGroup.tsx`, `widgets/commonValue.ts` |
 | Points of a buzzer: correct answer, effect of a wrong one | `domain/battle/buzzerPoints.ts`, `widgets/PointsFields.tsx` |
+| Items with a value in the same unit | `domain/numbers/valueItems.ts` |
 | Numbers with a unit, years and dates | `domain/numbers/`, `widgets/UnitFields.tsx`, `widgets/UnitValueField.tsx` |
 | Drafts of answers, and logging them in | `domain/answers.ts`, `state/useDraft.ts` |
 | Items with a text or a picture: comparing, showing, editing, pasting | `domain/items.ts`, `widgets/ItemCard.tsx`, `widgets/ItemsEditor.tsx`, `widgets/AddItems.tsx` |

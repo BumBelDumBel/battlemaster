@@ -18,13 +18,15 @@ interface HostListProps {
     label: string;
     /** Shown above the list. */
     head: string;
+    /** Long names are cut off, as everyone can read the current one on the screen. */
+    hasShortNames?: boolean;
     rows: readonly HostListRow[];
     /** The key of what is shown right now, or what comes next. It always stays visible. */
     current: number | null;
 }
 
 /** Everything that is played in the round with what is right, only for the host. */
-export function HostList({ label, head, rows, current }: HostListProps) {
+export function HostList({ label, head, hasShortNames = false, rows, current }: HostListProps) {
     const list = useRef<HTMLOListElement>(null);
     useEffect(() => {
         const box = list.current;
@@ -44,7 +46,11 @@ export function HostList({ label, head, rows, current }: HostListProps) {
     return (
         <section className={`${styles.box} bm-host-solution`} aria-label={label}>
             <p className={styles.head}>{head}</p>
-            <ol ref={list} className={`${styles.list} ${boardStyles.scroller}`}>
+            <ol
+                ref={list}
+                data-short={hasShortNames || undefined}
+                className={`${styles.list} ${boardStyles.scroller}`}
+            >
                 {rows.map(({ key, number = key + 1, name, detail, mark, isDone }) => (
                     <li
                         key={key}

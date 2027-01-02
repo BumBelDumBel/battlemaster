@@ -5,4 +5,5 @@ import type { Kind } from '../logic/schema.ts';
 export const KIND_LOOK: Record<Kind, RoundLook> = {
     rapid: { icon: 'bolt', color: 'var(--bm-color-avatar-2)' },
     liar: { icon: 'mask', color: 'var(--bm-color-avatar-5)' },
+    higherLower: { icon: 'upDown', color: 'var(--bm-color-avatar-3)' },
 };

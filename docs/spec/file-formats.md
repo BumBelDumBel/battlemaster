@@ -372,6 +372,12 @@ For `match`:
         "liar": {
             "seconds": 10,
             "points": { "correct": 1, "wrongEffect": "others", "wrong": 1 }
+        },
+        "higherLower": {
+            "strikes": 1,
+            "nothingLeft": "nobody",
+            "points": 1,
+            "timer": { "start": "manual", "seconds": 30, "autoLogin": true }
         }
     },
     "defaults": { "kind": "rapid" },
@@ -392,6 +398,19 @@ For `match`:
             "kind": "liar",
             "statement": "I am a capital city",
             "items": [{ "text": "Paris" }, { "text": "Sydney", "liar": true }]
+        },
+        {
+            "kind": "higherLower",
+            "question": "Which country has more inhabitants?",
+            "unitType": "custom",
+            "unit": "inhabitants",
+            "higherLabel": "More",
+            "lowerLabel": "Fewer",
+            "items": [
+                { "text": "France", "value": 68000000 },
+                { "text": "Italy", "value": 59000000 },
+                { "text": "Germany", "value": 84000000 }
+            ]
         }
     ]
 }
@@ -404,7 +423,7 @@ See [the game](quick-succession.md) for the meaning of everything.
 | `inheritance` | One object for each kind of round, with values for all rounds of this kind without own ones. All of them can also be directly in a round. |
 | `defaults` | The `kind` of new rounds. |
 | `pool` | Content that several rounds use. Every type of game can have one and defines what is in it, and it is missing if there is nothing. Here: `rapidQuestions`, up to 500 questions for all rounds of the kind `rapid` with the end `pool`. |
-| `rounds[].kind` | `rapid`, `liar` |
+| `rounds[].kind` | `rapid`, `liar` or `higherLower` |
 | `rounds[].shortName` | Optional. Only for the list of rounds in the Creator. |
 
 Settings of `rapid`, in `inheritance.rapid` or in a round:
@@ -438,6 +457,23 @@ Rounds of the kind `liar`:
 | --- | --- |
 | `statement` | Always visible during the round. |
 | `items` | 2 to 30, each with a `text`, an `image`, or both. They are shown in this order. `liar: true` means that the item does not fit the statement. |
+
+Settings of `higherLower`, in `inheritance.higherLower` or in a round: `strikes`, `nothingLeft` and `points` as for `rapid`, and:
+
+| Field | Values | Default |
+| --- | --- | --- |
+| `timer.start` | `manual`: only by the host, or `item`: with every item | `manual` |
+| `timer.seconds` | As for the other timers | `30` |
+| `timer.autoLogin` | Whether all choices are logged in when the time is up | `true` |
+
+Rounds of the kind `higherLower`:
+
+| Field | Meaning |
+| --- | --- |
+| `question` | Always visible during the round. |
+| `unitType`, `unit` | What all values are, as for [taking-turns](#gamejson-for-taking-turns). |
+| `higherLabel`, `lowerLabel` | Optional. The texts of both buttons. |
+| `items` | 3 to 50, each with a `text`, an `image`, or both, and a `value`, which is a number, or a date as `YYYY-MM-DD`. They are played in this order. |
 
 ### Validation
 - The structure of every file is checked when loading. A broken file never crashes the app, but leads to an understandable message that names the file and the field.
