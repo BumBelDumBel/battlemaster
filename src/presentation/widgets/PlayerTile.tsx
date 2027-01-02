@@ -103,7 +103,6 @@ function PlayerTile(props: PlayerTileProps) {
                     </span>
                 )}
                 <Portrait who={index} />
-                {strikes && <StrikeMarks {...strikes} />}
                 {status && (
                     <div className={`${styles.status} bm-player-status`} data-quiet={!state || undefined}>
                         {icon && <Icon name={icon} />}
@@ -124,6 +123,7 @@ function PlayerTile(props: PlayerTileProps) {
                         </div>
                     )}
                 </div>
+                {strikes && <StrikeMarks {...strikes} />}
                 {pointsLook.type === 'dots' && <Dots points={player.roundPoints} count={pointsLook.count} />}
             </div>
         </li>
@@ -160,7 +160,7 @@ function Dots({ points, count }: { points: number; count: number }) {
     );
 }
 
-/** On the avatar, so that they never move anything. */
+/** Those that are still possible are shown as well, so that nothing moves if there is a new one. */
 function StrikeMarks({ count, limit }: { count: number; limit: number }) {
     const t = useTexts();
     return (

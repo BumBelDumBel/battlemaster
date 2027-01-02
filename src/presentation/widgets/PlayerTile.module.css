@@ -34,6 +34,8 @@
 /* Up to 8 tiles share one row, or 6 for the host if there is something between them. If there are more, they are smaller and wrap. */
 .row[data-crowded] .group {
     flex-wrap: wrap;
+    /* The tile of whoever has the turn is raised, and must not cover the points above it. */
+    row-gap: 1.7rem;
 }
 
 .row[data-crowded] .tile {
@@ -143,14 +145,12 @@
     box-shadow: 0 0 0.6rem rgb(from var(--bm-color-accent) r g b / 50%);
 }
 
-/* On the lower edge of the avatar. */
+/* Below the name, so that they do not cover the avatar. */
 .strikes {
-    position: relative;
-    z-index: 1;
     display: flex;
     justify-content: center;
     gap: 0.3rem;
-    margin: -1.9rem 0 0.4rem;
+    padding-top: var(--bm-space-s);
 }
 
 .strike {

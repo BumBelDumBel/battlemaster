@@ -36,7 +36,7 @@ stateDiagram
 4. **Finished**: everything is shown, and the points are given.
 
 ### Strikes
-- Every mistake is a strike. With 1, 2 or 3 of them, as set for the round, a player is **out**: grayed out and skipped. Strikes are shown on the tile of every player.
+- Every mistake is a strike. With 1, 2 or 3 of them, as set for the round, a player is **out**: grayed out and skipped. Strikes are shown below the avatar and name of every player.
 - Whatever was placed wrongly can be chosen again. Nobody sees earlier mistakes, not even the host, and the log does not name them either. Remembering them is a part of the game.
 - The host can give a strike to anyone at any time, or take one back. Whoever was out is then back in. If the last strike is taken back before anything else happens, the same player has the turn again.
 
