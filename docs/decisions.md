@@ -55,6 +55,10 @@ What was added, interpreted or done differently while implementing the first ver
 - A round has no clock of its own. It tells the session of the host when something happens by itself, and is woken up then. It is also told when someone connects or disconnects.
 - The date selector is the one of the browser, so the order of day and month depends on its language.
 - Players have the .battle file, so the correct options of a multiple choice question are not sent separately. They are only shown with the solution.
+- The log contains names instead of ids. Names are unique and never change during a battle, so they also work for players who have left the lobby.
+- The log takes space from everything else instead of covering it, as the host needs the whole right side.
+- A correction that is taken back right away disappears from the log.
+- The logic is also woken up when a timer runs out that closes nothing, only so that the log can mention it.
 - The question timer is measured by the session of the host, and neither saved nor sent to players.
 - In the intro, a game only explains what occurs in it, e.g. nothing about buzzers if there is no round with a buzzer.
 - In browsers that cannot update the progress file, the button to download it is part of the hidden top bar.

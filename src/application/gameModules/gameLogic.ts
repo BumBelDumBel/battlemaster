@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { RoundLimits } from '@/domain/battle/battle.ts';
+import type { LogKind, LogValues } from '@/domain/battle/logEntry.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
 import type { BaseGame } from '@/domain/files/battleFile.ts';
 
@@ -50,6 +51,17 @@ export interface GameLogic<Game extends BaseGame, Round, State, PlayerAction, Ho
     pointChanges(state: State): readonly Points[];
     isFinished(state: State): boolean;
     /**
+     * What the host can read in the log about a change of the round. `before` is null when the round has just
+     * started. The context is the one from before the change. Start, end and corrections of points are
+     * added by the battle.
+     */
+    describeEvents?(
+        before: State | null,
+        after: State,
+        event: GameEvent<PlayerAction, HostAction>,
+        context: RoundContext<Game>,
+    ): LoggedEvent[];
+    /**
      * When something happens by itself, e.g. because a timer runs out. The round then gets an event from
      * the system. Time of the host in milliseconds.
      */
@@ -57,6 +69,16 @@ export interface GameLogic<Game extends BaseGame, Round, State, PlayerAction, Ho
     roundLimits(game: Game, roundIndex: number, playerCount: number): RoundLimits;
     /** For games that have to remember more between rounds than the points. Must be valid JSON. */
     moduleStateAfter?(state: State, context: RoundContext<Game>): unknown;
+}
+
+/** An entry of the log, without everything that is the same for all entries of a moment. */
+export interface LoggedEvent {
+    kind: LogKind;
+    /** Key of a text of the game, below `log`. It can use `names` and all values. */
+    code: string;
+    playerIds?: readonly string[];
+    /** `change` is shown with a sign. `count` decides between singular and plural. */
+    values?: LogValues;
 }
 
 export interface GameProblem {

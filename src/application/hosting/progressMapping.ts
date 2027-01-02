@@ -1,4 +1,5 @@
 import { moveOn, nextStep, type Battle, type BattleRules } from '@/domain/battle/battle.ts';
+import type { LogEntry } from '@/domain/battle/logEntry.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
 import { PROGRESS_FORMAT_VERSION, type Progress } from '@/domain/files/progressFile.ts';
 
@@ -44,6 +45,7 @@ export function toProgress(
     moduleState: unknown,
     players: readonly PlayerIdentity[],
     identity: BattleIdentity,
+    log: readonly LogEntry[],
     now: number,
 ): Progress {
     const secretIds = new Map(players.map(({ id, secretId }) => [id, secretId]));
@@ -62,7 +64,8 @@ export function toProgress(
             battlePoints: game.battlePoints,
             roundPoints: renameKeys(game.roundPoints, secretIds),
         })),
-    } as const;
+        log: [...log],
+    } satisfies Partial<Progress>;
 
     if (battle.phase === 'battleResults') return { ...base, phase: 'finished' };
     if (battle.phase === 'gameResults') return { ...base, phase: 'gameResults' };

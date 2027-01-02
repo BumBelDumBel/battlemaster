@@ -69,7 +69,7 @@ describe('battle.json', () => {
 
 describe('progress file', () => {
     const progress: Progress = {
-        formatVersion: 2,
+        formatVersion: 3,
         battleId: 'battle-id',
         battleName: 'Battle',
         fingerprint: 'abc',
@@ -79,14 +79,15 @@ describe('progress file', () => {
         players: [{ id: 'x', name: 'Alice', battlePoints: 0 }],
         finishedGames: [],
         currentGame: { index: 0, roundIndex: 1, roundPoints: { x: 1 }, moduleState: null },
+        log: [{ time: 1, kind: 'players', code: 'joined', players: ['Alice'] }],
     };
     const battle = { id: 'battle-id', fingerprint: 'abc', roundCounts: [2, 1], tiebreakerCount: 0 };
     const check = (changes: Partial<Progress>) =>
         errorOf(() => checkProgressFits({ ...progress, ...changes }, battle, 'p.bpg'));
 
-    it('can be read if it is older, and can contain negative round points', () => {
+    it('cannot be used if it is older, and can contain negative round points', () => {
         const read = (changes: object) => readProgress(JSON.stringify({ ...progress, ...changes }), 'p.bpg');
-        expect(read({ formatVersion: 1 })).toEqual(progress);
+        expect(errorOf(() => read({ formatVersion: 2, log: undefined })).code).toBe('olderVersion');
         const currentGame = { ...progress.currentGame, roundPoints: { x: -2 } };
         expect(read({ currentGame }).currentGame?.roundPoints).toEqual({ x: -2 });
         expect(errorOf(() => read({ players: [{ id: 'x', name: 'A', battlePoints: -1 }] })).code).toBe(

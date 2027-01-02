@@ -1,6 +1,7 @@
 import type { GameLogic } from '@/application/gameModules/gameLogic.ts';
 import { createGame, createRound, findProblems, listAssets, roundLabel, whyNotEditable } from './editing.ts';
 import { limitsOf } from './judging.ts';
+import { describeEvents } from './log.ts';
 import {
     isFinished,
     nextEventAt,
@@ -38,6 +39,7 @@ export const logic: GameLogic<Game, Round, RoundState, PlayerAction, HostAction,
     viewFor,
     pointChanges: ({ pointChanges }) => pointChanges,
     isFinished,
+    describeEvents,
     nextEventAt,
     roundLimits: (game, roundIndex, playerCount) => {
         const round = game.rounds[roundIndex];

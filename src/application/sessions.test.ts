@@ -3,6 +3,7 @@ import type { Progress } from '@/domain/files/progressFile.ts';
 import { logic } from '@/games/simple-question-answer/logic/index.ts';
 import type { HostAction, PlayerAction } from '@/games/simple-question-answer/logic/round.ts';
 import type { Game, Round } from '@/games/simple-question-answer/logic/schema.ts';
+import { en } from '@/presentation/i18n/en.ts';
 import {
     FakeNetwork,
     FakeSystem,
@@ -16,6 +17,7 @@ import { loadBattle, type LoadedBattle } from './battle/loadBattle.ts';
 import { openForHosting, readFittingProgress } from './battle/openBattle.ts';
 import { emptyDraft, filesOf } from './editing/draft.ts';
 import type { AnyGameLogic } from './gameModules/gameLogic.ts';
+import { BATTLE_EVENTS } from './hosting/battleEvents.ts';
 import { ANNOUNCEMENT_MS, HostSession, SILENCE_LIMIT_MS } from './hosting/HostSession.ts';
 import { JoinAttempts } from './playing/JoinAttempts.ts';
 import { PlayerSession } from './playing/PlayerSession.ts';
@@ -763,5 +765,140 @@ describe('points and timers during a round', () => {
         await settle();
         // Bob could only tie.
         expect(view(bob)).toMatchObject({ phase: 'announcement', matchPoint: ['p1'] });
+    });
+});
+
+describe('log', () => {
+    const codes = (host: HostSession, from = 0) =>
+        host.store
+            .getState()
+            .log.slice(from)
+            .map(({ code, game, round, players = [], values = {} }) =>
+                [[game ?? '-', round ?? '-'].join('.'), code, ...players, ...Object.values(values)].join(' '),
+            );
+
+    it('has a text for everything', () => {
+        const texts = Object.keys(en.log.events).map((key) => key.replace(/_(one|other)$/, ''));
+        expect(new Set(texts)).toEqual(new Set(BATTLE_EVENTS));
+    });
+
+    it('follows the battle from the lobby to the end', async () => {
+        const { host, alice, bob } = await startedBattle([[buzzerRound, buzzerRound]], undefined, 1);
+        const carol = network.connections.length;
+        await join(host, 'Carol'); // Refused, so nothing happens.
+        expect(network.connections.length).toBeGreaterThan(carol);
+        await doHost(host, { type: 'endRound' });
+        host.correctPoints('roundPoints', 'p1', 1);
+        host.correctPoints('roundPoints', 'p1', 1);
+        host.correctPoints('roundPoints', 'p2', -1); // There is nothing to lose.
+        host.correctPoints('roundPoints', 'p2', 2);
+        host.moveOn();
+        network.connections[0]?.close();
+        await system.advance(2000);
+        expect(status(alice)).toEqual({ type: 'connected' });
+        await winRound(host, bob);
+        host.moveOn();
+        expect(codes(host)).toEqual([
+            '-.- joined Alice',
+            '-.- joined Bob',
+            '-.- battleStarted',
+            '0.- gameStarted',
+            '0.0 roundStarted',
+            '0.0 endedEarly',
+            '0.0 roundFinished',
+            '0.0 correctedRoundPoints Alice 2 2',
+            '0.0 correctedRoundPoints Bob 2 2',
+            '0.1 tiebreakerStarted',
+            '0.1 disconnected Alice',
+            '0.1 reconnected Alice',
+            '0.1 buzzed Bob',
+            '0.1 judgedCorrect Bob',
+            '0.1 pointsCorrect Bob 1 3',
+            '0.1 roundFinished',
+            '0.- gameFinished Bob 1',
+            '0.- battleFinished Bob',
+        ]);
+        await settle();
+        expect(backups.saved.at(-1)?.log).toEqual(host.store.getState().log);
+    });
+
+    it('mentions ties, and who leaves the lobby or is removed', async () => {
+        const file = await battleFile([[buzzerRound]]);
+        const host = await hostBattle(file);
+        const alice = await join(host, 'Alice');
+        const bob = await join(host, 'Bob');
+        await join(host, 'Carol');
+        alice.leave();
+        await settle();
+        host.removePlayer(view(host).players.find(({ name }) => name === 'Carol')?.id ?? '');
+        await getReady(bob, file);
+        await getReady(await join(host, 'Dave'), file);
+        host.startBattle();
+        await startRound(host);
+        await doHost(host, { type: 'endRound' });
+        host.moveOn();
+        host.resolveTie(['p2']);
+        expect(codes(host, 3).filter((code) => !code.includes('round'))).toEqual([
+            '-.- left Alice',
+            '-.- removed Carol',
+            '-.- joined Dave',
+            '-.- battleStarted',
+            '0.- gameStarted',
+            '0.0 endedEarly',
+            '0.- tieDecided Dave',
+            '0.- gameFinished Dave 1',
+            // Nobody else has won a game.
+            '0.- battleFinished Dave',
+        ]);
+    });
+
+    it('continues after resuming, and says that the round starts again', async () => {
+        const { file, host, bob } = await startedBattle([[buzzerRound, inputRound]]);
+        await winRound(host, bob);
+        host.moveOn();
+        await settle();
+        const saved = host.store.getState().log;
+        host.close();
+        await settle();
+
+        const resume = async () => {
+            const progress = readFittingProgress((await backups.find('battle-id')) ?? '', 'p', host.battle);
+            const resumed = await hostBattle(file, { resume: progress });
+            await getReady(await join(resumed, 'Bob'), file);
+            resumed.startBattle();
+            await settle();
+            return resumed;
+        };
+        const first = await resume();
+        expect(first.store.getState().log.slice(0, saved.length)).toEqual(saved);
+        const again = ['-.- reconnected Bob', '-.- battleResumed', '0.1 roundAgain'];
+        expect(codes(first, saved.length)).toEqual(again);
+        await startRound(first);
+        await doHost(first, { type: 'endRound' });
+        first.close();
+        await settle();
+
+        // Now, the round is over, and nothing starts again. The game ends by itself.
+        const second = await resume();
+        expect(codes(second, saved.length + again.length)).toEqual([
+            '0.1 roundStarted',
+            '0.1 endedEarly',
+            '0.1 roundFinished',
+            '-.- reconnected Bob',
+            '-.- battleResumed',
+            '0.- gameFinished Bob 1',
+            '0.- battleFinished Bob',
+        ]);
+    });
+
+    it('is never sent to players', async () => {
+        const { host, alice } = await startedBattle([[buzzerRound]]);
+        await winRound(host, alice);
+        const sent = network.connections.flatMap(({ received, other }) => [
+            ...received,
+            ...(other?.received ?? []),
+        ]);
+        expect(sent.length).toBeGreaterThan(0);
+        expect(sent.join()).not.toMatch(/"log"|judgedCorrect|roundStarted/);
     });
 });

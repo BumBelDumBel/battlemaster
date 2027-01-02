@@ -6,6 +6,7 @@ export type FileErrorCode =
     | 'notJson'
     | 'invalidField'
     | 'newerVersion'
+    | 'olderVersion'
     | 'unknownGameType'
     | 'wrongBattle'
     | 'battleChanged'

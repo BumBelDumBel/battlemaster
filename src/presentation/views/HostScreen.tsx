@@ -3,6 +3,7 @@ import { useStore } from 'zustand';
 import type { HostSession, HostState } from '@/application/hosting/HostSession.ts';
 import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { PointKind } from '@/domain/battle/battle.ts';
+import type { LogKind } from '@/domain/battle/logEntry.ts';
 import { formatNumber } from '@/domain/numbers/numberFormat.ts';
 import { useGameText, useTexts } from '../i18n/texts.ts';
 import { useServices } from '../state/services.ts';
@@ -20,6 +21,8 @@ import { GameIntro } from './GameIntro.tsx';
 import { BattleResults, GameResults } from './GameResults.tsx';
 import { ClaimDialog, TieDialog } from './HostDialogs.tsx';
 import { HostLobby } from './HostLobby.tsx';
+import styles from './HostScreen.module.css';
+import { LogPanel } from './LogPanel.tsx';
 import roundStyles from './RoundScreen.module.css';
 import { RoundScreen, useCurrentRound, type CurrentRound } from './RoundScreen.tsx';
 
@@ -35,6 +38,9 @@ export function HostScreen({ session, onLeave }: HostScreenProps) {
     const state = useStore(session.store);
     const [isLeaving, setIsLeaving] = useState(false);
     const [removing, setRemoving] = useState<PlayerInfo | null>(null);
+    const [isLogOpen, setIsLogOpen] = useState(false);
+    const [hiddenKinds, setHiddenKinds] = useState<readonly LogKind[]>([]);
+    const closeLog = useCallback(() => setIsLogOpen(false), []);
     const { view, pings } = state;
     const isLobby = view.phase === 'lobby';
     const round = useCurrentRound(session.battle, view, state.round);
@@ -69,6 +75,27 @@ export function HostScreen({ session, onLeave }: HostScreenProps) {
                 marks={round ? round.module.ui.marksForHost(round.state) : {}}
                 host={host}
                 roundTime={state.roundTime}
+                corner={
+                    <button
+                        type="button"
+                        className={`${styles.logButton} bm-log-button`}
+                        aria-expanded={isLogOpen}
+                        onClick={() => setIsLogOpen(!isLogOpen)}
+                    >
+                        {t('log.title')}
+                    </button>
+                }
+                panel={
+                    isLogOpen && (
+                        <LogPanel
+                            entries={state.log}
+                            battle={session.battle}
+                            hiddenKinds={hiddenKinds}
+                            onHide={setHiddenKinds}
+                            onClose={closeLog}
+                        />
+                    )
+                }
                 renderAbove={
                     round?.module.ui.HostBubble &&
                     ((player) => <HostBubble session={session} view={view} round={round} player={player} />)

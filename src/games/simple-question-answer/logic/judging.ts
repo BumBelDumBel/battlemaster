@@ -245,6 +245,16 @@ export function pointsForBuzz(
     return onlyChanges(Object.fromEntries(others.map((id) => [id, wrong])));
 }
 
+/** What someone gets in addition for an exact answer. */
+export function bonusFor(game: Game, round: Round, answers: Answers, playerId: string): number {
+    const { points } = resolveSettings(game, round.answerType);
+    if (!('bonus' in points)) return 0;
+    const isExact = rankAnswers(round, answers).some(
+        (entry) => entry.playerId === playerId && entry.difference === 0,
+    );
+    return isExact ? points.bonus : 0;
+}
+
 /** For everyone at once, at the end of a round without a buzzer. */
 export function pointsForAnswers(
     game: Game,
@@ -261,10 +271,9 @@ export function pointsForAnswers(
         case 'estimation':
         case 'color':
         case 'map': {
-            const { strategy, closest, bonus } = resolved.points;
+            const { strategy, closest } = resolved.points;
             const ranking = rankAnswers(round, answers);
-            const bonusOf = (playerId: string) =>
-                ranking.some((entry) => entry.playerId === playerId && entry.difference === 0) ? bonus : 0;
+            const bonusOf = (playerId: string) => bonusFor(game, round, answers, playerId);
             return onlyChanges(
                 Object.fromEntries(
                     strategy === 'ranked'
