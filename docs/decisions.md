@@ -55,6 +55,8 @@ What was added, interpreted or done differently while implementing the first ver
 - A round has no clock of its own. It tells the session of the host when something happens by itself, and is woken up then. It is also told when someone connects or disconnects.
 - Players who have to wait for the next step are banned until then, and the round remembers that this ends by itself. So the host can allow them earlier, or ban them for good, with the same button as always.
 - Going on by hand before the growth was started also starts it.
+- As soon as the first place of an order is revealed, the orders of all players are revealed as well. Otherwise, somebody could be compared with a solution that is already known.
+- The result of an order also shows how many items each player has in the right place.
 - Years are off by "3 years too late" instead of "+3", like dates.
 - The date selector is the one of the browser, so the order of day and month depends on its language.
 - Players have the .battle file, so the correct options of a multiple choice question are not sent separately. They are only shown with the solution.

@@ -135,6 +135,39 @@ describe('log of a round', () => {
         ).toEqual(['hintShown 2', 'buzzed a', 'judgedCorrect a', 'pointsCorrect a 1 6']);
     });
 
+    it('follows an order that is revealed place by place', () => {
+        const answerType: AnswerType = {
+            type: 'order',
+            items: [{ text: '1' }, { text: '2' }, { text: '3' }],
+        };
+        const reveal = (index: number) => host({ type: 'reveal', index });
+        expect(
+            logged({ answerType }, [
+                [0, player('a', { type: 'answer', answer: { order: [0, 1, 2] } })],
+                [0, player('b', { type: 'answer', answer: { order: [1, 0, 2] } })],
+                [0, player('c', { type: 'answer', answer: { order: [1, 2, 0] } })],
+                [0, host({ type: 'closeAnswering' })],
+                [0, host({ type: 'showAnswers' })],
+                [0, reveal(2)],
+                [0, reveal(0)],
+                [0, reveal(1)],
+            ]),
+        ).toEqual([
+            'loggedIn a',
+            'loggedIn b',
+            'loggedIn c',
+            'closedByHost',
+            'answersShown',
+            'placeShown 3',
+            'placeShown 1',
+            'placeShown 2',
+            'counted a 3',
+            'counted b 1',
+            'counted c 0',
+            'pointsCorrect a 1 6',
+        ]);
+    });
+
     it('follows typed answers up to the points', () => {
         const draft = player('c', { type: 'draft', answer: { text: 'typing' } });
         const log = logged({}, [

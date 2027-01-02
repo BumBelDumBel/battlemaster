@@ -1,6 +1,6 @@
 import type { GameEvent, LoggedEvent, RoundContext } from '@/application/gameModules/gameLogic.ts';
 import type { LogKind, LogValues } from '@/domain/battle/logEntry.ts';
-import { bonusFor } from './judging.ts';
+import { bonusFor, countAnswers } from './judging.ts';
 import { answerMediaId } from './media.ts';
 import { isSolved, roundOf, type HostAction, type PlayerAction, type RoundState } from './round.ts';
 import type { AnswerType, Game, Round } from './schema.ts';
@@ -16,6 +16,7 @@ export const ROUND_EVENTS = [
     'growthStarted',
     'toleranceGrown',
     'hintShown',
+    'placeShown',
     'pointsCorrect',
     'pointsClose',
     'pointsBonus',
@@ -24,11 +25,13 @@ export const ROUND_EVENTS = [
     'buzzed',
     'judgedCorrect',
     'judgedWrong',
+    'counted',
     'banned',
     'allowed',
     'loggedIn',
     'freed',
     'answerShown',
+    'answersShown',
     'mediaStarted',
     'mediaRestarted',
     'mediaStopped',
@@ -107,6 +110,8 @@ function describePlayer({ before, after, event }: Change): RoundEvent[] {
         }
         case 'showAnswer':
             return [entry('players', 'answerShown', [action.playerId])];
+        case 'showAnswers':
+            return [entry('players', 'answersShown')];
         default:
             return [];
     }
@@ -117,8 +122,14 @@ const isJudgedCorrect = (action: HostAction & { type: 'judgeBuzz' | 'guess' }, a
     action.type === 'judgeBuzz' ? action.correct : after.step === 'finished' && after.correct.length > 0;
 
 /** For all others, it is about being close. */
-const isRightOrWrong = ({ type }: AnswerType) =>
-    type === 'input' || type === 'yesNo' || type === 'multipleChoice';
+const isRightOrWrong = (answerType: AnswerType) =>
+    answerType.type === 'input' ||
+    answerType.type === 'yesNo' ||
+    answerType.type === 'multipleChoice' ||
+    isCounted(answerType);
+
+/** An answer has several parts, so the number of those that are right says more. */
+const isCounted = ({ type }: AnswerType) => type === 'order';
 
 function describeSteps({ before, after, event, context, round }: Change): RoundEvent[] {
     const events: RoundEvent[] = [];
@@ -140,13 +151,24 @@ function describeSteps({ before, after, event, context, round }: Change): RoundE
         }
     }
     if (action === 'reopen') events.push(entry('round', 'reopened'));
+    if (event.from === 'host' && event.action.type === 'reveal') {
+        events.push(entry('round', 'placeShown', undefined, { number: event.action.index + 1 }));
+    }
     if (action === 'showSolution') events.push(entry('round', 'solutionShown'));
     // This is the normal end of a multibuzzer.
     if (action === 'endRound' && round.answerType.type !== 'multibuzzer') {
         events.push(entry('round', 'endedEarly'));
     }
-    const isJudged = after.step === 'finished' && (action === 'showSolution' || action === 'confirm');
-    if (isJudged && isRightOrWrong(round.answerType)) {
+    const isJudged =
+        after.step === 'finished' &&
+        (action === 'showSolution' || action === 'confirm' || action === 'reveal');
+    if (isJudged && isCounted(round.answerType)) {
+        const counts = countAnswers(after.answers);
+        for (const { id } of context.players) {
+            const count = counts[id];
+            if (count) events.push(entry('players', 'counted', [id], { count: count.right }));
+        }
+    } else if (isJudged && isRightOrWrong(round.answerType)) {
         // Always in the same order, no matter who was faster.
         const ids = context.players.map(({ id }) => id);
         const correct = ids.filter((id) => after.correct.includes(id));

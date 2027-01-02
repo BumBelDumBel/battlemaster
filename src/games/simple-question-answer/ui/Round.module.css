@@ -37,6 +37,11 @@
     font-size: 1.5rem;
 }
 
+.reveal {
+    display: grid;
+    margin-bottom: var(--bm-space-s);
+}
+
 .status {
     font-size: 1.15rem;
     font-weight: 600;

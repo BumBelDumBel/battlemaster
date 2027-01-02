@@ -10,6 +10,10 @@ function ruleFor(game: Game, answerType: AnswerType): Rule {
     if (resolved.type === 'estimation' || resolved.type === 'color' || resolved.type === 'map') {
         return resolved.points.strategy === 'ranked' ? `${resolved.type}Ranked` : resolved.type;
     }
+    if (resolved.type === 'order') {
+        const { strategy } = resolved.points;
+        return strategy === 'all' ? 'order' : strategy === 'most' ? 'orderMost' : 'orderEach';
+    }
     return resolved.type;
 }
 

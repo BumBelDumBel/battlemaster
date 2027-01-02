@@ -20,6 +20,9 @@ import { AnswerBoard } from './AnswerBoard.tsx';
 import { colorOf, useAnswerFormat } from './formatAnswer.ts';
 import { HintBoard } from './HintBoard.tsx';
 import { HostMap } from './HostMap.tsx';
+import { OrderOverview } from './OrderBoard.tsx';
+import { OrderControls } from './OrderControls.tsx';
+import { OrderTable } from './OrderTable.tsx';
 import { PointWinners } from './PointWinners.tsx';
 import { Question } from './Question.tsx';
 import styles from './Round.module.css';
@@ -82,6 +85,22 @@ export function HostRound(props: Props) {
                     hostNow={hostNow}
                 />
             )}
+            {answerType.type === 'order' &&
+                (step === 'answering' ? (
+                    <OrderOverview answerType={answerType} assets={assets} phase="open" />
+                ) : (
+                    <OrderTable
+                        answerType={answerType}
+                        orders={state.answers}
+                        hidden={Object.keys(state.answers).filter((id) => !state.shown.includes(id))}
+                        revealed={state.revealed}
+                        isSolved={isSolved}
+                        isHost
+                        players={props.players}
+                        assets={assets}
+                        onReveal={step === 'closed' ? (index) => act({ type: 'reveal', index }) : undefined}
+                    />
+                ))}
             <AnswerBoard round={round} isSolved={isSolved} ticked={state.ticked} />
             {isSolved && <SolutionBanner answer={round.answer} answerType={answerType} />}
         </>
@@ -134,7 +153,7 @@ export function HostRound(props: Props) {
                     !isBuzzer && (
                         <>
                             <Button
-                                disabled={step !== 'closed'}
+                                disabled={step !== 'closed' || state.revealed.length > 0}
                                 onClick={() => (state.shown.length > 0 ? setIsReopening(true) : reopen())}
                             >
                                 {t('host.reopen')}
@@ -397,6 +416,13 @@ function AnswerControls(props: StepProps) {
                 >
                     {t('host.close')}
                 </Button>
+            </Panel>
+        );
+    }
+    if (step === 'closed' && round.answerType.type === 'order') {
+        return (
+            <Panel title={t('host.closed')}>
+                <OrderControls answerType={round.answerType} state={state} act={act} />
             </Panel>
         );
     }

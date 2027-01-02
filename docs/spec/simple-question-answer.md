@@ -16,6 +16,7 @@ The host asks a question and the players answer. Each round is one question with
 | `multibuzzer` | Like `buzzer`, but the round goes on after correct answers | Everyone for each correct answer |
 | `tolerance` | First to buzz says a number, which has to be close enough | The first player within the tolerance, which grows step by step |
 | `hints` | Like `buzzer`, while one hint after another is shown | The first player who is right, the earlier the more |
+| `order` | Everyone sorts 3 to 8 items | Everyone who is completely right, whoever has the most right, or everyone for each right place |
 
 The answer types can be mixed within a game. `buzzer`, `multibuzzer`, `tolerance` and `hints` are the **buzzer types**, all others are the **login types**: everyone answers at the same time and logs in the answer.
 
@@ -140,6 +141,26 @@ Something is searched, e.g. a game, a character or a film, and the hints get eas
 - **Points**: the number of hints that are still hidden, plus one. With 10 hints, the first one gives 10 points and the last one 1. Everyone sees how many points are possible at the moment.
 - Hints stay visible. With the solution, the ones that were not needed are shown as well, but grayed out.
 - The host sees all hints from the beginning, with the next one highlighted.
+
+### Put in order
+Everyone sorts 3 to 8 items, each with a text, a picture, or both. Labels can say what the first and the last place mean, e.g. "oldest" and "newest".
+- All players start with the same mixed order, which is never the solution. It is calculated from the contents of the items, so it also stays the same after reconnecting. Each item has a letter for its position in this order.
+- The start order **counts as an answer**. Whoever does nothing has answered with it when answering is closed, also without a connection.
+- As soon as answering is closed, a **table** replaces the items and the answers above the avatars. Each row is a place, and each player has a column. With more than 6 players, it only shows the avatar. Below it is the list of letters.
+    1. The host reveals the players, one by one or all at once.
+    2. Then the host reveals the places one by one, in any order, or all at once. Solution, item and its value (`detail`) are empty until then, and the letters of all players are marked as right or wrong.
+    3. The last place finishes the round and gives the points. The app knows who is right, so the host does not have to confirm anything.
+- Answering cannot be reopened anymore after the first place was revealed.
+
+Whoever has no item in the right place gets nothing, no matter how points are given (`strategy`):
+
+| `strategy` | Points |
+| --- | --- |
+| `all` (default) | For everyone who has all items in the right place |
+| `most` | For whoever has the most items in the right place. Several players with the same number all get them. |
+| `each` | For every item in the right place |
+
+In the Creator, items are entered in the correct order. Two identical items are an error, as nobody could know which one belongs where.
 
 ### Input
 - Players type an answer (up to 200 characters) and log it in with a button or Enter. A logged in answer cannot be changed.

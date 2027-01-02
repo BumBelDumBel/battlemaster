@@ -13,6 +13,8 @@ interface ItemsEditorProps<T extends Item> {
     /** The name of the field for problems. */
     name: string;
     label: string;
+    /** Shown above the list. */
+    hint?: string;
     items: readonly T[];
     min: number;
     max: number;
@@ -37,6 +39,7 @@ interface ItemsEditorProps<T extends Item> {
 export function ItemsEditor<T extends Item>({
     name,
     label,
+    hint,
     items,
     min,
     max,
@@ -72,6 +75,7 @@ export function ItemsEditor<T extends Item>({
                 </>
             }
         >
+            {hint !== undefined && <p className={styles.addHint}>{hint}</p>}
             <ol className={styles.optionList} aria-label={label} {...order.listProps}>
                 {items.map((item, index) => {
                     const itemName = nameOf(markOf(index));

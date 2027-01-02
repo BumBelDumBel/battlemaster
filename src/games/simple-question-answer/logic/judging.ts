@@ -15,6 +15,8 @@ import {
     unitsOfSystem,
 } from '@/domain/numbers/units.ts';
 import type { Steps } from '@/domain/steps.ts';
+import { maxPointsForCounts, pointsForCounts, winnersOf, type Counts } from './counting.ts';
+import { countInPlace, isCompleteOrder } from './order.ts';
 import type { GivenAnswer } from './round.ts';
 import {
     answerKindOf,
@@ -75,6 +77,7 @@ export function isValidAnswer({ answerType }: Pick<Round, 'answerType'>, answer:
             choices.length <= max
         );
     }
+    if ('order' in answer) return answerType.type === 'order' && isCompleteOrder(answer.order, answerType);
     if ('lat' in answer) {
         if (answerType.type !== 'map') return false;
         // Whether it is inside of a country is only known by the map of the player.
@@ -184,9 +187,20 @@ export function rankAnswers(round: Round, answers: Answers): RankedAnswer[] {
     }));
 }
 
+/** For all answer types where an answer has several parts. */
+export function countAnswers(answers: Answers): Counts {
+    return Object.fromEntries(
+        Object.entries(answers).flatMap(([id, answer]) =>
+            'order' in answer ? [[id, countInPlace(answer.order)]] : [],
+        ),
+    );
+}
+
 /** Everyone who should get points, according to the app. */
-export function suggestCorrect(round: Round, answers: Answers): string[] {
-    const { type } = round.answerType;
+export function suggestCorrect(game: Game, round: Round, answers: Answers): string[] {
+    const resolved = resolveSettings(game, round.answerType);
+    const { type } = resolved;
+    if (type === 'order') return winnersOf(resolved.points, countAnswers(answers), resolved.items.length);
     if (type === 'estimation' || type === 'color' || type === 'map') {
         return rankAnswers(round, answers)
             .filter(({ betterCount }) => betterCount === 0)
@@ -203,6 +217,7 @@ export function isClear(game: Game, round: Round, correct: readonly string[], an
     switch (resolved.type) {
         case 'yesNo':
         case 'multipleChoice':
+        case 'order':
             return true;
         case 'estimation':
         case 'color':
@@ -295,6 +310,10 @@ export function pointsForAnswers(
                 ),
             );
         }
+        case 'order':
+            return onlyChanges(
+                pointsForCounts(resolved.points, countAnswers(answers), resolved.items.length, playerCount),
+            );
         default:
             return onlyChanges(Object.fromEntries(correct.map((id) => [id, resolved.points.correct])));
     }
@@ -350,6 +369,10 @@ export function limitsOf(game: Game, { answerType }: Round, playerCount: number)
         case 'map': {
             const { strategy, closest, bonus } = resolved.points;
             const best = (strategy === 'ranked' ? playerCount - 1 : closest) + bonus;
+            return { maxGain: best, maxLoss: 0, rightAnswer: best };
+        }
+        case 'order': {
+            const best = maxPointsForCounts(resolved.points, resolved.items.length, playerCount);
             return { maxGain: best, maxLoss: 0, rightAnswer: best };
         }
         default: {

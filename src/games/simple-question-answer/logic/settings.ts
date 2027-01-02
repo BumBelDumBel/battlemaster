@@ -12,6 +12,8 @@ export const timerSecondsSchema = z.literal(TIMER_SECONDS);
 
 export const WRONG_EFFECTS = ['none', 'lose', 'others'] as const;
 export const STRATEGIES = ['closest', 'ranked'] as const;
+/** For answers that consist of several parts. */
+export const ORDER_STRATEGIES = ['all', 'most', 'each'] as const;
 export const BUZZER_STARTS = ['manual', 'buzz'] as const;
 export const LOGIN_STARTS = ['manual', 'first', 'last'] as const;
 
@@ -31,6 +33,7 @@ const distancePointsSchema = z.object({
     /** In addition, for whoever is exactly right. */
     bonus: pointsSchema,
 });
+const orderPointsSchema = z.object({ strategy: z.enum(ORDER_STRATEGIES), correct: pointsSchema });
 const buzzerTimerSchema = z.object({ start: z.enum(BUZZER_STARTS), seconds: timerSecondsSchema });
 const loginTimerSchema = z.object({
     /** When the first player has logged in, or when only the last one is missing. */
@@ -44,9 +47,15 @@ export type BuzzerPoints = z.infer<typeof buzzerPointsSchema>;
 export type HintPoints = z.infer<typeof hintPointsSchema>;
 export type CorrectPoints = z.infer<typeof correctPointsSchema>;
 export type DistancePoints = z.infer<typeof distancePointsSchema>;
+export type OrderPoints = z.infer<typeof orderPointsSchema>;
+export interface CountPoints {
+    strategy: OrderPoints['strategy'] | 'ranked' | 'risky' | 'full';
+    /** What it is for depends on the strategy. */
+    correct: number;
+}
 export type BuzzerTimer = z.infer<typeof buzzerTimerSchema>;
 export type LoginTimer = z.infer<typeof loginTimerSchema>;
-export type AnyPoints = BuzzerPoints | HintPoints | CorrectPoints | DistancePoints;
+export type AnyPoints = BuzzerPoints | HintPoints | CorrectPoints | DistancePoints | CountPoints;
 export type AnyTimer = BuzzerTimer | LoginTimer;
 
 /** Both are missing if they are inherited. */
@@ -60,6 +69,10 @@ export const choiceSettingsShape = {
 };
 export const distanceSettingsShape = {
     points: distancePointsSchema.optional(),
+    timer: loginTimerSchema.optional(),
+};
+export const orderSettingsShape = {
+    points: orderPointsSchema.optional(),
     timer: loginTimerSchema.optional(),
 };
 
@@ -87,6 +100,7 @@ export const inheritanceSchema = z.object({
     map: distanceSettings,
     tolerance: z.object(stepSettingsShape).optional(),
     hints: z.object(hintSettingsShape).optional(),
+    order: z.object(orderSettingsShape).optional(),
 });
 export type Inheritance = z.infer<typeof inheritanceSchema>;
 export type AnswerTypeName = keyof Inheritance;
@@ -118,6 +132,7 @@ export const STANDARD_SETTINGS = {
     map: DISTANCE,
     tolerance: { ...BUZZER, points: { correct: 1, wrongEffect: 'others', wrong: 1 } },
     hints: { ...BUZZER, points: { wrongEffect: 'others', wrong: 1 } },
+    order: { points: { strategy: 'all', correct: 1 }, timer: LOGIN_TIMER },
 } as const satisfies Record<AnswerTypeName, Settings>;
 
 /** The answer types that go on step by step, with the seconds for each step. */

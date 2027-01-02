@@ -24,6 +24,7 @@ import {
     type Answers,
 } from './judging.ts';
 import { answerMediaId, mediaRules, startsWithSolution, type MediaRules } from './media.ts';
+import { startOrderOf } from './order.ts';
 import { hasBuzzer, targetOf, type Game, type Round, type Solution } from './schema.ts';
 import { resolveSettings, timerSecondsSchema, type TimerSeconds } from './settings.ts';
 import {
@@ -47,6 +48,8 @@ const givenAnswerSchema = z.union([
     z.object({ value: z.number(), unit: z.string().optional() }),
     /** The positions of the chosen options, in ascending order. */
     z.object({ choices: z.array(z.int().min(0)) }),
+    /** All items from the first to the last place, by their position in the correct order. */
+    z.object({ order: z.array(z.int().min(0)) }),
     /** A pin on a map. */
     placeSchema,
 ]);
@@ -105,6 +108,8 @@ export interface RoundState {
     awaited: readonly string[];
     /** Whose answers everyone can see. */
     shown: readonly string[];
+    /** The places of an `order` that everyone can see the solution of. */
+    revealed: readonly number[];
     /** Who gets the point. A suggestion that can be changed until the round is finished. */
     correct: readonly string[];
     /** The positions of the answers in the list of a `multibuzzer` that have been found. */
@@ -143,6 +148,10 @@ export type HostAction =
     /** Takes back that answering was closed. Everyone has to log in again. */
     | { type: 'reopen' }
     | { type: 'showAnswer'; playerId: string }
+    /** All at once. */
+    | { type: 'showAnswers' }
+    /** The solution for one place of an `order`. The last one finishes the round. */
+    | { type: 'reveal'; index: number }
     | { type: 'showSolution' }
     | { type: 'mark'; playerId: string; correct: boolean }
     | { type: 'confirm' }
@@ -196,10 +205,11 @@ export function startRound(context: Context): RoundState {
         waiting: [],
         steps: createSteps(context.game, roundOf(context).answerType, context.now),
         guesses: [],
-        drafts: {},
+        drafts: withStartAnswers({}, context),
         answers: {},
         awaited: [],
         shown: [],
+        revealed: [],
         correct: [],
         ticked: [],
         pointChanges: [],
@@ -207,6 +217,14 @@ export function startRound(context: Context): RoundState {
         timeUpAt: null,
         hasAutoStarted: false,
     };
+}
+
+/** The order at the start also counts as an answer, so everyone has one from the beginning. */
+function withStartAnswers(answers: Answers, context: Context): Answers {
+    const { answerType } = roundOf(context);
+    if (answerType.type !== 'order') return answers;
+    const start = { order: startOrderOf(answerType) };
+    return { ...Object.fromEntries(context.players.map(({ id }) => [id, start])), ...answers };
 }
 
 function without<T>(record: Readonly<Record<string, T>>, ids: readonly string[]): Record<string, T> {
@@ -217,6 +235,7 @@ export function isSameAnswer(a: GivenAnswer | null, b: GivenAnswer | null): bool
     if (a === null || b === null) return a === b;
     if ('text' in a) return 'text' in b && a.text === b.text;
     if ('choices' in a) return 'choices' in b && a.choices.join() === b.choices.join();
+    if ('order' in a) return 'order' in b && a.order.join() === b.order.join();
     if ('lat' in a) return 'lat' in b && a.lat === b.lat && a.lng === b.lng;
     return 'value' in b && a.value === b.value && a.unit === b.unit;
 }
@@ -265,6 +284,8 @@ function reducePlayer(
         return updateTimer(answered, context);
     }
     if (isSameAnswer(state.drafts[playerId] ?? null, answer)) return state;
+    // There is always an order.
+    if (!answer && round.answerType.type === 'order') return state;
     const others = without(state.drafts, [playerId]);
     return { ...state, drafts: answer ? { ...others, [playerId]: answer } : others };
 }
@@ -340,7 +361,7 @@ function closeAnswering(state: RoundState, context: Context): RoundState {
     const others = allRules(context).flatMap(([id, { length }]) => (length === undefined ? [id] : []));
     const stopped = withClips(state, stopAllClips(state.clips, context.now, others), context);
     return {
-        ...close(stopped, 'closed'),
+        ...close(stopped, 'closed', context),
         awaited: context.players.map(({ id }) => id).filter((id) => !state.answers[id]),
     };
 }
@@ -364,9 +385,19 @@ function setTicked(state: RoundState, round: Round, index: number, isTicked: boo
 }
 
 /** Nobody can answer anymore. Whatever has been typed until now counts. */
-function close(state: RoundState, step: Step): RoundState {
-    const answers = { ...state.drafts, ...state.answers };
+function close(state: RoundState, step: Step, context: Context): RoundState {
+    const answers = withStartAnswers({ ...state.drafts, ...state.answers }, context);
     return { ...state, step, drafts: {}, answers, timer: null };
+}
+
+/** Also gives the points, if it is clear who gets them. */
+function showSolution(state: RoundState, context: Context): RoundState {
+    const round = roundOf(context);
+    const correct = suggestCorrect(context.game, round, state.answers);
+    const solved = { ...state, shown: Object.keys(state.answers), correct };
+    return isClear(context.game, round, correct, state.answers)
+        ? finish(solved, context)
+        : { ...solved, step: 'solution' };
 }
 
 /** Ends the turn of whoever has buzzed. What follows depends on the answer type. */
@@ -522,7 +553,8 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
             return step !== 'answering' || isBuzzer ? state : closeAnswering(state, context);
 
         case 'reopen':
-            return step === 'closed'
+            // Nobody may answer again after seeing a part of the solution.
+            return step === 'closed' && state.revealed.length === 0
                 ? { ...state, step: 'answering', drafts: state.answers, answers: {}, awaited: [], shown: [] }
                 : state;
 
@@ -533,14 +565,26 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
             return isPossible ? { ...state, shown: [...state.shown, playerId] } : state;
         }
 
-        case 'showSolution': {
-            if (step !== 'closed') return state;
-            const correct = suggestCorrect(round, state.answers);
-            const solved = { ...state, shown: Object.keys(state.answers), correct };
-            return isClear(context.game, round, correct, state.answers)
-                ? finish(solved, context)
-                : { ...solved, step: 'solution' };
+        case 'showAnswers': {
+            const shown = Object.keys(state.answers);
+            return step === 'closed' && shown.length > state.shown.length ? { ...state, shown } : state;
         }
+
+        case 'reveal': {
+            const { index } = action;
+            const isPossible =
+                step === 'closed' &&
+                answerType.type === 'order' &&
+                answerType.items[index] !== undefined &&
+                !state.revealed.includes(index);
+            if (!isPossible) return state;
+            const revealed = [...state.revealed, index];
+            const next = { ...state, revealed, shown: Object.keys(state.answers) };
+            return revealed.length === answerType.items.length ? showSolution(next, context) : next;
+        }
+
+        case 'showSolution':
+            return step === 'closed' ? showSolution(state, context) : state;
 
         case 'mark': {
             const { playerId, correct } = action;
@@ -555,7 +599,7 @@ function reduceHost(state: RoundState, action: HostAction, context: Context): Ro
 
         case 'endRound': {
             if (step === 'solution' || step === 'finished') return state;
-            const closed = close(state, 'finished');
+            const closed = close(state, 'finished', context);
             return { ...closed, shown: Object.keys(closed.answers) };
         }
     }
@@ -659,6 +703,8 @@ export const playerViewSchema = z.object({
     ownDraft: givenAnswerSchema.nullable(),
     /** The answers that have been revealed. */
     shown: z.record(z.string(), givenAnswerSchema),
+    /** The places of an `order` that the solution is shown for. */
+    revealed: z.array(z.number()),
     /** Null until it is revealed. */
     solution: solutionSchema.nullable(),
     /** Who gets the point. Null until the round is finished. */
@@ -671,7 +717,7 @@ export type PlayerView = z.infer<typeof playerViewSchema>;
 type SentSolution = z.infer<typeof solutionSchema>;
 
 /**
- * Empty for a multiple choice question and for a map. Both are known from the file, and an outline would be
+ * Empty for a multiple choice question, an order and a map. All of them are known from the file, and an outline would be
  * too large to send it with every change.
  */
 function solutionOf(context: Context): SentSolution {
@@ -707,6 +753,7 @@ export function viewFor(state: RoundState, playerId: string, context: Context): 
         ownAnswer: answers[playerId] ?? null,
         ownDraft: state.drafts[playerId] ?? null,
         shown: Object.fromEntries(Object.entries(answers).filter(([id]) => state.shown.includes(id))),
+        revealed: [...state.revealed],
         solution: isOver || step === 'solution' ? solutionOf(context) : null,
         correct: isOver ? [...state.correct] : null,
         points: isOver ? totalPoints(state) : null,

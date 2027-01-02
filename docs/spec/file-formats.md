@@ -200,11 +200,13 @@ Every *game.json* has the fields `name`, `winCondition` (same structure as in *b
 | `answerType.start` | Only for `tolerance`, required. `manual` if the host starts the growth, or `round`. |
 | `answerType.buzzAgain` | Only for `tolerance` and `hints`, required. When a player can buzz again after a wrong answer: `now`, `nextStep`, `never` or `endRound`. |
 | `answerType.hints` | Only for `hints`, required. 2 to 20 objects with `text`, `image` (a file), or both. |
+| `answerType.items` | Only for `order`, required. 3 to 8 objects in the correct order, each with `text`, `image` (a file), or both, and optionally `detail`, a text that is only shown with the solution. |
+| `answerType.startLabel`, `answerType.endLabel` | Only for `order`, optional. What the first and the last place mean, e.g. "oldest" and "newest". |
 | `answerType.options` | Only for `multipleChoice`, required. 2 to 8 objects with `text` and `correct`. |
 | `answerType.pick`, `answerType.pickCount` | Only for `multipleChoice`. `pick` is required, and is `one`, `exactly` or `any`. `pickCount` is only used for `exactly`, and is 2 if it is missing. |
 | `answerType.shape`, `answerType.borders`, `answerType.look`, `answerType.canMove` | Only for `map`, required. `shape` is `flat` or `globe`, `borders` is `none`, `countries` or `states`, `look` is `basic` or `physical`. |
 | `answerType.section` | Only for `map`, required. See [Maps](#maps). |
-| `answer` | A text for `buzzer`, `input` and `hints`, a number for `estimation` and `tolerance`, which is whole for a `year`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, with at least one that is not empty. Never there for `multipleChoice`. A place for `map`, see [Maps](#maps). |
+| `answer` | A text for `buzzer`, `input` and `hints`, a number for `estimation` and `tolerance`, which is whole for a `year`. A date is written as `2026-12-24`, a color as `#1A2B3C`, and `yesNo` has `yes` or `no`. A list of texts for `multibuzzer`, with at least one that is not empty. Never there for `multipleChoice` and `order`. A place for `map`, see [Maps](#maps). |
 | `answerHint` | Optional. Only shown to the host, contains more info about the answer if it is a bit more complicated. |
 | `answerMedia` | Optional. Media files that are shown with the solution, each with `type` (`image`, `video` or `audio`) and `value` as in `question`. Videos and audios can have `autoStart`, which is false if it is missing. See [Media of the answer](simple-question-answer.md#media-of-the-answer). |
 
@@ -217,6 +219,7 @@ Points and timers have a different structure for each answer type:
 | `hints` | `{ "wrongEffect": "others", "wrong": 1 }`, as a correct answer is worth as many points as hints are hidden, plus one | the same |
 | `input`, `yesNo`, `multipleChoice` | `{ "correct": 1 }` | `{ "start": "manual", "seconds": 30, "autoLogin": true }`, with `manual`, `first` or `last` |
 | `estimation`, `color`, `map` | `{ "strategy": "closest", "closest": 1, "bonus": 0 }`, with `closest` or `ranked` | the same |
+| `order` | `{ "strategy": "all", "correct": 1 }`, with `all`, `most` or `each` | the same |
 
 These are also the standard values. Points are whole numbers from 0 to 100, and `seconds` is 5, 10, 15, 20, 30 or 60.
 
@@ -318,7 +321,7 @@ If the `battleId` fits but the `fingerprint` does not, the .battle file was edit
 The fingerprint is used for the .bpg file and to check whether a player has loaded the same .battle file as the host. It is the SHA-256 hash of the sorted list of all files in the zip, each with path, uncompressed size and CRC-32 checksum. All of these can be read from the directory of the zip, so that large files do not have to be loaded completely.
 
 ## Versions
-- **Version 8** of the .battle file added the answer types `tolerance` and `hints`, and the unit type `year`. Older files are used as they are.
+- **Version 8** of the .battle file added the answer types `tolerance`, `hints` and `order`, and the unit type `year`. Older files are used as they are.
 - **Version 7** of the .battle file added more regions and several countries as the section of a map. Older files are used as they are, except for maps with the section `germany` or `country`, which cannot be opened anymore.
 - **Version 6** of the .battle file added media in answers. Older files are used as they are.
 - **Version 5** of the .battle file added effects for images. Older files are used as they are.

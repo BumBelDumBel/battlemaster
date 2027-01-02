@@ -195,7 +195,8 @@ interface FormFrameProps {
     children: ReactNode;
 }
 
-function Form({ answer, onLogIn, children }: FormFrameProps) {
+/** With the button for logging in. */
+export function Form({ answer, onLogIn, children }: FormFrameProps) {
     const t = useGameTexts();
     return (
         <form

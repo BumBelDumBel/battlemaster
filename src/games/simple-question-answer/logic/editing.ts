@@ -64,6 +64,7 @@ export const DEFAULT_ANSWER_TYPES: { [T in AnswerType['type']]: AnswerTypeOf<T> 
         hints: Array.from({ length: 10 }, () => ({})),
         buzzAgain: 'nextStep',
     },
+    order: { type: 'order', items: [{}, {}, {}, {}] },
 };
 
 export const ANSWER_TYPES = Object.keys(DEFAULT_ANSWER_TYPES) as AnswerType['type'][];
@@ -132,6 +133,18 @@ function fillTexts(answerType: AnswerType, fill: (text: string) => string): Answ
     if (answerType.type === 'hints') {
         return { ...answerType, hints: answerType.hints.map((hint) => fillItem(hint, fill)) };
     }
+    if (answerType.type === 'order') {
+        const { items, startLabel, endLabel } = answerType;
+        return {
+            ...answerType,
+            items: items.map((item) => ({
+                ...fillItem(item, fill),
+                ...(item.detail !== undefined && { detail: fill(item.detail) }),
+            })),
+            ...(startLabel !== undefined && { startLabel: fill(startLabel) }),
+            ...(endLabel !== undefined && { endLabel: fill(endLabel) }),
+        };
+    }
     if (answerType.type !== 'multipleChoice') return answerType;
     const options = answerType.options.map((option) => ({ ...option, text: fill(option.text) }));
     return { ...answerType, options };
@@ -142,6 +155,14 @@ function fillItem<T extends Item>(item: T, fill: (text: string) => string): T {
 }
 
 export const isEmptyItem = ({ text = '', image }: Item) => text.trim() === '' && image === undefined;
+
+/** Nobody could know which one of them belongs where. */
+function hasEqualItems(items: readonly Item[]): boolean {
+    const contents = items
+        .filter((item) => !isEmptyItem(item))
+        .map(({ text = '', image = '' }) => JSON.stringify([text.trim().toLowerCase(), image]));
+    return new Set(contents).size < contents.length;
+}
 
 /** The answers of a list without empty lines. */
 export function filledAnswers(answer: Solution | undefined): string[] {
@@ -207,6 +228,8 @@ const PROBLEMS = {
     movingImageWithEffects: { field: 'question', unfilled: false, severity: 'warning' },
     answerMissing: { field: 'answer', unfilled: true },
     hintMissing: { field: 'hints', unfilled: true },
+    itemMissing: { field: 'items', unfilled: true },
+    equalItems: { field: 'items', unfilled: false },
     unitMissing: { field: 'unit', unfilled: true },
     noAllowedUnits: { field: 'allowedUnits', unfilled: false },
     optionMissing: { field: 'options', unfilled: true },
@@ -278,6 +301,13 @@ function problemsOfType(game: Game, { answer, answerType }: Round): ProblemCode[
     if (answerType.type === 'hints') {
         return answerType.hints.some(isEmptyItem) ? ['hintMissing'] : [];
     }
+    if (answerType.type === 'order') {
+        const { items } = answerType;
+        return [
+            ...(items.some(isEmptyItem) ? ['itemMissing' as const] : []),
+            ...(hasEqualItems(items) ? ['equalItems' as const] : []),
+        ];
+    }
     if (answerType.type === 'multipleChoice') {
         const { options } = answerType;
         const correctCount = options.filter(({ correct }) => correct).length;
@@ -343,6 +373,7 @@ export function listAssets(game: Game): string[] {
 
 /** The files that belong to the answer type itself. */
 function assetsOf(answerType: AnswerType): string[] {
-    const items = answerType.type === 'hints' ? answerType.hints : [];
+    const items: readonly Item[] =
+        answerType.type === 'hints' ? answerType.hints : answerType.type === 'order' ? answerType.items : [];
     return items.flatMap(({ image }) => image ?? []);
 }

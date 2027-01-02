@@ -6,11 +6,12 @@ import { useGameTexts } from './texts.ts';
 
 const LONG_TEXT = 80;
 
-/** Shows the solution to everyone at the end of a round. Lists of answers are shown by `AnswerBoard`. */
+/** Shows the solution to everyone at the end of a round. Lists and orders are shown by their own boards. */
 export function SolutionBanner({ answer, answerType }: Pick<Round, 'answer' | 'answerType'>) {
     const t = useGameTexts();
     const format = useAnswerFormat();
-    if (answerType.type === 'multipleChoice' || answerType.type === 'multibuzzer') return null;
+    const { type } = answerType;
+    if (type === 'multipleChoice' || type === 'multibuzzer' || type === 'order') return null;
     const text = format.solution({ answer, answerType });
     const color = colorOf(answer, answerType);
     return (

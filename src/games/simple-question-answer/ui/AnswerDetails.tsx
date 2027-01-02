@@ -7,6 +7,7 @@ import { common } from './common.ts';
 import { EstimationEditor } from './EstimationEditor.tsx';
 import { HintsEditor } from './HintsEditor.tsx';
 import { MapEditor, type MapAnswer } from './MapEditor.tsx';
+import { OrderEditor } from './OrderEditor.tsx';
 import { OptionsEditor } from './OptionsEditor.tsx';
 import { useGameTexts } from './texts.ts';
 import { ToleranceEditor } from './ToleranceEditor.tsx';
@@ -57,6 +58,8 @@ export function AnswerDetails({
                     {children}
                 </HintsEditor>
             );
+        case 'order':
+            return <OrderEditor {...editorOf('order')} media={media} />;
         case 'multipleChoice':
             return <OptionsEditor {...editorOf('multipleChoice')} />;
         case 'buzzer':

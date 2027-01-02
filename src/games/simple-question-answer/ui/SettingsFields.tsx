@@ -12,6 +12,7 @@ import {
     inheritedStepSeconds,
     isStepType,
     LOGIN_STARTS,
+    ORDER_STRATEGIES,
     MAX_POINTS,
     STANDARD_STEP_SECONDS,
     STRATEGIES,
@@ -22,6 +23,7 @@ import {
     type AnyTimer,
     type BuzzerPoints,
     type CorrectPoints,
+    type CountPoints,
     type HintPoints,
     type DistancePoints,
     type LoginTimer,
@@ -58,6 +60,14 @@ export function PointsFields({ type, hasNoBonus = false, values, onChange }: Poi
     const [first] = values;
     if (!first) return null;
     // Rounds with the same answer type have the same kind of points.
+    if ('strategy' in first && !('closest' in first)) {
+        return (
+            <CountPointsFields
+                values={values as CountPoints[]}
+                onChange={(change) => onChange((value) => change(value as CountPoints))}
+            />
+        );
+    }
     if ('strategy' in first) {
         return (
             <DistancePointsFields
@@ -162,6 +172,32 @@ function DistancePointsFields({ isMap, hasNoBonus, values, onChange }: DistanceP
                 disabled={hasNoBonus && !bonusPoints.isMixed && bonusPoints.value === 0}
                 {...bonusPoints}
                 onChange={(bonus) => onChange((value) => ({ ...value, bonus }))}
+            />
+        </FieldRow>
+    );
+}
+
+/** For answers that consist of several parts. */
+function CountPointsFields({ values, onChange }: FieldsProps<CountPoints>) {
+    const t = useGameTexts();
+    const strategy = common(values, (value) => value.strategy);
+    return (
+        <FieldRow>
+            <ChoiceField
+                label={t('settings.strategy')}
+                value={strategy.value}
+                isMixed={strategy.isMixed}
+                options={ORDER_STRATEGIES.map((value) => ({
+                    value,
+                    label: t(`settings.countStrategies.${value}`),
+                    hint: t(`settings.countStrategyHints.${value}`),
+                }))}
+                onChange={(chosen) => onChange((value) => ({ ...value, strategy: chosen }))}
+            />
+            <PointsField
+                label={t('settings.correct')}
+                {...common(values, ({ correct }) => correct)}
+                onChange={(correct) => onChange((value) => ({ ...value, correct }))}
             />
         </FieldRow>
     );
@@ -274,6 +310,10 @@ export function useSettingTags() {
     const signed = (value: number) => (value === 0 ? '0' : `+${formatNumber(value)}`);
     return {
         points: (points: AnyPoints, type: AnswerTypeName): string[] => {
+            if ('strategy' in points && !('closest' in points)) {
+                const { strategy, correct } = points;
+                return [t(`settings.tags.count.${strategy}`, { points: signed(correct) })];
+            }
             if ('strategy' in points) {
                 const { strategy, closest, bonus } = points;
                 return [

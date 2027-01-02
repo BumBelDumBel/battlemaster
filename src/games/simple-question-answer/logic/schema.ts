@@ -13,6 +13,7 @@ import {
     distanceSettingsShape,
     hintSettingsShape,
     inheritanceSchema,
+    orderSettingsShape,
     stepSettingsShape,
 } from './settings.ts';
 
@@ -31,6 +32,9 @@ export type Item = z.infer<z.ZodObject<typeof itemShape>>;
 
 export const MIN_HINTS = 2;
 export const MAX_HINTS = 20;
+
+export const MIN_ITEMS = 3;
+export const MAX_ITEMS = 8;
 
 export const MIN_OPTIONS = 2;
 export const MAX_OPTIONS = 8;
@@ -114,6 +118,24 @@ const answerTypeUnion = z.discriminatedUnion('type', [
         buzzAgain: z.enum(BUZZ_AGAIN),
         ...hintSettingsShape,
     }),
+    z.object({
+        type: z.literal('order'),
+        /** In the correct order. */
+        items: z
+            .array(
+                z.object({
+                    ...itemShape,
+                    /** Only shown with the solution, e.g. a year. */
+                    detail: z.string().optional(),
+                }),
+            )
+            .min(MIN_ITEMS)
+            .max(MAX_ITEMS),
+        /** What the ends of the order mean, e.g. "oldest" and "newest". */
+        startLabel: z.string().optional(),
+        endLabel: z.string().optional(),
+        ...orderSettingsShape,
+    }),
 ]);
 
 /** Until version 2 of the file format, a timer could only be started automatically, for 5 seconds. */
@@ -130,7 +152,7 @@ const answeringShape = {
     answerType: answerTypeSchema,
     /**
      * Missing as long as the round is unfinished. A list for `multibuzzer`. Never there for
-     * `multipleChoice`, where it is part of the options. A place or an area for `map`.
+     * `multipleChoice` and `order`, where it is part of the type. A place or an area for `map`.
      */
     answer: z.union([z.string(), z.number(), z.array(z.string()), targetSchema]).optional(),
     answerHint: z.string().optional(),
@@ -154,6 +176,7 @@ export function answerKindOf(answerType: AnswerType): AnswerKind {
         case 'multibuzzer':
             return 'list';
         case 'multipleChoice':
+        case 'order':
             return 'none';
         case 'yesNo':
         case 'color':
@@ -250,6 +273,8 @@ export type AnswerTypeOf<T extends AnswerType['type']> = Extract<AnswerType, { t
 export type EstimationType = AnswerTypeOf<'estimation'>;
 export type ToleranceType = AnswerTypeOf<'tolerance'>;
 export type HintsType = AnswerTypeOf<'hints'>;
+export type OrderType = AnswerTypeOf<'order'>;
+export type OrderItem = OrderType['items'][number];
 export type MapType = AnswerTypeOf<'map'>;
 export type MultipleChoiceType = AnswerTypeOf<'multipleChoice'>;
 export type Round = z.infer<typeof roundSchema>;

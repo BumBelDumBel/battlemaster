@@ -11,6 +11,7 @@ import {
 import { rankAnswers } from '../logic/judging.ts';
 import { hasBuzzer, type Game, type Round } from '../logic/schema.ts';
 import { colorOf, formatConverted, useAnswerFormat } from './formatAnswer.ts';
+import styles from './Round.module.css';
 import { useGameTexts } from './texts.ts';
 
 const isAboutDistance = ({ answerType }: Round) =>
@@ -50,6 +51,8 @@ export function PlayerBubble({ game, roundIndex, player, view }: PlayerBubblePro
     const pinText = usePinText();
     const round = game.rounds[roundIndex];
     if (!round || hasBuzzer(round.answerType)) return null;
+    // The table shows all of them.
+    if (round.answerType.type === 'order' && view.step !== 'answering') return null;
     const solution = revealedSolution(round, view);
     const shown = view.shown[player.id];
     if (shown) {
@@ -123,6 +126,10 @@ export function HostBubble({
         return null;
     };
 
+    if (round.answerType.type === 'order' && step !== 'answering') {
+        // The table shows all of them, and needs the space.
+        return step === 'closed' ? <div className={styles.reveal}>{controls()}</div> : null;
+    }
     return (
         <AnswerBubble
             state={!answer ? 'empty' : !logged ? 'draft' : isShown ? 'shown' : 'hidden'}

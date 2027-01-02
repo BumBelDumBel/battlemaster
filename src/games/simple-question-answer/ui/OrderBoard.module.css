@@ -1,0 +1,135 @@
+.board {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: var(--bm-space-s);
+    min-height: 10rem;
+}
+
+.end {
+    flex: none;
+    align-self: center;
+    color: var(--bm-color-accent);
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.list {
+    display: grid;
+    flex: 0 1 auto;
+    grid-auto-rows: minmax(min-content, 3.6rem);
+    gap: var(--bm-space-s);
+    min-height: 0;
+    /* Room for the outlines. */
+    padding: var(--bm-space-xs);
+    overflow: auto;
+}
+
+.board[data-pictures] .list {
+    flex: 1;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    grid-auto-rows: minmax(8rem, 1fr);
+    gap: var(--bm-space-m);
+}
+
+/* The first one starts at the left, and the last one ends at the right. */
+.board[data-pictures] .end:first-child {
+    align-self: start;
+}
+
+.board[data-pictures] .end:last-child {
+    align-self: end;
+}
+
+.item {
+    display: grid;
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+}
+
+.handle {
+    display: grid;
+    min-width: 0;
+    min-height: 0;
+    border-radius: var(--bm-radius-m);
+}
+
+.handle[role='button'] {
+    cursor: grab;
+}
+
+.handle[role='button']:hover > * {
+    border-color: var(--bm-color-text-muted);
+}
+
+.board .handle > * {
+    --item-picture-height: 0;
+}
+
+.item[data-dragged] {
+    opacity: 0.35;
+}
+
+/* Shows where the dragged item would go. */
+.item[data-target]::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 0.2rem;
+    border-radius: 0.1rem;
+    background: var(--bm-color-accent);
+}
+
+.item[data-target='before']::after {
+    top: calc(-0.5 * var(--bm-space-s) - 0.1rem);
+}
+
+.item[data-target='after']::after {
+    bottom: calc(-0.5 * var(--bm-space-s) - 0.1rem);
+}
+
+.board[data-pictures] .item[data-target]::after {
+    top: 0;
+    bottom: 0;
+    width: 0.2rem;
+    height: auto;
+}
+
+.board[data-pictures] .item[data-target='before']::after {
+    right: auto;
+    left: calc(-0.5 * var(--bm-space-m) - 0.1rem);
+}
+
+.board[data-pictures] .item[data-target='after']::after {
+    right: calc(-0.5 * var(--bm-space-m) - 0.1rem);
+    left: auto;
+}
+
+.overview {
+    display: grid;
+    gap: var(--bm-space-m);
+    justify-items: center;
+    min-height: 0;
+    overflow: auto;
+}
+
+.legend {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--bm-space-s);
+}
+
+.legend li {
+    display: grid;
+    max-width: 18rem;
+}
+
+.legend li > * {
+    --item-picture-height: 4rem;
+    padding: var(--bm-space-xs) var(--bm-space-s);
+    font-size: 1rem;
+}

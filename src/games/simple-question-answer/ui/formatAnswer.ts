@@ -4,6 +4,7 @@ import { formatDate } from '@/domain/numbers/dates.ts';
 import { formatNumber, formatRounded } from '@/domain/numbers/numberFormat.ts';
 import { unitSymbol } from '@/domain/numbers/units.ts';
 import { filledAnswers } from '../logic/editing.ts';
+import { startOrderOf } from '../logic/order.ts';
 import type { GivenAnswer } from '../logic/round.ts';
 import {
     answerKindOf,
@@ -11,6 +12,7 @@ import {
     isYesNo,
     targetOf,
     type AnswerType,
+    type OrderType,
     type Round,
     type Solution,
 } from '../logic/schema.ts';
@@ -19,6 +21,11 @@ import { useGameTexts } from './texts.ts';
 /** The answers of a multiple choice question are called A, B, C, ... */
 export function optionLetter(index: number): string {
     return String.fromCharCode(65 + index);
+}
+
+/** An item is called by its position in the order that everyone starts with. */
+export function itemLetter(answerType: OrderType, item: number): string {
+    return optionLetter(startOrderOf(answerType).indexOf(item));
 }
 
 function withUnit(number: string, answerType: AnswerType, unit: string | undefined): string {
@@ -71,6 +78,11 @@ export function useAnswerFormat() {
         given: (answer: GivenAnswer, answerType: AnswerType): string => {
             if ('text' in answer) return text(answer.text, answerType);
             if ('lat' in answer) return formatPlace(answer);
+            if ('order' in answer) {
+                return answerType.type === 'order'
+                    ? answer.order.map((item) => itemLetter(answerType, item)).join(' ')
+                    : '';
+            }
             if ('choices' in answer) return answer.choices.map(optionLetter).join(', ');
             return withUnit(formatValue(answer.value, answerType), answerType, answer.unit);
         },
@@ -82,6 +94,16 @@ export function useAnswerFormat() {
                     .flatMap((option, index) =>
                         option.correct ? [`${optionLetter(index)}: ${option.text}`] : [],
                     )
+                    .join('\n');
+            }
+            if (answerType.type === 'order') {
+                return answerType.items
+                    .map(({ text = '', detail = '' }, item) => {
+                        const details = detail.trim() && `(${detail.trim()})`;
+                        return [`${itemLetter(answerType, item)}:`, text.trim(), details]
+                            .filter((part) => part !== '')
+                            .join(' ');
+                    })
                     .join('\n');
             }
             if (Array.isArray(answer)) return filledAnswers(answer).join('\n');
