@@ -9,11 +9,12 @@ import {
     type MediaKind,
 } from '@/domain/media/mediaFormats.ts';
 import { findProblems, type Problem } from '../battle/findProblems.ts';
+import { rememberBattle, type RememberingDependencies } from '../battle/rememberBattle.ts';
 import { gameAssetsOf, regularRoundCount } from '../battle/loadBattle.ts';
 import type { AnyGameLogic } from '../gameModules/gameLogic.ts';
 import type { ArchiveFormat } from '../ports/archive.ts';
 import type { FileAccess, MediaProbe, NamedFile, WritableFile } from '../ports/files.ts';
-import type { Logger, System } from '../ports/system.ts';
+import type { System } from '../ports/system.ts';
 import { findAssetName } from './addAsset.ts';
 import { checkable, filesOf, type Assets, type Draft, type DraftBattle, type DraftGame } from './draft.ts';
 import { findChangedPlace, type ChangedPlace } from './findChangedPlace.ts';
@@ -30,12 +31,11 @@ export interface EditorState {
     canRedo: boolean;
 }
 
-export interface EditorDependencies {
+export interface EditorDependencies extends RememberingDependencies {
     files: FileAccess;
     probe: MediaProbe;
     archiveFormat: ArchiveFormat;
     system: System;
-    logger: Logger;
     appVersion: string;
 }
 
@@ -526,6 +526,8 @@ export class BattleEditor {
             if (this.#file) await this.#useFile((file) => file.write(content));
             else files.download(fileName, content);
             this.#saved = draft;
+            // Every time, as the name could have changed.
+            await rememberBattle(draft.battle.name, this.#file, this.#dependencies);
             return 'saved';
         } catch (error) {
             logger.error('Saving the battle failed', error);

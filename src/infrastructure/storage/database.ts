@@ -1,7 +1,7 @@
 const DATABASE = 'battlemaster';
-const VERSION = 1;
+const VERSION = 2;
 
-export type StoreName = 'battleFiles' | 'backups';
+export type StoreName = 'battleFiles' | 'backups' | 'lastBattles';
 
 function toPromise<T>(request: IDBRequest<T>): Promise<T> {
     return new Promise((resolve, reject) => {
@@ -16,8 +16,11 @@ function openDatabase(): Promise<IDBDatabase> {
     connection ??= new Promise<IDBDatabase>((resolve, reject) => {
         const request = indexedDB.open(DATABASE, VERSION);
         request.onupgradeneeded = () => {
+            // Nothing in here is needed for long, so older versions are not converted.
+            for (const name of request.result.objectStoreNames) request.result.deleteObjectStore(name);
             request.result.createObjectStore('battleFiles', { keyPath: 'fingerprint' });
             request.result.createObjectStore('backups', { keyPath: 'battleId' });
+            request.result.createObjectStore('lastBattles', { keyPath: 'id' });
         };
         request.onsuccess = () => {
             // Lets a newer version of the app in another tab change the database.

@@ -1,5 +1,6 @@
 import { loadBattle } from '@/application/battle/loadBattle.ts';
 import { openForHosting, readFittingProgress } from '@/application/battle/openBattle.ts';
+import { rememberBattle } from '@/application/battle/rememberBattle.ts';
 import { BattleEditor, type EditorDependencies } from '@/application/editing/BattleEditor.ts';
 import { checkEditable } from '@/application/editing/checkEditable.ts';
 import { draftFrom, emptyDraft } from '@/application/editing/draft.ts';
@@ -15,6 +16,7 @@ import { zipArchiveFormat } from '@/infrastructure/files/ZipArchiveFormat.ts';
 import { PeerNetwork } from '@/infrastructure/network/PeerNetwork.ts';
 import { readServerConfig } from '@/infrastructure/network/serverConfig.ts';
 import { NominatimSearch } from '@/infrastructure/places/NominatimSearch.ts';
+import { browserLastBattles } from '@/infrastructure/storage/browserLastBattles.ts';
 import { browserBackupStore, browserBattleFileStore } from '@/infrastructure/storage/browserStores.ts';
 import { LocalPreferences } from '@/infrastructure/storage/LocalPreferences.ts';
 import { browserSystem } from '@/infrastructure/system/browserSystem.ts';
@@ -30,6 +32,7 @@ export function createServices(): Services {
     const files = browserFileAccess;
     const battleFiles = browserBattleFileStore;
     const backups = browserBackupStore;
+    const lastBattles = browserLastBattles;
     const catalog: GameCatalog = {
         find: (type) => gameModules.find(({ logic }) => logic.type === type)?.logic,
     };
@@ -39,6 +42,7 @@ export function createServices(): Services {
         probe: browserMediaProbe,
         archiveFormat,
         system,
+        lastBattles,
         logger,
         appVersion: __APP_VERSION__,
     };
@@ -49,9 +53,14 @@ export function createServices(): Services {
         files,
         places: new NominatimSearch(),
         preferences: new LocalPreferences(),
+        lastBattles,
         logger,
-        openForHosting: ({ content, name }) =>
-            openForHosting(content, name, { archiveFormat, catalog, battleFiles, backups, logger }),
+        async openForHosting({ content, name, writable }) {
+            const dependencies = { archiveFormat, catalog, battleFiles, backups, logger };
+            const opened = await openForHosting(content, name, dependencies);
+            await rememberBattle(opened.battle.battle.name, writable, { lastBattles, logger });
+            return opened;
+        },
         readProgress: async ({ content, name }, battle) =>
             readFittingProgress(await content.text(), name, battle),
         canConnect: () => network.canConnect(),
@@ -72,6 +81,7 @@ export function createServices(): Services {
         async editBattle({ content, name, writable }) {
             const loaded = await loadBattle(content, name, archiveFormat, catalog);
             checkEditable(loaded);
+            await rememberBattle(loaded.battle.name, writable, { lastBattles, logger });
             const draft = await draftFrom(loaded, () => system.uuid());
             return new BattleEditor(draft, writable, false, editing);
         },

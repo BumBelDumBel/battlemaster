@@ -9,8 +9,8 @@ interface PickerOptions {
     excludeAcceptAllOption?: boolean;
     types?: { description: string; accept: Record<string, string[]> }[];
 }
-interface WritableHandle extends FileSystemFileHandle {
-    requestPermission?(options: { mode: 'readwrite' }): Promise<PermissionState>;
+export interface WritableHandle extends FileSystemFileHandle {
+    requestPermission?(options: { mode: 'read' | 'readwrite' }): Promise<PermissionState>;
 }
 interface PickerWindow {
     showOpenFilePicker?(options: PickerOptions): Promise<WritableHandle[]>;
@@ -64,24 +64,24 @@ function isCancelled(error: unknown): boolean {
     return error instanceof DOMException && error.name === 'AbortError';
 }
 
-class HandleFile implements WritableFile {
+export class HandleFile implements WritableFile {
     readonly name: string;
-    readonly #handle: WritableHandle;
+    readonly handle: WritableHandle;
 
     constructor(handle: WritableHandle) {
-        this.#handle = handle;
+        this.handle = handle;
         this.name = handle.name;
     }
 
     async requestAccess(): Promise<void> {
-        const permission = await this.#handle.requestPermission?.({ mode: 'readwrite' });
+        const permission = await this.handle.requestPermission?.({ mode: 'readwrite' });
         if (permission === 'denied') throw new Error('The user does not allow writing the file');
     }
 
     async write(content: Blob | string): Promise<void> {
         // Files that were only opened need the permission of the user before the first change.
         await this.requestAccess();
-        const stream = await this.#handle.createWritable();
+        const stream = await this.handle.createWritable();
         try {
             await stream.write(content);
             await stream.close();
