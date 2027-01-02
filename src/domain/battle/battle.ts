@@ -32,6 +32,11 @@ export interface GameRules {
     tiebreakers: readonly RoundLimits[];
     /** Whether round points can fall below 0. */
     negativePoints: boolean;
+    /**
+     * Regular and tiebreaker rounds that cannot be played anymore, e.g. because nothing is left for them. They are
+     * skipped, as if they did not exist. This can change after every round, and only says something about later ones.
+     */
+    unplayable?: readonly number[];
 }
 
 export interface FinishedGame {
@@ -56,6 +61,8 @@ export interface Battle {
     roundIndex: number;
     /** The points of the current round have been given, but the host has not moved on yet. */
     roundFinished: boolean;
+    /** The rounds of the current game that were skipped on the way to the current one, see `GameRules`. */
+    skippedRounds: readonly number[];
     battlePoints: Points;
     roundPoints: Points;
     /** What the current round has started with, including corrections. It starts again from here if it is interrupted. */
@@ -102,6 +109,7 @@ export function startBattle(playerIds: readonly string[]): Battle {
         gameIndex: 0,
         roundIndex: 0,
         roundFinished: false,
+        skippedRounds: [],
         battlePoints: zeroPoints(playerIds),
         roundPoints: zeroPoints(playerIds),
         pointsBeforeRound: zeroPoints(playerIds),
@@ -134,12 +142,26 @@ export function tiebreakerIndex(battle: Battle, rules: BattleRules): number | nu
     return index >= 0 ? index : null;
 }
 
+/** All regular rounds of the game that were or will be played, if it is not decided before. */
+function courseOf(battle: Battle, rules: BattleRules): number[] {
+    const { rounds, unplayable = [] } = rulesOfGame(battle, rules);
+    return [...rounds.keys()].filter((index) =>
+        index <= battle.roundIndex ? !battle.skippedRounds.includes(index) : !unplayable.includes(index),
+    );
+}
+
+/** How many regular rounds have been played, including the current one. */
+const countPlayed = (battle: Battle, course: readonly number[]) =>
+    course.filter((index) => index <= battle.roundIndex).length;
+
 /** Null if there is no tie, or no tiebreaker round left. */
 function nextTiebreaker(battle: Battle, rules: BattleRules): number | null {
-    const { rounds, tiebreakers } = rulesOfGame(battle, rules);
-    const next = Math.max(battle.roundIndex + 1, rounds.length);
+    const { rounds, tiebreakers, unplayable = [] } = rulesOfGame(battle, rules);
     const isTied = findLeaders(battle.roundPoints).length > 1;
-    return isTied && next < rounds.length + tiebreakers.length ? next : null;
+    const next = [...tiebreakers.keys()]
+        .map((position) => rounds.length + position)
+        .find((index) => index > battle.roundIndex && !unplayable.includes(index));
+    return isTied && next !== undefined ? next : null;
 }
 
 function regularGameCount({ games, tiebreakerCount }: BattleRules): number {
@@ -161,12 +183,14 @@ function nextTiebreakerGame(battle: Battle, rules: BattleRules): number | null {
 function isGameDecided(battle: Battle, rules: BattleRules, points = battle.roundPoints): boolean {
     if (tiebreakerIndex(battle, rules) !== null) return true;
     const { winCondition, rounds } = rulesOfGame(battle, rules);
+    const course = courseOf(battle, rules);
+    const limits = course.flatMap((index) => rounds[index] ?? []);
     return isDecided(
         winCondition,
         points,
-        rounds.map(({ maxGain }) => maxGain),
-        battle.roundIndex + 1,
-        rounds.map(({ maxLoss }) => maxLoss),
+        limits.map(({ maxGain }) => maxGain),
+        countPlayed(battle, course),
+        limits.map(({ maxLoss }) => maxLoss),
     );
 }
 
@@ -203,9 +227,13 @@ export function moveOn(battle: Battle, rules: BattleRules): Battle {
         case 'startRound':
             return { ...battle, phase: 'round', pointsBeforeRound: battle.roundPoints };
         case 'nextRound':
-            return startNextRound(battle, battle.roundIndex + 1);
+            return startNextRound(
+                battle,
+                rules,
+                courseOf(battle, rules).find((index) => index > battle.roundIndex),
+            );
         case 'startTiebreaker':
-            return startNextRound(battle, nextTiebreaker(battle, rules) ?? battle.roundIndex);
+            return startNextRound(battle, rules, nextTiebreaker(battle, rules) ?? undefined);
         case 'finishGame': {
             const leaders = findLeaders(battle.roundPoints);
             return leaders.length === 1
@@ -223,8 +251,18 @@ export function moveOn(battle: Battle, rules: BattleRules): Battle {
     }
 }
 
-function startNextRound(battle: Battle, roundIndex: number): Battle {
-    return { ...battle, roundIndex, roundFinished: false, pointsBeforeRound: battle.roundPoints };
+function startNextRound(battle: Battle, rules: BattleRules, next?: number): Battle {
+    const roundIndex = next ?? battle.roundIndex + 1;
+    // Regular rounds before a tiebreaker round can also be left out because the game was decided.
+    const isBetween = (index: number) => index > battle.roundIndex && index < roundIndex;
+    const skipped = (rulesOfGame(battle, rules).unplayable ?? []).filter(isBetween);
+    return {
+        ...battle,
+        roundIndex,
+        roundFinished: false,
+        skippedRounds: [...battle.skippedRounds, ...skipped],
+        pointsBeforeRound: battle.roundPoints,
+    };
 }
 
 function startGame(battle: Battle, gameIndex: number): Battle {
@@ -235,6 +273,7 @@ function startGame(battle: Battle, gameIndex: number): Battle {
         gameIndex,
         roundIndex: 0,
         roundFinished: false,
+        skippedRounds: [],
         roundPoints,
         pointsBeforeRound: roundPoints,
     };
@@ -362,8 +401,12 @@ export function gamesLeft(battle: Battle, rules: BattleRules): number {
     return Math.max(0, playable - battle.finishedGames.length);
 }
 
-/** Without the tiebreaker rounds. */
+/** Without the tiebreaker rounds, and without all that are skipped. */
 export function roundCount(battle: Battle, rules: BattleRules): number {
-    const { winCondition, rounds } = rulesOfGame(battle, rules);
-    return maxPlayable(winCondition, rounds.length);
+    return maxPlayable(rulesOfGame(battle, rules).winCondition, courseOf(battle, rules).length);
+}
+
+/** Which one of them is played at the moment, starting with 1. */
+export function roundNumber(battle: Battle, rules: BattleRules): number {
+    return countPlayed(battle, courseOf(battle, rules));
 }

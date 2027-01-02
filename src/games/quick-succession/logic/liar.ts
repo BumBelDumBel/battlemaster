@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { onlyChanges, pointsForWrong } from '@/domain/battle/buzzerPoints.ts';
 import type { Points } from '@/domain/battle/winCondition.ts';
 import { idsOf, type Context, type Event, type KindLogic } from './actions.ts';
+import { sumOf } from './points.ts';
 import type { LiarRound } from './schema.ts';
 import { resolveSettings } from './settings.ts';
 import {
@@ -164,7 +165,7 @@ function reduce(before: LiarState, event: Event, round: LiarRound, context: Cont
     if (event.from === 'system') return isStepOver(state, context) ? moveOn(state, round, context) : state;
     if (event.from === 'player') {
         const { playerId, action } = event;
-        const isPossible = step === 'item' && action.item === state.position;
+        const isPossible = step === 'item' && action.type === 'buzz' && action.item === state.position;
         // The system could be late.
         if (!isPossible || until === null || isStepOver(state, context)) return state;
         return {
@@ -191,6 +192,8 @@ function reduce(before: LiarState, event: Event, round: LiarRound, context: Cont
             return step === 'over' ? finish(state) : state;
         case 'endRound':
             return step === 'finished' ? state : finish(state);
+        default:
+            return state;
     }
 }
 
@@ -227,12 +230,3 @@ export const liarLogic: KindLogic<'liar', LiarState, LiarView> = {
         };
     },
 };
-
-/** What everyone has got in this round. */
-export function sumOf(changes: readonly Points[]): Points {
-    const total: Record<string, number> = {};
-    for (const change of changes) {
-        for (const [id, value] of Object.entries(change)) total[id] = (total[id] ?? 0) + value;
-    }
-    return total;
-}

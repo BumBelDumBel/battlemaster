@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
+import type { PlayerInfo } from '@/application/protocol/battleView.ts';
 import type { HostRoundProps } from '@/presentation/gameModules/gameUi.ts';
 import { useNames } from '@/presentation/state/useNames.ts';
-import { Button } from '@/presentation/widgets/Button.tsx';
+import { Button, IconButton } from '@/presentation/widgets/Button.tsx';
 import { EndRoundButton } from '@/presentation/widgets/EndRoundButton.tsx';
 import { Notice } from '@/presentation/widgets/Notice.tsx';
 import { PointWinners } from '@/presentation/widgets/PointWinners.tsx';
 import type { HostAction } from '../logic/actions.ts';
-import { sumOf } from '../logic/liar.ts';
-import { isFinished, type RoundState } from '../logic/round.ts';
+import { sumOf } from '../logic/points.ts';
+import { isFinished, strikeOptions, type RoundState } from '../logic/round.ts';
 import type { Game } from '../logic/schema.ts';
 import { canPause } from '../logic/succession.ts';
 import styles from './Controls.module.css';
@@ -75,6 +76,28 @@ export function PausedControls({ players, act, children }: HostProps & { childre
                 {t('host.continue')}
             </Button>
         </>
+    );
+}
+
+/** In the edit menu, next to the points. */
+export function StrikeControls({ state, act, player: { id, name } }: HostProps & { player: PlayerInfo }) {
+    const t = useGameTexts();
+    const { canGet, canLose } = strikeOptions(state, id);
+    return (
+        <span className={styles.strikes}>
+            <IconButton
+                icon="close"
+                label={t('host.giveStrikeTo', { name })}
+                disabled={!canGet}
+                onClick={() => act({ type: 'strike', playerId: id })}
+            />
+            <IconButton
+                icon="undo"
+                label={t('host.takeStrikeFrom', { name })}
+                disabled={!canLose}
+                onClick={() => act({ type: 'takeStrike', playerId: id })}
+            />
+        </span>
     );
 }
 

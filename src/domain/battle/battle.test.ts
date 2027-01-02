@@ -12,6 +12,7 @@ import {
     nextStep,
     resolveTie,
     roundCount,
+    roundNumber,
     skipTiebreakers,
     startBattle,
     tiebreakerIndex,
@@ -444,5 +445,55 @@ describe('match point', () => {
         expect(next.phase).toBe('announcement');
         expect(matchPoints(next, battleRules)).toEqual(['a']);
         expect(matchPoints(finishAnnouncement(next), battleRules)).toEqual(['a']);
+    });
+});
+
+describe('rounds that cannot be played', () => {
+    const gameRules = (unplayable: number[], changes: Partial<BattleRules['games'][number]> = {}) => {
+        const all = rules(1, 4);
+        return { ...all, games: all.games.map((game) => ({ ...game, unplayable, ...changes })) };
+    };
+    const firstRound = (battleRules: BattleRules) =>
+        moveOn(finishAnnouncement(startBattle(['a', 'b'])), battleRules);
+
+    it('are skipped and do not count', () => {
+        const all = gameRules([]);
+        const finished = finishRound(firstRound(all), { a: 1 });
+        const left = gameRules([1, 2]);
+        expect(roundCount(finished, left)).toBe(2);
+        const next = moveOn(finished, left);
+        expect(next).toMatchObject({ roundIndex: 3, skippedRounds: [1, 2], phase: 'round' });
+        expect(roundNumber(next, left)).toBe(2);
+        // It does not matter anymore whether earlier rounds could be played again.
+        expect(roundNumber(next, gameRules([0, 1, 2]))).toBe(2);
+        expect(nextStep(finishRound(next), left)).toBe('finishGame');
+    });
+
+    it('end the game if nothing else is left', () => {
+        const finished = finishRound(firstRound(gameRules([])), { a: 1 });
+        expect(nextStep(finished, gameRules([1, 2, 3]))).toBe('finishGame');
+        expect(moveOn(finished, gameRules([1, 2, 3])).finishedGames).toMatchObject([{ winners: ['a'] }]);
+    });
+
+    it('do not count for the end of a bestOf game', () => {
+        const winCondition: WinCondition = { type: 'bestOf', value: 3 };
+        const finished = finishRound(firstRound(gameRules([], { winCondition })), { a: 1 });
+        // Two more rounds are possible, so the other player can still win.
+        expect(nextStep(finished, gameRules([1], { winCondition }))).toBe('nextRound');
+        expect(roundCount(finished, gameRules([1, 2], { winCondition }))).toBe(2);
+        expect(nextStep(finished, gameRules([1, 2, 3], { winCondition }))).toBe('finishGame');
+        const second = finishRound(moveOn(finished, gameRules([1, 2], { winCondition })), { b: 1 });
+        expect(nextStep(second, gameRules([1, 2], { winCondition }))).toBe('finishGame');
+    });
+
+    it('also exist among the tiebreakers', () => {
+        const tiebreakers = simple(2);
+        const last = { ...firstRound(gameRules([])), roundIndex: 3 };
+        const tied = finishRound(last, { a: 1, b: 1 });
+        expect(moveOn(tied, gameRules([4], { tiebreakers }))).toMatchObject({
+            roundIndex: 5,
+            skippedRounds: [4],
+        });
+        expect(nextStep(tied, gameRules([4, 5], { tiebreakers }))).toBe('finishGame');
     });
 });

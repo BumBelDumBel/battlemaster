@@ -73,7 +73,7 @@ export function HostScreen({ session, onLeave }: HostScreenProps) {
                 view={view}
                 battle={session.battle}
                 marks={round ? round.module.ui.marksForHost(round.state) : {}}
-                strikes={round?.module.ui.strikesForHost?.(round.state)}
+                strikes={round?.module.ui.strikesForHost?.(round.state) ?? undefined}
                 host={host}
                 roundTime={state.roundTime}
                 corner={
@@ -259,7 +259,7 @@ function HostPhase({ session, state, round, onCorrect, onLeave }: HostPhaseProps
             {nextStep === 'startRound' && typeof view.game?.tiebreakerIndex === 'number'
                 ? t('battle.startTiebreaker')
                 : nextStep === 'startRound'
-                  ? t('battle.startRound', { number: (view.game?.roundIndex ?? 0) + 1 })
+                  ? t('battle.startRound', { number: view.game?.roundNumber ?? 1 })
                   : t(`battle.${nextStep}`)}
         </Button>
     );

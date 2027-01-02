@@ -198,3 +198,12 @@ export async function screenshots(testInfo: TestInfo, name: string, host: Page, 
         if (size) await page.setViewportSize(size);
     }
 }
+
+/** Lets a test move the clock of the host, which is the only one that counts. */
+export const withClock =
+    (openApp: OpenApp): OpenApp =>
+    async (name) => {
+        const page = await openApp(name);
+        if (name === 'Host') await page.clock.install();
+        return page;
+    };

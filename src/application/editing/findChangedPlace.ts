@@ -4,7 +4,7 @@ import type { Draft, DraftGame } from './draft.ts';
 export type ChangedPlace =
     | { page: 'general' }
     | { page: 'games' }
-    | { page: 'settings' | 'defaults' | 'inheritance' | 'rounds'; gameKey: string }
+    | { page: 'settings' | 'defaults' | 'inheritance' | 'pool' | 'rounds'; gameKey: string }
     | { page: 'round'; gameKey: string; roundKeys: string[] };
 
 function findInGame(from: DraftGame, to: DraftGame): ChangedPlace {
@@ -24,6 +24,7 @@ function findInGame(from: DraftGame, to: DraftGame): ChangedPlace {
         ['name', 'winCondition', 'rules', 'showRules', 'negativePoints', 'assets'] as const
     ).every((field) => from.game[field] === to.game[field]);
     if (!hasSameSettings) return { page: 'settings', gameKey };
+    if (from.game.pool !== to.game.pool) return { page: 'pool', gameKey };
     return { page: from.game.inheritance === to.game.inheritance ? 'defaults' : 'inheritance', gameKey };
 }
 

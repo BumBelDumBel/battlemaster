@@ -7,7 +7,7 @@ import {
     startBattle,
     test,
     tile,
-    type OpenApp,
+    withClock,
 } from './support/app.ts';
 import { successionFile } from './support/battles.ts';
 
@@ -22,15 +22,6 @@ const CAPITALS = {
         { text: 'Toronto', liar: true },
     ],
 };
-
-/** Lets a test move the clock of the host, which is the only one that counts. */
-const withClock =
-    (openApp: OpenApp): OpenApp =>
-    async (name) => {
-        const page = await openApp(name);
-        if (name === 'Host') await page.clock.install();
-        return page;
-    };
 
 test('players buzz at items that do not fit the statement', async ({ openApp }, testInfo) => {
     const file = await successionFile('liar.battle', [CAPITALS, { ...CAPITALS, seconds: 30 }]);

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { baseGameShape } from '@/domain/files/battleFile.ts';
 import { itemShape } from '@/domain/items.ts';
-import { inheritanceSchema, liarSettingsShape } from './settings.ts';
+import { inheritanceSchema, liarSettingsShape, rapidSettingsShape } from './settings.ts';
 
 /** Structure of the game.json, see docs/spec/file-formats.md. */
 
@@ -12,6 +12,37 @@ const roundShape = {
     /** Only for the list of rounds in the Creator. */
     shortName: z.string().optional(),
 };
+
+export const MAX_OWN_QUESTIONS = 100;
+export const MAX_POOL_QUESTIONS = 500;
+
+const rapidQuestionSchema = z.object({
+    ...itemShape,
+    /** Whether the statement is true. Missing as long as the round is unfinished. */
+    answer: z.boolean().optional(),
+});
+export type RapidQuestion = z.infer<typeof rapidQuestionSchema>;
+
+/** What happens after the last question of the round itself. */
+const endSchema = z.discriminatedUnion('type', [
+    z.object({ type: z.literal('round') }),
+    z.object({
+        type: z.literal('pool'),
+        /** At most so many questions of the shared list. */
+        max: z.int().min(1).max(MAX_POOL_QUESTIONS).optional(),
+    }),
+]);
+export type RapidEnd = z.infer<typeof endSchema>;
+
+const rapidRoundSchema = z.object({
+    kind: z.literal('rapid'),
+    ...roundShape,
+    ...rapidSettingsShape,
+    /** They are played before those of the shared list. */
+    questions: z.array(rapidQuestionSchema).max(MAX_OWN_QUESTIONS),
+    end: endSchema,
+});
+export type RapidRound = z.infer<typeof rapidRoundSchema>;
 
 const liarItemSchema = z.object({
     ...itemShape,
@@ -29,15 +60,21 @@ const liarRoundSchema = z.object({
 });
 export type LiarRound = z.infer<typeof liarRoundSchema>;
 
-const roundSchema = z.discriminatedUnion('kind', [liarRoundSchema]);
+const roundSchema = z.discriminatedUnion('kind', [rapidRoundSchema, liarRoundSchema]);
 export type Round = z.infer<typeof roundSchema>;
 
-export const KINDS = ['liar'] as const satisfies readonly Round['kind'][];
+export const KINDS = ['rapid', 'liar'] as const satisfies readonly Round['kind'][];
 export type Kind = (typeof KINDS)[number];
 export type RoundOf<K extends Kind> = Extract<Round, { kind: K }>;
 
+const poolSchema = z.object({
+    /** Used by all rounds of the kind `rapid` that want to, one after another. */
+    rapidQuestions: z.array(rapidQuestionSchema).max(MAX_POOL_QUESTIONS).optional(),
+});
+
 export const gameSchema = z.object({
     ...baseGameShape,
+    pool: poolSchema.optional(),
     inheritance: inheritanceSchema.optional(),
     defaults: z.object({ kind: z.enum(KINDS) }),
     rounds: z.array(roundSchema),

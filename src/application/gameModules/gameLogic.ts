@@ -69,6 +69,12 @@ export interface GameLogic<Game extends BaseGame, Round, State, PlayerAction, Ho
     roundLimits(game: Game, roundIndex: number, playerCount: number): RoundLimits;
     /** For games that have to remember more between rounds than the points. Must be valid JSON. */
     moduleStateAfter?(state: State, context: RoundContext<Game>): unknown;
+    /**
+     * Only if it can happen that nothing is left for a round. All later rounds that cannot be played are skipped.
+     *
+     * @param moduleState What `moduleStateAfter` returned after the previous round. Null before the first one.
+     */
+    canPlayRound?(game: Game, roundIndex: number, moduleState: unknown): boolean;
 }
 
 /** An entry of the log, without everything that is the same for all entries of a moment. */

@@ -4,6 +4,7 @@ import { Buzzer } from '@/presentation/widgets/Buzzer.tsx';
 import { GameStage } from '@/presentation/widgets/GameStage.tsx';
 import { PointWinners } from '@/presentation/widgets/PointWinners.tsx';
 import { TimeBar } from '@/presentation/widgets/TimeBar.tsx';
+import type { LiarView } from '../logic/liar.ts';
 import type { LiarRound } from '../logic/schema.ts';
 import { resolveSettings } from '../logic/settings.ts';
 import { LiarScene } from './LiarScene.tsx';
@@ -11,7 +12,7 @@ import type { PlayerProps } from './PlayerRound.tsx';
 import styles from './Stage.module.css';
 import { useGameTexts } from './texts.ts';
 
-type Props = PlayerProps & { round: LiarRound };
+type Props = PlayerProps<LiarView> & { round: LiarRound };
 
 export function LiarPlayer(props: Props) {
     const { round, view, players, assets, hostNow } = props;

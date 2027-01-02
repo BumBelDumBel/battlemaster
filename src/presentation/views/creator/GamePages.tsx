@@ -199,6 +199,30 @@ export function GameInheritance({ editor, selected }: GamePageProps) {
     );
 }
 
+/** Everything that several rounds share. */
+export function GamePool({ editor, selected }: GamePageProps) {
+    const t = useTexts();
+    const { game, key, logic } = selected.entry;
+    const media = useGameMedia(editor, key);
+    const PoolEditor = useGameModule(logic.type)?.ui.PoolEditor;
+    return (
+        <Page title={t('creator.pool')} hint={t('creator.poolHint')}>
+            {PoolEditor && (
+                <PoolEditor
+                    game={game}
+                    media={media}
+                    onChange={(change) => {
+                        const current = editor.store
+                            .getState()
+                            .draft.games.find((other) => other.key === key);
+                        if (current) editor.updateGame(key, change(current.game));
+                    }}
+                />
+            )}
+        </Page>
+    );
+}
+
 /** "Round 3" or "Tiebreaker 1". */
 export function roundTitle(t: Translate<AppTexts>, entry: LoadedGame, index: number): string {
     const tiebreakerIndex = index - regularRoundCount(entry);

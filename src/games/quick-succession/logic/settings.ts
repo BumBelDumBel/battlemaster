@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { buzzerPointsSchema, type BuzzerPoints } from '@/domain/battle/buzzerPoints.ts';
+import { buzzerPointsSchema, pointsSchema, type BuzzerPoints } from '@/domain/battle/buzzerPoints.ts';
+import {
+    nothingLeftSchema,
+    strikeCountSchema,
+    type NothingLeft,
+    type StrikeCount,
+} from '@/domain/strikes.ts';
 import type { Game, Kind, RoundOf } from './schema.ts';
 
 /** What rounds can inherit from their game. Every kind of round has settings of its own. */
@@ -9,15 +15,50 @@ export const MAX_SECONDS = 30;
 /** How long a question or item is shown. */
 const secondsSchema = z.int().min(MIN_SECONDS).max(MAX_SECONDS);
 
-/** What is missing is inherited. */
+export const MIN_REVEAL_SECONDS = 1;
+export const MAX_REVEAL_SECONDS = 10;
+
+/** Either the first choice counts, or the one at the end of the time. */
+export const ANSWERING = ['immediately', 'untilTime'] as const;
+export type Answering = (typeof ANSWERING)[number];
+
+/** For all kinds in which the last one standing wins. What is missing is inherited. */
+const strikeSettingsShape = {
+    strikes: strikeCountSchema.optional(),
+    nothingLeft: nothingLeftSchema.optional(),
+    points: pointsSchema.optional(),
+};
+
+export const rapidSettingsShape = {
+    seconds: secondsSchema.optional(),
+    /** How long everyone sees what was right, until the next question follows. */
+    revealSeconds: z.int().min(MIN_REVEAL_SECONDS).max(MAX_REVEAL_SECONDS).optional(),
+    answering: z.enum(ANSWERING).optional(),
+    ...strikeSettingsShape,
+};
+
 export const liarSettingsShape = {
     seconds: secondsSchema.optional(),
     points: buzzerPointsSchema.optional(),
 };
 
 export const inheritanceSchema = z.object({
+    rapid: z.object(rapidSettingsShape).optional(),
     liar: z.object(liarSettingsShape).optional(),
 });
+
+/** For all kinds in which the last one standing wins. */
+export interface StrikeSettings {
+    strikes: StrikeCount;
+    nothingLeft: NothingLeft;
+    points: number;
+}
+
+export interface RapidSettings extends StrikeSettings {
+    seconds: number;
+    revealSeconds: number;
+    answering: Answering;
+}
 
 export interface LiarSettings {
     seconds: number;
@@ -25,20 +66,25 @@ export interface LiarSettings {
 }
 
 export interface Settings {
+    rapid: RapidSettings;
     liar: LiarSettings;
 }
 
 export const STANDARD_SETTINGS: Settings = {
+    rapid: {
+        seconds: 5,
+        revealSeconds: 2,
+        answering: 'immediately',
+        strikes: 1,
+        nothingLeft: 'nobody',
+        points: 1,
+    },
     liar: { seconds: 10, points: { correct: 1, wrongEffect: 'others', wrong: 1 } },
 };
 
-/** The names of all settings of a kind. */
-export const settingsOf = <K extends Kind>(kind: K) =>
-    Object.keys(STANDARD_SETTINGS[kind]) as (keyof Settings[K])[];
-
 /** Only the settings, without everything that is missing. */
 function ownSettings<K extends Kind>(kind: K, source: object): Partial<Settings[K]> {
-    const keys: readonly PropertyKey[] = settingsOf(kind);
+    const keys = Object.keys(STANDARD_SETTINGS[kind]);
     return Object.fromEntries(
         Object.entries(source).filter(([key, value]) => keys.includes(key) && value !== undefined),
     ) as Partial<Settings[K]>;

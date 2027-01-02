@@ -191,6 +191,7 @@ The creator view is quite simple: on the left is a column containing general set
 - **Add game**: asks for the type of the game. There are three types: [Simple question-answer](docs/spec/simple-question-answer.md), [Taking turns](docs/spec/taking-turns.md) and [Quick succession](docs/spec/quick-succession.md).
 - **Settings** of a game: name, win condition, whether points can be negative, whether the rules are shown before the game (off by default), rules (optional, one per line, replacing the automatic ones of the game type), background image, and skin. The last two are only used while the game is played. The tab is marked if something on this page is wrong.
 - **Files of a skin**, e.g. fonts and pictures, can be added below an imported skin, both for the battle and for games. The Creator lists which files the skin uses, and which of them are missing. Files are assigned by their name, and those that the skin does not use are not added.
+- **Shared list** of a game: content that several rounds use one after another. Only for games that have something like this.
 - **Defaults** of a game: values that are copied into every newly added round, e.g. the question and the answer type. Changing the defaults later does not change existing rounds. Several rounds can also be created at once from media files here.
 - **Inheritance** of a game, if its type supports it: values for all rounds that do not have their own. They are looked up and not copied, so changing them also affects existing rounds.
 - **Rounds** are listed with their number, an icon for their kind (e.g. the answer type), and short name. If there is no short name, the start of the question text is shown.
@@ -296,6 +297,9 @@ The first game to be implemented is a simple question-answer game. The host asks
 In the second game, players take turns, and whoever makes too many mistakes is out. See [docs/spec/taking-turns.md](docs/spec/taking-turns.md).
 
 In the third game, many small questions or items follow each other by themselves, and the app judges what players do. See [docs/spec/quick-succession.md](docs/spec/quick-succession.md).
+
+### Rounds that are skipped
+Rounds of a game can share content, which can be used up, e.g. the [shared list of questions](docs/spec/quick-succession.md#questions-and-the-shared-list). A round for which nothing is left is skipped, also if it is a tiebreaker round. Skipped rounds do not count: neither for the number of rounds that everyone sees, nor for a game that ends after a certain number of rounds or as soon as nobody can catch up. If no other round is left, the game ends as if everything had been played. The log tells the host about it, and keeps the numbers of the rounds that they have in the Creator.
 
 ## Out-of-scope and considerations
 These things will be implemented at a later date, but it might be helpful to keep them in mind when making architectural decisions:

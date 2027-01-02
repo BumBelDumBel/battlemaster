@@ -361,13 +361,33 @@ For `match`:
     "name": "Quick, quick",
     "winCondition": { "type": "firstToReach", "value": 5 },
     "inheritance": {
+        "rapid": {
+            "seconds": 5,
+            "revealSeconds": 2,
+            "answering": "immediately",
+            "strikes": 1,
+            "nothingLeft": "nobody",
+            "points": 1
+        },
         "liar": {
             "seconds": 10,
             "points": { "correct": 1, "wrongEffect": "others", "wrong": 1 }
         }
     },
-    "defaults": { "kind": "liar" },
+    "defaults": { "kind": "rapid" },
+    "pool": {
+        "rapidQuestions": [
+            { "text": "The sun is a star", "answer": true },
+            { "text": "Sharks are mammals", "answer": false }
+        ]
+    },
     "rounds": [
+        { "kind": "rapid", "questions": [], "end": { "type": "pool" } },
+        {
+            "kind": "rapid",
+            "questions": [{ "text": "Penguins can fly", "image": "penguin.png", "answer": false }],
+            "end": { "type": "pool", "max": 5 }
+        },
         {
             "kind": "liar",
             "statement": "I am a capital city",
@@ -383,8 +403,27 @@ See [the game](quick-succession.md) for the meaning of everything.
 | --- | --- |
 | `inheritance` | One object for each kind of round, with values for all rounds of this kind without own ones. All of them can also be directly in a round. |
 | `defaults` | The `kind` of new rounds. |
-| `rounds[].kind` | `liar` |
+| `pool` | Content that several rounds use. Every type of game can have one and defines what is in it, and it is missing if there is nothing. Here: `rapidQuestions`, up to 500 questions for all rounds of the kind `rapid` with the end `pool`. |
+| `rounds[].kind` | `rapid`, `liar` |
 | `rounds[].shortName` | Optional. Only for the list of rounds in the Creator. |
+
+Settings of `rapid`, in `inheritance.rapid` or in a round:
+
+| Field | Values | Default |
+| --- | --- | --- |
+| `seconds` | Time for each question, 3 to 30 | `5` |
+| `revealSeconds` | Time of the solution, 1 to 10 | `2` |
+| `answering` | `immediately` or `untilTime` | `immediately` |
+| `strikes` | With how many strikes a player is out, 1 to 3 | `1` |
+| `nothingLeft` | `nobody`, `everyone` or `fewestStrikes` | `nobody` |
+| `points` | For winning the round, 0 to 100 | `1` |
+
+Rounds of the kind `rapid`:
+
+| Field | Meaning |
+| --- | --- |
+| `questions` | 0 to 100 questions, each with a `text`, an `image`, or both, and an `answer`, which is `true` or `false`. |
+| `end` | What follows after them: `{ "type": "round" }` for nothing, or `{ "type": "pool" }` for the shared list, with an optional `max` from 1 to 500. |
 
 Settings of `liar`, in `inheritance.liar` or in a round:
 
@@ -465,7 +504,8 @@ The battle progress file is a single JSON file. It does not contain the battle i
 | `phase` | `inGame`, `gameResults` or `finished`. A finished battle cannot be resumed. |
 | `currentGame` | Only for `inGame`. `roundIndex` is the round that will be played next, i.e. the one that was interrupted. Tiebreaker rounds are counted after all regular rounds. |
 | `finishedGames[].index` | Position of the game in the battle. Only there if it is not the same as the position in this list, i.e. if a tiebreaker game was played before all regular games were. |
-| `currentGame.moduleState` | For games that have to remember more between rounds than the points. Not used by any game yet. |
+| `currentGame.moduleState` | For games that have to remember more between rounds than the points. `quick-succession` uses it for `poolPosition`, the number of questions of the shared list that were used. |
+| `currentGame.skippedRounds` | Optional. The indexes of rounds before `roundIndex` that were skipped, as nothing was left for them. |
 | `log` | What has happened so far, the latest at the end, at most 2 000 entries. It contains no finished texts, so that it can be translated: `code` is the key of a text of the app, or of the game if there is a `gameType`. `time` is in milliseconds since 1970. `game` and `round` are positions, and missing in the lobby or between rounds. `players` contains names. |
 
 If the `battleId` fits but the `fingerprint` does not, the .battle file was edited after the battle started. In this case, resuming is refused with a message that explains this.
@@ -475,7 +515,7 @@ The fingerprint is used for the .bpg file and to check whether a player has load
 
 ## Versions
 - **Version 9** of the .battle file added the game type `taking-turns`. Older files are used as they are.
-- **Version 10** of the .battle file added the game type `quick-succession`. Older files are used as they are.
+- **Version 10** of the .battle file added the game type `quick-succession`, and `pool` in every game.json. Older files are used as they are.
 - **Version 8** of the .battle file added the answer types `tolerance`, `hints` and `order`, and the unit type `year`. Older files are used as they are.
 - **Version 7** of the .battle file added more regions and several countries as the section of a map. Older files are used as they are, except for maps with the section `germany` or `country`, which cannot be opened anymore.
 - **Version 6** of the .battle file added media in answers. Older files are used as they are.

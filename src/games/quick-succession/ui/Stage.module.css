@@ -27,6 +27,14 @@
     animation: appear 250ms ease-out;
 }
 
+/* Above a question. */
+.counter {
+    color: var(--bm-color-text-muted);
+    font-size: 1.3rem;
+    font-weight: 600;
+    text-align: center;
+}
+
 .item {
     display: flex;
     flex: 1 1 0;

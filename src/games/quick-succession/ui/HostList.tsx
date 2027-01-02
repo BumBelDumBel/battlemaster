@@ -5,6 +5,8 @@ import styles from './HostList.module.css';
 
 export interface HostListRow {
     key: number;
+    /** Null for something that does not count. The position in the list, if left out. */
+    number?: number | null;
     name: string;
     /** E.g. who has buzzed. */
     detail?: string | undefined;
@@ -26,23 +28,31 @@ export function HostList({ label, head, rows, current }: HostListProps) {
     const list = useRef<HTMLOListElement>(null);
     useEffect(() => {
         const box = list.current;
-        const row = box?.querySelector<HTMLElement>('[data-current]');
-        if (!box || !row) return;
-        // The next ones are more important than those before.
-        box.scrollTop = row.offsetTop - box.offsetTop - row.offsetHeight;
+        if (!box) return;
+        const showCurrent = () => {
+            const row = box.querySelector('[data-current]');
+            if (!row) return;
+            // The next ones are more important than those before.
+            const { top, height } = row.getBoundingClientRect();
+            box.scrollTop += top - box.getBoundingClientRect().top - height;
+        };
+        // Also calls it at the beginning.
+        const observer = new ResizeObserver(showCurrent);
+        observer.observe(box);
+        return () => observer.disconnect();
     }, [current]);
     return (
         <section className={`${styles.box} bm-host-solution`} aria-label={label}>
             <p className={styles.head}>{head}</p>
             <ol ref={list} className={`${styles.list} ${boardStyles.scroller}`}>
-                {rows.map(({ key, name, detail, mark, isDone }) => (
+                {rows.map(({ key, number = key + 1, name, detail, mark, isDone }) => (
                     <li
                         key={key}
                         className={styles.row}
                         data-current={key === current || undefined}
                         data-done={isDone || undefined}
                     >
-                        <span className={styles.number}>{key + 1}</span>
+                        <span className={styles.number}>{number}</span>
                         <span className={styles.name}>{name}</span>
                         {detail !== undefined && <span className={styles.detail}>{detail}</span>}
                         {mark && (

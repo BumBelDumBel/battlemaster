@@ -9,17 +9,22 @@ import type { Game, Kind, Round, RoundOf } from './schema.ts';
  */
 export const playerActionSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('buzz'), item: z.int().min(0) }),
+    z.object({ type: z.literal('answer'), question: z.int().min(0), value: z.boolean() }),
 ]);
 export type PlayerAction = z.infer<typeof playerActionSchema>;
 
 /** Not every kind of round has all of them. */
 export type HostAction =
     | { type: 'start' }
+    /** Before the start: leaves out the next question, as everyone already knows it, or brings back the last one. */
+    | { type: 'skip'; isBack: boolean }
     /** Begins after the current question or item. Can be taken back until then. */
     | { type: 'pause'; isOn: boolean }
     | { type: 'continue' }
     /** Shows whether the item that someone has buzzed at is a liar. */
     | { type: 'reveal' }
+    /** Corrections, e.g. after problems with a connection. */
+    | { type: 'strike' | 'takeStrike'; playerId: string }
     /** Everything was played, so the overview follows. */
     | { type: 'finish' }
     /** Before everything was played. */

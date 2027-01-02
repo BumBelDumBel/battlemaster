@@ -4,6 +4,7 @@ import { createGame, createRound, findProblems, listAssets, roundLabel } from '.
 import { describeEvents } from './log.ts';
 import {
     isFinished,
+    moduleStateAfter,
     nextEventAt,
     playerViewSchema,
     reduce,
@@ -13,6 +14,7 @@ import {
     type PlayerView,
     type RoundState,
 } from './round.ts';
+import { canPlayRound } from './pool.ts';
 import { gameSchema, type Game, type Round } from './schema.ts';
 
 export const GAME_TYPE = 'quick-succession';
@@ -38,5 +40,7 @@ export const logic: GameLogic<Game, Round, RoundState, PlayerAction, HostAction,
     isFinished,
     describeEvents,
     nextEventAt,
+    moduleStateAfter,
+    canPlayRound,
     roundLimits,
 };

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { BuzzerPoints } from '@/domain/battle/buzzerPoints.ts';
 import type { InheritanceEditorProps } from '@/presentation/gameModules/gameUi.ts';
 import { useTexts } from '@/presentation/i18n/texts.ts';
@@ -5,16 +6,23 @@ import { Card, FieldRow } from '@/presentation/widgets/Card.tsx';
 import { common, type CommonValue } from '@/presentation/widgets/commonValue.ts';
 import { InheritableGroup } from '@/presentation/widgets/InheritableGroup.tsx';
 import { IntegerField } from '@/presentation/widgets/NumberField.tsx';
-import { BuzzerPointsFields } from '@/presentation/widgets/PointsFields.tsx';
+import { ChoiceField } from '@/presentation/widgets/Choices.tsx';
+import { NothingLeftField, StrikeCountField } from '@/presentation/widgets/StrikeFields.tsx';
+import { BuzzerPointsFields, PointsField } from '@/presentation/widgets/PointsFields.tsx';
 import { withoutSetting, withOwnSetting } from '../logic/editing.ts';
 import { KINDS, type Game, type Kind, type RoundOf } from '../logic/schema.ts';
 import {
+    ANSWERING,
     inheritedSettings,
+    MAX_REVEAL_SECONDS,
     MAX_SECONDS,
+    MIN_REVEAL_SECONDS,
     MIN_SECONDS,
     resolveSettings,
+    type Answering,
     type LiarSettings,
     type Settings,
+    type StrikeSettings,
 } from '../logic/settings.ts';
 import styles from './Editor.module.css';
 import { KIND_LOOK } from './kindLook.ts';
@@ -27,22 +35,24 @@ function SecondsField(props: CommonValue<number> & { label: string; onChange(val
 /** For all rounds without own values. */
 export function InheritanceEditor({ game, onChange }: InheritanceEditorProps<Game>) {
     const t = useGameTexts();
+    /** What the fields of a kind need. */
+    const of = <K extends Kind>(kind: K) => ({
+        settings: inheritedSettings(game, kind),
+        onChange: (changes: Partial<Settings[K]>) =>
+            onChange({
+                ...game,
+                inheritance: { ...game.inheritance, [kind]: { ...game.inheritance?.[kind], ...changes } },
+            }),
+    });
+    const fields: Record<Kind, ReactNode> = {
+        rapid: <RapidDefaults {...of('rapid')} />,
+        liar: <LiarDefaults {...of('liar')} />,
+    };
     return (
         <div className={styles.editor}>
             {KINDS.map((kind) => (
                 <Card key={kind} icon={KIND_LOOK[kind].icon} title={t(`kinds.${kind}`)}>
-                    <LiarDefaults
-                        settings={inheritedSettings(game, kind)}
-                        onChange={(changes) =>
-                            onChange({
-                                ...game,
-                                inheritance: {
-                                    ...game.inheritance,
-                                    [kind]: { ...game.inheritance?.[kind], ...changes },
-                                },
-                            })
-                        }
-                    />
+                    {fields[kind]}
                 </Card>
             ))}
         </div>
@@ -71,6 +81,87 @@ function LiarDefaults({ settings, onChange }: DefaultsProps<'liar'>) {
                 values={[settings.points]}
                 onChange={(change) => onChange({ points: change(settings.points) })}
             />
+        </>
+    );
+}
+
+/** All kinds in which the last one standing wins. */
+type StrikeKind = { [K in Kind]: Settings[K] extends StrikeSettings ? K : never }[Kind];
+
+function StrikeDefaults({
+    settings: { strikes, points, nothingLeft },
+    onChange,
+}: {
+    settings: StrikeSettings;
+    onChange(changes: Partial<StrikeSettings>): void;
+}) {
+    const t = useGameTexts();
+    return (
+        <>
+            <StrikeCountField {...single(strikes)} onChange={(changed) => onChange({ strikes: changed })} />
+            <FieldRow>
+                <PointsField
+                    label={t('editor.pointsForWinning')}
+                    {...single(points)}
+                    onChange={(changed) => onChange({ points: changed })}
+                />
+            </FieldRow>
+            <NothingLeftField
+                {...single(nothingLeft)}
+                hasOneStrike={strikes === 1}
+                onChange={(changed) => onChange({ nothingLeft: changed })}
+            />
+        </>
+    );
+}
+
+function AnsweringField(props: CommonValue<Answering> & { onChange(value: Answering): void }) {
+    const t = useGameTexts();
+    return (
+        <ChoiceField
+            label={t('editor.answering')}
+            {...props}
+            options={ANSWERING.map((value) => ({
+                value,
+                label: t(`editor.answeringOptions.${value}`),
+                hint: t(`editor.answeringHints.${value}`),
+            }))}
+        />
+    );
+}
+
+function RevealSecondsField(props: CommonValue<number> & { onChange(value: number): void }) {
+    const t = useGameTexts();
+    return (
+        <IntegerField
+            label={t('editor.revealSeconds')}
+            min={MIN_REVEAL_SECONDS}
+            max={MAX_REVEAL_SECONDS}
+            {...props}
+        />
+    );
+}
+
+function RapidDefaults({ settings, onChange }: DefaultsProps<'rapid'>) {
+    const t = useGameTexts();
+    return (
+        <>
+            <FieldRow>
+                <SecondsField
+                    label={t('editor.secondsPerQuestion')}
+                    {...single(settings.seconds)}
+                    onChange={(seconds) => onChange({ seconds })}
+                />
+                <RevealSecondsField
+                    {...single(settings.revealSeconds)}
+                    onChange={(revealSeconds) => onChange({ revealSeconds })}
+                />
+            </FieldRow>
+            <AnsweringField
+                {...single(settings.answering)}
+                onChange={(answering) => onChange({ answering })}
+            />
+            <StrikeDefaults settings={settings} onChange={onChange} />
         </>
     );
 }
@@ -143,6 +234,104 @@ export function LiarSettingsFields(props: InheritableProps<'liar'>) {
                     }
                 />
             </InheritableGroup>
+        </>
+    );
+}
+
+/** Strikes, points, and what happens if nothing is left. */
+function StrikeFields<K extends StrikeKind>(props: InheritableProps<K> & { kind: K }) {
+    const t = useGameTexts();
+    const appText = useTexts();
+    const { game, rounds } = props;
+    const inherited: StrikeSettings = inheritedSettings(game, props.kind);
+    const { set, groupFor } = useInheritable(props);
+    const change = (changes: Partial<StrikeSettings>) => set(changes as Partial<Settings[K]>);
+    const resolve = (round: RoundOf<K>): StrikeSettings => resolveSettings(game, round);
+    return (
+        <>
+            <InheritableGroup
+                icon="close"
+                label={appText('strikes.title')}
+                tags={[appText('strikes.tag', { count: inherited.strikes })]}
+                {...groupFor('strikes')}
+            >
+                <StrikeCountField
+                    {...common(rounds, (round) => resolve(round).strikes)}
+                    onChange={(strikes) => change({ strikes })}
+                />
+            </InheritableGroup>
+            <InheritableGroup
+                icon="star"
+                label={t('editor.points')}
+                tags={[t('editor.pointsTag', { count: inherited.points })]}
+                {...groupFor('points')}
+            >
+                <FieldRow>
+                    <PointsField
+                        label={t('editor.pointsForWinning')}
+                        {...common(rounds, (round) => resolve(round).points)}
+                        onChange={(points) => change({ points })}
+                    />
+                </FieldRow>
+            </InheritableGroup>
+            <InheritableGroup
+                icon="players"
+                label={appText('strikes.nothingLeft')}
+                tags={[appText(`strikes.nothingLeftOptions.${inherited.nothingLeft}`)]}
+                {...groupFor('nothingLeft')}
+            >
+                <NothingLeftField
+                    {...common(rounds, (round) => resolve(round).nothingLeft)}
+                    hasOneStrike={rounds.every((round) => resolve(round).strikes === 1)}
+                    onChange={(nothingLeft) => change({ nothingLeft })}
+                />
+            </InheritableGroup>
+        </>
+    );
+}
+
+export function RapidSettingsFields(props: InheritableProps<'rapid'>) {
+    const t = useGameTexts();
+    const inherited = inheritedSettings(props.game, 'rapid');
+    const { valueOf, set, groupFor } = useInheritable(props);
+    return (
+        <>
+            <InheritableGroup
+                icon="clock"
+                label={t('editor.time')}
+                tags={[t('editor.secondsTag', { count: inherited.seconds })]}
+                {...groupFor('seconds')}
+            >
+                <FieldRow>
+                    <SecondsField
+                        label={t('editor.secondsPerQuestion')}
+                        {...valueOf('seconds')}
+                        onChange={(seconds) => set({ seconds })}
+                    />
+                </FieldRow>
+            </InheritableGroup>
+            <InheritableGroup
+                icon="visible"
+                label={t('editor.reveal')}
+                tags={[t('editor.secondsTag', { count: inherited.revealSeconds })]}
+                {...groupFor('revealSeconds')}
+            >
+                <FieldRow>
+                    <RevealSecondsField
+                        {...valueOf('revealSeconds')}
+                        onChange={(revealSeconds) => set({ revealSeconds })}
+                    />
+                </FieldRow>
+            </InheritableGroup>
+            <InheritableGroup
+                icon="check"
+                label={t('editor.answering')}
+                tags={[t(`editor.answeringOptions.${inherited.answering}`)]}
+                {...groupFor('answering')}
+            >
+                <AnsweringField {...valueOf('answering')} onChange={(answering) => set({ answering })} />
+            </InheritableGroup>
+            <StrikeFields {...props} kind="rapid" />
         </>
     );
 }

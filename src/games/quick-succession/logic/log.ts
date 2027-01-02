@@ -1,10 +1,13 @@
 import type { LoggedEvent } from '@/application/gameModules/gameLogic.ts';
 import type { LogKind, LogValues } from '@/domain/battle/logEntry.ts';
 import { itemName } from '@/domain/items.ts';
-import { roundOf, type Context, type Event } from './actions.ts';
+import { isOut } from '@/domain/strikes.ts';
+import { roundOf, type Context, type Event, type HostAction } from './actions.ts';
 import { buzzOf, isLiarAt, type LiarState } from './liar.ts';
 import type { RoundState } from './round.ts';
-import type { LiarRound } from './schema.ts';
+import { poolOf, questionsOf } from './pool.ts';
+import { poolStateAfter, type RapidState } from './rapid.ts';
+import type { LiarRound, RapidRound } from './schema.ts';
 
 /** What the host can read in the log about a round. Each one is the key of a text below `log`. */
 export const ROUND_EVENTS = [
@@ -16,6 +19,17 @@ export const ROUND_EVENTS = [
     'wasTruth',
     'liarMissed',
     'truthPassed',
+    'wasTrue',
+    'wasFalse',
+    'mistake',
+    'spared',
+    'strikeGiven',
+    'strikeTaken',
+    'out',
+    'backIn',
+    'skipped',
+    'skippedBack',
+    'poolUsedUp',
     'endedEarly',
     'pointsChanged',
 ] as const;
@@ -41,7 +55,12 @@ export function describeEvents(
     if (!before) return [];
     const round = roundOf(context);
     return [
-        ...describeLiar(before, after, round),
+        ...(before.kind === 'liar' && after.kind === 'liar' && round.kind === 'liar'
+            ? describeLiar(before, after, round)
+            : []),
+        ...(before.kind === 'rapid' && after.kind === 'rapid' && round.kind === 'rapid'
+            ? describeRapid(before, after, event, round, context)
+            : []),
         ...describeCourse(before, after, event),
         ...describePoints(before, after, context),
     ];
@@ -74,6 +93,53 @@ function describeLiar(before: LiarState, after: LiarState, round: LiarRound): Ro
     return isOver
         ? [entry('round', isLiarAt(round, position) ? 'liarMissed' : 'truthPassed', undefined, { item })]
         : [];
+}
+
+function describeRapid(
+    before: RapidState,
+    after: RapidState,
+    event: Event,
+    round: RapidRound,
+    { game }: Context,
+): RoundEvent[] {
+    const nameOf = (question: number) => itemName(questionsOf(game, round, after)[question] ?? {});
+    const action = event.from === 'host' ? event.action : null;
+    const events: RoundEvent[] = [];
+    if (after.skipped !== before.skipped) {
+        const isBack = after.skipped < before.skipped;
+        const item = nameOf(Math.min(after.skipped, before.skipped));
+        events.push(entry('round', isBack ? 'skippedBack' : 'skipped', undefined, { item }));
+    }
+    for (const { question, solution, wrong } of after.results.slice(before.results.length)) {
+        const item = nameOf(question);
+        events.push(entry('round', solution ? 'wasTrue' : 'wasFalse', undefined, { item }));
+        if (wrong.length > 0) events.push(entry('players', after.isSpared ? 'spared' : 'mistake', wrong));
+    }
+    const isPoolUsed = after.step === 'finished' && round.end.type === 'pool' && poolOf(game).length > 0;
+    return [
+        ...events,
+        ...describeStrikes(before, after, action),
+        ...(isPoolUsed && poolStateAfter(after, round).poolPosition >= poolOf(game).length
+            ? [entry('round', 'poolUsedUp')]
+            : []),
+    ];
+}
+
+type WithStrikes = Pick<RapidState, 'strikes' | 'strikeLimit'>;
+
+/** What the host has corrected, and who is out or back in because of a strike. */
+function describeStrikes(before: WithStrikes, after: WithStrikes, action: HostAction | null): RoundEvent[] {
+    if (before.strikes === after.strikes) return [];
+    const ids = Object.keys(after.strikes);
+    const isOutIn = ({ strikes, strikeLimit }: WithStrikes, id: string) => isOut(strikes, id, strikeLimit);
+    const isNowOut = ids.filter((id) => !isOutIn(before, id) && isOutIn(after, id));
+    const isBack = ids.filter((id) => isOutIn(before, id) && !isOutIn(after, id));
+    return [
+        ...(action?.type === 'strike' ? [entry('players', 'strikeGiven', [action.playerId])] : []),
+        ...(action?.type === 'takeStrike' ? [entry('players', 'strikeTaken', [action.playerId])] : []),
+        ...(isNowOut.length > 0 ? [entry('players', 'out', isNowOut)] : []),
+        ...(isBack.length > 0 ? [entry('players', 'backIn', isBack)] : []),
+    ];
 }
 
 function describePoints(before: RoundState, after: RoundState, { roundPoints }: Context): RoundEvent[] {

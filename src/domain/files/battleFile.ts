@@ -36,7 +36,7 @@ const MIGRATIONS: readonly { battle: Migration; game: Migration }[] = [
     { battle: withFormatVersion(8), game: (data) => data },
     // Version 9 only adds a second type of game.
     { battle: withFormatVersion(9), game: (data) => data },
-    // Version 10 only adds a third type of game.
+    // Version 10 only adds a third type of game, and content that rounds can share.
     { battle: withFormatVersion(10), game: (data) => data },
 ];
 
@@ -94,6 +94,8 @@ export const baseGameShape = {
     negativePoints: z.boolean().optional(),
     /** Values for all rounds that do not have their own. Defined by the type of the game. */
     inheritance: z.unknown().optional(),
+    /** Content that several rounds use, and that is not a round itself. Defined by the type of the game. */
+    pool: z.unknown().optional(),
     /** Replaces the background image of the battle during this game. */
     assets: z.object({ background: assetPathSchema.optional() }).optional(),
 };

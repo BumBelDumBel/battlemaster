@@ -6,11 +6,12 @@ Many small questions or items follow each other, and the app judges what players
 
 | Kind | Name | What players do | Who gets points |
 | --- | --- | --- | --- |
+| `rapid` | Rapid fire | Answer "true" or "false" every time | The last one standing |
 | `liar` | Who's a liar? | Buzz when something does not fit the statement | Whoever buzzes first, or the opponents if it was wrong |
 
 ## Succession
 
-Applies to `liar`.
+Applies to `rapid` and `liar`. "Item" also means the questions of `rapid`.
 
 - **Ready**: every round starts with this step, in which no item is visible. The host can explain what comes next, and starts the round with a button.
 - **Countdown**: 3, 2, 1, so that nobody is surprised. Also after every pause.
@@ -19,7 +20,8 @@ Applies to `liar`.
 ### Pause
 - The host can pause at any time. The pause begins **after the current item**, as everyone would get additional time to think otherwise. Until then, it can be taken back. During the countdown, it begins at once.
 - The round also pauses by itself if a player disconnects. The host sees who it is, and decides whether to wait.
-- After the last item, there is no pause.
+- After the last item of `liar`, there is no pause. For `rapid`, there is one even if the round is decided, so that the host can correct strikes before it ends.
+- For `rapid`, only players who are still in matter for this.
 
 ### Time
 - Only the clock of the host counts. On the screen of a player, the time ends exactly, but a buzz that arrives up to **half a second** late still counts. This is also the gap between two items.
@@ -29,6 +31,58 @@ Applies to `liar`.
 
 ### Ending a round early
 The host can do this at any time, and has to confirm it. What happens depends on the kind.
+
+## Strikes
+For `rapid`, with the same rules as in ["Taking turns"](taking-turns.md):
+
+- With 1, 2 or 3 strikes, as set for the round, a player is out, and keeps watching. Everyone sees the strikes on the tiles.
+- Everyone who makes a mistake gets a strike at the same time. **Nobody can win by everyone failing**: if all remaining players would be out at once, nobody gets a strike, and it continues.
+- **The last one standing** wins the round and gets the points, 1 by default.
+- **If nothing is left** and several players are still in, a setting decides who gets the points: nobody (default), everyone left, or the fewest strikes.
+- The host can give a strike or take one back during a pause, by right-clicking on a player or in the edit menu. Whoever was out can be back in.
+- Someone who plays alone gets the points if they are still in at the end.
+- If the host ends the round early, nobody gets points.
+
+## Rapid fire
+"The sun is a star." True or false?
+
+```mermaid
+stateDiagram
+    [*] --> Ready: round starts, only the name of the kind is shown
+    Ready --> Countdown: host starts
+    Countdown --> Question: 3 seconds
+    Question --> Reveal: time is over, or everyone has answered
+    Reveal --> Question: 2 seconds
+    Reveal --> Paused: host has paused
+    Paused --> Countdown: host continues
+    Paused --> Finished: host continues, decided or nothing left
+    Reveal --> Finished: decided, or nothing left
+    Finished --> [*]: host moves on
+```
+
+- There are 5 seconds for each question by default, and then the solution is shown for 2 seconds (1 to 10). Both can be changed.
+- Players click on "True" or "False", or press the up arrow for true and the down arrow for false. Until the reveal, others only see that someone has answered. The host sees the answers.
+- **No answer is a mistake**, except for players who have lost the connection during this question. Whoever was already away gets strikes as usual, as the host has decided to go on without them.
+
+| Answers | Meaning |
+| --- | --- |
+| Immediately (default) | The first choice counts. As soon as all connected players who are still in have answered, the reveal follows. |
+| Until the time is up | The choice can be changed. Every question takes its full time. |
+
+At the end, everyone sees all questions that were played, with the right answers, and who was right, wrong, or has not answered.
+
+### Questions and the shared list
+A game has one **shared list** of questions. In addition, every round can have its own ones, which are played first. What happens after them:
+
+| End | Meaning |
+| --- | --- |
+| Shared list (default) | It continues with the shared list, until the round is decided or the list is used up. |
+| Shared list, up to a limit | It continues with at most this many questions of the shared list. |
+| Round ends | Only the own questions are played. |
+
+- Every round continues where the last one has stopped. Every question that was shown is used up, so questions never repeat.
+- **If the shared list is used up**, rounds without own questions are skipped, also as tiebreakers. Rounds with own questions are still played, and end after them. If no other round is left, the game ends with the normal rules for ties. See [rounds that are skipped](../../SPEC.md#rounds-that-are-skipped).
+- If a battle is resumed, the interrupted round starts again with the same questions. In the step "Ready", the host can **skip** questions that everyone already knows, and undo this. Skipped questions are used up, and do not count for the limit of the round. One question always remains.
 
 ## Who's a liar?
 "I am a capital city." Then: Paris, Rome, Sydney, ...
@@ -65,18 +119,21 @@ stateDiagram
 - For match points, one right buzz counts.
 
 ## Player view
-- The statement, and below it the current item in large type with its picture next to it. At the end the list of all items.
-- Between the players: the time as a bar, and the buzzer.
+- **Rapid fire**: the number of the question, and the question in large type with its picture next to it. Between the players: the time as a bar, and both buttons. The tiles show who has answered, and after the reveal what, and who was wrong.
+- **Who's a liar?**: the statement, and below it the current item in large type with its picture next to it. At the end the list of all items.
+  Between the players: the time as a bar, and the buzzer.
 
 ## Host view
 - The same as for players.
-- On the right side: everything that is played with the solutions, and below it what can be done in the current step.
+- On the right side: everything that is played with the solutions (for "Rapid fire" the next 20 questions, and how many are left), and below it what can be done in the current step.
 
 ## Game editor
 - **Defaults**: the kind of new rounds.
 - **Inheritance**: the settings of each kind, for all rounds without own ones.
+- **Shared list**: up to 500 questions for "Rapid fire", with the same editor as the questions of a round. The page shows how far they will reach, e.g. "40 questions for 4 rounds, about 10 for each". What rounds with a limit can use is reserved for them. Fewer than 10 for each round without a limit are a warning.
 
 ### Round editor
-- The kind of the round. It can be changed, which keeps the texts that both kinds have.
+- The kind of the round. It can be changed, which only keeps the short name.
+- **Rapid fire**: up to 100 questions with a text, a picture, or both, and whether they are true. They can be reordered by dragging, mixed once with a button, created from pictures, and pasted with one question per line: `The sun is a star | true`. Below is what happens after the last one. A round for which there would be no question at all is an error. Tiebreaker rounds without own questions give a warning, as they might be skipped.
 - **Who's a liar?**: the statement, and 2 to 30 items with a text, a picture, or both, and a mark for liars. New rounds have 10 empty items. Items can be reordered by dragging, created from pictures, and pasted with one item per line: `Sydney | liar`. Without the addition, an item fits. A round without any liar gives a warning, as well as equal items.
 - **Settings**: inherited from the game, or own values.

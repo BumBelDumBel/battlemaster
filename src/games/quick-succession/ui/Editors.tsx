@@ -2,12 +2,14 @@ import type { GameEditorProps, RoundEditorProps } from '@/presentation/gameModul
 import { Card } from '@/presentation/widgets/Card.tsx';
 import { ChoiceField } from '@/presentation/widgets/Choices.tsx';
 import { common, type CommonValue } from '@/presentation/widgets/commonValue.ts';
+import { MixedItems } from '@/presentation/widgets/ItemsEditor.tsx';
 import { changeKind } from '../logic/editing.ts';
-import { KINDS, type Game, type Kind, type Round } from '../logic/schema.ts';
+import { KINDS, type Game, type Kind, type Round, type RoundOf } from '../logic/schema.ts';
 import styles from './Editor.module.css';
 import { KIND_LOOK } from './kindLook.ts';
+import { RapidEditor } from './RapidEditor.tsx';
 import { LiarEditor } from './LiarEditor.tsx';
-import { LiarSettingsFields } from './SettingsFields.tsx';
+import { LiarSettingsFields, RapidSettingsFields } from './SettingsFields.tsx';
 import { useGameTexts } from './texts.ts';
 
 function KindChoice({ onChange, ...value }: CommonValue<Kind> & { onChange(kind: Kind): void }) {
@@ -60,14 +62,26 @@ export function RoundEditor(props: RoundEditorProps<Game, Round>) {
     );
 }
 
-/** What is different between the kinds. */
+/** What is different between the kinds. Rounds of different kinds have nothing in common. */
 function ContentEditor({ game, rounds, onChange, media }: RoundEditorProps<Game, Round>) {
     const t = useGameTexts();
+    const kind = common(rounds, (round) => round.kind);
+    if (kind.isMixed) return <MixedItems text={t('editor.differentKinds')} />;
+    /** Every kind has its own fields, and all of these rounds have the same kind. */
+    const of = <K extends Kind>(own: K) => ({
+        game,
+        rounds: rounds.filter((round): round is RoundOf<K> => round.kind === own),
+        onChange: (change: (round: RoundOf<K>) => RoundOf<K>) =>
+            onChange((round) => (round.kind === own ? change(round as RoundOf<K>) : round)),
+        media,
+    });
     return (
         <>
-            <LiarEditor rounds={rounds} onChange={onChange} media={media} />
+            {kind.value === 'rapid' && <RapidEditor {...of('rapid')} />}
+            {kind.value === 'liar' && <LiarEditor {...of('liar')} />}
             <Card icon="settings" title={t('editor.settingsCard')} hint={t('editor.settingsHint')}>
-                <LiarSettingsFields game={game} rounds={rounds} onChange={onChange} />
+                {kind.value === 'rapid' && <RapidSettingsFields {...of('rapid')} />}
+                {kind.value === 'liar' && <LiarSettingsFields {...of('liar')} />}
             </Card>
         </>
     );

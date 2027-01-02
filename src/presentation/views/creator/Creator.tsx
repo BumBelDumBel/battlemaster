@@ -20,7 +20,7 @@ import { Errors, Overview } from './BattlePages.tsx';
 import styles from './Creator.module.css';
 import { gameActions, roundActions, type Deletion } from './creatorActions.ts';
 import { DeleteDialog } from './DeleteDialog.tsx';
-import { GameDefaults, GameInheritance, GameSettings, RoundPage } from './GamePages.tsx';
+import { GameDefaults, GameInheritance, GamePool, GameSettings, RoundPage } from './GamePages.tsx';
 import { GeneralSettings } from './GeneralSettings.tsx';
 import { focusField, pageId, placeOf } from './problemPlaces.ts';
 import {
@@ -39,7 +39,12 @@ const BATTLE_PAGES = [
     { page: 'errors', icon: 'warning' },
 ] as const;
 
-const GAME_PAGE_ICONS = { settings: 'settings', defaults: 'copy', inheritance: 'inherit' } as const;
+const GAME_PAGE_ICONS = {
+    settings: 'settings',
+    defaults: 'copy',
+    inheritance: 'inherit',
+    pool: 'list',
+} as const;
 
 interface CreatorProps {
     editor: BattleEditor;
@@ -413,6 +418,7 @@ function pageOf(place: ChangedPlace, current: Selection): Selection {
         case 'settings':
         case 'defaults':
         case 'inheritance':
+        case 'pool':
             return { page: place.page, gameKey: place.gameKey };
         case 'round':
             return current.page === 'round' && place.roundKeys.every((key) => current.roundKeys.includes(key))
@@ -529,11 +535,13 @@ function GameColumn({
     const t = useTexts();
     const { key: gameKey, logic, game, roundKeys } = selected.entry;
     const rounds = logic.getRounds(game);
-    const { InheritanceEditor, roundLook } = useGameModule(logic.type)?.ui ?? {};
-    const canInherit = InheritanceEditor !== undefined;
-    const pages = (['settings', 'defaults', 'inheritance'] as const).filter(
-        (page) => page !== 'inheritance' || canInherit,
-    );
+    const { InheritanceEditor, PoolEditor, roundLook } = useGameModule(logic.type)?.ui ?? {};
+    const pages = [
+        'settings',
+        'defaults',
+        ...(InheritanceEditor ? (['inheritance'] as const) : []),
+        ...(PoolEditor ? (['pool'] as const) : []),
+    ] as const;
     const roundsProblem = fields.find('rounds');
     const regularCount = regularRoundCount(selected.entry);
     const isTiebreaker = ({ section }: Pick<Position, 'section'>) => section === 1;
@@ -663,6 +671,7 @@ function GamePage({ editor, selected, selection, title, onSelect, onDelete }: Ga
 
     if (selection.page === 'defaults') return <GameDefaults {...common} />;
     if (selection.page === 'inheritance') return <GameInheritance {...common} />;
+    if (selection.page === 'pool') return <GamePool {...common} />;
 
     if (selection.page === 'round') {
         const { roundKeys } = selection;

@@ -84,6 +84,7 @@ export function toProgress(
                 secretIds,
             ),
             moduleState: moduleState ?? null,
+            ...(battle.skippedRounds.length > 0 && { skippedRounds: [...battle.skippedRounds] }),
         },
     };
 }
@@ -117,6 +118,7 @@ export function fromProgress(progress: Progress, rules: BattleRules): Battle {
             gameIndex: base.finishedGames.at(-1)?.gameIndex ?? 0,
             roundIndex: 0,
             roundFinished: true,
+            skippedRounds: [],
             roundPoints,
             pointsBeforeRound: roundPoints,
         };
@@ -129,6 +131,7 @@ export function fromProgress(progress: Progress, rules: BattleRules): Battle {
         gameIndex: currentGame.index,
         roundIndex: currentGame.roundIndex - (currentGame.moveOnPending ? 1 : 0),
         roundFinished: currentGame.moveOnPending ?? false,
+        skippedRounds: currentGame.skippedRounds ?? [],
         roundPoints,
         pointsBeforeRound: roundPoints,
     };

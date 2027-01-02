@@ -302,6 +302,8 @@ export const en = {
         settings: 'Settings',
         defaults: 'Defaults',
         defaultsHint: 'Copied into every new round. Changing them does not affect existing rounds.',
+        pool: 'Shared list',
+        poolHint: 'Used by several rounds, one after another. Nothing is played twice.',
         inheritance: 'Inheritance',
         inheritanceHint:
             'Values for everything in this game that is set to "Inherit". Changes also affect existing rounds.',
@@ -856,6 +858,8 @@ export const en = {
             roundFinished: 'The round is over',
             roundAgain:
                 'The interrupted round starts again. Its points no longer count, except for corrections.',
+            roundsSkipped_one: '{{count}} round was skipped, as nothing is left for it',
+            roundsSkipped_other: '{{count}} rounds were skipped, as nothing is left for them',
             correctedRoundPoints: 'Correction: {{names}} {{change}} (now {{total}})',
             correctedBattlePoints: 'Correction of battle points: {{names}} {{change}} (now {{total}})',
             joined: '{{names}} has joined',

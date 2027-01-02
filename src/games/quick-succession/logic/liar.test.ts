@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HostAction } from './actions.ts';
-import { liarViewSchema } from './liar.ts';
+import { liarViewSchema, type LiarState } from './liar.ts';
 import { roundLimits } from './round.ts';
 import type { LiarRound, Round } from './schema.ts';
 import { gameOf, TestRound } from './testing.ts';
@@ -65,7 +65,7 @@ describe('a buzz', () => {
 
     it('only counts once', () => {
         const round = started().player('b', buzz(0)).player('c', buzz(0)).player('b', buzz(0));
-        expect(round.state.buzzes).toEqual([{ item: 0, playerId: 'b' }]);
+        expect((round.state as LiarState).buzzes).toEqual([{ item: 0, playerId: 'b' }]);
     });
 
     it('still counts half a second late, but never for the next item', () => {

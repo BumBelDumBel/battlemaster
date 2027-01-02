@@ -1,13 +1,35 @@
 import { WRONG_EFFECTS } from '@/domain/battle/buzzerPoints.ts';
 import { type Game, type RoundOf } from '../logic/schema.ts';
-import { resolveSettings } from '../logic/settings.ts';
+import { resolveSettings, type StrikeSettings } from '../logic/settings.ts';
 import type { en } from '../texts/en.ts';
 
 type Rule = keyof typeof en.rules;
 
 /** Only explains what occurs in the game. */
-export const rules = (game: Game): readonly Rule[] =>
-    game.rounds.length > 0 ? liarRules(game, game.rounds) : [];
+export function rules(game: Game): readonly Rule[] {
+    const rapid = game.rounds.filter((round) => round.kind === 'rapid');
+    const liar = game.rounds.filter((round) => round.kind === 'liar');
+    return [
+        ...(rapid.length > 0 ? rapidRules(game, rapid) : []),
+        ...(liar.length > 0 ? liarRules(game, liar) : []),
+    ];
+}
+
+/** The option that all rounds have in common, if there is one. */
+const commonOption = <T>(options: readonly T[]): T | undefined =>
+    new Set(options).size === 1 ? options[0] : undefined;
+
+/** How many mistakes are allowed. */
+function strikeRule(settings: readonly StrikeSettings[]): Rule {
+    const strikes = commonOption(settings.map((own) => own.strikes));
+    return strikes === undefined ? 'strikesVary' : `strikes${strikes}`;
+}
+
+function rapidRules(game: Game, rounds: readonly RoundOf<'rapid'>[]): Rule[] {
+    const settings = rounds.map((round) => resolveSettings(game, round));
+    const answering = commonOption(settings.map((own) => own.answering));
+    return ['rapid', ...(answering ? ([`rapid_${answering}`] as const) : []), strikeRule(settings)];
+}
 
 function liarRules(game: Game, rounds: readonly RoundOf<'liar'>[]): Rule[] {
     const effects = new Set(

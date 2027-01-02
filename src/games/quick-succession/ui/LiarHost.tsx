@@ -5,7 +5,7 @@ import { GameStage } from '@/presentation/widgets/GameStage.tsx';
 import { Icon } from '@/presentation/widgets/Icon.tsx';
 import { PointWinners } from '@/presentation/widgets/PointWinners.tsx';
 import { TimeBar } from '@/presentation/widgets/TimeBar.tsx';
-import { buzzOf, isLiarAt, type LiarView } from '../logic/liar.ts';
+import { buzzOf, isLiarAt, type LiarState, type LiarView } from '../logic/liar.ts';
 import type { LiarRound } from '../logic/schema.ts';
 import { resolveSettings } from '../logic/settings.ts';
 import {
@@ -22,7 +22,7 @@ import { HostList } from './HostList.tsx';
 import { LiarScene } from './LiarScene.tsx';
 import { useGameTexts } from './texts.ts';
 
-type Props = HostProps & { round: LiarRound; view: LiarView };
+type Props = HostProps<LiarState> & { round: LiarRound; view: LiarView };
 
 export function LiarHost(props: Props) {
     const t = useGameTexts();

@@ -1,11 +1,23 @@
-import type { PlayerMarks } from '@/presentation/gameModules/gameUi.ts';
+import { isOut } from '@/domain/strikes.ts';
+import type { PlayerMark, PlayerMarks, PlayerStrikes } from '@/presentation/gameModules/gameUi.ts';
 import { currentBuzz, type LiarView } from '../logic/liar.ts';
+import { sumOf } from '../logic/points.ts';
+import type { RapidView } from '../logic/rapid.ts';
 import type { PlayerView, RoundState } from '../logic/round.ts';
 
-export const marksForPlayer = (view: PlayerView): PlayerMarks => marksOfLiar(view);
+export const marksForPlayer = (view: PlayerView): PlayerMarks =>
+    view.kind === 'liar' ? marksOfLiar(view) : marksOfRapid(view);
 
-export const marksForHost = (state: RoundState): PlayerMarks =>
-    marksOfLiar({ ...state, buzzedBy: currentBuzz(state) });
+export function marksForHost(state: RoundState): PlayerMarks {
+    if (state.kind === 'liar') return marksOfLiar({ ...state, buzzedBy: currentBuzz(state) });
+    const { step, answers, results, pointChanges } = state;
+    return marksOfRapid({
+        ...state,
+        answered: step === 'item' ? Object.keys(answers) : [],
+        result: step === 'reveal' ? (results.at(-1) ?? null) : null,
+        points: step === 'finished' ? sumOf(pointChanges) : null,
+    });
+}
 
 function marksOfLiar({
     step,
@@ -15,3 +27,33 @@ function marksOfLiar({
     if (buzzedBy === null) return {};
     return { [buzzedBy]: step === 'buzzed' ? 'buzzed' : isLiar === true ? 'correct' : 'wrong' };
 }
+
+const all = (ids: readonly string[], mark: PlayerMark) => ids.map((id) => [id, mark] as const);
+
+function marksOfRapid({
+    strikes,
+    strikeLimit,
+    answered,
+    result,
+    points,
+}: Pick<RapidView, 'strikes' | 'strikeLimit' | 'answered' | 'result' | 'points'>): PlayerMarks {
+    const { answers = {}, solution, wrong = [] } = result ?? {};
+    // Later entries replace earlier ones.
+    return Object.fromEntries([
+        ...all(
+            Object.keys(strikes).filter((id) => isOut(strikes, id, strikeLimit)),
+            'out',
+        ),
+        ...all(answered, 'answered'),
+        ...all(
+            Object.keys(answers).filter((id) => answers[id] === solution),
+            'correct',
+        ),
+        ...all(wrong, 'wrong'),
+        ...all(Object.keys(points ?? {}), 'correct'),
+    ]);
+}
+
+/** Rounds of "Who's a liar?" have none. */
+export const strikesOnTiles = (state: PlayerView | RoundState): PlayerStrikes | null =>
+    state.kind === 'liar' ? null : { limit: state.strikeLimit, counts: state.strikes };

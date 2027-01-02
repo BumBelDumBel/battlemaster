@@ -106,6 +106,7 @@ What several games need is not part of any of them. Besides the widgets above, t
 | A short time as a bar, and what happens exactly when it ends for players | `widgets/TimeBar.tsx`, `state/useIsOver.ts` |
 | Keys for playing, which work no matter what is focused | `state/useRoundKeys.ts` |
 | Pictures that are ready before they are shown | `state/usePictures.ts` |
+| Mixing a list once in the Creator | `domain/shuffle.ts`, `widgets/ShuffleButton.tsx` |
 | Ending a round before its time | `widgets/EndRoundButton.tsx` |
 | Values that are inherited from the game, and editing several rounds at once | `widgets/InheritableGroup.tsx`, `widgets/commonValue.ts` |
 | Points of a buzzer: correct answer, effect of a wrong one | `domain/battle/buzzerPoints.ts`, `widgets/PointsFields.tsx` |
